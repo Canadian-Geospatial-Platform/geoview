@@ -17,6 +17,7 @@ import {
   enableStoreUIFocusTrap,
   getStoreUIFocusItem,
   getStoreUIActiveAppBarTab,
+  getStoreUIActiveTrapGeoView,
   hideStoreUITabButton,
   removeStoreUIAppBarPanelId,
   removeStoreUIFooterTab,
@@ -510,6 +511,17 @@ export class UIController extends AbstractMapViewerController {
   }
 
   /**
+   * Focuses the map and activates the crosshair.
+   */
+  focusMapWithCrosshair(): void {
+    const mapId = this.getMapId();
+    DomHelper.getMapTargetElement(mapId)?.focus({ preventScroll: true });
+    if (!getStoreAppIsCrosshairsActive(mapId)) {
+      this.setCrosshairActive(true);
+    }
+  }
+
+  /**
    * Returns focus to the measurement button.
    *
    * Does nothing unless the map itself has focus, and not in fullscreen, where Escape exits fullscreen instead.
@@ -872,7 +884,7 @@ export class UIController extends AbstractMapViewerController {
       if (getFullscreenElement()) return;
 
       if (this.#hasActiveKeyboardTool()) {
-        DomHelper.getMapTargetElement(mapId)?.focus({ preventScroll: true });
+        this.focusMapWithCrosshair();
         return;
       }
 
@@ -885,15 +897,17 @@ export class UIController extends AbstractMapViewerController {
   }
 
   /**
-   * Checks whether keyboard drawing or measurement is active with the crosshair, so the map should keep focus.
+   * Checks whether drawing or measurement is active with keyboard navigation or the crosshair, so the map should keep focus.
    *
-   * @returns True when the crosshair is active and a drawing or measurement interaction is running
+   * @returns True when keyboard navigation or the crosshair is active and a drawing or measurement interaction is running
    */
   #hasActiveKeyboardTool(): boolean {
     const mapId = this.getMapId();
     const { mapController, drawerController } = this.getControllersRegistry();
+
+    // Keyboard-mode intent survives map blur, which clears the crosshair.
     return (
-      getStoreAppIsCrosshairsActive(mapId) &&
+      (getStoreUIActiveTrapGeoView(mapId) || getStoreAppIsCrosshairsActive(mapId)) &&
       (mapController.getActiveMeasurementDraw() !== undefined || (!!drawerController && getStoreDrawerIsDrawing(mapId)))
     );
   }

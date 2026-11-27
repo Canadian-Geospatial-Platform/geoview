@@ -30,7 +30,6 @@ import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { logger } from '@/core/utils/logger';
 
 import { useStoreLayerAreLayersLoading } from '@/core/stores/states/layer-state';
-import { getStoreAppIsCrosshairsActive } from '@/core/stores/states/app-state';
 import { useUIController } from '@/core/controllers/use-controllers';
 import { DomHelper } from '@/core/utils/dom-helper';
 
@@ -145,10 +144,7 @@ export function Map(props: MapProps): JSX.Element {
             setShortcutMessage('');
           });
 
-          mapElement.current.focus({ preventScroll: true });
-          if (!getStoreAppIsCrosshairsActive(mapId)) {
-            uiController.setCrosshairActive(true);
-          }
+          uiController.focusMapWithCrosshair();
           setShortcutMessage(t('mapctrl.keyboardShortcut.focused'));
         }
       }
