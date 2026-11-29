@@ -703,5 +703,22 @@ The explanations and examples are maintained once in [Best Practices](#003-best-
 | Atomic messages    | Announcements include enough context; account for the implicit behavior of `role="status"`   | [aria-live](#aria-live)                            |
 | Touch targets      | Measure the clickable area against the 44×44 CSS pixel design goal                           | [WCAG checks](#wcag-checks)                        |
 
+### Collapse controls and slider names
+
+Give the button that opens a Collapse an `aria-expanded` value driven by the same boolean as the
+Collapse's `in` prop. Set the button's `aria-controls` to the ID of the controlled content. Generate
+the ID per instance so two viewers on one page can expand independently. If `unmountOnExit` removes
+the content, put the ID on a wrapper that stays mounted around the Collapse.
+
+For a single-thumb Slider, point `aria-labelledby` at its visible label, or supply a translated
+`aria-label` when there is no visible label. For a range, use `getAriaLabel(index)` to distinguish
+the lower and upper bounds. A shared `aria-labelledby` overrides those individual names. When the
+number alone would be ambiguous, use `onValueDisplayAriaLabel` to provide localized value text
+with context, such as a date or a depth in metres.
+
+To check, activate the disclosure with the keyboard and inspect its expanded state and control
+target in both positions. Tab to each slider thumb and use an arrow key. In the accessibility
+tree, verify that each thumb keeps its name while its value changes.
+
 For source-search patterns and enforcement details, see the
 [accessibility review procedure](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/ui-style-a11y-i18n.md#accessibility-review-procedure).
