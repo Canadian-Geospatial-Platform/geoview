@@ -149,6 +149,28 @@ export abstract class GVAbstractTester extends AbstractTester {
   // #region LAYERS ADD / REMOVE
 
   /**
+   * Adds the Esri Dynamic annotation layer and waits for it and its legend to load.
+   *
+   * @param test - The test instance used to log layer setup
+   * @param callbacks - Optional selected-path and registered-configuration callbacks
+   * @returns A promise resolving with the loaded annotation group
+   */
+  async addLayerEsriDynamicAnnotation(test: Test, callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>): Promise<GVGroupLayer> {
+    const gvLayerId = generateId();
+    const layerPath = `${gvLayerId}/${TestConstants.ESRI_ANNOTATION_LAYER_ID}`;
+    const gvConfig = EsriDynamic.createGeoviewLayerConfig(
+      gvLayerId,
+      TestConstants.ESRI_ANNOTATION_NAME,
+      TestConstants.ESRI_ANNOTATION_URL,
+      undefined,
+      [{ id: TestConstants.ESRI_ANNOTATION_LAYER_ID }]
+    );
+
+    await this.addLayerOnMap(test, gvConfig, layerPath, callbacks);
+    return this.waitLayerAtLayerPath<GVGroupLayer>(test, layerPath, true);
+  }
+
+  /**
    * Adds the historical flood events Esri Dynamic layer and waits for it to load.
    *
    * @param test - The test instance used to log layer addition and registration

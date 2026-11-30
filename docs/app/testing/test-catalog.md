@@ -391,6 +391,7 @@ These checks do not require activating either panel or changing layer visibility
 | Method                                         | Type      | Description                                                                                                                               |
 | ---------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `testAddEsriDynamicHistoFloodEvents`           | test      | Test Adding Esri Dynamic Histo Flood Events on map...                                                                                     |
+| `testAddEsriDynamicAnnotation`                 | test      | Test adding an Esri Dynamic annotation group, its three sublayers, and panel entries                                                         |
 | `testAddEsriDynamicCaseSensitiveExport`        | test      | Test GeoCore UUID `31f841b6-a544-47f9-93fb-b111a46fc654` exports with canonical bbox/size keys and returns the requested image dimensions |
 | `testAddEsriDynamicWithRasterLayersViaGeocore` | test      | Test Adding Esri Dynamic with Raster Layers via Geocore...                                                                                |
 | `testAddEsriDynamicBadUrl`                     | testError | Test Adding Esri Dynamic with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_                                             |
@@ -623,6 +624,7 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 | Method                           | Type | Description                                                                                           |
 | -------------------------------- | ---- | ----------------------------------------------------------------------------------------------------- |
 | `testSetOrToggleLayerVisibility` | test | Test explicit visibility values and no-argument toggles through `LayerApi.setOrToggleLayerVisibility` |
+| `testToggleEsriDynamicAnnotationVisibility` | test | Test toggling an Esri Dynamic annotation group off and on in runtime and store |
 
 #### 2.2.6 Layer Naming (sequential)
 
