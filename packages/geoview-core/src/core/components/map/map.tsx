@@ -145,6 +145,9 @@ export function Map(props: MapProps): JSX.Element {
           });
 
           uiController.focusMapWithCrosshair();
+
+          // Scroll explicitly: focusMapWithCrosshair uses preventScroll because fullscreen restore shares it.
+          DomHelper.scrollIfNotVisible(mapElement.current, 'center', 0);
           setShortcutMessage(t('mapctrl.keyboardShortcut.focused'));
         }
       }

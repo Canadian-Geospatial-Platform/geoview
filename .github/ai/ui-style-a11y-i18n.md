@@ -186,6 +186,8 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
   Flush app-bar panel and map-popover closure (navbar, About/Version, Notifications) before focusing
   the map so MUI focus restoration cannot reclaim focus; clear the registered focus item without
   restoring caller focus. Leave footer panels and remembered Details sub-panel state unchanged.
+  The shortcut explicitly reveals a clipped map through `DomHelper.scrollIfNotVisible` after focusing;
+  the shared focus method suppresses scrolling because fullscreen restoration also uses it.
   Derive panel openness from the close-request version during render; closing through a passive
   effect schedules a second render whose focus-trap cleanup can run after map focus. New map-control
   popovers use the `useMapPopover` hook, which owns that derivation, rather than re-implementing it.
@@ -223,7 +225,8 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
   Do not focus the OpenLayers target or activate the crosshair on entry; the skip link owns that action.
   The unanswered entry prompt is modal; pointer movement neither dismisses it nor changes keyboard mode.
   It closes only through Enable or Skip. Movement after Enable leaves keyboard mode unchanged.
-  Fullscreen exit restores map focus for active crosshair drawing/measurement on the next animation
+  Fullscreen exit restores map focus and activates the crosshair when drawing or measurement is active
+  and either keyboard navigation mode or the crosshair is active. Restoration runs on the next animation
   frame, after browser focus restoration. Cancel pending restoration on controller unhook or fullscreen re-entry.
 - [FocusTrapContainer](../../packages/geoview-core/src/core/components/common/focus-trap-container.tsx)
   coordinates a single active inner focus owner; close-button visibility is not equivalent to ownership.
