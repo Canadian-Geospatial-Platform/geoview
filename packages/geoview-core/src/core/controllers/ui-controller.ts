@@ -890,6 +890,9 @@ export class UIController extends AbstractMapViewerController {
       this.#fullscreenFocusFrame = undefined;
       if (getFullscreenElement()) return;
 
+      // An open modal owns focus and keyboard input.
+      if (DomHelper.hasOpenModal(mapId)) return;
+
       if (this.#hasActiveKeyboardTool()) {
         this.focusMapWithCrosshair();
         return;

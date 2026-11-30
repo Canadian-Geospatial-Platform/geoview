@@ -42,7 +42,7 @@ type MapProps = {
 /**
  * Creates the map component.
  *
- * @param props - The map component props
+ * @param props - Properties defined in the MapProps type
  * @returns The map component
  */
 export function Map(props: MapProps): JSX.Element {
@@ -114,6 +114,9 @@ export function Map(props: MapProps): JSX.Element {
     // Log
     logger.logTraceUseEffect('MAP - Keyboard event listener');
 
+    /**
+     * Handles global shortcuts and forwards eligible keyboard events to the map.
+     */
     const handleGlobalShortcut = (event: KeyboardEvent): void => {
       const activeElement = DomHelper.getActiveElementWithinMap(mapId);
 
@@ -167,6 +170,9 @@ export function Map(props: MapProps): JSX.Element {
     // Log
     logger.logTraceUseEffect('MAP - Crosshair focus listener');
 
+    /**
+     * Updates crosshair activation when Tab changes focus within the map.
+     */
     const handleTabFocus = (event: KeyboardEvent): void => {
       if (event.key !== 'Tab') return;
 
