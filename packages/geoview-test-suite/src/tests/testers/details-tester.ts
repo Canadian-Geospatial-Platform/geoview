@@ -440,6 +440,72 @@ export class DetailsTester extends GVAbstractTester {
   }
 
   /**
+   * Tests the rendered Cities WMS feature details obtained through WFS.
+   *
+   * @returns A promise resolving with the observed feature and rendered table fields
+   */
+  testCitiesFeatureWithoutWFSDetailsTable(): Promise<Test<WmsFeatureTableResult>> {
+    let rootLayerPath: string | undefined;
+    const clickCoordinate = [-71.25, 46.8]; // Quebec city in the Cities WFS
+
+    return this.test(
+      'Test Cities WMS feature details table NOT via WFS...',
+      async (test) => {
+        // Capture the fixture path before waiting for the layer to load.
+        const layer = await this.addLayerWMSCitiesWithoutWFS(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+        const mapId = this.getMapId();
+
+        // Query after rendering and wait for the results to reach the Details store.
+        await this.queryAtCoordinateRetrieveResultsForLayer(test, layer, clickCoordinate);
+        await GVAbstractTester.waitForBatchedQueryPropagation(test);
+        await this.toggleAppbarTabDetails(test, true);
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(layerPath);
+        await DomHelper.waitForReactIdle();
+
+        const selectedLayerPath = getStoreDetailsSelectedLayerPath(mapId);
+        const features = getStoreDetailsFeatures(mapId, layerPath);
+        const feature = features?.[getStoreDetailsCurrentFeatureIndex(mapId)];
+
+        test.addStep('Reading the rendered Cities Details feature table...');
+        const table = await DomHelper.Details.waitForFeatureInfoTable(mapId);
+        const rows = DomHelper.Details.getFeatureInfoRows(table);
+
+        return { layerPath, selectedLayerPath, features, feature, rows };
+      },
+      (test, result) => {
+        test.addStep('Verifying the Cities fixture feature is selected...');
+        Test.assertIsEqual(result.selectedLayerPath, result.layerPath);
+        Test.assertIsDefined('features', result.features);
+        Test.assertIsArrayLengthMinimal(result.features, 1);
+        Test.assertIsDefined('selected feature', result.feature);
+        const name = result.feature.fieldInfo.NAME;
+        const population = result.feature.fieldInfo.POPULATION;
+        Test.assertIsDefined('NAME field', name);
+        Test.assertIsDefined('POPULATION field', population);
+        Test.assertIsEqual(name.value, 'Quebec');
+        Test.assertIsEqual(String(population.value), '641568');
+
+        test.addStep('Verifying the rendered city name and population...');
+        const nameRow = result.rows.find((row) => row.label === name.alias);
+        const populationRow = result.rows.find((row) => row.label === population.alias);
+        Test.assertIsDefined('rendered city name', nameRow);
+        Test.assertIsDefined('rendered population', populationRow);
+        Test.assertIsEqual(nameRow.value, 'Quebec');
+        Test.assertIsEqual(populationRow.value, '641568');
+      },
+      (test) => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+      }
+    );
+  }
+
+  /**
    * Tests that clearing all highlights removes highlighted features from the store.
    *
    * @returns A promise resolving when the test completes

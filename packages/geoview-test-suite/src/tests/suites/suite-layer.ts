@@ -43,7 +43,7 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
   override getDescriptionAsHtml(): string {
     return `Tests layer addition with rendered Legend and Layers panel entries, expected loading failures, legend icons, and configuration overrides:<br/>
       <b>ESRI</b> — Dynamic, Feature, Image (+ bad URL, invalid geometry); case-sensitive export bbox/size and returned image dimensions<br/>
-      <b>WMS/WFS</b> — WMS services, VPN-aware group dimensions, metadata/configured names and CORS proxy; WFS; bad URLs and WFS without capabilities<br/>
+      <b>WMS/WFS</b> — WMS services, VPN-aware group dimensions, CORS proxy, Cities with and without WFS, metadata/configured names; WFS; bad URLs and WFS without capabilities<br/>
       <b>GeoJSON/CSV</b> — File-based layer addition and bad URLs<br/>
       <b>OGC Feature</b> — Layer addition and bad URL<br/>
       <b>WKB/KML/GeoTIFF</b> — File-based layer addition and bad URLs<br/>
@@ -60,7 +60,7 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 48;
+    return 50;
   }
 
   /**
@@ -146,6 +146,10 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
 
     // Test adding layer
     const pLayerNonnaWithCors = this.#layerTester.testAddWMSNonna();
+
+    // Test adding Cities WMS with and without WFS
+    const pLayerWMSCitiesWithWFS = this.#layerTester.testAddWMSCitiesWithWFS();
+    const pLayerWMSCitiesWithoutWFS = this.#layerTester.testAddWMSCitiesWithoutWFS();
 
     // Test WMS metadata and configured names for the ZPEGT group with aeroport sibling
     const pLayerZpegtSibling = this.#layerTester.testAddWMSZpegtGroupWithSiblingLayer();
@@ -263,6 +267,8 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
       pLayerWMSLandcoverGroupDimension,
       pLayerWMSLandcoverGroupDimensionNegative,
       pLayerNonnaWithCors,
+      pLayerWMSCitiesWithWFS,
+      pLayerWMSCitiesWithoutWFS,
       pLayerZpegtSibling,
       pLayerZpegtGVLayerName,
       pLayerZpegtGVLayerNameMissing,

@@ -59,7 +59,7 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 10;
+    return 11;
   }
 
   /**
@@ -107,6 +107,9 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
 
     // Test the Cities WMS/WFS feature information
     await this.#detailsTester.testCitiesFeatureDetailsTable();
+
+    // Test the Cities WMS/WFS feature information
+    await this.#detailsTester.testCitiesFeatureWithoutWFSDetailsTable();
 
     // Test clear all highlights
     await this.#detailsTester.testClearAllHighlights();

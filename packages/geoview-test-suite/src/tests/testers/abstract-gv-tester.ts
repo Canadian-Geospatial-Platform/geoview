@@ -986,7 +986,7 @@ export abstract class GVAbstractTester extends AbstractTester {
   async addLayerWMSCitiesWithWFS(test: Test, callbacks?: LayerAdditionCallbacks<OgcWmsLayerEntryConfig>): Promise<GVWMS> {
     const gvLayerId = generateId();
     const layerPath = `${gvLayerId}/${TestConstants.CITIES_WMS_LAYER_ID}`;
-    const layerName = 'Cities';
+    const layerName = 'Cities WMS+WFS';
 
     // Create the config
     test.addStep('Creating the GeoView Layer Configuration...');
@@ -1000,6 +1000,35 @@ export abstract class GVAbstractTester extends AbstractTester {
     // TODO: No need to do this if the function call above is fixed, Search id : 59026aa9
     const gvLayerConfig = gvConfig.listOfLayerEntryConfig[0];
     gvLayerConfig.setWfsLayerId(TestConstants.CITIES_WFS_LAYER_ID);
+
+    // Redirect to helper to add the layer to the map and wait
+    await this.addLayerOnMap(test, gvConfig, layerPath, callbacks);
+    return this.waitLayerAtLayerPath<GVWMS>(test, layerPath, true);
+  }
+
+  /**
+   * Adds the cities WMS layer without an explicit WFS layer association and exposes its registered configuration.
+   *
+   * @param test - The test instance used to log layer setup steps
+   * @param callbacks - Optional selected-path and registered-configuration callbacks
+   * @returns A promise resolving with the loaded layer after its legend is queried
+   */
+  async addLayerWMSCitiesWithoutWFS(test: Test, callbacks?: LayerAdditionCallbacks<OgcWmsLayerEntryConfig>): Promise<GVWMS> {
+    const gvLayerId = generateId();
+    const layerPath = `${gvLayerId}/${TestConstants.CITIES_WMS_LAYER_ID}`;
+    const layerName = 'Cities WMS';
+
+    // Create the config
+    test.addStep('Creating the GeoView Layer Configuration...');
+    const gvConfig = WMS.createGeoviewLayerConfig(gvLayerId, undefined, TestConstants.CITIES_WMS_URL, undefined, false, [
+      {
+        id: TestConstants.CITIES_WMS_LAYER_ID,
+        layerName,
+      },
+    ]);
+
+    // Disable fetching vectors externally for this layer
+    gvConfig.fetchVectorsExternally = false;
 
     // Redirect to helper to add the layer to the map and wait
     await this.addLayerOnMap(test, gvConfig, layerPath, callbacks);

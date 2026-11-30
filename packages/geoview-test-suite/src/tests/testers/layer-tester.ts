@@ -19,7 +19,7 @@ import type {
   Extent,
   TypeMapFeaturesInstance,
 } from 'geoview-core/api/types/map-schema-types';
-import type { TypeLegendItem } from 'geoview-core/core/components/layers/types';
+import { layerHasClassItems, layerHasLegendImage, type TypeLegendItem } from 'geoview-core/core/components/layers/types';
 import {
   getStoreLayerLegendLayerByPath,
   getStoreLayerIsHiddenOnMap,
@@ -677,6 +677,105 @@ export class LayerTester extends GVAbstractTester {
       (test, result) => {
         // Perform assertions
         LayerTester.#assertCheckLayerExistsInStore(test, this.getMapId(), result.getLayerPath(), result.getLayerName());
+      },
+      (test) => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+      }
+    );
+  }
+
+  /**
+   * Tests adding the Cities WMS layer with WFS-backed toggleable class items.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testAddWMSCitiesWithWFS(): Promise<Test<AbstractBaseGVLayer>> {
+    let rootLayerPath: string | undefined;
+    let toggledItemName: string | undefined;
+    let classFilterBefore: string | undefined;
+    let classFilterAfter: string | undefined;
+    let itemVisibleAfter: boolean | undefined;
+    let hasToggleableClasses = false;
+    let hasLegendImage = false;
+    return this.test(
+      'Test Adding Cities WMS with WFS on map...',
+      async (test) => {
+        const layer = await this.addLayerWMSCitiesWithWFS(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        await this.waitForLayerBoxInLayersPanels(test, layer.getLayerPath());
+
+        const layerPath = layer.getLayerPath();
+        const legend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
+        hasLegendImage = layerHasLegendImage(legend?.schemaTag, legend?.items, legend?.icons, legend?.styleConfig);
+        hasToggleableClasses =
+          layerHasClassItems(legend?.items, legend?.styleConfig, 2) && legend?.canToggle === true && legend.controls?.visibility !== false;
+        const item = legend?.items.find((entry) => {
+          const style = legend.styleConfig?.[entry.geometryType];
+          return (
+            entry.isVisible &&
+            (style?.type === 'uniqueValue' || style?.type === 'classBreaks') &&
+            (style.hasDefault ? style.info.length - 1 : style.info.length) > 1
+          );
+        });
+        if (item) {
+          toggledItemName = item.name;
+          classFilterBefore = legend?.layerFilterClass;
+          test.addStep(`Toggling the '${item.name}' legend class off...`);
+          await this.getControllersRegistry().layerController.setItemVisibility(layerPath, item, false, false);
+          const updatedLegend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
+          classFilterAfter = updatedLegend?.layerFilterClass;
+          itemVisibleAfter = updatedLegend?.items.find(
+            (entry) => entry.geometryType === item.geometryType && entry.name === item.name
+          )?.isVisible;
+        }
+        return layer;
+      },
+      (test, result) => {
+        LayerTester.#assertCheckLayerExistsInStore(test, this.getMapId(), result.getLayerPath(), result.getLayerName());
+        test.addStep('Verifying the legend uses toggleable class items rather than a service image...');
+        Test.assertIsEqual(hasToggleableClasses, true);
+        Test.assertIsEqual(hasLegendImage, false);
+        Test.assertIsDefined('toggleable class item', toggledItemName);
+        Test.assertIsEqual(itemVisibleAfter, false);
+        Test.assertIsDefined('class filter after toggle', classFilterAfter);
+        Test.assertIsEqual(classFilterAfter.trim().length > 0, true);
+        Test.assertIsNotEqual(classFilterAfter, classFilterBefore);
+      },
+      (test) => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+      }
+    );
+  }
+
+  /**
+   * Tests adding the Cities WMS layer with a service legend image and without external WFS.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testAddWMSCitiesWithoutWFS(): Promise<Test<AbstractBaseGVLayer>> {
+    let rootLayerPath: string | undefined;
+    return this.test(
+      'Test Adding Cities WMS without WFS on map...',
+      async (test) => {
+        const layer = await this.addLayerWMSCitiesWithoutWFS(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        await this.waitForLayerBoxInLayersPanels(test, layer.getLayerPath());
+        return layer;
+      },
+      (test, result) => {
+        LayerTester.#assertCheckLayerExistsInStore(test, this.getMapId(), result.getLayerPath(), result.getLayerName());
+        const legend = getStoreLayerLegendLayerByPath(this.getMapId(), result.getLayerPath());
+        test.addStep('Verifying the legend uses a service image rather than class items...');
+        Test.assertIsEqual(layerHasClassItems(legend?.items, legend?.styleConfig, 1), false);
+        Test.assertIsEqual(layerHasLegendImage(legend?.schemaTag, legend?.items, legend?.icons, legend?.styleConfig), true);
       },
       (test) => {
         // Clear the layer from the map and assert it was removed
