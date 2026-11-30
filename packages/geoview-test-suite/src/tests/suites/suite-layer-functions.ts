@@ -60,7 +60,8 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
       <b>Hoverability</b> — Public LayerApi updates synchronize the legend store; disabling excludes hover results and re-enabling restores them<br/>
       <b>Text visibility</b> — Layer controller updates synchronize the vector layer's independent text flag and legend store<br/>
       <b>WMS styles</b> — Named and repeated selections synchronize runtime, source STYLES, and legend store; empty selections preserve the active style<br/>
-      <b>ESRI geometry pairing</b> — Dynamic feature geometry and OBJECTID pairing`;
+      <b>ESRI geometry pairing</b> — Dynamic feature geometry and OBJECTID pairing<br/>
+      <b>WMS and ESRI Dynamic class filtering</b> — Toggling Cities and freshet classes filters their rendered map images`;
   }
 
   /**
@@ -69,7 +70,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 25;
+    return 27;
   }
 
   /**
@@ -189,6 +190,12 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
 
     // Test ESRI Dynamic junction geometry pairs to its own OBJECTID (#3636) — changes zoom, resets to initial extent in finalize
     await this.#layerTester.testEsriDynamicJunctionGeometryPairing();
+
+    // This test changes the map view to inspect a rendered city symbol.
+    await this.#layerTester.testAddWMSCitiesClassFilterCheck();
+
+    // This test changes the map view to inspect a rendered flood-event symbol.
+    await this.#layerTester.testAddEsriDynamicClassFilterCheck();
 
     return;
   }

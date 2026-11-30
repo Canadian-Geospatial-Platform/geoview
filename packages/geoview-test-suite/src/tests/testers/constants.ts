@@ -314,6 +314,11 @@ export class TestConstants {
     'https://maps-cartes.services.geo.ca/server_serveur/rest/services/NRCan/historical_flood_event_en/MapServer';
   static readonly HISTORICAL_FLOOD_LAYER_ID: string = '0';
   static readonly HISTORICAL_FLOOD_LAYER_NAME: string = 'Historical Flood Events';
+  /** Freshet events near Fort Albany, with no other flood classes in the surrounding extent. */
+  static readonly HISTORICAL_FLOOD_FRESHET_COORDINATE: [number, number] = [-80.60489688, 51.25553422];
+  static readonly HISTORICAL_FLOOD_FRESHET_EXTENT: [number, number, number, number] = [
+    -80.61489688, 51.24553422, -80.59489688, 51.26553422,
+  ];
 
   static readonly HISTORICAL_FLOOD_URL_FEATURE_SERVER: string = `${TestConstants.HISTORICAL_FLOOD_URL_MAP_SERVER}/${TestConstants.HISTORICAL_FLOOD_LAYER_ID}`;
 
@@ -629,6 +634,9 @@ export class TestConstants {
   static readonly CITIES_WMS_URL: string = 'https://demo.mapserver.org/cgi-bin/wms';
   static readonly CITIES_WMS_LAYER_ID: string = 'cities';
   static readonly CITIES_WFS_LAYER_ID: string = 'ms:cities';
+  static readonly CITIES_TORONTO_COORDINATE: [number, number] = [-79.4166667, 43.6666667];
+  static readonly CITIES_TORONTO_EXTENT: [number, number, number, number] = [-79.4266667, 43.6566667, -79.4066667, 43.6766667];
+  static readonly CITIES_LARGE_CLASS: string = 'Cities (Pop. >= 1,000,000)';
 
   /** Geomet (serves WMS and WFS) */
   static readonly GEOMET_URL: string = 'https://geo.weather.gc.ca/geomet';
