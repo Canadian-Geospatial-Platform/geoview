@@ -88,7 +88,7 @@ Lorsque vous focalisez la carte avec la touche de **tabulation**, son lien d'év
 
 <img src="{{assetsURL}}/img/guide/navigation/crosshair.svg" alt="Pointeur en croix affiché au centre de la carte pour la navigation au clavier" style="width: 90%; height: 100px;"/>
 
-Lorsque le focus est dans un visualiseur dynamique, **Ctrl+M** (**Cmd+M** sur macOS) focalise la carte et active le pointeur en croix. Ce raccourci ferme les panneaux de la barre latérale, dont Détails, et les panneaux des commandes de navigation, sans fermer les panneaux du pied de page. Il est sans effet lorsqu’une boîte de dialogue est ouverte.
+Lorsque le focus est dans un visualiseur dynamique, **Ctrl+M** (**Cmd+M** sur macOS) focalise la carte et active le pointeur en croix. Au besoin, la page défile pour afficher la carte. Ce raccourci ferme les panneaux de la barre latérale, dont Détails, et les panneaux des commandes de navigation, sans fermer les panneaux du pied de page. Il est sans effet lorsqu’une boîte de dialogue est ouverte.
 
 Utilisez les touches **fléchées** pour déplacer la carte et les touches **+** et **-** ou **Ctrl+Flèche haut** / **Ctrl+Flèche bas** pour faire un zoom avant ou arrière. Appuyez sur **Maj.+Flèche haut** / **Maj.+Flèche bas** pour augmenter ou diminuer la distance de déplacement de la carte à chaque touche fléchée. Appuyez sur **Entrée** pour sélectionner un élément pris en charge sous le pointeur en croix et en voir les données dans le panneau **Détails**.
 
@@ -127,7 +127,7 @@ La carte n'est pas pleinement conforme au niveau AA des Règles pour l'accessibi
 ### Utilisateurs au clavier
 
 - Les panneaux délimitent la navigation par **Tab/Maj.+Tab**. **Échap** ferme le panneau le plus interne contenant le focus et revient normalement à la commande associée ; les requêtes au pointeur en croix utilisent le retour décrit ci-dessus.
-- En mode plein écran, la touche Échap permet de quitter le mode plein écran plutôt que de fermer les panneaux qui ont été ouverts. Le focus reste sur une commande visible ou revient au bouton plein écran si la commande qui avait le focus disparaît.
+- En mode plein écran, la touche Échap permet de quitter le mode plein écran plutôt que de fermer les panneaux qui ont été ouverts. Si un outil de dessin ou de mesure est actif avec la navigation au clavier ou le pointeur en croix, le focus revient à la carte et le pointeur en croix est activé. Sinon, le focus reste sur une commande visible ou revient au bouton plein écran si la commande qui avait le focus disparaît.
 - En plein écran, la touche Tab peut passer aux commandes masquées du navigateur ; continuez d'appuyer sur Tab pour revenir à la carte ou appuyez sur Échap pour quitter le plein écran.
 - Dans un panneau latéral, appuyez sur **Tab** jusqu’à ce que sa zone de contenu défilante reçoive le focus, puis utilisez les touches **fléchées** pour la faire défiler. Le défilement reste dans le panneau lorsqu’il atteint le haut ou le bas.
 - Le mouvement de la souris ne désactive pas la navigation au clavier ; les panneaux normaux conservent leurs limites de navigation au clavier tout en permettant une interaction volontaire avec les commandes à l'extérieur.
