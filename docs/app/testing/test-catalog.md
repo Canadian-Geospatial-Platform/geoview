@@ -673,6 +673,7 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 | `testSetLayerWmsStyle` | test | Test named/repeated WMS style assignments synchronize runtime, source STYLES, and legend store; undefined/empty selections preserve the active style |
 | `testAddWMSCitiesClassFilterCheck` | test | Test toggling a Cities legend class filters Toronto from the rendered WMS layer |
 | `testAddEsriDynamicClassFilterCheck` | test | Test toggling the freshet legend class filters flood events from the rendered Esri Dynamic layer |
+| `testAddEsriFeatureClassFilterCheck` | test | Test toggling the freshet legend class hides rendered Esri Feature flood events |
 
 ## 3. Map
 

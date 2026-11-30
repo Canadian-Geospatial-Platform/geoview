@@ -319,6 +319,9 @@ export class TestConstants {
     'https://maps-cartes.services.geo.ca/server_serveur/rest/services/NRCan/historical_flood_event_en/MapServer';
   static readonly HISTORICAL_FLOOD_LAYER_ID: string = '0';
   static readonly HISTORICAL_FLOOD_LAYER_NAME: string = 'Historical Flood Events';
+  static readonly HISTORICAL_FLOOD_FILTER_WITHOUT_FRESHET: string =
+    "(flood_cause = 'heavy rain' OR flood_cause = 'coastal storm' OR flood_cause = 'beaver dam failure' OR " +
+    "flood_cause = 'frazil' OR flood_cause = 'dam failure' OR flood_cause = 'municipal water main break' OR flood_cause = 'unknown')";
   /** Freshet events near Fort Albany, with no other flood classes in the surrounding extent. */
   static readonly HISTORICAL_FLOOD_FRESHET_COORDINATE: [number, number] = [-80.60489688, 51.25553422];
   static readonly HISTORICAL_FLOOD_FRESHET_EXTENT: [number, number, number, number] = [

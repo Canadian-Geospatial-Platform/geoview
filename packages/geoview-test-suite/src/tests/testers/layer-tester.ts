@@ -19,7 +19,12 @@ import type {
   Extent,
   TypeMapFeaturesInstance,
 } from 'geoview-core/api/types/map-schema-types';
-import { layerHasClassItems, layerHasLegendImage, type TypeLegendItem } from 'geoview-core/core/components/layers/types';
+import {
+  layerHasClassItems,
+  layerHasLegendImage,
+  type TypeLegendItem,
+  type TypeLegendLayer,
+} from 'geoview-core/core/components/layers/types';
 import {
   getStoreLayerLegendLayerByPath,
   getStoreLayerIsHiddenOnMap,
@@ -735,6 +740,7 @@ export class LayerTester extends GVAbstractTester {
     return this.test(
       'Test Adding Cities WMS with WFS on map...',
       async (test) => {
+        // Keep the generated root path so cleanup can remove the fixture if setup fails.
         const layer = await this.addLayerWMSCitiesWithWFS(test, {
           onLayerPath: (rootPath): void => {
             rootLayerPath = rootPath;
@@ -742,8 +748,10 @@ export class LayerTester extends GVAbstractTester {
         });
         const layerPath = layer.getLayerPath();
 
+        // Wait for the layer's entries to mount in both panels before checking their state.
         await this.waitForLayerBoxInLayersPanels(test, layerPath);
 
+        // Record whether the WFS-backed legend exposes class controls instead of a service image.
         const legend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
         hasLegendImage = layerHasLegendImage(legend?.schemaTag, legend?.items, legend?.icons, legend?.styleConfig);
         hasToggleableClasses =
@@ -751,12 +759,14 @@ export class LayerTester extends GVAbstractTester {
         return layer;
       },
       (test, result) => {
+        // Verify the store and panel entries, then check the legend presentation.
         LayerTester.#assertCheckLayerExistsInStore(test, this.getMapId(), result.getLayerPath(), result.getLayerName());
         test.addStep('Verifying the legend uses toggleable class items rather than a service image...');
         Test.assertIsEqual(hasToggleableClasses, true);
         Test.assertIsEqual(hasLegendImage, false);
       },
       (test) => {
+        // Remove the fixture using the root path captured during setup.
         if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
@@ -781,26 +791,21 @@ export class LayerTester extends GVAbstractTester {
       async (test) => {
         const mapViewer = this.getMapViewer();
         const view = mapViewer.getView();
+
+        // Keep the generated root path so the fixture can be removed even if a later step fails.
         const layer = await this.addLayerEsriDynamicHistoFloodEvents(test, {
           onLayerPath: (rootPath): void => {
             rootLayerPath = rootPath;
           },
         });
         const layerPath = layer.getLayerPath();
+
+        // Wait for the legend and panel entries before selecting a class to toggle.
         await this.waitForLayerBoxInLayersPanels(test, layerPath);
         const legend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
 
         // The selected flood events belong to the freshet class.
-        const item = legend?.items.find((entry) => {
-          const style = legend.styleConfig?.[entry.geometryType];
-          return (
-            entry.name === 'freshet' &&
-            entry.isVisible &&
-            (style?.type === 'uniqueValue' || style?.type === 'classBreaks') &&
-            (style.hasDefault ? style.info.length - 1 : style.info.length) > 1
-          );
-        });
-        if (!item) throw new TestError("Could not find the visible legend item for 'freshet'");
+        const item = LayerTester.#getVisibleClassItem(legend, 'freshet');
 
         // Preserve the shared view before zooming to the known flood events.
         originalCenter = view.getCenter()?.slice();
@@ -808,12 +813,15 @@ export class LayerTester extends GVAbstractTester {
         if (!originalCenter || originalResolution === undefined) throw new TestError('The map view must have a center and resolution');
         if (!mapViewer.map.getTargetElement()) throw new TestError('The map must be attached to sample the rendered Esri Dynamic layer');
 
+        // A controlled view makes the known freshet symbol available for both samples.
         test.addStep('Zooming to the freshet events and sampling the rendered layer...');
         await this.getControllersRegistry().mapController.zoomToLonLatExtentOrCoordinate(
           TestConstants.HISTORICAL_FLOOD_FRESHET_EXTENT,
           false
         );
         await mapViewer.waitForRender();
+
+        // Read the layer's own pixel rather than the composite map, so the basemap cannot affect alpha.
         const pixel = mapViewer.map.getPixelFromCoordinate(
           mapViewer.convertCoordinateLonLatToMapProj(TestConstants.HISTORICAL_FLOOD_FRESHET_COORDINATE)
         );
@@ -822,6 +830,7 @@ export class LayerTester extends GVAbstractTester {
           throw new TestError('Could not read the rendered Esri Dynamic pixel before filtering');
         alphaBefore = before[3];
 
+        // Preserve the original filter and wait for the replacement image after hiding the class.
         classFilterBefore = legend?.layerFilterClass;
         test.addStep("Toggling the 'freshet' legend class off...");
         await this.getControllersRegistry().layerController.setItemVisibility(layerPath, item, false, false);
@@ -832,6 +841,8 @@ export class LayerTester extends GVAbstractTester {
         if (!(after instanceof Uint8ClampedArray) || after.length < 4)
           throw new TestError('Could not read the rendered Esri Dynamic pixel after filtering');
         alphaAfter = after[3];
+
+        // Capture the updated store state for assertions after the execution callback completes.
         const updatedLegend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
         classFilterAfter = updatedLegend?.layerFilterClass;
         itemVisibleAfter = updatedLegend?.items.find(
@@ -840,25 +851,128 @@ export class LayerTester extends GVAbstractTester {
         return layer;
       },
       (test) => {
+        // Check the generated filter and legend state independently of the rendered image.
         test.addStep('Verifying the class visibility and generated filter...');
         Test.assertIsEqual(itemVisibleAfter, false);
         Test.assertIsDefined('class filter after toggle', classFilterAfter);
-        Test.assertIsEqual(
-          classFilterAfter,
-          "(flood_cause = 'heavy rain' OR flood_cause = 'coastal storm' OR flood_cause = 'beaver dam failure' OR " +
-            "flood_cause = 'frazil' OR flood_cause = 'dam failure' OR flood_cause = 'municipal water main break' OR flood_cause = 'unknown')"
-        );
+        Test.assertIsEqual(classFilterAfter, TestConstants.HISTORICAL_FLOOD_FILTER_WITHOUT_FRESHET);
         Test.assertIsNotEqual(classFilterAfter, classFilterBefore);
+
+        // A visible baseline ensures a transparent result means the filter removed the symbol.
         test.addStep('Verifying the freshet symbol disappears from the rendered layer...');
         Test.assertIsDefined('freshet pixel before filtering', alphaBefore);
         Test.assertIsEqual(alphaBefore > 0, true);
         Test.assertIsEqual(alphaAfter, 0);
       },
       async (test) => {
+        // Remove the fixture before restoring the original view.
         try {
           if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
         } finally {
           // Restore the shared view even if layer cleanup or its assertions fail.
+          if (originalCenter && originalResolution !== undefined) {
+            test.addStep('Restoring the original map view...');
+            const view = this.getMapViewer().getView();
+            view.setCenter(originalCenter);
+            view.setResolution(originalResolution);
+            await this.getMapViewer().waitForRender();
+          }
+        }
+      }
+    );
+  }
+
+  /**
+   * Tests that disabling the freshet legend class hides rendered Esri Feature events.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testAddEsriFeatureClassFilterCheck(): Promise<Test<AbstractBaseGVLayer>> {
+    let rootLayerPath: string | undefined;
+    let classFilterBefore: string | undefined;
+    let classFilterAfter: string | undefined;
+    let itemVisibleAfter: boolean | undefined;
+    let freshetHitsBefore: number | undefined;
+    let freshetHitsAfter: number | undefined;
+    let originalCenter: number[] | undefined;
+    let originalResolution: number | undefined;
+    return this.test(
+      'Test Esri Feature freshet class filter on map...',
+      async (test) => {
+        const mapViewer = this.getMapViewer();
+        const view = mapViewer.getView();
+
+        // Keep the generated root path for cleanup if setup or a later step fails.
+        const layer = await this.addLayerEsriFeatureHistoFloodEvents(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+
+        // Wait for the legend and select the class containing the known flood events.
+        await this.waitForLayerBoxInLayersPanels(test, layerPath);
+        const legend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
+        const item = LayerTester.#getVisibleClassItem(legend, 'freshet');
+
+        // Preserve the shared view before zooming and ensure the map can render.
+        originalCenter = view.getCenter()?.slice();
+        originalResolution = view.getResolution();
+        if (!originalCenter || originalResolution === undefined) throw new TestError('The map view must have a center and resolution');
+        if (!mapViewer.map.getTargetElement()) throw new TestError('The map must be attached to inspect rendered Esri Feature events');
+
+        // Position the map at the known freshet location and wait for vector rendering.
+        test.addStep('Zooming to the freshet events and inspecting rendered features...');
+        await this.getControllersRegistry().mapController.zoomToLonLatExtentOrCoordinate(
+          TestConstants.HISTORICAL_FLOOD_FRESHET_EXTENT,
+          false
+        );
+        await mapViewer.waitForRender();
+        const pixel = mapViewer.map.getPixelFromCoordinate(
+          mapViewer.convertCoordinateLonLatToMapProj(TestConstants.HISTORICAL_FLOOD_FRESHET_COORDINATE)
+        );
+
+        // Hit-test only this layer so basemap and other layers cannot affect the result.
+        const countFreshetHits = (): number =>
+          mapViewer.map
+            .getFeaturesAtPixel(pixel, { hitTolerance: 15, layerFilter: (candidate) => candidate === layer.getOLLayer() })
+            .filter((feature) => feature.get('flood_cause') === 'freshet').length;
+        freshetHitsBefore = countFreshetHits();
+
+        // Capture the original filter, hide the class, and wait before repeating the hit test.
+        classFilterBefore = legend?.layerFilterClass;
+        test.addStep("Toggling the 'freshet' legend class off...");
+        await this.getControllersRegistry().layerController.setItemVisibility(layerPath, item, false, false);
+        await mapViewer.waitForRender();
+        freshetHitsAfter = countFreshetHits();
+
+        // Capture the updated legend state for the assertion callback.
+        const updatedLegend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
+        classFilterAfter = updatedLegend?.layerFilterClass;
+        itemVisibleAfter = updatedLegend?.items.find(
+          (entry) => entry.geometryType === item.geometryType && entry.name === item.name
+        )?.isVisible;
+        return layer;
+      },
+      (test) => {
+        // Check both the legend visibility and the complete generated class filter.
+        test.addStep('Verifying the class visibility and generated filter...');
+        Test.assertIsEqual(itemVisibleAfter, false);
+        Test.assertIsDefined('class filter after toggle', classFilterAfter);
+        Test.assertIsEqual(classFilterAfter, TestConstants.HISTORICAL_FLOOD_FILTER_WITHOUT_FRESHET);
+        Test.assertIsNotEqual(classFilterAfter, classFilterBefore);
+
+        // A positive baseline prevents a missing or unloaded feature from producing a false pass.
+        test.addStep('Verifying rendered freshet events disappear...');
+        Test.assertIsDefined('freshet hits before filtering', freshetHitsBefore);
+        Test.assertIsEqual(freshetHitsBefore > 0, true);
+        Test.assertIsEqual(freshetHitsAfter, 0);
+      },
+      async (test) => {
+        // Remove the fixture, but restore the shared view even if cleanup fails.
+        try {
+          if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        } finally {
           if (originalCenter && originalResolution !== undefined) {
             test.addStep('Restoring the original map view...');
             const view = this.getMapViewer().getView();
@@ -900,17 +1014,7 @@ export class LayerTester extends GVAbstractTester {
         const legend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
 
         // Toronto belongs to the large-cities class, which must be visible and toggleable for the pixel comparison.
-        const item = legend?.items.find((entry) => {
-          const style = legend.styleConfig?.[entry.geometryType];
-          return (
-            entry.name === TestConstants.CITIES_LARGE_CLASS &&
-            entry.isVisible &&
-            (style?.type === 'uniqueValue' || style?.type === 'classBreaks') &&
-            (style.hasDefault ? style.info.length - 1 : style.info.length) > 1
-          );
-        });
-
-        if (!item) throw new TestError(`Could not find the legend item for '${TestConstants.CITIES_LARGE_CLASS}'`);
+        const item = LayerTester.#getVisibleClassItem(legend, TestConstants.CITIES_LARGE_CLASS);
 
         // Save the view before changing it so finalization can restore the map even if the test fails.
         originalCenter = view.getCenter()?.slice();
@@ -4302,6 +4406,28 @@ export class LayerTester extends GVAbstractTester {
   // #endregion PRIVATE METHODS
 
   // #region STATIC METHODS
+
+  /**
+   * Finds a visible named item in a multi-class legend.
+   *
+   * @param legend - The layer's legend state
+   * @param name - The class item name
+   * @returns The matching visible class item
+   * @throws {TestError} When no matching visible multi-class item exists
+   */
+  static #getVisibleClassItem(legend: TypeLegendLayer | undefined, name: string): TypeLegendItem {
+    const item = legend?.items.find((entry) => {
+      const style = legend.styleConfig?.[entry.geometryType];
+      return (
+        entry.name === name &&
+        entry.isVisible &&
+        (style?.type === 'uniqueValue' || style?.type === 'classBreaks') &&
+        (style.hasDefault ? style.info.length - 1 : style.info.length) > 1
+      );
+    });
+    if (!item) throw new TestError(`Could not find the visible legend item for '${name}'`);
+    return item;
+  }
 
   /**
    * Asserts that a layer has mounted entries in both the Legend and Layers panels.

@@ -192,8 +192,29 @@ export abstract class GVAbstractTester extends AbstractTester {
     ]);
 
     // Redirect to helper to add the layer to the map and wait
-    await this.addLayerOnMap<EsriDynamicLayerEntryConfig>(test, gvConfig, layerPath, callbacks);
+    await this.addLayerOnMap(test, gvConfig, layerPath, callbacks);
     return this.waitLayerAtLayerPath<GVEsriDynamic>(test, layerPath);
+  }
+
+  /**
+   * Adds the historical flood events as an Esri Feature layer.
+   *
+   * @param test - The test instance used to log layer setup
+   * @param callbacks - Optional selected-path and registered-configuration callbacks
+   * @returns A promise resolving with the loaded layer after its legend is queried
+   */
+  async addLayerEsriFeatureHistoFloodEvents(
+    test: Test,
+    callbacks?: LayerAdditionCallbacks<EsriFeatureLayerEntryConfig>
+  ): Promise<GVEsriFeature> {
+    const gvLayerId = generateId();
+    const layerPath = `${gvLayerId}/${TestConstants.HISTORICAL_FLOOD_LAYER_ID}`;
+    const gvConfig = EsriFeature.createGeoviewLayerConfig(gvLayerId, undefined, TestConstants.HISTORICAL_FLOOD_URL_MAP_SERVER, true, [
+      { id: TestConstants.HISTORICAL_FLOOD_LAYER_ID },
+    ]);
+
+    await this.addLayerOnMap(test, gvConfig, layerPath, callbacks);
+    return this.waitLayerAtLayerPath<GVEsriFeature>(test, layerPath);
   }
 
   /**
