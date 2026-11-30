@@ -692,10 +692,6 @@ export class LayerTester extends GVAbstractTester {
    */
   testAddWMSCitiesWithWFS(): Promise<Test<AbstractBaseGVLayer>> {
     let rootLayerPath: string | undefined;
-    let toggledItemName: string | undefined;
-    let classFilterBefore: string | undefined;
-    let classFilterAfter: string | undefined;
-    let itemVisibleAfter: boolean | undefined;
     let hasToggleableClasses = false;
     let hasLegendImage = false;
     return this.test(
@@ -706,32 +702,14 @@ export class LayerTester extends GVAbstractTester {
             rootLayerPath = rootPath;
           },
         });
-        await this.waitForLayerBoxInLayersPanels(test, layer.getLayerPath());
-
         const layerPath = layer.getLayerPath();
+
+        await this.waitForLayerBoxInLayersPanels(test, layerPath);
+
         const legend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
         hasLegendImage = layerHasLegendImage(legend?.schemaTag, legend?.items, legend?.icons, legend?.styleConfig);
         hasToggleableClasses =
           layerHasClassItems(legend?.items, legend?.styleConfig, 2) && legend?.canToggle === true && legend.controls?.visibility !== false;
-        const item = legend?.items.find((entry) => {
-          const style = legend.styleConfig?.[entry.geometryType];
-          return (
-            entry.isVisible &&
-            (style?.type === 'uniqueValue' || style?.type === 'classBreaks') &&
-            (style.hasDefault ? style.info.length - 1 : style.info.length) > 1
-          );
-        });
-        if (item) {
-          toggledItemName = item.name;
-          classFilterBefore = legend?.layerFilterClass;
-          test.addStep(`Toggling the '${item.name}' legend class off...`);
-          await this.getControllersRegistry().layerController.setItemVisibility(layerPath, item, false, false);
-          const updatedLegend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
-          classFilterAfter = updatedLegend?.layerFilterClass;
-          itemVisibleAfter = updatedLegend?.items.find(
-            (entry) => entry.geometryType === item.geometryType && entry.name === item.name
-          )?.isVisible;
-        }
         return layer;
       },
       (test, result) => {
@@ -739,15 +717,230 @@ export class LayerTester extends GVAbstractTester {
         test.addStep('Verifying the legend uses toggleable class items rather than a service image...');
         Test.assertIsEqual(hasToggleableClasses, true);
         Test.assertIsEqual(hasLegendImage, false);
-        Test.assertIsDefined('toggleable class item', toggledItemName);
+      },
+      (test) => {
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+      }
+    );
+  }
+
+  /**
+   * Tests that disabling the freshet legend class filters the rendered Esri Dynamic layer.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testAddEsriDynamicClassFilterCheck(): Promise<Test<AbstractBaseGVLayer>> {
+    let rootLayerPath: string | undefined;
+    let classFilterBefore: string | undefined;
+    let classFilterAfter: string | undefined;
+    let itemVisibleAfter: boolean | undefined;
+    let alphaBefore: number | undefined;
+    let alphaAfter: number | undefined;
+    let originalCenter: number[] | undefined;
+    let originalResolution: number | undefined;
+    return this.test(
+      'Test Esri Dynamic freshet class filter on map...',
+      async (test) => {
+        const mapViewer = this.getMapViewer();
+        const view = mapViewer.getView();
+        const layer = await this.addLayerEsriDynamicHistoFloodEvents(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+        await this.waitForLayerBoxInLayersPanels(test, layerPath);
+        const legend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
+
+        // The selected flood events belong to the freshet class.
+        const item = legend?.items.find((entry) => {
+          const style = legend.styleConfig?.[entry.geometryType];
+          return (
+            entry.name === 'freshet' &&
+            entry.isVisible &&
+            (style?.type === 'uniqueValue' || style?.type === 'classBreaks') &&
+            (style.hasDefault ? style.info.length - 1 : style.info.length) > 1
+          );
+        });
+        if (!item) throw new TestError("Could not find the visible legend item for 'freshet'");
+
+        // Preserve the shared view before zooming to the known flood events.
+        originalCenter = view.getCenter()?.slice();
+        originalResolution = view.getResolution();
+        if (!originalCenter || originalResolution === undefined) throw new TestError('The map view must have a center and resolution');
+        if (!mapViewer.map.getTargetElement()) throw new TestError('The map must be attached to sample the rendered Esri Dynamic layer');
+
+        test.addStep('Zooming to the freshet events and sampling the rendered layer...');
+        await this.getControllersRegistry().mapController.zoomToLonLatExtentOrCoordinate(
+          TestConstants.HISTORICAL_FLOOD_FRESHET_EXTENT,
+          false
+        );
+        await mapViewer.waitForRender();
+        const pixel = mapViewer.map.getPixelFromCoordinate(
+          mapViewer.convertCoordinateLonLatToMapProj(TestConstants.HISTORICAL_FLOOD_FRESHET_COORDINATE)
+        );
+        const before = layer.getOLLayer().getData(pixel);
+        if (!(before instanceof Uint8ClampedArray) || before.length < 4)
+          throw new TestError('Could not read the rendered Esri Dynamic pixel before filtering');
+        alphaBefore = before[3];
+
+        classFilterBefore = legend?.layerFilterClass;
+        test.addStep("Toggling the 'freshet' legend class off...");
+        await this.getControllersRegistry().layerController.setItemVisibility(layerPath, item, false, false);
+        await mapViewer.waitForRender();
+
+        // Compare the same layer pixel after the filtered image has rendered.
+        const after = layer.getOLLayer().getData(pixel);
+        if (!(after instanceof Uint8ClampedArray) || after.length < 4)
+          throw new TestError('Could not read the rendered Esri Dynamic pixel after filtering');
+        alphaAfter = after[3];
+        const updatedLegend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
+        classFilterAfter = updatedLegend?.layerFilterClass;
+        itemVisibleAfter = updatedLegend?.items.find(
+          (entry) => entry.geometryType === item.geometryType && entry.name === item.name
+        )?.isVisible;
+        return layer;
+      },
+      (test) => {
+        test.addStep('Verifying the class visibility and generated filter...');
+        Test.assertIsEqual(itemVisibleAfter, false);
+        Test.assertIsDefined('class filter after toggle', classFilterAfter);
+        Test.assertIsEqual(
+          classFilterAfter,
+          "(flood_cause = 'heavy rain' OR flood_cause = 'coastal storm' OR flood_cause = 'beaver dam failure' OR " +
+            "flood_cause = 'frazil' OR flood_cause = 'dam failure' OR flood_cause = 'municipal water main break' OR flood_cause = 'unknown')"
+        );
+        Test.assertIsNotEqual(classFilterAfter, classFilterBefore);
+        test.addStep('Verifying the freshet symbol disappears from the rendered layer...');
+        Test.assertIsDefined('freshet pixel before filtering', alphaBefore);
+        Test.assertIsEqual(alphaBefore > 0, true);
+        Test.assertIsEqual(alphaAfter, 0);
+      },
+      async (test) => {
+        try {
+          if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        } finally {
+          // Restore the shared view even if layer cleanup or its assertions fail.
+          if (originalCenter && originalResolution !== undefined) {
+            test.addStep('Restoring the original map view...');
+            const view = this.getMapViewer().getView();
+            view.setCenter(originalCenter);
+            view.setResolution(originalResolution);
+            await this.getMapViewer().waitForRender();
+          }
+        }
+      }
+    );
+  }
+
+  /**
+   * Tests that disabling a Cities legend class filters the rendered WMS layer.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testAddWMSCitiesClassFilterCheck(): Promise<Test<AbstractBaseGVLayer>> {
+    let rootLayerPath: string | undefined;
+    let classFilterBefore: string | undefined;
+    let classFilterAfter: string | undefined;
+    let itemVisibleAfter: boolean | undefined;
+    let alphaBefore: number | undefined;
+    let alphaAfter: number | undefined;
+    let originalCenter: number[] | undefined;
+    let originalResolution: number | undefined;
+    return this.test(
+      'Test Cities WMS class filter on map...',
+      async (test) => {
+        const mapViewer = this.getMapViewer();
+        const view = mapViewer.getView();
+        const layer = await this.addLayerWMSCitiesWithWFS(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+        await this.waitForLayerBoxInLayersPanels(test, layerPath);
+        const legend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
+
+        // Toronto belongs to the large-cities class, which must be visible and toggleable for the pixel comparison.
+        const item = legend?.items.find((entry) => {
+          const style = legend.styleConfig?.[entry.geometryType];
+          return (
+            entry.name === TestConstants.CITIES_LARGE_CLASS &&
+            entry.isVisible &&
+            (style?.type === 'uniqueValue' || style?.type === 'classBreaks') &&
+            (style.hasDefault ? style.info.length - 1 : style.info.length) > 1
+          );
+        });
+
+        if (!item) throw new TestError(`Could not find the legend item for '${TestConstants.CITIES_LARGE_CLASS}'`);
+
+        // Save the view before changing it so finalization can restore the map even if the test fails.
+        originalCenter = view.getCenter()?.slice();
+        originalResolution = view.getResolution();
+        if (!originalCenter || originalResolution === undefined) throw new TestError('The map view must have a center and resolution');
+        if (!mapViewer.map.getTargetElement()) throw new TestError('The map must be attached to sample the rendered WMS layer');
+
+        test.addStep('Zooming to Toronto and sampling the rendered WMS layer...');
+        await this.getControllersRegistry().mapController.zoomToLonLatExtentOrCoordinate(TestConstants.CITIES_TORONTO_EXTENT, false);
+        await mapViewer.waitForRender();
+
+        // Sample the WMS layer itself, excluding basemap pixels from the comparison.
+        const pixel = mapViewer.map.getPixelFromCoordinate(
+          mapViewer.convertCoordinateLonLatToMapProj(TestConstants.CITIES_TORONTO_COORDINATE)
+        );
+
+        const before = layer.getOLLayer().getData(pixel);
+        if (!(before instanceof Uint8ClampedArray) || before.length < 4)
+          throw new TestError('Could not read the rendered WMS pixel at Toronto before filtering');
+        alphaBefore = before[3];
+
+        classFilterBefore = legend?.layerFilterClass;
+        test.addStep(`Toggling the '${item.name}' legend class off...`);
+        await this.getControllersRegistry().layerController.setItemVisibility(layerPath, item, false, false);
+
+        // Wait for the filtered WMS image to replace the original before sampling the same pixel.
+        await mapViewer.waitForRender();
+
+        const after = layer.getOLLayer().getData(pixel);
+        if (!(after instanceof Uint8ClampedArray) || after.length < 4)
+          throw new TestError('Could not read the rendered WMS pixel at Toronto after filtering');
+        alphaAfter = after[3];
+
+        const updatedLegend = getStoreLayerLegendLayerByPath(this.getMapId(), layerPath);
+        classFilterAfter = updatedLegend?.layerFilterClass;
+        itemVisibleAfter = updatedLegend?.items.find(
+          (entry) => entry.geometryType === item.geometryType && entry.name === item.name
+        )?.isVisible;
+
+        return layer;
+      },
+      (test) => {
+        test.addStep('Verifying the class visibility and generated filter...');
         Test.assertIsEqual(itemVisibleAfter, false);
         Test.assertIsDefined('class filter after toggle', classFilterAfter);
         Test.assertIsEqual(classFilterAfter.trim().length > 0, true);
         Test.assertIsNotEqual(classFilterAfter, classFilterBefore);
+        test.addStep('Verifying the Toronto city symbol disappears from the rendered WMS layer...');
+
+        // The positive baseline rules out passing simply because the city was not rendered.
+        Test.assertIsDefined('Toronto pixel before filtering', alphaBefore);
+        Test.assertIsEqual(alphaBefore > 0, true);
+        Test.assertIsEqual(alphaAfter, 0);
       },
-      (test) => {
+      async (test) => {
         // Clear the layer from the map and assert it was removed
-        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        try {
+          if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        } finally {
+          // Restore the shared view even if layer cleanup or its assertions fail.
+          if (originalCenter && originalResolution !== undefined) {
+            test.addStep('Restoring the original map view...');
+            const view = this.getMapViewer().getView();
+            view.setCenter(originalCenter);
+            view.setResolution(originalResolution);
+            await this.getMapViewer().waitForRender();
+          }
+        }
       }
     );
   }

@@ -247,6 +247,7 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
     // Test domain fields
     const pEsriDynamicDomainField = this.#layerTester.testAddEsriDynamicWithDomainField();
 
+    // Test domain fields
     const pEsriFeatureDomainField = this.#layerTester.testAddEsriFeatureWithDomainField();
 
     // Resolve when all parallel tests are done

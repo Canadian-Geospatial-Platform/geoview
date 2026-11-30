@@ -79,8 +79,8 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | 1. Core / Utility | `suite-core`            | `CoreTester`                                                                                    | Parallel, then registration   |
 | 1. Core / Utility | `suite-config`          | `ConfigTester`                                                                                  | Parallel                      |
 | 1. Core / Utility | `suite-utilities`       | `UtilitiesCoreTester`, `UtilitiesDateTester`, `UtilitiesGeoTester`, `UtilitiesProjectionTester` | Parallel                      |
-| 2. Layers         | `suite-layer`           | `LayerTester`                                                                                   | Mixed parallel + sequential   |
-| 2. Layers         | `suite-layer-functions` | `LayerTester`                                                                                   | Mixed parallel + sequential   |
+| 2. Layers         | `suite-layer`           | `LayerTester`                                                                                   | Parallel                      |
+| 2. Layers         | `suite-layer-functions` | `LayerTester`                                                                                   | Sequential                    |
 | 3. Map            | `suite-map`             | `MapTester`                                                                                     | Complex mixed; UI checks last |
 | 3. Map            | `suite-map-config`      | `MapConfigTester`, `MapTester`                                                                  | Fully sequential              |
 | 4. Components     | `suite-details`         | `DetailsTester`                                                                                 | Guarded sequential            |
@@ -376,7 +376,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 [↑ Back to top](#table-of-contents)
 
 **Suite:** `suite-layer` · **File:** `tests/suites/suite-layer.ts` · **Tester:** `LayerTester` (`tests/testers/layer-tester.ts`)
-**Execution:** Mixed — parallel for add/remove tests, then sequential for query tests (they change zoom level) · **Guard:** None
+**Execution:** Parallel layer-add tests · **Guard:** None
 
 > **Note:** This suite runs on two separate maps — one with EPSG: 3978 and one with EPSG: 3857 — executing the same tests under both projections.
 
@@ -426,7 +426,7 @@ These checks do not require activating either panel or changing layer visibility
 | `testAddWMSLayerWithDatacubeRingOfFire`          | test      | Test Adding WMS Datacube Ring of Fire XML Halifax on map...                          |
 | `testAddWMSLayerLandcoverGroupDimension`         | test      | Test Adding WMS Landcover group with a group time dimension...                       |
 | `testAddWMSLayerLandcoverGroupDimensionNegative` | test      | Test Adding WMS Landcover sub-layers without a group time dimension...               |
-| `testAddWMSCitiesWithWFS`                        | test      | Test Cities WMS with WFS-backed class items and a toggle-generated class filter       |
+| `testAddWMSCitiesWithWFS`                        | test      | Test Cities WMS addition with WFS-backed toggleable legend class items                |
 | `testAddWMSCitiesWithoutWFS`                     | test      | Test Cities WMS without external WFS uses a service legend image                     |
 | `testAddWMSDuplicateGroupNames`                  | test      | Test Adding WMS with duplicate nested group names on map... (issue #3521)            |
 | `testAddWMSBadUrl`                               | testError | Test Adding WMS with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
@@ -563,7 +563,7 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 [↑ Back to top](#table-of-contents)
 
 **Suite:** `suite-layer-functions` · **File:** `tests/suites/suite-layer-functions.ts` · **Tester:** `LayerTester` (`tests/testers/layer-tester.ts`)
-**Execution:** Mixed — parallel for the duplicate-group-names test, then sequential for zoom/query tests; injection/projection tests run after all parallel work settles · **Guard:** None
+**Execution:** Sequential layer function tests, including zoom, query, projection, and rendered class filtering checks · **Guard:** None
 
 > **Note:** This suite runs on a single map with EPSG: 3857, testing layer controller functions and feature-query behavior.
 
@@ -659,13 +659,15 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 | ---------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
 | `testSetLayerTextVisibility` | test | Test controller text-visibility transitions and repeated assignments synchronize the runtime flag and legend store |
 
-#### 2.2.10 WMS Styles (sequential)
+#### 2.2.10 WMS Styles and Class Filtering (sequential)
 
 [↑ Back to top](#table-of-contents)
 
 | Method                 | Type | Description                                                                                                                                          |
 | ---------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `testSetLayerWmsStyle` | test | Test named/repeated WMS style assignments synchronize runtime, source STYLES, and legend store; undefined/empty selections preserve the active style |
+| `testAddWMSCitiesClassFilterCheck` | test | Test toggling a Cities legend class filters Toronto from the rendered WMS layer |
+| `testAddEsriDynamicClassFilterCheck` | test | Test toggling the freshet legend class filters flood events from the rendered Esri Dynamic layer |
 
 ## 3. Map
 
