@@ -61,7 +61,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
       <b>Text visibility</b> — Layer controller updates synchronize the vector layer's independent text flag and legend store<br/>
       <b>WMS styles</b> — Named and repeated selections synchronize runtime, source STYLES, and legend store; empty selections preserve the active style<br/>
       <b>ESRI geometry pairing</b> — Dynamic feature geometry and OBJECTID pairing<br/>
-      <b>WMS and ESRI Dynamic class filtering</b> — Toggling Cities and freshet classes filters their rendered map images`;
+      <b>WMS and ESRI class filtering</b> — Toggling Cities and freshet classes filters rendered WMS, Dynamic, and Feature layers`;
   }
 
   /**
@@ -70,7 +70,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 28;
+    return 29;
   }
 
   /**
@@ -199,6 +199,9 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
 
     // This test changes the map view to inspect a rendered flood-event symbol.
     await this.#layerTester.testAddEsriDynamicClassFilterCheck();
+
+    // Test the same class on the vector-rendered Esri Feature layer.
+    await this.#layerTester.testAddEsriFeatureClassFilterCheck();
 
     return;
   }
