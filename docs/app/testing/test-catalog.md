@@ -426,6 +426,8 @@ These checks do not require activating either panel or changing layer visibility
 | `testAddWMSLayerWithDatacubeRingOfFire`          | test      | Test Adding WMS Datacube Ring of Fire XML Halifax on map...                          |
 | `testAddWMSLayerLandcoverGroupDimension`         | test      | Test Adding WMS Landcover group with a group time dimension...                       |
 | `testAddWMSLayerLandcoverGroupDimensionNegative` | test      | Test Adding WMS Landcover sub-layers without a group time dimension...               |
+| `testAddWMSCitiesWithWFS`                        | test      | Test Cities WMS with WFS-backed class items and a toggle-generated class filter       |
+| `testAddWMSCitiesWithoutWFS`                     | test      | Test Cities WMS without external WFS uses a service legend image                     |
 | `testAddWMSDuplicateGroupNames`                  | test      | Test Adding WMS with duplicate nested group names on map... (issue #3521)            |
 | `testAddWMSBadUrl`                               | testError | Test Adding WMS with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
 
