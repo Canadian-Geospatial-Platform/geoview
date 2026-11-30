@@ -42,7 +42,7 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests layer addition with rendered Legend and Layers panel entries, expected loading failures, legend icons, and configuration overrides:<br/>
-      <b>ESRI</b> — Dynamic, Feature, Image (+ bad URL, invalid geometry); case-sensitive export bbox/size and returned image dimensions<br/>
+      <b>ESRI</b> — Dynamic (including annotation), Feature, Image (+ bad URL, invalid geometry); case-sensitive export bbox/size and returned image dimensions<br/>
       <b>WMS/WFS</b> — WMS services, VPN-aware group dimensions, CORS proxy, Cities with and without WFS, metadata/configured names; WFS; bad URLs and WFS without capabilities<br/>
       <b>GeoJSON/CSV</b> — File-based layer addition and bad URLs<br/>
       <b>OGC Feature</b> — Layer addition and bad URL<br/>
@@ -60,7 +60,7 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 50;
+    return 51;
   }
 
   /**
@@ -105,6 +105,9 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
     // Test adding layer EsriDynamic with Raster Layer inside, via Geocore UUID
     // GV Commented out for now, because the layer uuid has changed and the NRCan catalog is broken to go find the new uuid for this test
     // const pLayerEsriDynamicWithRasterLayersViaGeocore = this.#layerTester.testAddEsriDynamicWithRasterLayersViaGeocore();
+
+    // Test adding an annotation layer.
+    const pLayerEsriDynamicAnnotation = this.#layerTester.testAddEsriDynamicAnnotation();
 
     // Test true negative
     const pLayerEsriDynamicBadUrl = this.#layerTester.testAddEsriDynamicBadUrl();
@@ -255,6 +258,7 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
       pLayerEsriDynamicHistoFloods,
       pLayerEsriDynamicCaseSensitive,
       // pLayerEsriDynamicWithRasterLayersViaGeocore,
+      pLayerEsriDynamicAnnotation,
       pLayerEsriDynamicBadUrl,
       pLayerEsriFeatureForestIndustry,
       pLayerEsriFeatureBadUrl,

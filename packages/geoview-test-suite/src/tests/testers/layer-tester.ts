@@ -38,7 +38,7 @@ import { LayerEntryNotSupportingProjectionError } from 'geoview-core/core/except
 import { NoBoundsError } from 'geoview-core/core/exceptions/geoview-exceptions';
 import type { AbstractBaseGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-base-layer';
 import { AbstractGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-gv-layer';
-import type { GVEsriDynamic } from 'geoview-core/geo/layer/gv-layers/raster/gv-esri-dynamic';
+import { GVEsriDynamic } from 'geoview-core/geo/layer/gv-layers/raster/gv-esri-dynamic';
 import { GVGroupLayer } from 'geoview-core/geo/layer/gv-layers/gv-group-layer';
 import { GVWMS } from 'geoview-core/geo/layer/gv-layers/raster/gv-wms';
 import { EsriDynamic } from 'geoview-core/geo/layer/geoview-layers/raster/esri-dynamic';
@@ -72,6 +72,44 @@ export class LayerTester extends GVAbstractTester {
   }
 
   // #region ESRI DYNAMIC
+
+  /**
+   * Tests adding an Esri Dynamic annotation layer.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testAddEsriDynamicAnnotation(): Promise<Test<GVGroupLayer>> {
+    let rootLayerPath: string | undefined;
+    return this.test(
+      'Test adding an Esri Dynamic annotation layer...',
+      async (test) => {
+        const layer = await this.addLayerEsriDynamicAnnotation(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        await this.waitForLayerBoxInLayersPanels(test, layer.getLayerPath());
+        return layer;
+      },
+      (test, layer) => {
+        test.addStep('Verifying the annotation group contains its three annotation sublayers...');
+        const children = layer.getLayers();
+        Test.assertIsArrayEqual(
+          children.map((child) => child.getLayerConfig().layerId),
+          ['3', '4', '6']
+        );
+        children.forEach((child) => {
+          Test.assertIsEqual(child instanceof GVEsriDynamic, true);
+          if (!(child instanceof GVEsriDynamic)) throw new TestError('Expected an Esri Dynamic annotation sublayer');
+          Test.assertIsEqual(child.getLayerConfig().getLayerMetadata()?.type, 'Annotation SubLayer');
+        });
+        LayerTester.#assertCheckLayerExistsInStore(test, this.getMapId(), layer.getLayerPath(), layer.getLayerName());
+      },
+      (test) => {
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+      }
+    );
+  }
 
   /**
    * Tests adding an Esri Dynamic Historical Flood Events layer on the map.
@@ -2555,6 +2593,51 @@ export class LayerTester extends GVAbstractTester {
           // Let restoration render before the next test begins interacting with the shared viewer.
           await DomHelper.waitForReactIdle();
         }
+      }
+    );
+  }
+
+  /**
+   * Tests toggling an Esri Dynamic annotation layer off and on.
+   *
+   * @returns A promise resolving with the layer and its runtime and store visibility snapshots
+   */
+  testToggleEsriDynamicAnnotationVisibility(): Promise<Test<LayerTestResult<boolean[]>>> {
+    let rootLayerPath: string | undefined;
+    const mapId = this.getMapId();
+    return this.test(
+      'Test toggling Esri Dynamic annotation visibility...',
+      async (test) => {
+        const gvLayer = await this.addLayerEsriDynamicAnnotation(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = gvLayer.getLayerPath();
+        await this.waitForLayerBoxInLayersPanels(test, layerPath);
+        const initialRuntime = gvLayer.getVisible();
+        const initialStore = getStoreLayerVisible(mapId, layerPath);
+
+        test.addStep('Toggling the annotation layer off...');
+        this.getMapViewer().layer.setOrToggleLayerVisibility(layerPath);
+        await whenThisThen(() => getStoreLayerVisible(mapId, layerPath) === false);
+        const hiddenRuntime = gvLayer.getVisible();
+        const hiddenStore = getStoreLayerVisible(mapId, layerPath);
+
+        test.addStep('Toggling the annotation layer on...');
+        this.getMapViewer().layer.setOrToggleLayerVisibility(layerPath);
+        await whenThisThen(() => getStoreLayerVisible(mapId, layerPath) === true);
+        const visibleRuntime = gvLayer.getVisible();
+        const visibleStore = getStoreLayerVisible(mapId, layerPath);
+
+        return { gvLayer, data: [initialRuntime, initialStore, hiddenRuntime, hiddenStore, visibleRuntime, visibleStore] };
+      },
+      (test, result) => {
+        test.addStep('Verifying runtime and store visibility for each transition...');
+        Test.assertIsArrayEqual(result.data, [true, true, false, false, true, true]);
+      },
+      (test) => {
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }

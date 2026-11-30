@@ -309,6 +309,11 @@ export class TestConstants {
   /** Tolerance (projection units / metres in EPSG:3978 and EPSG:3857) for matching a paired geometry to its own OBJECTID's ground-truth extent center */
   static readonly JUNCTION_PAIRING_TOLERANCE_METERS: number = 50000;
 
+  /** Esri Dynamic annotation fixture. */
+  static readonly ESRI_ANNOTATION_URL = 'https://geoappext.nrcan.gc.ca/arcgis/rest/services/FGP/TE/MapServer';
+  static readonly ESRI_ANNOTATION_LAYER_ID = '1';
+  static readonly ESRI_ANNOTATION_NAME = 'Test Annotation';
+
   /** Historical Flood */
   static readonly HISTORICAL_FLOOD_URL_MAP_SERVER: string =
     'https://maps-cartes.services.geo.ca/server_serveur/rest/services/NRCan/historical_flood_event_en/MapServer';

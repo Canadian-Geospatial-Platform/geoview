@@ -54,7 +54,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
       <b>GeometryCollection</b> — GeoJSON GeometryCollection layer loading<br/>
       <b>GeoCore visibility</b> — Group defaultVisibility=false (only when heavy tests are enabled)<br/>
       <b>Layer naming</b> — Repeated renaming through the public LayerApi updates runtime, legend store, and the rendered Layers panel label<br/>
-      <b>Layer visibility</b> — Explicit updates and toggles through the public LayerApi; making a child and its parents visible<br/>
+      <b>Layer visibility</b> — Explicit updates and toggles through the public LayerApi, including an annotation layer; making a child and its parents visible<br/>
       <b>Layer opacity</b> — Parent-to-child propagation, independent child updates, runtime parent caps versus requested store opacity, and restoration from transparency<br/>
       <b>Details queryability</b> — Public LayerApi updates synchronize the legend store; disabling excludes features and re-enabling restores them<br/>
       <b>Hoverability</b> — Public LayerApi updates synchronize the legend store; disabling excludes hover results and re-enabling restores them<br/>
@@ -70,7 +70,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 27;
+    return 28;
   }
 
   /**
@@ -169,6 +169,9 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
 
     // Test the public LayerApi explicit visibility and toggle behavior
     await this.#layerTester.testSetOrToggleLayerVisibility();
+
+    // Test annotation visibility toggles through the public LayerApi.
+    await this.#layerTester.testToggleEsriDynamicAnnotationVisibility();
 
     // Test hidden-by-parent child + setLayerVisibleIncludingParents parent crawl (drives the panels' hidden/available lists)
     await this.#layerTester.testSetLayerVisibleIncludingParents();

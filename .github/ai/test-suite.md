@@ -69,6 +69,10 @@ Read only the linked section of each doc: search for its heading and read to the
 - For raster initial-visibility tests, wait for the first load before reading OpenLayers visibility:
   `AbstractGVLayer` applies the configured value on that transition. Inspect the store directly when
   testing initial collapsed state, without expanding groups or requiring hidden child boxes to render.
+- The [annotation fixture](../../docs/app/testing/test-catalog.md#211-esri-dynamic--lifecycle) resolves service
+  layer `1` as a `GVGroupLayer` containing annotation sublayers, not a `GVEsriDynamic` leaf; toggle the group
+  when testing visibility of the configured entry. Its registration callback receives an
+  `EsriDynamicLayerEntryConfig` before the loaded entry is replaced by a group.
 
 - Data-table global-filter UI checks must edit the search input: `useGlobalFilter` initializes local state
   from the store and subsequently writes local changes back, but does not consume later programmatic store changes.
