@@ -119,8 +119,9 @@
           return;
         }
         const next = new URL(window.location.href);
-        next.search = '';
-        next.searchParams.set('tileset', resolved);
+        // Unencoded so the address bar stays readable; the search setter still escapes characters such as #
+        next.search = `tileset=${resolved}`;
+        next.hash = '';
         window.location.href = next.toString();
       });
 
