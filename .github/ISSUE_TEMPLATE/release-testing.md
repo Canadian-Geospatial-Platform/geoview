@@ -113,7 +113,7 @@ labels: ["testing", "release"]
 
 - [ ] [Left Panel — Layer List](../../docs/programming/release-testing/08-layers.md#left-panel--layer-list) (16 tests)
 - [ ] [Hidden Layers in Component Panels](../../docs/programming/release-testing/08-layers.md#hidden-layers-in-component-panels) (7 tests)
-- [ ] [Add Layer](../../docs/programming/release-testing/08-layers.md#add-layer) (37 tests)
+- [ ] [Add Layer](../../docs/programming/release-testing/08-layers.md#add-layer) (38 tests)
 - [ ] [Right Panel — Layer Info & Settings](../../docs/programming/release-testing/08-layers.md#right-panel--layer-info--settings) (46 tests)
 - [ ] [Layer Type Configs](../../docs/programming/release-testing/08-layers.md#layer-type-configs) (27 tests)
 
