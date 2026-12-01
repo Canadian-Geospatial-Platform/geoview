@@ -3,9 +3,18 @@ import { GVAbstractTester } from './abstract-gv-tester';
 import { Test } from '../core/test';
 import { TestSkippedError } from '../core/exceptions';
 import type { ClassType } from 'geoview-core/core/types/global-types';
-import type { MapConfigLayerEntry, TypeGeoviewLayerConfig, TypeGeoviewLayerType } from 'geoview-core/api/types/layer-schema-types';
+import type {
+  MapConfigLayerEntry,
+  TypeGeoviewLayerConfig,
+  TypeGeoviewLayerType,
+  TypeLayerEntryConfig,
+} from 'geoview-core/api/types/layer-schema-types';
 import type { TypeOutfields } from 'geoview-core/api/types/map-schema-types';
-import type { ConfigBaseClass } from 'geoview-core/api/config/validation-classes/config-base-class';
+import type {
+  ConfigBaseClass,
+  ConfigBaseClassProps,
+  TypeLayerEntryShell,
+} from 'geoview-core/api/config/validation-classes/config-base-class';
 import type { AbstractBaseLayerEntryConfig } from 'geoview-core/api/config/validation-classes/abstract-base-layer-entry-config';
 import { EsriImageLayerEntryConfig } from 'geoview-core/api/config/validation-classes/raster-validation-classes/esri-image-layer-entry-config';
 import { EsriFeatureLayerEntryConfig } from 'geoview-core/api/config/validation-classes/vector-validation-classes/esri-feature-layer-entry-config';
@@ -21,8 +30,10 @@ import { KmlLayerEntryConfig } from 'geoview-core/api/config/validation-classes/
 import { GeoTIFFLayerEntryConfig } from 'geoview-core/api/config/validation-classes/raster-validation-classes/geotiff-layer-entry-config';
 import { ConfigApi, type ConfigFromTypeInfo } from 'geoview-core/api/config/config-api';
 import type { GeoCoreLayerConfigResponse } from 'geoview-core/api/config/geocore';
-import { GeoCore } from 'geoview-core/api/config/geocore';
+import { attachGeoCoreResolvedEntries, GeoCore, resolveGeoCoreLayerEntries } from 'geoview-core/api/config/geocore';
 import { Config } from 'geoview-core/api/config/config';
+import { ConfigValidation } from 'geoview-core/api/config/config-validation';
+import { GeoViewError } from 'geoview-core/core/exceptions/geoview-exceptions';
 import type { LayerNoCapabilitiesError } from 'geoview-core/core/exceptions/layer-exceptions';
 import { LayerServiceMetadataUnableToFetchError } from 'geoview-core/core/exceptions/layer-exceptions';
 import { EsriDynamic } from 'geoview-core/geo/layer/geoview-layers/raster/esri-dynamic';
@@ -37,11 +48,48 @@ import { WKB } from 'geoview-core/geo/layer/geoview-layers/vector/wkb';
 import { KML } from 'geoview-core/geo/layer/geoview-layers/vector/kml';
 import { GeoTIFF } from 'geoview-core/geo/layer/geoview-layers/raster/geotiff';
 import { logger } from 'geoview-core/core/utils/logger';
+import { getRequestedOgcLayerIds, restrictOgcLayerEntries } from 'geoview-core/core/utils/ogc-layer-helper';
+import { UtilAddLayer } from 'geoview-core/core/components/layers/left-panel/add-new-layer/add-layer-utils';
+import { generateId } from 'geoview-core/core/utils/utilities';
 
 /**
  * Main Config testing class.
  */
 export class ConfigTester extends GVAbstractTester {
+  static readonly OGC_LAYER_RESTRICTION_URL = 'https://example.test/ows?SERVICE=WFS&LaYeRs=pub%3Arequested-layer%2CAnother%3ALayer';
+
+  static readonly OGC_WMS_LAYER_RESTRICTION_URL = 'https://example.test/wms?SERVICE=WMS&layers=pub%3Arequested-layer';
+
+  static readonly OGC_EMPTY_LAYERS_URL = 'https://example.test/ows?LAYERS=namespace%3Alayer%2C';
+
+  static readonly OGC_LAYER_FIXTURE_ID = 'wfs-restriction-fixture';
+
+  static readonly OGC_REQUESTED_LAYER_ID = 'pub:requested-layer';
+
+  static readonly OGC_OTHER_REQUESTED_LAYER_ID = 'Another:Layer';
+
+  static readonly OGC_REQUESTED_GROUP_ID = 'namespace:requested-group';
+
+  static readonly OGC_REQUESTED_LEAF_ID = 'namespace:requested-leaf';
+
+  static readonly OGC_GROUP_SIBLING_ID = 'namespace:sibling';
+
+  static readonly OGC_UNRELATED_LAYER_ID = 'unrelated:layer';
+
+  static readonly OGC_ADVERTISED_LAYER_ID = 'namespace:advertised';
+
+  static readonly OGC_MISSING_LAYER_ID = 'namespace:missing';
+
+  static readonly GEOCORE_FIXTURE_URL = 'https://example.test/MapServer';
+
+  static readonly GEOCORE_FIXTURE_LAYER_ID = 'geocore-fixture';
+
+  static readonly GEOCORE_FIXTURE_GROUP_ID = 'custom-group';
+
+  static readonly GEOCORE_RCS_LAYER_IDS = [0, 1, 2];
+
+  static readonly GEOCORE_CUSTOM_LAYER_ID = 7;
+
   /**
    * Returns the name of the Tester.
    *
@@ -756,6 +804,59 @@ export class ConfigTester extends GVAbstractTester {
     );
   }
 
+  /**
+   * Tests WMS LAYERS URL restrictions scope discovered entries and the final Add Layer config.
+   *
+   * @returns A promise that resolves when the WMS restriction checks complete
+   */
+  testWmsLayerRestrictionFixture(): Promise<Test<{ requestedIds: string[]; finalConfigIds: string[] }>> {
+    const requestedLayerId = ConfigTester.OGC_REQUESTED_LAYER_ID;
+
+    // Keep capabilities deterministic while exercising the same shared restriction used by WMS discovery.
+    const serviceEntries: TypeLayerEntryShell[] = [
+      { id: requestedLayerId, layerName: 'Requested layer' },
+      { id: ConfigTester.OGC_OTHER_REQUESTED_LAYER_ID, layerName: 'Other layer' },
+      { id: ConfigTester.OGC_UNRELATED_LAYER_ID, layerName: 'Unrelated layer' },
+    ];
+
+    return this.test(
+      'Test WMS LAYERS URL restrictions scope discovered entries...',
+      (test) => {
+        test.addStep('Parsing the explicitly requested WMS layer identifier...');
+        const requestedIds = getRequestedOgcLayerIds(ConfigTester.OGC_WMS_LAYER_RESTRICTION_URL) ?? [];
+        test.addStep('Restricting the WMS capabilities fixture to the requested layer...');
+        const restrictedEntries = restrictOgcLayerEntries(serviceEntries, requestedIds);
+        const layerTree = WMS.createGeoviewLayerConfig(
+          generateId(),
+          'WMS restriction fixture',
+          ConfigTester.OGC_WMS_LAYER_RESTRICTION_URL,
+          undefined,
+          false,
+          restrictedEntries,
+          false
+        );
+
+        // Check the final builder as well as discovery so filtered-out IDs cannot re-enter the config.
+        const finalConfig = UtilAddLayer.buildGeoLayerToAdd({
+          layerIdsToAdd: requestedIds,
+          layerName: 'Requested layer',
+          layerType: 'ogcWms',
+          layerURL: ConfigTester.OGC_WMS_LAYER_RESTRICTION_URL,
+          layerTree,
+          isGeoCore: false,
+        });
+        const finalConfigIds = finalConfig.listOfLayerEntryConfig?.map((entry) => entry.layerId) ?? [];
+        return { requestedIds, finalConfigIds };
+      },
+      (test, result) => {
+        test.addStep('Verifying the capabilities fixture exposes only the requested WMS layer...');
+        Test.assertIsArrayEqual(result.requestedIds, [requestedLayerId]);
+        test.addStep('Verifying unrelated WMS layers are absent from the final Add Layer config...');
+        Test.assertIsArrayEqual(result.finalConfigIds, [requestedLayerId]);
+      }
+    );
+  }
+
   // #endregion WMS
 
   // #region WFS
@@ -908,6 +1009,146 @@ export class ConfigTester extends GVAbstractTester {
 
         // Verify the layer outfields
         ConfigTester.#helperStepOutfields(test, result[0], TestConstants.GEOMET_WFS_OUTFIELDS);
+      }
+    );
+  }
+
+  /**
+   * Tests OGC LAYERS URL parsing, discovery scoping, and final Add Layer configuration.
+   *
+   * @returns A promise that resolves when the discovery restriction checks complete
+   */
+  testOgcLayerRestrictionFixtures(): Promise<
+    Test<{
+      parsedIds: string[];
+      requestedIds: string[];
+      finalConfigIds: string[];
+      requestedGroupIds: string[];
+      requestedLeafIds: string[];
+      unrestrictedIds: string[];
+    }>
+  > {
+    const requestedLayerId = ConfigTester.OGC_REQUESTED_LAYER_ID;
+    const otherRequestedLayerId = ConfigTester.OGC_OTHER_REQUESTED_LAYER_ID;
+    const groupId = ConfigTester.OGC_REQUESTED_GROUP_ID;
+    const leafId = ConfigTester.OGC_REQUESTED_LEAF_ID;
+
+    // Include a requested leaf, a parent group with a sibling, and an unrelated top-level entry.
+    const serviceEntries: TypeLayerEntryShell[] = [
+      { id: requestedLayerId, layerName: 'Requested layer' },
+      {
+        id: groupId,
+        layerName: 'Requested group',
+        listOfLayerEntryConfig: [
+          { id: leafId, layerName: 'Requested leaf' },
+          { id: ConfigTester.OGC_GROUP_SIBLING_ID, layerName: 'Sibling' },
+        ],
+      },
+      { id: otherRequestedLayerId, layerName: 'Other requested layer' },
+      { id: ConfigTester.OGC_UNRELATED_LAYER_ID, layerName: 'Unrelated layer' },
+    ];
+
+    return this.test(
+      'Test OGC LAYERS URL restrictions scope discovered entries...',
+      (test) => {
+        test.addStep('Parsing namespaced identifiers from mixed-case LAYERS and URL-encoded values...');
+        const parsedIds = getRequestedOgcLayerIds(ConfigTester.OGC_LAYER_RESTRICTION_URL) ?? [];
+        test.addStep('Restricting a fixture catalog to multiple requested layers...');
+        const restrictedEntries = restrictOgcLayerEntries(serviceEntries, parsedIds);
+        const requestedIds = restrictedEntries.map((entry) => `${entry.id}`);
+        const layerTree = WFS.createGeoviewLayerConfig(
+          ConfigTester.OGC_LAYER_FIXTURE_ID,
+          'WFS restriction fixture',
+          ConfigTester.OGC_LAYER_RESTRICTION_URL,
+          false,
+          'all',
+          restrictedEntries
+        );
+
+        // Verify Add Layer preserves the discovery restriction through final configuration construction.
+        const finalConfig = UtilAddLayer.buildGeoLayerToAdd({
+          layerIdsToAdd: requestedIds,
+          layerName: 'Requested layers',
+          layerType: 'ogcWfs',
+          layerURL: ConfigTester.OGC_LAYER_RESTRICTION_URL,
+          layerTree,
+          isGeoCore: false,
+        });
+        const finalConfigIds = finalConfig.listOfLayerEntryConfig?.map((entry) => entry.layerId) ?? [];
+        test.addStep('Keeping a requested group subtree while excluding unrelated entries...');
+        const requestedGroupEntries = restrictOgcLayerEntries(serviceEntries, [groupId]);
+
+        // A group request intentionally keeps every descendant, including the sibling beneath that group.
+        const requestedGroupIds = [
+          ...requestedGroupEntries.map((entry) => `${entry.id}`),
+          ...(requestedGroupEntries[0].listOfLayerEntryConfig?.map((entry) => `${entry.id}`) ?? []),
+        ];
+        test.addStep('Keeping a requested leaf without its parent or sibling...');
+        const requestedLeafIds = restrictOgcLayerEntries(serviceEntries, [leafId]).map((entry) => `${entry.id}`);
+        test.addStep('Leaving the full catalog unchanged when LAYERS is absent...');
+        const unrestrictedIds = restrictOgcLayerEntries(serviceEntries, undefined).map((entry) => `${entry.id}`);
+        return { parsedIds, requestedIds, finalConfigIds, requestedGroupIds, requestedLeafIds, unrestrictedIds };
+      },
+      (test, result) => {
+        test.addStep('Verifying case, namespace, and URL decoding are preserved...');
+        Test.assertIsArrayEqual(result.parsedIds, [requestedLayerId, otherRequestedLayerId]);
+        test.addStep('Verifying only the requested entries are exposed...');
+        Test.assertIsArrayEqual(result.requestedIds, [requestedLayerId, otherRequestedLayerId]);
+        test.addStep('Verifying the final Add Layer configuration contains only requested entries...');
+        Test.assertIsArrayEqual(result.finalConfigIds, [requestedLayerId, otherRequestedLayerId]);
+        test.addStep('Verifying a requested group retains descendants but not unrelated entries...');
+        Test.assertIsArrayEqual(result.requestedGroupIds, [groupId, leafId, ConfigTester.OGC_GROUP_SIBLING_ID]);
+        test.addStep('Verifying a requested leaf excludes its parent and sibling...');
+        Test.assertIsArrayEqual(result.requestedLeafIds, [leafId]);
+        test.addStep('Verifying unrestricted discovery retains the full service catalog...');
+        Test.assertIsArrayEqual(result.unrestrictedIds, [
+          requestedLayerId,
+          groupId,
+          otherRequestedLayerId,
+          ConfigTester.OGC_UNRELATED_LAYER_ID,
+        ]);
+      }
+    );
+  }
+
+  /**
+   * Tests that an OGC LAYERS identifier absent from capabilities raises validation feedback.
+   *
+   * @returns A promise that resolves when the expected validation error is observed
+   */
+  testOgcLayerRestrictionUnknownId(): Promise<Test<GeoViewError>> {
+    const serviceEntries: TypeLayerEntryShell[] = [{ id: ConfigTester.OGC_ADVERTISED_LAYER_ID, layerName: 'Advertised layer' }];
+
+    return this.testError(
+      'Test an unknown OGC LAYERS identifier does not fall back to the catalog...',
+      GeoViewError,
+      (test) => {
+        test.addStep('Restricting a fixture catalog to an unadvertised identifier...');
+        restrictOgcLayerEntries(serviceEntries, [ConfigTester.OGC_MISSING_LAYER_ID]);
+      },
+      (test, error) => {
+        test.addStep('Verifying the requested layer validation error...');
+        Test.assertIsEqual(error.messageKey, 'validation.layer.requestedLayersNotFound');
+      }
+    );
+  }
+
+  /**
+   * Tests that an empty OGC LAYERS identifier raises validation feedback.
+   *
+   * @returns A promise that resolves when the expected validation error is observed
+   */
+  testOgcLayerRestrictionEmptyId(): Promise<Test<GeoViewError>> {
+    return this.testError(
+      'Test an empty OGC LAYERS identifier is rejected...',
+      GeoViewError,
+      (test) => {
+        test.addStep('Parsing a LAYERS parameter containing an empty identifier...');
+        getRequestedOgcLayerIds(ConfigTester.OGC_EMPTY_LAYERS_URL);
+      },
+      (test, error) => {
+        test.addStep('Verifying the empty identifier validation error...');
+        Test.assertIsEqual(error.messageKey, 'validation.layer.emptyLayersParameter');
       }
     );
   }
@@ -1595,6 +1836,128 @@ export class ConfigTester extends GVAbstractTester {
         test.addStep('Verifying the expected GeoCore ESRI Feature config...');
         Test.assertJsonObject(result, expectedConfig);
         Test.assertIsArrayLengthEqual(result.configInfo.listOfLayerEntryConfig, 1);
+      }
+    );
+  }
+
+  /**
+   * Tests missing and empty GeoCore sublayer lists fall back to resolved entries.
+   *
+   * @returns A promise that resolves with the resulting fixture configurations
+   */
+  testGeocoreMissingOrEmptyEntriesFallback(): Promise<
+    Test<{
+      missingListIds: string[];
+      emptyListIds: string[];
+      omittedGroupIds: string[];
+      emptyGroupIds: string[];
+      inlineSelectionIds: string[];
+      groupName: string | undefined;
+      groupVisible: boolean | undefined;
+      groupLegendCollapsed: boolean | undefined;
+    }>
+  > {
+    // Use real layer-entry config instances as resolved RCS/GCS data without fetching either service.
+    const sourceConfig = EsriDynamic.createGeoviewLayerConfig(
+      ConfigTester.GEOCORE_FIXTURE_LAYER_ID,
+      'GeoCore fixture',
+      ConfigTester.GEOCORE_FIXTURE_URL,
+      false,
+      []
+    );
+    const createEntries = (layerIds: number[]): TypeLayerEntryConfig[] =>
+      EsriDynamic.createGeoviewLayerConfig(
+        sourceConfig.geoviewLayerId,
+        sourceConfig.geoviewLayerName,
+        ConfigTester.GEOCORE_FIXTURE_URL,
+        false,
+        layerIds.map((id) => ({ id, layerName: `Fixture layer ${id}` }))
+      ).listOfLayerEntryConfig;
+    const rcsEntries = createEntries(ConfigTester.GEOCORE_RCS_LAYER_IDS);
+
+    // A non-empty custom list models a GCS override; an empty one should not replace RCS defaults.
+    const customEntries = createEntries([ConfigTester.GEOCORE_CUSTOM_LAYER_ID]);
+
+    // This group mirrors the reported JSON input: wrapper settings are present, but children are omitted.
+    const inlineGroupWithoutChildren: ConfigBaseClassProps = {
+      layerId: ConfigTester.GEOCORE_FIXTURE_GROUP_ID,
+      entryType: 'group',
+      layerName: 'IAAC Projects',
+      initialSettings: { states: { legendCollapsed: true, visible: false } },
+      geoviewLayerConfig: sourceConfig,
+    };
+
+    // Cover callers that provide an explicit empty array instead of omitting the children property.
+    const inlineGroupWithEmptyChildren = { ...inlineGroupWithoutChildren, listOfLayerEntryConfig: [] };
+
+    // Select only the final RCS entry to ensure an explicit inline list still wins over defaults/custom entries.
+    const inlineSelection = [rcsEntries[2]];
+
+    return this.test(
+      'Test missing or empty GeoCore lists use resolved entries and retain overrides...',
+      (test) => {
+        test.addStep('Preparing each fixture through config validation and revalidation...');
+        const createResolvedConfig = (
+          inlineEntries: (ConfigBaseClassProps | TypeLayerEntryConfig)[] | undefined,
+          customList: TypeLayerEntryConfig[] | undefined
+        ): TypeGeoviewLayerConfig => {
+          const resolution = resolveGeoCoreLayerEntries(inlineEntries, customList, rcsEntries);
+          const [prevalidated] = Config.prevalidateGeoviewLayersConfig(
+            [
+              {
+                ...sourceConfig,
+                // Plain inline group props are accepted before prevalidation despite the class-only list type.
+                listOfLayerEntryConfig: resolution.selectedListOfLayerEntryConfig as TypeLayerEntryConfig[],
+              },
+            ],
+            (error) => {
+              throw error;
+            }
+          );
+          const validatedConfig = prevalidated as TypeGeoviewLayerConfig;
+          if (resolution.useRcsFallback) {
+            // RCS entries are class instances, so attach them after the inline wrapper passes prevalidation.
+            attachGeoCoreResolvedEntries(validatedConfig, resolution.inlineGroup, resolution.resolvedEntries);
+            ConfigValidation.validateListOfGeoviewLayerConfig([validatedConfig]);
+          }
+          return validatedConfig;
+        };
+
+        test.addStep('Resolving omitted and explicitly empty top-level lists...');
+        const missingListConfig = createResolvedConfig(undefined, undefined);
+        const emptyListConfig = createResolvedConfig([], undefined);
+        test.addStep('Resolving omitted and explicitly empty inline group children...');
+        const omittedGroupConfig = createResolvedConfig([inlineGroupWithoutChildren], undefined);
+        const emptyGroupConfig = createResolvedConfig([inlineGroupWithEmptyChildren], customEntries);
+        test.addStep('Preserving a non-empty inline selection over custom and default entries...');
+        const inlineSelectionConfig = createResolvedConfig(inlineSelection, customEntries);
+        const omittedGroup = omittedGroupConfig.listOfLayerEntryConfig[0];
+        const omittedGroupSettings = omittedGroup.getInitialSettings();
+        return {
+          missingListIds: missingListConfig.listOfLayerEntryConfig.map((entry) => entry.layerId),
+          emptyListIds: emptyListConfig.listOfLayerEntryConfig.map((entry) => entry.layerId),
+          omittedGroupIds: omittedGroup.listOfLayerEntryConfig?.map((entry) => entry.layerId) ?? [],
+          emptyGroupIds: emptyGroupConfig.listOfLayerEntryConfig[0].listOfLayerEntryConfig?.map((entry) => entry.layerId) ?? [],
+          inlineSelectionIds: inlineSelectionConfig.listOfLayerEntryConfig.map((entry) => entry.layerId),
+          groupName: omittedGroup.getLayerName(),
+          groupVisible: omittedGroupSettings?.states?.visible,
+          groupLegendCollapsed: omittedGroupSettings?.states?.legendCollapsed,
+        };
+      },
+      (test, result) => {
+        test.addStep('Verifying omitted and empty top-level lists use all RCS entries...');
+        Test.assertIsArrayEqual(result.missingListIds, ConfigTester.GEOCORE_RCS_LAYER_IDS.map(String));
+        Test.assertIsArrayEqual(result.emptyListIds, ConfigTester.GEOCORE_RCS_LAYER_IDS.map(String));
+        test.addStep('Verifying the empty inline group uses RCS entries...');
+        Test.assertIsArrayEqual(result.omittedGroupIds, ConfigTester.GEOCORE_RCS_LAYER_IDS.map(String));
+        test.addStep('Verifying non-empty GCS custom entries still take precedence...');
+        Test.assertIsArrayEqual(result.emptyGroupIds, [String(ConfigTester.GEOCORE_CUSTOM_LAYER_ID)]);
+        test.addStep('Verifying a non-empty inline selection remains limited to its selected entry...');
+        Test.assertIsArrayEqual(result.inlineSelectionIds, [String(ConfigTester.GEOCORE_RCS_LAYER_IDS[2])]);
+        test.addStep('Verifying supplied group name and initial settings are retained...');
+        Test.assertIsEqual(result.groupName, 'IAAC Projects');
+        Test.assertIsEqual(result.groupVisible, false);
+        Test.assertIsEqual(result.groupLegendCollapsed, true);
       }
     );
   }

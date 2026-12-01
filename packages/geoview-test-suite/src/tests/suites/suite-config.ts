@@ -43,9 +43,9 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
   override getDescriptionAsHtml(): string {
     return `Tests layer configuration initialization, metadata processing, and validation:<br/>
       <b>ESRI</b> — Dynamic, Feature, and Image initialization and bad URLs; Dynamic and Feature metadata processing<br/>
-      <b>OGC</b> — WMS, WFS, OGC Feature (happy path + bad URL), WMS sublayer configurations and WFS without capabilities<br/>
+      <b>OGC</b> — WMS, WFS, OGC Feature (happy path + bad URL), WMS sublayer configurations, WFS without capabilities, and WMS/WFS LAYERS restrictions<br/>
       <b>File-based</b> — GeoJSON metadata and GeometryCollection configs; CSV, WKB, KML, GeoTIFF; bad URL skip/error expectations<br/>
-      <b>GeoCore</b> — Standalone UUID resolution; Add Layer initialization preserves the selected FeatureServer layer<br/>
+      <b>GeoCore</b> — Standalone UUID resolution; Add Layer initialization preserves the selected FeatureServer layer; empty sublayer lists fall back to resolved entries<br/>
       <b>Settings</b> — initialSettings cascade to sublayers`;
   }
 
@@ -55,7 +55,7 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 40;
+    return 45;
   }
 
   /**
@@ -134,6 +134,9 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
     // Test a true negative
     const pWMSBadUrl = this.#configTester.testInitWMSBadUrl();
 
+    // Test deterministic WMS LAYERS URL restrictions
+    const pWmsLayerRestriction = this.#configTester.testWmsLayerRestrictionFixture();
+
     // Process the WMS Airborne Radioactivity
     const pProcessWMSAirborneRadioactivity = this.#configTester.testProcessWMSAirborneRadioactivity(this.getIsRunningOnVPN());
 
@@ -145,6 +148,11 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
 
     // Test a true negative
     const pWFSOkayUrlNoCap = this.#configTester.testInitWFSOkayUrlNoCap();
+
+    // Test deterministic OGC LAYERS URL restrictions
+    const pOgcLayerRestriction = this.#configTester.testOgcLayerRestrictionFixtures();
+    const pOgcLayerRestrictionUnknownId = this.#configTester.testOgcLayerRestrictionUnknownId();
+    const pOgcLayerRestrictionEmptyId = this.#configTester.testOgcLayerRestrictionEmptyId();
 
     // Process the WFS Geomet
     const pWFSGeomet = this.#configTester.testProcessWFSGeomet();
@@ -197,6 +205,7 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
     // Test a Geocore
     const pGeocoreAirborne = this.#configTester.testStandaloneGeocoreWithAirborne();
     const pGeocoreEsriFeature = this.#configTester.testInitGeocoreEsriFeaturePreservesLayerId();
+    const pGeocoreMissingOrEmptyEntries = this.#configTester.testGeocoreMissingOrEmptyEntriesFallback();
 
     // Test settings cascade to sublayers
     const pSettingsCascadeToSublayers = this.#configTester.testSettingsCascadeToSublayers();
@@ -220,10 +229,14 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
       pWMSDatacubeMSI,
       pWMSDatacubeMSINoFullSubLayers,
       pWMSBadUrl,
+      pWmsLayerRestriction,
       pProcessWMSAirborneRadioactivity,
       pWFSCurrentConditions,
       pWFSBadUrl,
       pWFSOkayUrlNoCap,
+      pOgcLayerRestriction,
+      pOgcLayerRestrictionUnknownId,
+      pOgcLayerRestrictionEmptyId,
       pWFSGeomet,
       pOGcFeature,
       pOgcFeatureBadUrl,
@@ -242,6 +255,7 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
       pGeoTIFFSkip,
       pGeocoreAirborne,
       pGeocoreEsriFeature,
+      pGeocoreMissingOrEmptyEntries,
       pSettingsCascadeToSublayers,
     ]);
   }
