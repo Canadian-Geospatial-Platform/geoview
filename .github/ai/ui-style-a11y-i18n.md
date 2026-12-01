@@ -352,6 +352,14 @@ Contract: [Select naming](../../docs/app/accessibility.md#select-naming) and
   cannot override its `id`. The visible `label` also goes to Material Select for the outlined notch.
   With `aria-label`, no InputLabel is rendered and no `labelId` is connected.
 
+### Collapse and Slider
+
+When editing a disclosure, verify that the trigger's expanded state follows the Collapse and
+that its control reference resolves to a unique mounted element. For sliders, check the accessible
+name and value of each thumb independently. Follow the
+[component guidance](../../docs/app/accessibility.md#collapse-controls-and-slider-names) for naming
+props, value formatting, and keyboard verification.
+
 ### Accessibility review procedure
 
 Use the public [review checklist](../../docs/app/accessibility.md#code-review-checklist) for expected
