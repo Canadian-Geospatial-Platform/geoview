@@ -13,6 +13,7 @@ import { UseHtmlToReact } from '@/core/components/common/hooks/use-html-to-react
 import { logger } from '@/core/utils/logger';
 import { useMapController } from '@/core/controllers/use-controllers';
 import type { SxStyles } from '@/ui/style/types';
+import { useAppBarPanelFitOptions } from '@/core/components/common/hooks/use-app-bar-panel-fit-options';
 
 /** Props for the GeoList component. */
 type GeoListProps = {
@@ -37,6 +38,7 @@ export function GeoList({ geoListItems, searchValue }: GeoListProps): JSX.Elemen
     return getSxClassesList(theme);
   }, [theme]);
   const mapController = useMapController();
+  const getPanelFitOptions = useAppBarPanelFitOptions();
   const isAboveSmBreakpoint = useMediaQuery(theme.breakpoints.up('sm'));
 
   /**
@@ -49,13 +51,14 @@ export function GeoList({ geoListItems, searchValue }: GeoListProps): JSX.Elemen
           `${geoListItem.name}, ${geoListItem.province}, ${geoListItem.category}`,
           [geoListItem.lng, geoListItem.lat],
           true,
-          geoListItem.bbox
+          geoListItem.bbox,
+          getPanelFitOptions()
         )
         .catch((error: unknown) => {
           logger.logPromiseFailed('Failed to zoomToGeoLocatorLocation in GeoList', error);
         });
     },
-    [mapController]
+    [mapController, getPanelFitOptions]
   );
 
   /**

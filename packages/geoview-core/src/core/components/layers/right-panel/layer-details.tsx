@@ -308,11 +308,15 @@ export function LayerDetails(props: LayerDetailsProps): JSX.Element | null {
     if (isZoomDisabled) {
       return;
     }
+
+    // Full-width app-bar panels must not cover the fitted layer; footer panels stay open.
+    if (containerType === 'appBar') uiController.setActiveAppBarTab(TABS.LAYERS, false, false);
+
     layerController.zoomToLayerExtent(layerPath).catch((error: unknown) => {
       // Log
       logger.logPromiseFailed('in zoomToLayerExtent in layer-details.handleZoomTo', error);
     });
-  }, [isZoomDisabled, layerController, layerPath]);
+  }, [isZoomDisabled, containerType, uiController, layerController, layerPath]);
 
   /**
    * Handles opening the data table for the layer.

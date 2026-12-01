@@ -23,7 +23,8 @@ import { CONST_LAYER_TYPES } from '@/api/types/layer-schema-types';
 import type { SxStyles } from '@/ui/style/types';
 import { ClearFiltersIcon, ZoomToFilteredExtentIcon } from '@/ui/icons';
 import { useStoreAppShowUnsymbolizedFeatures } from '@/core/stores/states/app-state';
-import { useLayerController } from '@/core/controllers/use-controllers';
+import { useLayerController, useUIController } from '@/core/controllers/use-controllers';
+import type { TypeContainerBox } from '@/core/types/global-types';
 import { logger } from '@/core/utils/logger';
 
 /** Properties for the TopToolbar component. */
@@ -34,6 +35,9 @@ interface TopToolbarProps<TData extends DataTableRow> {
 
   /** The path for the current layer being processed. */
   layerPath: string;
+
+  /** The bar hosting this data table. */
+  containerType: TypeContainerBox;
 
   /** Translation function for internationalization. */
   t: (key: string) => string;
@@ -97,6 +101,7 @@ function TopToolbar(props: TopToolbarProps<DataTableRow>): JSX.Element {
   const {
     sxClasses,
     layerPath,
+    containerType,
     t,
     globalFilter,
     useTable,
@@ -110,6 +115,7 @@ function TopToolbar(props: TopToolbarProps<DataTableRow>): JSX.Element {
 
   const showUnsymbolizedFeatures = useStoreAppShowUnsymbolizedFeatures();
   const layerController = useLayerController();
+  const uiController = useUIController();
 
   // Get toolbar message
   const toolbarMessage = useToolbarActionMessage({
@@ -159,6 +165,9 @@ function TopToolbar(props: TopToolbarProps<DataTableRow>): JSX.Element {
 
     if (filteredRows.length === 0) return;
 
+    // Leave footer tables open, but uncover the map when zooming from a full-width app-bar table.
+    if (containerType === 'appBar') uiController.setActiveAppBarTab('data-table', false, false);
+
     // Zoom to the currently filtered rows' extent, or the full layer extent when no filter is active
     const zoomPromise = hasActiveFilters
       ? layerController.zoomToFeaturesExtent(
@@ -171,7 +180,7 @@ function TopToolbar(props: TopToolbarProps<DataTableRow>): JSX.Element {
       // Log
       logger.logPromiseFailed('in handleZoomToFilteredExtent in TopToolbar', error);
     });
-  }, [hasActiveFilters, layerController, layerPath, table]);
+  }, [hasActiveFilters, containerType, uiController, layerController, layerPath, table]);
 
   // #endregion
 

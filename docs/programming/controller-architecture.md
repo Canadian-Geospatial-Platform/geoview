@@ -875,6 +875,11 @@ Feature zooms (Details/Data Table zoom to feature, Details zoom to all results, 
 - **Superseded operations:** a new click or layer switch invalidates pending extent lookups. Interrupted or superseded zooms do not record successful arrival or replace the current highlights.
 - **Fit padding:** `useAppBarPanelFitOptions`/`DomHelper.Map` fit padding add the measured open app-bar panel (left) and nav bar/overview map (right) widths to the fixed `OL_ZOOM_PIXEL_PADDING` (25px). A tall group extent still leaves blank left/right space; that is the extent aspect ratio, not padding.
 
+Zoom actions follow the hosting panel's layout. Full-width app-bar Layers and Data Table panels close before
+zooming to a layer, feature, or filtered extent. AOI and geolocator panels remain open and include the app-bar
+panel fit padding. Details and STAC retain their panel-aware fits, while the small Legend panel keeps its
+existing zoom behavior. Footer-hosted panels do not close when zooming.
+
 Source-level lifecycle and regression notes are maintained in the [map implementation reference](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/map-architecture.md#details-zoom-implementation).
 
 ### LayerCreatorController

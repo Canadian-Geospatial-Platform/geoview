@@ -550,9 +550,16 @@ export class MapController extends AbstractMapViewerController {
    * @param coords - The lon/lat coordinates to zoom to
    * @param useAnimation - Indicates if a zoom animation should be used, default: true
    * @param bbox - Optional bounding box extent for the search result
+   * @param options - Optional fit options, including padding for the open geolocator panel
    * @returns A promise that resolves when the zoom is complete
    */
-  async zoomToGeoLocatorLocation(searchItem: string, coords: Coordinate, useAnimation = true, bbox?: Extent): Promise<void> {
+  async zoomToGeoLocatorLocation(
+    searchItem: string,
+    coords: Coordinate,
+    useAnimation = true,
+    bbox?: Extent,
+    options?: GVFitOptions
+  ): Promise<void> {
     // Get the map id
     const mapId = this.getMapId();
 
@@ -580,6 +587,7 @@ export class MapController extends AbstractMapViewerController {
       // Zoom to extent and await
       await this.zoomToExtent(convertedExtent, useAnimation, {
         maxZoom: 16,
+        ...options,
       });
 
       // Now show the click marker icon
@@ -597,7 +605,7 @@ export class MapController extends AbstractMapViewerController {
       const extent: Extent = [...projectedCoords[0], ...projectedCoords[0]];
 
       // Zoom to extent and await
-      await this.zoomToExtent(extent);
+      await this.zoomToExtent(extent, useAnimation, options);
 
       // Now show the click marker icon
       this.clickMarkerIconShow({ lonlat: coords });
