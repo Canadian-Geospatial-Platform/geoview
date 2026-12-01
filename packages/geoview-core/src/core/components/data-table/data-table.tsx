@@ -803,12 +803,22 @@ function DataTable({
 
       // If the extent was found
       if (extent) {
+        // Close only the full-width app-bar instance before fitting; footer zooms keep their existing padding.
+        if (containerType === 'appBar') uiController.setActiveAppBarTab('data-table', false, false);
+
         // Bring the map into view, like the map info bar and app bar do
         DomHelper.scrollMapSectionIntoView(mapId);
 
-        // Zoom to extent (keeping the feature out of an open app-bar panel) and wait for it to finish
+        // Do not measure the closing panel: React may not have committed its closed state yet.
         layerController
-          .zoomToExtentRestrictedAndHighlight(layerPath, feature, extent, true, getPanelFitOptions(), true)
+          .zoomToExtentRestrictedAndHighlight(
+            layerPath,
+            feature,
+            extent,
+            true,
+            containerType === 'appBar' ? undefined : getPanelFitOptions(),
+            true
+          )
           .catch((error: unknown) => {
             // Log
             logger.logPromiseFailed('zoomToExtentRestrictedAndHighlight in zoomToFeature in DataTable', error);
@@ -818,7 +828,7 @@ function DataTable({
         logger.logError('Cannot zoom to feature, no extent found.');
       }
     },
-    [layerPath, mapId, featureHasExtent, featureOidFieldName, layerController, getPanelFitOptions]
+    [layerPath, mapId, containerType, uiController, featureHasExtent, featureOidFieldName, layerController, getPanelFitOptions]
   );
 
   /**
@@ -1137,6 +1147,7 @@ function DataTable({
         <TopToolbar
           sxClasses={memoSxClasses}
           layerPath={layerPath}
+          containerType={containerType}
           t={t}
           globalFilter={globalFilter}
           useTable={props.table}
@@ -1148,7 +1159,18 @@ function DataTable({
           filterDataToExtent={filterDataToExtent}
         />
       ),
-      [memoSxClasses, layerPath, t, globalFilter, memoColumns, data, unfilteredFeaturesCount, preExtentFeaturesCount, filterDataToExtent]
+      [
+        memoSxClasses,
+        layerPath,
+        containerType,
+        t,
+        globalFilter,
+        memoColumns,
+        data,
+        unfilteredFeaturesCount,
+        preExtentFeaturesCount,
+        filterDataToExtent,
+      ]
     ),
     enableFilterMatchHighlighting: true,
     enableColumnResizing: true,

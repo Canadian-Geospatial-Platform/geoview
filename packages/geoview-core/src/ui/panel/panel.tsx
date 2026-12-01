@@ -171,7 +171,8 @@ function PanelUI(props: TypePanelAppProps): JSX.Element {
           closeBtnRef.current &&
           (currentFocusOwner === focusOwnerAtSchedule || currentFocusOwner === focusTrapContainerId)
         ) {
-          closeBtnRef.current.focus();
+          // Panel focus must not undo an explicit page scroll, such as revealing a footer chart on a map click.
+          closeBtnRef.current.focus({ preventScroll: true });
         }
         onOpen?.();
       }, 'open');
