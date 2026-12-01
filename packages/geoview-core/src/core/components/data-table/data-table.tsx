@@ -191,7 +191,15 @@ function TooltipCell({ children, title, isOpen = false }: TooltipCellProps): JSX
   }, [isOpen]);
 
   return (
-    <Tooltip title={title} arrow open={isTruncated && (isOpen || isHovered)} disableHoverListener disableFocusListener disableTouchListener>
+    <Tooltip
+      title={title}
+      placement="top"
+      arrow
+      open={isTruncated && (isOpen || isHovered)}
+      disableHoverListener
+      disableFocusListener
+      disableTouchListener
+    >
       <Box ref={contentRef} component="span" sx={truncatedCellContentSx} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
         {children}
       </Box>
@@ -1059,8 +1067,12 @@ function DataTable({
       const {
         dataset: { columnId },
       } = cellEl;
-      if (columnId) {
+
+      // Only activate the header tooltip for focus on the cell itself, not its filter or action controls.
+      if (columnId && event.target === cellEl) {
         focusStoreRef.current.setActive(`header-${columnId}`);
+      } else {
+        focusStoreRef.current.setActive(null);
       }
       // Defer scroll correction to avoid layout thrashing during rapid navigation
       requestAnimationFrame(() => scrollCellIntoView(cellEl));

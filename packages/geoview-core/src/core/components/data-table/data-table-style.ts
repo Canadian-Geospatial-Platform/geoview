@@ -93,6 +93,11 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
   },
   filterTextField: {
     minWidth: '50px',
+    '& .MuiInputAdornment-root .MuiIconButton-root.Mui-focusVisible': {
+      borderRadius: theme.shape.borderRadiusFull,
+      outlineOffset: `-${FOCUS_OUTLINE_WIDTH}`,
+      boxShadow: 'none',
+    },
   },
   tableHead: {
     '& th:nth-of-type(-n+3)': {
