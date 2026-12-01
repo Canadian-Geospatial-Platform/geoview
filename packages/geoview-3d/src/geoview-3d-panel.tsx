@@ -7,8 +7,8 @@ import { visuallyHidden } from 'geoview-core/ui/style/default';
 import type { SxStyles } from 'geoview-core/ui/style/types';
 import { useTranslation } from 'geoview-core/core/translation/i18n';
 import { logger } from 'geoview-core/core/utils/logger';
-import { GV_DOM_SUFFIX } from 'geoview-core/core/utils/dom-helper';
-import { useGVElementById } from 'geoview-core/core/stores/states/app-state';
+import { DomHelper } from 'geoview-core/core/utils/dom-helper';
+import { useStoreGeoViewMapId } from 'geoview-core/core/stores/geoview-store';
 import { useStoreUIActiveAppBarTab } from 'geoview-core/core/stores/states/ui-state';
 
 import { getSxClasses } from './geoview-3d-panel-style';
@@ -52,7 +52,7 @@ export function GeoView3DPanel(props: GeoView3DPanelProps): JSX.Element {
   }, [theme]);
 
   const activeAppBarTab = useStoreUIActiveAppBarTab();
-  const getElementById = useGVElementById();
+  const mapId = useStoreGeoViewMapId();
   const [status, setStatus] = useState<TypeTilesetStatus>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
   // Kept here rather than in the overlay so the choice survives closing and reopening the panel.
@@ -70,7 +70,7 @@ export function GeoView3DPanel(props: GeoView3DPanelProps): JSX.Element {
     webgl2AvailableRef.current = TilesetRenderer.isWebGL2Available();
   }
   const isWebGL2Missing = webgl2AvailableRef.current === false;
-  const mapTarget = isPanelOpen && isUrlValid && !isWebGL2Missing ? getElementById(GV_DOM_SUFFIX.mapTarget) : undefined;
+  const mapTarget = isPanelOpen && isUrlValid && !isWebGL2Missing ? DomHelper.getMapTargetElement(mapId) : undefined;
 
   // #region Handlers
 
