@@ -34,6 +34,7 @@ import type { TypeLegendItem } from '@/core/components/layers/types';
 import { getSxClasses } from './legend-styles';
 import { logger } from '@/core/utils/logger';
 import { useNavigateToTab } from '@/core/components/common/hooks/use-navigate-to-tab';
+import { useLayerZoomButtonState } from '@/core/components/common/hooks/use-layer-zoom-button-state';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { useLayerController } from '@/core/controllers/use-controllers';
 
@@ -48,7 +49,6 @@ type ControlActions = {
   handleZoomToLayerVisibleScale: (event: React.MouseEvent) => void;
   handleToggleVisibility: (event: React.MouseEvent) => boolean;
   handleHighlightLayer: (event: React.MouseEvent) => void;
-  handleZoomTo: (event: React.MouseEvent) => void;
 };
 
 /**
@@ -121,26 +121,6 @@ const useControlActions = (layerPath: string): ControlActions => {
           return;
         }
         layerController.setHighlightLayer(layerPath);
-      },
-
-      /**
-       * Handles zooming to the layer's geographic extent.
-       */
-      handleZoomTo: (event: React.MouseEvent): void => {
-        event.stopPropagation();
-        // Read current state values when handler executes
-        const layer = getStoreLayerLegendLayerByPath(mapId, layerPath);
-        const isInVisibleRange = layer?.inVisibleRange || false;
-        const parentHidden = getStoreLayerParentHidden(mapId, layerPath);
-        const isVisible = layer?.visible || false;
-
-        const isZoomToLayerDisabled = !isInVisibleRange || parentHidden || !isVisible || layer?.layerStatus === 'error';
-        if (isZoomToLayerDisabled) {
-          return;
-        }
-        layerController.zoomToLayerExtent(layerPath).catch((error: unknown) => {
-          logger.logPromiseFailed('in zoomToLayerExtent in legend-layer.handleZoomTo', error);
-        });
       },
     };
   }, [layerPath, mapId, layerController]);
@@ -232,6 +212,7 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
   const highlightedLayer = useStoreLayerHighlightedLayer();
   const isFocusTrap = useStoreUIActiveTrapGeoView();
   const layerName = useStoreLayerName(layerPath) ?? layerPath;
+  const { isZoomed, zoomToLayer } = useLayerZoomButtonState(layerPath);
 
   // Is visibility button disabled?
   const isLayerVisibleCapable = layerControls?.visibility ?? false;
@@ -247,11 +228,31 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
   const isZoomToVisibleScaleButton = layerControls?.visibleScale ?? false;
 
   // Is zoom to layer button disabled?
-  const isZoomToLayerDisabled = !isInVisibleRange || parentHidden || !isVisible || layerStatus === 'error';
+  const isZoomToLayerDisabled = !isInVisibleRange || parentHidden || !isVisible || layerStatus === 'error' || isZoomed;
 
   // Component helper
   const controls = useControlActions(layerPath);
   const subTitle = useSubtitle(layerPath, layerChildPaths || [], layerItems || []);
+
+  // #region Handlers
+
+  /**
+   * Handles zooming to the layer's geographic extent.
+   */
+  const handleZoomTo = useCallback(
+    (event: React.MouseEvent): void => {
+      event.stopPropagation();
+      if (isZoomToLayerDisabled) {
+        return;
+      }
+      zoomToLayer().catch((error: unknown) => {
+        logger.logPromiseFailed('in zoomToLayerExtent in legend-layer.handleZoomTo', error);
+      });
+    },
+    [isZoomToLayerDisabled, zoomToLayer]
+  );
+
+  // #endregion
 
   return (
     <Stack direction="row" sx={memoSxClasses.layerStackContainer}>
@@ -321,7 +322,7 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
           <IconButton
             tooltip={t('legend.zoomTo')}
             className="buttonOutline"
-            onClick={controls.handleZoomTo}
+            onClick={handleZoomTo}
             aria-label={`${t('legend.zoomTo')} - ${layerName}`} // WCAG - Provide descriptive aria-label for icon button tooltips
             aria-disabled={isZoomToLayerDisabled} // WCAG - used instead of disabled to allow button to be discoverable by screen readers
           >
