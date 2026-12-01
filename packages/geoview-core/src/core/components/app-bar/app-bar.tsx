@@ -3,6 +3,7 @@ import {
   type ReactNode,
   type ReactElement,
   type KeyboardEvent,
+  type MouseEvent,
   useEffect,
   useCallback,
   useState,
@@ -43,6 +44,7 @@ import {
   useStoreUIAppBarPanelIds,
 } from '@/core/stores/states/ui-state';
 import { useStoreMapInteraction } from '@/core/stores/states/map-state';
+import { useStoreAppIsCrosshairsActive } from '@/core/stores/states/app-state';
 import { useStoreGeoViewConfig, useStoreGeoViewMapId, useStoreGeoViewSharedMode } from '@/core/stores/geoview-store';
 import { logger } from '@/core/utils/logger';
 import type { AppBarApi } from '@/core/components/app-bar/app-bar-api';
@@ -55,12 +57,12 @@ import Notifications from '@/core/components/notifications/notifications';
 
 import Version from './buttons/version';
 import Share from './buttons/share';
+import { Settings } from './buttons/settings';
 import { getSxClasses } from './app-bar-style';
-import { enforceArrayOrder } from './app-bar-helper';
 import { CONTAINER_TYPE, LIGHTBOX_SELECTORS, TIMEOUT } from '@/core/utils/constant';
-import { getGVElementByFullId, getGVMapTargetElement } from '@/core/utils/dom-helper';
+import { DomHelper } from '@/core/utils/dom-helper';
 import { DEFAULT_APPBAR_CORE, DEFAULT_APPBAR_TABS_ORDER } from '@/api/types/map-schema-types';
-import { camelCase, handleEscapeKey, toArray, translateTooltip } from '@/core/utils/utilities';
+import { camelCase, sortArrayWithEnforcedValues, handleEscapeKey, toArray, translateTooltip } from '@/core/utils/utilities';
 import { IconButton } from '@/ui/icon-button/icon-button';
 
 /** Scroll step size in pixels (matches single button height). */
@@ -76,8 +78,12 @@ interface GroupPanelType {
 
 /** Props for the AppBar component. */
 type AppBarProps = {
+  /** The app-bar API. */
   api: AppBarApi;
+  /** Scrolls the shell into view when a panel opens. */
   onScrollShellIntoView: () => void;
+  /** Changes the existing keyboard-navigation mode. */
+  onKeyboardNavigationModeChange: (active: boolean) => void;
 };
 
 /** Record of button panel ids to their configuration. */
@@ -98,7 +104,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
   // Log
   logger.logTraceRender('components/app-bar/app-bar');
 
-  const { api: appBarApi, onScrollShellIntoView } = props;
+  const { api: appBarApi, onScrollShellIntoView, onKeyboardNavigationModeChange } = props;
 
   // Hooks
   const { t } = useTranslation<string>();
@@ -109,6 +115,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
   const mapId = useStoreGeoViewMapId();
   const activeModalId = useStoreUIActiveFocusItem().activeElementId;
   const interaction = useStoreMapInteraction();
+  const isCrosshairsActive = useStoreAppIsCrosshairsActive();
   const appBarComponents = useStoreUIAppbarComponents();
   const { tabId, isOpen, isFocusTrapped } = useStoreUIActiveAppBarTab();
   const hiddenTabs = useStoreUIHiddenTabs();
@@ -117,7 +124,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
   const uiController = useUIController();
   const mapController = useMapController();
 
-  const geoviewElement = getGVMapTargetElement(mapId) as HTMLElement;
+  const geoviewElement = DomHelper.getMapTargetElement(mapId);
 
   // get store config for app bar to add (similar logic as in footer-bar)
   const appBarConfig = useStoreGeoViewConfig()?.appBar;
@@ -131,7 +138,11 @@ export function AppBar(props: AppBarProps): JSX.Element {
   geoviewElementRef.current = geoviewElement;
 
   // Scroll indicator state (consolidated to reduce re-renders)
-  const [scrollState, setScrollState] = useState({ isScrollable: false, canScrollUp: false, canScrollDown: false });
+  const [scrollState, setScrollState] = useState<{ isScrollable: boolean; canScrollUp: boolean; canScrollDown: boolean }>({
+    isScrollable: false,
+    canScrollUp: false,
+    canScrollDown: false,
+  });
   const appBarListRef = useRef<HTMLUListElement>(null);
   const rafIdRef = useRef<number | undefined>(undefined);
 
@@ -187,20 +198,6 @@ export function AppBar(props: AppBarProps): JSX.Element {
   }, [interaction]);
 
   /**
-   * Constructs the AppBar element ID for buttons and panels.
-   *
-   * @param buttonId - The button identifier
-   * @param suffix - Optional suffix to append (e.g., '-panel-btn', '-panel')
-   * @returns The full element ID
-   */
-  const getButtonElementId = useCallback(
-    (buttonId: string, suffix?: string): string => {
-      return `${mapId}-${CONTAINER_TYPE.APP_BAR}-${buttonId}${suffix ?? ''}`;
-    },
-    [mapId]
-  );
-
-  /**
    * Updates scroll indicator visibility based on overflow and scroll position.
    */
   const updateScrollIndicators = useCallback((): void => {
@@ -247,37 +244,71 @@ export function AppBar(props: AppBarProps): JSX.Element {
   // #region Handlers
 
   /**
+   * Keeps popover interactions from triggering the app-bar's delegated page scroll.
+   */
+  const handlePopoverClick = useCallback((event: React.MouseEvent): void => {
+    event.stopPropagation();
+  }, []);
+
+  /**
    * Handles when an app-bar button is clicked.
-   *
-   * @param buttonId - The id of the clicked button
    */
   const handleButtonClicked = useCallback(
-    (buttonId: string): void => {
+    (event: MouseEvent<HTMLButtonElement>): void => {
+      const buttonId = event.currentTarget.dataset.panelButtonId ?? '';
       // Get the button panel
       const buttonPanel = memoButtonPanels[buttonId];
+      if (!buttonPanel) {
+        logger.logError(`AppBar button references an unknown panel: ${buttonId}`);
+        return;
+      }
       uiController.setActiveAppBarTab(buttonId, !buttonPanel.panel?.status, !buttonPanel.panel?.status);
     },
     [memoButtonPanels, uiController]
   );
 
   /**
-   * Handles the general close action of a panel.
+   * Handles the general close action of a panel and restores focus to its appropriate target.
    *
    * @param buttonId - The id of the panel button to close
    */
   const handleGeneralCloseClicked = useCallback(
     (buttonId: string): void => {
-      // Return focus to the AppBar button that opened this panel
+      // TODO: REVIEW - Not ideal that a core component such as app-bar is responsible for managing focus return logic to the map. Consider delegating this responsibility to a higher-level controller or context. Also, it shouldn't know about the 'details' id either.
+      const returnFocusToMap = isCrosshairsActive && buttonId === DEFAULT_APPBAR_CORE.DETAILS;
+
       if (isFocusTrapped) {
         setTimeout(() => {
           // Explicitly request focus indicator for keyboard users
-          getGVElementByFullId(mapId, getButtonElementId(buttonId, '-panel-btn'))?.focus({ focusVisible: true });
+          const focusTarget = returnFocusToMap ? geoviewElementRef.current : DomHelper.getAppBarButton(mapId, buttonId);
+          focusTarget?.focus({ focusVisible: true });
         }, TIMEOUT.dataPanelLoading);
       }
 
       uiController.setActiveAppBarTab(buttonId, false, false);
     },
-    [uiController, isFocusTrapped, getButtonElementId, mapId]
+    [uiController, isFocusTrapped, mapId, isCrosshairsActive]
+  );
+
+  /**
+   * Handles Escape on an app-bar panel.
+   */
+  const handlePanelKeyDown = useCallback(
+    (event: KeyboardEvent, buttonId: string): void => {
+      if (event.key === 'Escape') {
+        // The lightbox is a single page-wide overlay (yarl portal); a global check is intentional.
+        // eslint-disable-next-line no-restricted-syntax
+        const isLightboxOpen = document.querySelector(LIGHTBOX_SELECTORS.ROOT) !== null;
+        if (isLightboxOpen) return;
+
+        if (uiController.restoreFocusOnEscape(DomHelper.buildAppBarPanelId(mapId, buttonId))) {
+          uiController.setActiveAppBarTab(undefined, false, false);
+          return;
+        }
+      }
+      handleEscapeKey(event.key, () => handleGeneralCloseClicked(buttonId));
+    },
+    [handleGeneralCloseClicked, mapId, uiController]
   );
 
   /**
@@ -334,6 +365,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
     let width = 100;
 
     // set these panels to be slimmer
+    // TODO: REVIEW - Not ideal that a core component such as app-bar has knowledge of the 'legend' and 'details'.
     if (tab === DEFAULT_APPBAR_CORE.LEGEND || tab === DEFAULT_APPBAR_CORE.DETAILS) {
       width = 30;
     }
@@ -364,8 +396,8 @@ export function AppBar(props: AppBarProps): JSX.Element {
     logger.logTraceUseEffect('APP-BAR - focus restore on close', isOpen, tabId);
 
     if (!isOpen && tabId) {
-      const buttonElementId = `${mapId}-${CONTAINER_TYPE.APP_BAR}-${tabId}-panel-btn`;
-      const buttonElement = getGVElementByFullId(mapId, buttonElementId);
+      // Get the AppBar button element for the current tab
+      const buttonElement = DomHelper.getAppBarButton(mapId, tabId);
       if (buttonElement) {
         buttonElement.focus();
       } else {
@@ -386,13 +418,15 @@ export function AppBar(props: AppBarProps): JSX.Element {
     logger.logTraceUseEffect('APP-BAR - trap focus in panel opened from config', tabId, isOpen, isFocusTrapped);
 
     if (!activeTrapGeoView || !isOpen || isFocusTrapped || !tabId) return undefined;
-    const panelElement = getGVElementByFullId(mapId, getButtonElementId(tabId, '-panel'));
+
+    // Get the panel element for the current tab
+    const panelElement = DomHelper.getAppBarPanel(mapId, tabId);
     if (!panelElement) return undefined;
 
     const handleFocusIn = (): void => uiController.setActiveAppBarTab(tabId, true, true);
     panelElement.addEventListener('focusin', handleFocusIn);
     return (): void => panelElement.removeEventListener('focusin', handleFocusIn);
-  }, [activeTrapGeoView, isOpen, isFocusTrapped, tabId, mapId, getButtonElementId, uiController]);
+  }, [activeTrapGeoView, isOpen, isFocusTrapped, tabId, mapId, uiController]);
 
   /**
    * Creates AppBar button panels from configuration tabs.
@@ -426,13 +460,13 @@ export function AppBar(props: AppBarProps): JSX.Element {
           content: memoPanels[tab].content,
           width: getPanelWidth(tab),
           panelStyles: {
-            panelCardContent: { padding: '0' },
+            panelCardContent: { padding: theme.spacing(0) },
           },
         };
         return [button, panel, tab];
       })
       .forEach((appBarTab) => appBarApi.createAppbarPanel(appBarTab[0], appBarTab[1]));
-  }, [footerBarConfig?.tabs.core, appBarConfig?.tabs.core, appBarApi, t, memoPanels, geoviewElement, getPanelWidth]);
+  }, [footerBarConfig?.tabs.core, appBarConfig?.tabs.core, appBarApi, t, memoPanels, geoviewElement, getPanelWidth, theme]);
 
   /**
    * Monitors scroll container overflow and scroll position.
@@ -493,7 +527,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
     logger.logTraceUseMemo('APP-BAR - panels reorder buttons');
 
     let buttonPanelNames = Object.keys(memoButtonPanels);
-    buttonPanelNames = enforceArrayOrder(buttonPanelNames, DEFAULT_APPBAR_TABS_ORDER);
+    buttonPanelNames = sortArrayWithEnforcedValues(buttonPanelNames, DEFAULT_APPBAR_TABS_ORDER);
     const topPanel = buttonPanelNames.filter((groupName) => groupName !== DEFAULT_APPBAR_CORE.GUIDE);
     const bottomPanel = buttonPanelNames.filter((groupName) => groupName === DEFAULT_APPBAR_CORE.GUIDE);
 
@@ -527,7 +561,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
         // WCAG - Compute ARIA attributes before rendering
         const isPanelOpen: boolean = tabId === buttonPanel.button.id && isOpen;
         const expandedState: 'true' | 'false' = isPanelOpen ? 'true' : 'false';
-        const ariaControls: string | undefined = activeTrapGeoView ? undefined : getButtonElementId(buttonPanel.button.id, '-panel');
+        const ariaControls: string | undefined = activeTrapGeoView ? undefined : DomHelper.buildAppBarPanelId(mapId, buttonPanel.button.id);
         const ariaExpanded: 'true' | 'false' | undefined = activeTrapGeoView ? undefined : expandedState;
 
         // Apply bottom section style to first visible button only
@@ -536,7 +570,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
         return (
           <ListItem key={buttonPanel.button.id} sx={itemSx}>
             <IconButton
-              id={getButtonElementId(buttonPanel.button.id, '-panel-btn')}
+              id={DomHelper.buildAppBarPanelButtonId(mapId, buttonPanel.button.id)}
               aria-label={t(buttonPanel.button['aria-label'])}
               // In WCAG mode, panels are treated as dialogs because they are focus-trapped, so we set aria-haspopup to dialog to indicate that.
               aria-haspopup={activeTrapGeoView ? 'dialog' : undefined}
@@ -547,7 +581,8 @@ export function AppBar(props: AppBarProps): JSX.Element {
               tooltipPlacement="right"
               className={`buttonFilled ${tabId === buttonPanel.button.id && isOpen ? 'active' : ''}`}
               size="small"
-              onClick={() => handleButtonClicked(buttonPanel.button.id)}
+              data-panel-button-id={buttonPanel.button.id}
+              onClick={handleButtonClicked}
             >
               {buttonPanel.button.children}
             </IconButton>
@@ -555,7 +590,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
         );
       });
     },
-    [hiddenTabs, memoButtonPanels, tabId, isOpen, activeTrapGeoView, sxClasses, getButtonElementId, t, handleButtonClicked]
+    [hiddenTabs, memoButtonPanels, mapId, tabId, isOpen, activeTrapGeoView, sxClasses, t, handleButtonClicked]
   );
 
   /**
@@ -607,20 +642,45 @@ export function AppBar(props: AppBarProps): JSX.Element {
 
     // 4. Notifications (with separator)
     items.push(
-      <ListItem key="notifications" sx={sxClasses.appBarSeparator}>
+      // Delegated event boundary, not a control; activation remains on the child buttons.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
+      <ListItem key="notifications" sx={sxClasses.appBarSeparator} onClick={handlePopoverClick}>
         <Notifications />
       </ListItem>
     );
 
-    // 5. Version
+    // 5. Settings is always available on dynamic maps and is intentionally not configuration-controlled.
+    if (interaction === 'dynamic') {
+      items.push(
+        // Delegated event boundary, not a control; activation remains on the child buttons.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
+        <ListItem key="settings" onClick={handlePopoverClick}>
+          <Settings onKeyboardNavigationModeChange={onKeyboardNavigationModeChange} />
+        </ListItem>
+      );
+    }
+
+    // 6. Version
     items.push(
-      <ListItem key="version">
+      // Delegated event boundary, not a control; activation remains on the child buttons.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
+      <ListItem key="version" onClick={handlePopoverClick}>
         <Version />
       </ListItem>
     );
 
     return items;
-  }, [memoBottomItems, showExportButton, showShareButton, mapId, activeModalId, sxClasses]);
+  }, [
+    memoBottomItems,
+    showExportButton,
+    showShareButton,
+    interaction,
+    onKeyboardNavigationModeChange,
+    mapId,
+    activeModalId,
+    sxClasses,
+    handlePopoverClick,
+  ]);
 
   /**
    * Applies marginTop: auto to the first bottom item to push all items to the bottom.
@@ -644,7 +704,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
   }, [memoBottomListItems, sxClasses]);
 
   return (
-    // Delegated listener (not a control): any click inside (mainly bubbled from child buttons, incl. keyboard activation) scrolls the shell into view
+    // Delegated listener (not a control): bubbled clicks scroll the shell into view, except popover interactions
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
     <Box sx={sxClasses.appBar} className={`interaction-${interaction}`} id={`${mapId}-appBar`} onClick={onScrollShellIntoView}>
       <Box
@@ -703,28 +763,8 @@ export function AppBar(props: AppBarProps): JSX.Element {
               button={buttonPanel.button}
               onOpen={handlePanelOpen}
               onClose={handlePanelClose}
-              onKeyDown={(event: KeyboardEvent) => {
-                // Early exit if lightbox is handling ESC
-                if (event.key === 'Escape') {
-                  // The lightbox is a single page-wide overlay (yarl portal); a global check is intentional.
-                  // eslint-disable-next-line no-restricted-syntax
-                  const isLightboxOpen = document.querySelector(LIGHTBOX_SELECTORS.ROOT) !== null;
-                  if (isLightboxOpen) {
-                    return;
-                  }
-                }
-                handleEscapeKey(
-                  event.key,
-                  () => {
-                    uiController.setActiveAppBarTab(buttonPanel.button?.id ?? '', false, false);
-                  },
-                  getButtonElementId(buttonPanel.button?.id ?? '', '-panel-btn'),
-                  isFocusTrapped
-                );
-              }}
-              onGeneralClose={() => {
-                handleGeneralCloseClicked(buttonPanel.button?.id ?? '');
-              }}
+              onKeyDown={handlePanelKeyDown}
+              onGeneralClose={handleGeneralCloseClicked}
             />
           );
         }

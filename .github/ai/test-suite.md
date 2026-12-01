@@ -25,24 +25,77 @@ Read only the linked section of each doc: search for its heading and read to the
 
 ## Enforcement reminders
 
-- Keep execution/result, assertion-only verification and cleanup separate; `Test<T>` matches the returned subject.
+- Put `Test.assert*` calls in `callbackAssert`, never in the execution `callback`; return observations for assertion, use `callbackFinalize` for cleanup, and match `Test<T>` to the result.
 - Use `test.addStep`, generated IDs, shared constants, instance helpers and `testError` for expected errors.
+- Shared readonly test constants live in `TestConstants` in `testers/constants.ts`; tester-specific constants stay with their tester.
 - Map-state-changing tests run sequentially after independent parallel tests.
-- After any automated test change, audit **all suites** against actual full-pipeline calls and both count docs;
-  include heavy-gated tests, exclude debug/commented calls, count suite-layer twice only in the release checklist.
+- When `onLaunchTestSuite()` calls change, review and update `getDescriptionAsHtml()` to reflect the
+  current coverage in source call order. Group only adjacent related tests; split nonadjacent topics.
+  Parallel calls follow launch order, not completion order
+  ([suite authoring](../../docs/app/testing/creating-tests.md#step-2-create-a-test-suite)).
+- Keep each changed suite's `getTestsTotalFinal()` aligned with its full-pipeline calls; include heavy-gated
+  tests and exclude debug/commented calls. The catalog is unnumbered and the release checklist has no test
+  totals, so test changes do not require documentation count reconciliation.
 - Do not modify framework `tests/core/` merely to implement a feature test.
 - Tester files declare every `type`/`interface` in a `// #region TYPES AND INTERFACES` at the bottom, after the class
   (see [Step 1](../../docs/app/testing/creating-tests.md#step-1-create-a-tester)); never above the class.
+- Successful fixture setup lives in specific `GVAbstractTester.addLayer...` helpers
+  ([helper contract](../../docs/app/testing/creating-tests.md#helper-methods)). Preserve source options,
+  legend acceptance flags, sibling waits, and metadata-derived paths when extracting setup. Keep
+  subsequent queries/reloads/visibility changes in the test; a readiness wait after a reload is not fixture addition.
+- Fixture helpers return a single layer promise. Capture the assigned root and selected config paths in
+  `onLayerPath(rootLayerPath, configLayerPath)` and await
+  optional `onConfig` before the load/legend wait. Preserve distinct config and layer wait paths and
+  legend flags. Use the provided root for fixture cleanup; never use the unsuffixed UUID to clean up
+  a duplicate GeoCore fixture.
+- Pass callbacks to `addLayerOnMap` or `addLayerOnMapFromUUID`; these helpers invoke them.
+  GeoPackage reports both paths before reading the file, then passes only
+  `onConfig` to `addLayerOnMap` to avoid reporting the path twice.
 
 ### Gotchas & Pitfalls
+
+- Layer-add panel checks for configuration-based fixtures can await
+  `LayerTester.#waitForLayerBoxInPanels` in `onConfig` before awaiting the helper's layer promise.
+  Preserve the fixture's empty-legend option and any preceding sibling waits. The panel wait does not expand
+  groups or switch tabs; a child hidden beneath a collapsed group cannot have a rendered legend box.
+  Use the path-based `DomHelper` getters, not names that can repeat across fixtures
+  ([coverage contract](../../docs/app/testing/test-catalog.md#21-layers-epsg-3978--3857)).
+- For raster initial-visibility tests, wait for the first load before reading OpenLayers visibility:
+  `AbstractGVLayer` applies the configured value on that transition. Inspect the store directly when
+  testing initial collapsed state, without expanding groups or requiring hidden child boxes to render.
+
+- Data-table global-filter UI checks must edit the search input: `useGlobalFilter` initializes local state
+  from the store and subsequently writes local changes back, but does not consume later programmatic store changes.
+  Target `.data-table-filter-map input` for the map-filter switch rather than any disabled switch in the map.
 
 Read the canonical [gotchas](../../docs/app/testing/test-templates.md#gotchas--pitfalls).
 Source boundaries most likely to produce misleading tests:
 
 - `setMapZoomLevel` returns void; await controller zoom when completion matters.
+- Fullscreen view-restoration tests use `map.renderSync()` to process view changes and `moveend`; do not await
+  `waitForRender()` there, since its `rendercomplete` event also depends on map sources finishing loading.
+- Before testing focus/blur behavior, verify `document.hasFocus()`; if false, bring the browser document to the foreground.
+  A background document can update `activeElement` without firing the focus/blur events being tested.
+- Keep the real pointer off the test maps during multi-viewer focus runs: when a viewer is not in keyboard mode,
+  `MapViewer` focuses its map target on `mouseenter`, or on the first genuine `mousemove` after it while keyboard-placed
+  focus (`:focus-visible`) is held elsewhere, so moving the mouse over a map mid-run steals focus.
+- App-bar panels autofocus Close after the opening transition unless a new competing focus owner has taken over.
+  Wait for Close focus when a test needs settled panel entry; React idle and CSS transition completion do not
+  signal completion of the delayed autofocus job.
+- In overlay tests, retain the dialog and close-control references for finalization before awaiting initial focus.
+  A focus-settlement timeout must not prevent cleanup from closing an already mounted overlay.
 - Query visibility is parent visibility plus current OL resolution limits; a hidden/out-of-range result is empty, not an error.
+- GeoChart starts hidden without configured charts. Tests registering charts dynamically must use `geoChartController.addChart`
+  and call `uiController.showTabButton('geochart')`, matching layer-creator registration; changing the chart store alone does not show the tab.
+- Layer visibility DOM checks must pass the Layers panel's `containerType` to `DomHelper.getVisibleButton` and
+  `getVisibleButtonVisibility`; suffix-only row matching can select another panel's entry.
+- MUI's automatic icon `data-testid` attributes are development-only. The Layers visibility toggle explicitly supplies
+  its icon IDs so `getVisibleButtonVisibility` also works in production; keep those props when changing the icons.
 - Prefer `waitForLayerToGetRegistered`; polling is fallback only when no event exists.
-- Map recreation must reassign both viewer and controllers. Overrides use `null` to remove keys.
+- Map recreation must reassign both viewer and controllers. GeoView suites bind the API's current map to themselves
+  and their testers at launch, before eligibility checks. `replaceMap()` emits a replacement event that synchronizes
+  the owning suite and its testers immediately. Do not retain controller locals across replacement.
+  See [test isolation](../../docs/app/testing/creating-tests.md#test-isolation). Overrides use `null` to remove keys.
 - Guard async result-set handlers when removal can delete the entry before settlement.
 - Instance cleanup/helpers differ from LayerTester static assertions requiring mapId.
 
@@ -56,8 +109,10 @@ AI-specific workflow for TestCreator Mode 2. Classifications/templates are canon
 | Exported utilities / validation / API return values  | Group 1: CoreTester, Utilities*Tester, ConfigTester                                 |
 | Layer class/config/rendering/legend/query/layer sets | Group 2: ConfigTester + LayerTester lifecycle/query/legend as applicable            |
 | MapController / shared zoom/projection/center        | Group 3: MapTester (sequential)                                                     |
-| Details/table/guide/app-bar/footer-bar/UIController  | Group 4: matching panel tester or UITester                                          |
+| Dedicated Details/Data Table panel behavior         | Group 4: matching panel tester                                                     |
+| Map-scoped guide/app-bar/footer-bar/UIController    | Group 3: MapTester                                                                 |
 | Geochart/swiper/time-slider/drawer/other plugin      | Group 5: guarded plugin tester; confirm an existing suite before inventing a tester |
+| Keyboard focus and cross-panel accessibility/UX     | Group 6: A11yUxTester (`suite-a11y-ux`)                                              |
 | LayerController methods                              | Classify by behavior: lifecycle (2), map state (3), panel state (4)                 |
 | Bug fix                                              | Reproduce the smallest failing behavior in its corresponding group                  |
 
@@ -66,7 +121,7 @@ effects, not just new method names. Include happy path, boundary, failure and cl
 Prefer deterministic utility/config coverage before service-dependent lifecycle tests; do not misclassify
 all controller methods as map interactions.
 
-Report **Missing Test Coverage Report** with branch/base and files analyzed. Group findings 1–5;
+Report **Missing Test Coverage Report** with branch/base and files analyzed. Group findings 1–6;
 for each include source path/symbol, changed behavior, existing coverage gap, proposed tester/test cases,
 and priority (determinism, risk, service/plugin prerequisites). Ask which proposals to implement when
 the request is review-only; keep manual gaps in [release-testing.md](release-testing.md#mode-3-workflow--manual-release-testing-review).

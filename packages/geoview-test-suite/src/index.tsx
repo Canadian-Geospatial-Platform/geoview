@@ -9,6 +9,7 @@ import type {
   TesterSuccessEvent,
   TesterTestEvent,
   TesterTestUpdatedEvent,
+  SuiteUpdatedEvent,
 } from './tests/core/abstract-test-suite';
 import { TestSuiteRunningError } from './tests/core/exceptions';
 import type { GVAbstractTestSuite } from './tests/suites/abstract-gv-test-suite';
@@ -19,12 +20,12 @@ import { GVTestSuiteGeochart } from './tests/suites/suite-geochart';
 import { GVTestSuiteLayer } from './tests/suites/suite-layer';
 import { GVTestSuiteLayerFunctions } from './tests/suites/suite-layer-functions';
 import { GVTestSuiteMapConfig } from './tests/suites/suite-map-config';
-import { GVTestSuiteUI } from './tests/suites/suite-ui';
 import { GVTestSuiteDetails } from './tests/suites/suite-details';
 import { GVTestSuiteUtilities } from './tests/suites/suite-utilities';
 import { GVTestSuiteSwiper } from './tests/suites/suite-swiper';
 import { GVTestSuiteDataTable } from './tests/suites/suite-data-table';
 import { GVTestSuiteTimeSlider } from './tests/suites/suite-time-slider';
+import { GVTestSuiteA11yUx } from './tests/suites/suite-a11y-ux';
 
 /**
  * Create a class for the plugin instance.
@@ -36,11 +37,17 @@ class TestSuitePlugin extends AbstractPlugin {
   /** Indicates the number of suites that completed their tests (the suites are run synchronously) */
   #suitesCompleted = 0;
 
+  /** Whether a plugin launch is in progress, including between tests. */
+  #isLaunching = false;
+
   /** Callback delegates for the test started event */
   #onSuiteTestersTestStartedHandlers: SuiteTesterTestDelegate[] = [];
 
   /** Callback delegates for the test updated event */
   #onSuiteTestersTestUpdatedHandlers: SuiteTesterTestUpdatedDelegate[] = [];
+
+  /** Callback delegates for suite progress updates. */
+  #onSuiteUpdatedHandlers: PluginSuiteUpdatedDelegate[] = [];
 
   /** Callback delegates for the test success event */
   #onSuiteTestersTestSuccessHandlers: SuiteTesterSuccessDelegate[] = [];
@@ -121,9 +128,6 @@ class TestSuitePlugin extends AbstractPlugin {
       } else if (suite === 'suite-map-config') {
         // Instanciate the GeoView Test Suite
         this.addTestSuite(new GVTestSuiteMapConfig(window.cgpv.api, this.mapViewer, this.controllerRegistry));
-      } else if (suite === 'suite-ui') {
-        // Instanciate the GeoView Test Suite
-        this.addTestSuite(new GVTestSuiteUI(window.cgpv.api, this.mapViewer, this.controllerRegistry));
       } else if (suite === 'suite-details') {
         // Instanciate the GeoView Test Suite
         this.addTestSuite(new GVTestSuiteDetails(window.cgpv.api, this.mapViewer, this.controllerRegistry));
@@ -139,6 +143,8 @@ class TestSuitePlugin extends AbstractPlugin {
       } else if (suite === 'suite-time-slider') {
         // Instanciate the GeoView Test Suite
         this.addTestSuite(new GVTestSuiteTimeSlider(window.cgpv.api, this.mapViewer, this.controllerRegistry));
+      } else if (suite === 'suite-a11y-ux') {
+        this.addTestSuite(new GVTestSuiteA11yUx(window.cgpv.api, this.mapViewer, this.controllerRegistry));
       } else {
         // Throw
         throw new TestSuiteInitializationError(suite, this.mapViewer.mapId);
@@ -162,6 +168,11 @@ class TestSuitePlugin extends AbstractPlugin {
    */
   addTestSuite(testSuite: GVAbstractTestSuite): void {
     this.testSuites.push(testSuite);
+
+    // Register handlers when a suite has updated
+    testSuite.onSuiteUpdated((sender, event) => {
+      this.#emitSuiteUpdated({ ...event, suite: sender as GVAbstractTestSuite });
+    });
 
     // Register handlers when the a test has started
     testSuite.onTestStarted((sender, event) => {
@@ -203,30 +214,44 @@ class TestSuitePlugin extends AbstractPlugin {
    */
   async launchTestSuites(): Promise<unknown[]> {
     // Make sure no test suite is currently running
-    if (this.getTestsRunning() > 0) throw new TestSuiteRunningError();
+    if (this.#isLaunching || this.getTestsRunning() > 0) throw new TestSuiteRunningError();
 
     // Reset the test suites
     this.resetTestSuites();
 
-    // Launch each suite in order because they share the same map viewer.
-    const launchResults: unknown[] = [];
-    for (const testSuite of this.testSuites) {
-      // Launch the test suite and wait
-      // eslint-disable-next-line no-await-in-loop
-      const suiteResult = await testSuite.launchTestSuite();
-      launchResults.push(suiteResult);
+    this.#isLaunching = true;
+    try {
+      // Launch each suite in order because they share the same map viewer.
+      const launchResults: unknown[] = [];
+      for (const testSuite of this.testSuites) {
+        // Launch the test suite and wait
+        // eslint-disable-next-line no-await-in-loop
+        const suiteResult = await testSuite.launchTestSuite();
+        launchResults.push(suiteResult);
 
-      // Increment the completed suites for each successful launch.
-      this.#suitesCompleted++;
+        // Increment the completed suites for each successful launch.
+        this.#suitesCompleted++;
+      }
+
+      // Emit once all test suites have completed launching.
+      this.#emitTestSuitesCompleted({
+        testSuites: this.testSuites,
+      });
+
+      // Return the promise
+      return launchResults;
+    } finally {
+      this.#isLaunching = false;
     }
+  }
 
-    // Emit once all test suites have completed launching.
-    this.#emitTestSuitesCompleted({
-      testSuites: this.testSuites,
-    });
-
-    // Return the promise
-    return launchResults;
+  /**
+   * Checks whether a suite launch is in progress, including suite-level waits.
+   *
+   * @returns True while the plugin is executing its suites
+   */
+  getIsLaunching(): boolean {
+    return this.#isLaunching;
   }
 
   /**
@@ -235,7 +260,7 @@ class TestSuitePlugin extends AbstractPlugin {
    */
   resetTestSuites(): void {
     // Make sure no test suite is currently running
-    if (this.getTestsRunning() > 0) throw new TestSuiteRunningError();
+    if (this.#isLaunching || this.getTestsRunning() > 0) throw new TestSuiteRunningError();
 
     // Reset the completed suites
     this.#suitesCompleted = 0;
@@ -254,7 +279,12 @@ class TestSuitePlugin extends AbstractPlugin {
    */
   getDescriptionAsHtml(): string {
     // For each Test Suite
-    return this.testSuites.map((suite) => suite.getDescriptionAsHtml()).join('<br/>');
+    return this.testSuites
+      .map(
+        (suite) =>
+          `<div class="test-suite-description"><div class="test-suite-desc-title"><b>[${suite.getName()}]</b><br/></div>${suite.getDescriptionAsHtml()}</div>`
+      )
+      .join('');
   }
 
   /**
@@ -448,27 +478,6 @@ class TestSuitePlugin extends AbstractPlugin {
   }
 
   /**
-   * Gets whether the test suites are configured to run sequentially.
-   *
-   * @returns Whether the test suites are running sequentially
-   */
-  getIsRunningSequentially(): boolean {
-    return this.testSuites[0]?.getIsRunningSequentially() ?? false;
-  }
-
-  /**
-   * Sets the sequential execution flag on all registered test suites.
-   *
-   * @param runningSequentially - Whether test suites should run sequentially
-   */
-  setIsRunningSequentially(runningSequentially: boolean): void {
-    // Set the running sequentially flag for all test suites
-    this.testSuites.forEach((testSuite) => {
-      testSuite.setIsRunningSequentially(runningSequentially);
-    });
-  }
-
-  /**
    * Gets whether the test suites are configured to run heavy tests.
    *
    * Returns the flag from the first registered suite as the canonical source,
@@ -493,6 +502,33 @@ class TestSuitePlugin extends AbstractPlugin {
   }
 
   // #region EVENTS
+
+  /**
+   * Emits a suite progress update.
+   *
+   * @param event - The suite progress event
+   */
+  #emitSuiteUpdated(event: PluginSuiteUpdatedEvent): void {
+    EventHelper.emitEvent(this, this.#onSuiteUpdatedHandlers, event);
+  }
+
+  /**
+   * Registers a suite progress handler.
+   *
+   * @param callback - The handler to register
+   */
+  onSuiteUpdated(callback: PluginSuiteUpdatedDelegate): void {
+    EventHelper.onEvent(this.#onSuiteUpdatedHandlers, callback);
+  }
+
+  /**
+   * Unregisters a suite progress handler.
+   *
+   * @param callback - The handler to remove
+   */
+  offSuiteUpdated(callback: PluginSuiteUpdatedDelegate): void {
+    EventHelper.offEvent(this.#onSuiteUpdatedHandlers, callback);
+  }
 
   /**
    * Emits an event to all handlers.
@@ -680,6 +716,14 @@ class TestSuitePlugin extends AbstractPlugin {
 /**
  * Define an event for the delegate
  */
+export interface PluginSuiteUpdatedEvent extends SuiteUpdatedEvent {
+  suite: GVAbstractTestSuite;
+}
+
+/** A handler for suite progress forwarded by the plugin. */
+export type PluginSuiteUpdatedDelegate = EventDelegateBase<TestSuitePlugin, PluginSuiteUpdatedEvent, void>;
+
+/** Define an event for the delegate. */
 export interface SuiteTesterTestEvent extends TesterTestEvent {
   suite: GVAbstractTestSuite;
 }

@@ -1,3 +1,5 @@
+import { ServicesManagement } from '@/geo/utils/services-management';
+
 /**
  * Standalone OGC URL helpers.
  *
@@ -57,4 +59,36 @@ export function encodeLayersParam(url: string): string {
   return url.replace(/([?&])(layers?)=([^&]*)/gi, (_match, sep: string, key: string, value: string) => {
     return `${sep}${key}=${encodeURIComponent(value)}`;
   });
+}
+
+/**
+ * Resolves the next page URL advertised by an OGC API Features response, preserving CRS and BBOX parameters omitted by the link.
+ *
+ * @param responseData - The OGC API Features response
+ * @param currentPageUrl - The unproxied current page URL used to resolve relative links
+ * @returns The absolute next page URL, or undefined when the response has no next link
+ * @throws {TypeError} When an advertised next page URL is invalid
+ */
+export function getNextOgcFeaturePageUrl(responseData: unknown, currentPageUrl: string): string | undefined {
+  if (typeof responseData !== 'object' || responseData === null || !('links' in responseData) || !Array.isArray(responseData.links)) {
+    return undefined;
+  }
+
+  const nextLink = responseData.links.find((link: unknown): link is { rel: 'next'; href: string } => {
+    return (
+      typeof link === 'object' && link !== null && 'rel' in link && link.rel === 'next' && 'href' in link && typeof link.href === 'string'
+    );
+  });
+
+  if (!nextLink) return undefined;
+
+  const nextPageUrl = new URL(nextLink.href, currentPageUrl);
+  const currentUrl = new URL(currentPageUrl);
+  for (const parameter of ['crs', 'bbox', 'bbox-crs']) {
+    const currentValue = currentUrl.searchParams.get(parameter);
+    if (currentValue && !nextPageUrl.searchParams.has(parameter)) {
+      nextPageUrl.searchParams.set(parameter, currentValue);
+    }
+  }
+  return ServicesManagement.ensureHttpsOnSecurePage(nextPageUrl.toString());
 }

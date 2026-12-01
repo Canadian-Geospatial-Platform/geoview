@@ -13,6 +13,8 @@ import type { GeoviewStoreType, TypeGetStore, TypeSetStore } from '@/core/stores
 import { logger } from '@/core/utils/logger';
 import { PluginStateUninitializedError } from '@/core/exceptions/geoview-exceptions';
 
+// GV States shouldn't import DomHelper
+
 // #region INTERFACE DEFINITION
 
 /**
@@ -229,6 +231,16 @@ export const useStoreGeochartChartsConfig = (): GeoChartStoreByLayerPath | undef
  * @throws {PluginStateUninitializedError} When the Geochart plugin is uninitialized.
  */
 export const getStoreGeochartLayerDataArray = (mapId: string): TypeGeochartResultSetEntry[] => getStoreGeochartState(mapId).layerDataArray;
+
+/**
+ * Gets the batched geochart layer data array for the given map.
+ *
+ * @param mapId - The map identifier
+ * @returns The batched geochart result set entries
+ * @throws {PluginStateUninitializedError} When the Geochart plugin is uninitialized
+ */
+export const getStoreGeochartLayerDataArrayBatch = (mapId: string): TypeGeochartResultSetEntry[] =>
+  getStoreGeochartState(mapId).layerDataArrayBatch;
 
 /**
  * Gets the batch layer path bypass for the given map.

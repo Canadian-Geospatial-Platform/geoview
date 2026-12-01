@@ -1,8 +1,8 @@
 import type { API } from 'geoview-core/api/api';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
+import type { ControllerRegistry } from 'geoview-core/core/controllers/base/controller-registry';
 import { GVAbstractTestSuite } from './abstract-gv-test-suite';
 import { ConfigTester } from '../testers/config-tester';
-import type { ControllerRegistry } from 'geoview-core/core/controllers/base/controller-registry';
 
 /**
  * The GeoView Test Suite.
@@ -16,7 +16,7 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
    *
    * @param api - The shared api
    * @param mapViewer - The map viewer
-   * @param controllerRegistry - The controller registry
+   * @param controllerRegistry - The controller registry for the map viewer
    */
   constructor(api: API, mapViewer: MapViewer, controllerRegistry: ControllerRegistry) {
     super(api, mapViewer, controllerRegistry);
@@ -41,11 +41,11 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
    * @returns The description of the Test Suite
    */
   override getDescriptionAsHtml(): string {
-    return `Tests layer configuration creation and validation across all supported layer types:<br/>
-      <b>ESRI</b> — Dynamic, Feature, Image (happy path + bad URL)<br/>
-      <b>OGC</b> — WMS, WFS, OGC Feature (happy path + bad URL + no capabilities)<br/>
-      <b>File-based</b> — GeoJSON, CSV, WKB, KML, GeoTIFF (happy path + bad URL skip/error)<br/>
-      <b>GeoCore</b> — Standalone UUID resolution<br/>
+    return `Tests layer configuration initialization, metadata processing, and validation:<br/>
+      <b>ESRI</b> — Dynamic, Feature, and Image initialization and bad URLs; Dynamic and Feature metadata processing<br/>
+      <b>OGC</b> — WMS, WFS, OGC Feature (happy path + bad URL), WMS sublayer configurations and WFS without capabilities<br/>
+      <b>File-based</b> — GeoJSON metadata and GeometryCollection configs; CSV, WKB, KML, GeoTIFF; bad URL skip/error expectations<br/>
+      <b>GeoCore</b> — Standalone UUID resolution; Add Layer initialization preserves the selected FeatureServer layer<br/>
       <b>Settings</b> — initialSettings cascade to sublayers`;
   }
 
@@ -55,7 +55,7 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 39;
+    return 40;
   }
 
   /**
@@ -82,165 +82,124 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
    *
    * @returns A promise that resolves when tests are completed
    */
-  protected override async onLaunchTestSuite(): Promise<unknown> {
-    // Keep if running sequentially
-    const isRunningSequentially = this.getIsRunningSequentially();
-
+  protected override onLaunchTestSuite(): Promise<unknown> {
     // Test EsriDynamic HistoricalFlood config
     const pInitEsriDynamicHistoFlood = this.#configTester.testInitEsriDynamicWithHistoricalFlood();
-    if (isRunningSequentially) await pInitEsriDynamicHistoFlood;
 
     // Test EsriDynamic CESI config
     const pInitEsriDynamicCESI = this.#configTester.testInitEsriDynamicWithCESI();
-    if (isRunningSequentially) await pInitEsriDynamicCESI;
 
     // Test a true negative
     const pInitEsriDynamicBadUrl = this.#configTester.testInitEsriDynamicBadUrl();
-    if (isRunningSequentially) await pInitEsriDynamicBadUrl;
 
     // Process the EsriDynamic Historical Flood
     const pProcessEsriDynamicHistoFlood = this.#configTester.testProcessEsriDynamicHistoricalFlood();
-    if (isRunningSequentially) await pProcessEsriDynamicHistoFlood;
 
     // Test EsriFeature TorontoNeighbourhoods config
     const pEsriFeatureToronto = this.#configTester.testInitEsriFeatureWithTorontoNeighbourhoods();
-    if (isRunningSequentially) await pEsriFeatureToronto;
 
     // Test EsriFeature HistoricalFloodEvents config
     const pEsriFeatureHisto = this.#configTester.testInitEsriFeatureWithHistoricalFloodEvents();
-    if (isRunningSequentially) await pEsriFeatureHisto;
 
     // Test EsriFeature Forest Industry config
     const pEsriFeatureForest = this.#configTester.testInitEsriFeatureWithForestIndustry();
-    if (isRunningSequentially) await pEsriFeatureForest;
 
     // Test a true negative
     const pEsriFeatureBadUrl = this.#configTester.testInitEsriFeatureBadUrl();
-    if (isRunningSequentially) await pEsriFeatureBadUrl;
 
     // Process the EsriFeature Toronto Neighbourhoods
     const pProcessEsriFeatureToronto = this.#configTester.testProcessEsriFeatureWithTorontoNeighbourhoods();
-    if (isRunningSequentially) await pProcessEsriFeatureToronto;
 
     // Test EsriImage Elevation config
     const pInitEsriImage = this.#configTester.testInitEsriImageWithElevation();
-    if (isRunningSequentially) await pInitEsriImage;
 
     // Test a true negative
     const pInitEsriImageBadUrl = this.#configTester.testInitEsriImageBadUrl();
-    if (isRunningSequentially) await pInitEsriImageBadUrl;
 
     // Test EsriImage Elevation config
     const pProcessEsriImage = this.#configTester.testInitEsriImageWithElevation();
-    if (isRunningSequentially) await pProcessEsriImage;
 
-    // Test WMS OWSMundialis config
-    const pWMSMundialis = this.#configTester.testInitWMSLayerWithOWSMundialis();
-    if (isRunningSequentially) await pWMSMundialis;
+    // Test WMS OWSTerrestris config
+    const pWMSTerrestris = this.#configTester.testInitWMSLayerWithOWSTerrestris();
 
-    // Test WMS OWSMundialis config no full sub layers
-    const pWMSMundialisNoFullSubLayers = this.#configTester.testInitWMSLayerWithOWSMundialisNoFullSubLayers();
-    if (isRunningSequentially) await pWMSMundialisNoFullSubLayers;
+    // Test WMS OWSTerrestris config no full sub layers
+    const pWMSTerrestrisNoFullSubLayers = this.#configTester.testInitWMSLayerWithOWSTerrestrisNoFullSubLayers();
 
     // Test WMS DatacubeMSI config
     const pWMSDatacubeMSI = this.#configTester.testInitWMSLayerWithDatacubeMSI();
-    if (isRunningSequentially) await pWMSDatacubeMSI;
 
     // Test WMS DatacubeMSI config
     const pWMSDatacubeMSINoFullSubLayers = this.#configTester.testInitWMSLayerWithDatacubeMSINoFullSubLayers();
-    if (isRunningSequentially) await pWMSDatacubeMSINoFullSubLayers;
 
     // Test a true negative
     const pWMSBadUrl = this.#configTester.testInitWMSBadUrl();
-    if (isRunningSequentially) await pWMSBadUrl;
 
     // Process the WMS Airborne Radioactivity
     const pProcessWMSAirborneRadioactivity = this.#configTester.testProcessWMSAirborneRadioactivity(this.getIsRunningOnVPN());
-    if (isRunningSequentially) await pProcessWMSAirborneRadioactivity;
 
     // Test WFS CurrentCondition config
     const pWFSCurrentConditions = this.#configTester.testInitWFSLayerWithGeometCurrentConditions();
-    if (isRunningSequentially) await pWFSCurrentConditions;
 
     // Test a true negative
     const pWFSBadUrl = this.#configTester.testInitWFSBadUrl();
-    if (isRunningSequentially) await pWFSBadUrl;
 
     // Test a true negative
     const pWFSOkayUrlNoCap = this.#configTester.testInitWFSOkayUrlNoCap();
-    if (isRunningSequentially) await pWFSOkayUrlNoCap;
 
     // Process the WFS Geomet
     const pWFSGeomet = this.#configTester.testProcessWFSGeomet();
-    if (isRunningSequentially) await pWFSGeomet;
 
     // Test OGC Feature config
-    const pOGcFeature = this.#configTester.testOGCFeatureWithPygeoapi();
-    if (isRunningSequentially) await pOGcFeature;
+    const pOGcFeature = this.#configTester.testOGCFeatureLakes();
 
     // Test a true negative
     const pOgcFeatureBadUrl = this.#configTester.testOGCFeatureBadUrl();
-    if (isRunningSequentially) await pOgcFeatureBadUrl;
 
     // Test a GeoJSON Metadata.meta config
     const pGeoJson = this.#configTester.testGeojsonWithMetadataMeta();
-    if (isRunningSequentially) await pGeoJson;
 
     // Test a GeoJSON GeometryCollection sample config
     const pGeoJsonGeometryCollection = this.#configTester.testGeojsonWithGeometryCollection();
-    if (isRunningSequentially) await pGeoJsonGeometryCollection;
 
     // Test a skip
     const pGeoJsonBadUrlSkip = this.#configTester.testGeoJSONBadUrlExpectSkip();
-    if (isRunningSequentially) await pGeoJsonBadUrlSkip;
 
     // Test a true negative
     const pGeoJsonBadUrlFail = this.#configTester.testGeoJSONBadUrlExpectError();
-    if (isRunningSequentially) await pGeoJsonBadUrlFail;
 
     // Process the Geojson Polygons
     const pGeoJsonPolygons = this.#configTester.testProcessGeoJsonPolygons();
-    if (isRunningSequentially) await pGeoJsonPolygons;
 
     // Test a CSV file
     const pCSV = this.#configTester.testCSVWithStationList();
-    if (isRunningSequentially) await pCSV;
 
     // Test a skip
     const pCSVBadUrlSkip = this.#configTester.testCSVBadUrlExpectSkip();
-    if (isRunningSequentially) await pCSVBadUrlSkip;
 
     // Test a WKB file
     const pWKB = this.#configTester.testWKBWithSouthAfrica();
-    if (isRunningSequentially) await pWKB;
 
     // Test a true negative
     const pWKBBadUrlFail = this.#configTester.testWKBBadUrlExpectFail();
-    if (isRunningSequentially) await pWKBBadUrlFail;
 
     // Test a KML file
     const pKMLTornado = this.#configTester.testKMLWithTornado();
-    if (isRunningSequentially) await pKMLTornado;
 
     // Test a skip
     const pKMLSkip = this.#configTester.testKMLBadUrlExpectSkip();
-    if (isRunningSequentially) await pKMLSkip;
 
     // Test a KML file
     const pLayerGeoTIFFVegetation = this.#configTester.testGeoTIFFWithVegetation();
-    if (isRunningSequentially) await pLayerGeoTIFFVegetation;
 
     // Test a skip
     const pGeoTIFFSkip = this.#configTester.testGeoTIFFBadUrlExpectSkip();
-    if (isRunningSequentially) await pGeoTIFFSkip;
 
     // Test a Geocore
     const pGeocoreAirborne = this.#configTester.testStandaloneGeocoreWithAirborne();
-    if (isRunningSequentially) await pGeocoreAirborne;
+    const pGeocoreEsriFeature = this.#configTester.testInitGeocoreEsriFeaturePreservesLayerId();
 
     // Test settings cascade to sublayers
     const pSettingsCascadeToSublayers = this.#configTester.testSettingsCascadeToSublayers();
-    if (isRunningSequentially) await pSettingsCascadeToSublayers;
 
     // Resolve when all parallel tests are done
     return Promise.all([
@@ -256,8 +215,8 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
       pInitEsriImage,
       pInitEsriImageBadUrl,
       pProcessEsriImage,
-      pWMSMundialis,
-      pWMSMundialisNoFullSubLayers,
+      pWMSTerrestris,
+      pWMSTerrestrisNoFullSubLayers,
       pWMSDatacubeMSI,
       pWMSDatacubeMSINoFullSubLayers,
       pWMSBadUrl,
@@ -282,6 +241,7 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
       pLayerGeoTIFFVegetation,
       pGeoTIFFSkip,
       pGeocoreAirborne,
+      pGeocoreEsriFeature,
       pSettingsCascadeToSublayers,
     ]);
   }

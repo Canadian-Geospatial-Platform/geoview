@@ -4,8 +4,7 @@ import {
   useStoreUIFooterBarComponents,
   useStoreUIAppbarComponents,
 } from '@/core/stores/states/ui-state';
-import { scrollIfNotVisible } from '@/core/utils/utilities';
-import { getGVElementById } from '@/core/utils/dom-helper';
+import { DomHelper } from '@/core/utils/dom-helper';
 import { logger } from '@/core/utils/logger';
 import type { TypeValidAppBarCoreProps, TypeValidFooterBarTabsCoreProps } from '@/api/types/map-schema-types';
 import { TIMEOUT } from '@/core/utils/constant';
@@ -60,11 +59,8 @@ export function useNavigateToTab(tabId: string, onNavigate?: (layerPath: string)
             onNavigate(layerPath);
           }
 
-          // Scroll the footer into view
-          const footer = getGVElementById(mapId, 'tabsContainer');
-          if (footer) {
-            scrollIfNotVisible(footer, 'start');
-          }
+          // Let selection scrolling finish first, then scroll the page like a footer-bar click
+          DomHelper.scrollFooterIntoViewAfterResize(mapId);
         }, delay);
       } else if (hasAppBarTab) {
         // Open appBar tab

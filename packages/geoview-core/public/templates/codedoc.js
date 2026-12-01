@@ -515,7 +515,8 @@ function testSuiteCreateTable(plugin) {
       Suites: <span id="suitesCompleted-${mapId}">0</span>/<span id="suitesTotal-${mapId}">0</span>
     </div>
     <div style="text-align:right;">
-      Running: <span id="testsRunning-${mapId}">0</span> | Success: <span id="testsDoneSuccess-${mapId}" style="color:green;">0</span> | Skipped: <span id="testsDoneSkipped-${mapId}" style="color:orange;">0</span> | Failed: <span id="testsDoneFailed-${mapId}" style="color:green;">0</span> | Done: <span id="testsDone-${mapId}">0</span>/<span id="testsTotal-${mapId}">0</span>/<span id="testsTotalFinal-${mapId}">0</span>
+      Running: <span id="testsRunning-${mapId}">0</span> | Success: <span id="testsDoneSuccess-${mapId}" style="color:green;">0</span> | Skipped: <span id="testsDoneSkipped-${mapId}" style="color:orange;">0</span> | Failed: <span id="testsDoneFailed-${mapId}" style="color:green;">0</span> | Progress: <span id="testsDone-${mapId}">0</span>/<span id="testsTotal-${mapId}">0</span>/<span id="testsTotalFinal-${mapId}">0</span>
+      <progress id="testsProgress-${mapId}" aria-label="Test progress for ${mapId}" value="0" max="1" style="width:160px; max-width:100%; vertical-align:middle; margin-left:8px;"></progress>
     </div>
     <div style="text-align:right;">
       Duration: <span id="testsDuration-${mapId}">0</span>
@@ -529,7 +530,7 @@ function testSuiteCreateTable(plugin) {
         <col>
       </colgroup>
       <thead>
-        <tr><td>TEST</td><td>RESULT</td><td>DURATION</td><td>DETAILS</td></tr>
+        <tr><td>SUITE / TEST</td><td>RESULT</td><td>DURATION</td><td>DETAILS</td></tr>
       </thead>
       <tbody id="tableBody-${mapId}"></tbody>
     </table>
@@ -539,6 +540,7 @@ function testSuiteCreateTable(plugin) {
 }
 
 const testSuiteDurationTimers = {};
+const MIN_STARVATION_TO_CARE = 1000;
 
 function getTestSuiteDurationTimerKey(plugin, idPrefix = '') {
   return `${idPrefix || 'default'}-${plugin.mapViewer.mapId}`;
@@ -590,6 +592,13 @@ function testSuiteGetLiveDuration(plugin, idPrefix = '') {
   return Date.now() - timerInfo.startedAt;
 }
 
+function testSuiteUpdateProgress(progress, done, total) {
+  if (!progress) return;
+  progress.max = total > 0 ? total : 1;
+  progress.value = Math.max(0, Math.min(done, total));
+  progress.title = `${done}/${total}`;
+}
+
 function testSuiteUpdateTotals(plugin, idPrefix = '') {
   const prefix = idPrefix ? idPrefix + '-' : '';
   const suitesCompleted = document.getElementById(prefix + 'suitesCompleted-' + plugin.mapViewer.mapId);
@@ -625,6 +634,11 @@ function testSuiteUpdateTotals(plugin, idPrefix = '') {
   if (testsTotal) testsTotal.textContent = plugin.getTestsTotal();
   const testsTotalFinal = document.getElementById(prefix + 'testsTotalFinal-' + plugin.mapViewer.mapId);
   if (testsTotalFinal) testsTotalFinal.textContent = plugin.getTestsTotalFinal();
+  testSuiteUpdateProgress(
+    document.getElementById(prefix + 'testsProgress-' + plugin.mapViewer.mapId),
+    plugin.getTestsDone(),
+    plugin.getTestsTotalFinal()
+  );
 }
 
 function testSuiteUpdateTotalsDurations(plugin, idPrefix = '') {
@@ -689,6 +703,7 @@ function testSuiteUpdateGrandTotal(plugins) {
   testsTotal.textContent = totalTestsTotal;
   const testsTotalFinal = document.getElementById('allSuitesTestsTotalFinal');
   testsTotalFinal.textContent = totalTestsTotalFinal;
+  testSuiteUpdateProgress(document.getElementById('allSuitesTestsProgress'), totalTestsDone, totalTestsTotalFinal);
 }
 
 function testSuiteUpdateGrandTotalDurations(plugins) {
@@ -708,6 +723,68 @@ function testSuiteUpdateGrandTotalDurations(plugins) {
   allSuitesTotalDurationSpan.innerText = cgpv.api.utilities.core.formatDuration(maxDuration);
 }
 
+function testSuiteAddOrUpdateSuiteRow(plugin, testSuite, idPrefix = '') {
+  const prefix = idPrefix ? idPrefix + '-' : '';
+  const mapId = plugin.mapViewer.mapId;
+  const table = document.getElementById(prefix + 'tableResults-' + mapId);
+  const suiteIndex = plugin.testSuites.indexOf(testSuite);
+  if (!table || suiteIndex < 0) return undefined;
+
+  const suiteId = `${prefix}suite-${mapId}-${suiteIndex}`;
+  let suiteBody = document.getElementById(suiteId);
+  if (!suiteBody) {
+    suiteBody = document.createElement('tbody');
+    suiteBody.id = suiteId;
+    suiteBody.dataset.suiteIndex = String(suiteIndex);
+    const header = document.createElement('tr');
+    header.className = 'suite-row';
+    for (let i = 0; i < 4; i++) header.appendChild(document.createElement('td'));
+    suiteBody.appendChild(header);
+    const nextBody = Array.from(table.tBodies).find(
+      (body) => body.dataset.suiteIndex !== undefined && Number(body.dataset.suiteIndex) > suiteIndex
+    );
+    table.insertBefore(suiteBody, nextBody || null);
+  }
+
+  const header = suiteBody.rows[0];
+  const title = header.cells[0];
+  title.replaceChildren();
+  const suiteName = document.createElement('strong');
+  suiteName.textContent = testSuite.getName();
+  title.appendChild(suiteName);
+  const steps = testSuite.getSteps();
+  const renderedSteps = Number(suiteBody.dataset.stepCount || 0);
+  for (let i = renderedSteps; i < steps.length; i++) {
+    const step = steps[i];
+    const row = document.createElement('tr');
+    row.className = 'suite-step-row';
+    const cell = document.createElement('td');
+    cell.textContent = step.message;
+    cell.style.color = step.color;
+    if (step.level === 'major') cell.style.fontWeight = 'bold';
+    row.appendChild(cell);
+    for (let j = 0; j < 3; j++) row.appendChild(document.createElement('td'));
+    suiteBody.appendChild(row);
+  }
+  suiteBody.dataset.stepCount = String(steps.length);
+  const status = testSuite.getSuiteStatus();
+  const failed = status === 'failed' || (status === 'success' && testSuite.getTestsDoneFailed() > 0);
+  header.cells[1].textContent = failed ? '✘' : status === 'success' ? '✔' : status === 'running' ? '⏳' : '';
+  header.cells[1].style.color = failed ? 'red' : status === 'success' ? 'green' : 'black';
+  header.cells[1].style.textAlign = 'center';
+  header.cells[2].textContent = testSuite.getDurationFormatted();
+  if (testSuite.getDurationStarvationMs() > MIN_STARVATION_TO_CARE) {
+    const starvation = document.createElement('span');
+    starvation.style.color = 'orange';
+    starvation.title = 'Maximum estimated test starvation duration';
+    starvation.textContent = ` (${testSuite.getDurationStarvationFormatted()})`;
+    header.cells[2].appendChild(starvation);
+  }
+  header.cells[2].style.textAlign = 'center';
+  header.cells[2].style.fontWeight = 'bold';
+  return suiteBody;
+}
+
 function testSuiteAddOrUpdateTestResultRow(plugin, testSuite, testTester, test, idPrefix = '') {
   // If the test is not success, return
   // if (test.getStatus() !== 'success') return;
@@ -715,7 +792,7 @@ function testSuiteAddOrUpdateTestResultRow(plugin, testSuite, testTester, test, 
   const prefix = idPrefix ? idPrefix + '-' : '';
 
   // Find the table for the map id
-  const tableBody = document.getElementById(prefix + 'tableBody-' + plugin.mapViewer.mapId);
+  const tableBody = testSuiteAddOrUpdateSuiteRow(plugin, testSuite, idPrefix);
   if (!tableBody) {
     return;
   }
@@ -756,7 +833,6 @@ function testSuiteAddOrUpdateTestResultRow(plugin, testSuite, testTester, test, 
 
   // Collapsible content
   testMessage += '<div class="collapsible-content" style="margin-top: 5px;">';
-  testMessage += '<font style="font-size: x-small;">' + '<i>[' + testSuite.getName() + ' | ' + testTester.getName() + ']' + '</i></font>';
   testMessage += test.getStepsAsHtml();
   testMessage += '</div>';
   testCell.innerHTML = testMessage;
@@ -800,7 +876,7 @@ function testSuiteAddOrUpdateTestResultRow(plugin, testSuite, testTester, test, 
 
   // If the test was starved for over 1 second, put it red
   let durationStarvationIndicator = '';
-  if (durationStarvation > 1000) {
+  if (durationStarvation > MIN_STARVATION_TO_CARE) {
     durationStarvationIndicator = ` <span style='color:orange' title='Estimated starvation duration'>(${durationStarvationFormatted})</span>`;
   }
 
@@ -814,6 +890,10 @@ function testSuiteAddOrUpdateTestResultRow(plugin, testSuite, testTester, test, 
 
 function testSuiteEmptyTestResults(plugin, idPrefix = '') {
   const prefix = idPrefix ? idPrefix + '-' : '';
+  const table = document.getElementById(prefix + 'tableResults-' + plugin.mapViewer.mapId);
+  if (table) {
+    Array.from(table.tBodies).filter((body) => body.dataset.suiteIndex !== undefined).forEach((body) => body.remove());
+  }
   // Empty the table
   const tableBody = document.getElementById(prefix + 'tableBody-' + plugin.mapViewer.mapId);
   if (tableBody) {
@@ -990,4 +1070,4 @@ function initializeConfigEditor(options = {}) {
     getSingleQuoteRegex,
   };
 }
-//#endregion ------------------ CONFIG EDITOR UTILITIES END -----------------------------------------
+// #endregion ------------------ CONFIG EDITOR UTILITIES END -----------------------------------------

@@ -25,6 +25,7 @@ Use a layer with enough columns for horizontal overflow and enough rows for vert
 | -------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ---- |
 | Horizontal scrollbar | Open the footer Data Table, select the layer, and scroll to the final column and row                         | The entire horizontal scrollbar remains visible inside the panel; the final column and row are reachable                          | M    |
 | Wrapped toolbar      | Narrow the panel until toolbar controls wrap, then change density and toggle column filters                  | The table fits below the toolbar without clipping its scrollbar or hiding controls                                                | M    |
+| Very short panel     | On a phone or short window, reduce the footer height until the wrapped toolbar fills the panel               | The toolbar and table scroll together inside the panel; the table header and rows stay reachable                                  | M    |
 | Panel modes          | Repeat in the app bar, enlarged and fullscreen views, and on a narrow screen; include a reduced panel height | Scrollbars stay within the panel in every mode; no extra horizontal scrollbar appears when columns fit                            | M    |
 | Keyboard mode        | Enable keyboard navigation with Exit visible, focus the panel/table, and scroll to its limits                | Focus stays visible, the final row/column remain reachable, and vertical scrolling at the panel boundary does not scroll the page | M    |
 
@@ -125,10 +126,11 @@ Config: `configs/navigator/layers/all-layers.json`
 
 Config: `configs/navigator/demos/10-basic-appbar-data-table-tab.json` (data table as appBar tab, footerBar disabled)
 
-| Test                  | Description                  | Steps                                                             | Expected Result                                                            | Auto |
-| --------------------- | ---------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------- | ---- |
-| AppBar data table tab | Table opens in app bar panel | 1. Load the config<br>2. Click the data table icon in the app bar | Data table opens as an app bar panel (not footer bar)                      | A    |
-| Pre-selected layer    | Layer auto-selected on open  | 1. Check which layer is selected when the table opens             | The layer specified by `appBar.selectedDataTableLayerPath` is pre-selected | A    |
+| Test                  | Description                  | Steps                                                                     | Expected Result                                                                                                                                             | Auto |
+| --------------------- | ---------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| AppBar data table tab | Table opens in app bar panel | 1. Load the config<br>2. Click the data table icon in the app bar         | Data table opens as an app bar panel (not footer bar)                                                                                                       | A    |
+| Pre-selected layer    | Layer auto-selected on open  | 1. Check which layer is selected when the table opens                     | The layer specified by `appBar.selectedDataTableLayerPath` is pre-selected                                                                                  | A    |
+| Zoom with open panel  | Feature stays visible        | 1. With the panel open, click the zoom icon (`ZoomInSearchIcon`) on a row | The feature is fitted in the part of the map not covered by the panel; with the panel closed, or when the table is in the footer bar, the zoom is unchanged | M    |
 
 ## Column Management
 

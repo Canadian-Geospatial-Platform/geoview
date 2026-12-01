@@ -19,7 +19,9 @@ import type {
   TypeValidMapProjectionCodes,
   TypeFeatureInfoEntryPartial,
   TypeDisplayLanguage,
+  TypeLayerStyleConfig,
 } from '@/api/types/map-schema-types';
+import { isIconSymbolVectorConfig, isSimpleSymbolVectorConfig } from '@/api/types/map-schema-types';
 import type { TypeLayerMetadataEsriExtent, TypeLegend } from '@/api/types/layer-schema-types';
 import { CONST_LAYER_TYPES } from '@/api/types/layer-schema-types';
 import type { GeometryJson } from '@/geo/layer/gv-layers/utils';
@@ -28,13 +30,13 @@ import { GVLayerUtilities } from '@/geo/layer/gv-layers/utils';
 import { AbstractGVRaster } from '@/geo/layer/gv-layers/raster/abstract-gv-raster';
 import { GeoviewRenderer } from '@/geo/utils/renderer/geoview-renderer';
 import type { TypeEsriImageLayerLegend } from '@/geo/layer/gv-layers/raster/gv-esri-image';
+import type { LayerFilters } from '@/geo/layer/gv-layers/layer-filters';
 import { FetchEsriWorkerPool } from '@/core/workers/fetch-esri-worker-pool';
 import type { QueryParams } from '@/core/workers/fetch-esri-worker-script';
 import { GeometryApi } from '@/geo/layer/geometry/geometry';
 import { NoExtentError, NoFeaturesPropertyError } from '@/core/exceptions/geoview-exceptions';
 import { formatError, RequestAbortedError } from '@/core/exceptions/core-exceptions';
 import { LayerInvalidLayerFilterError } from '@/core/exceptions/layer-exceptions';
-import type { LayerFilters } from '@/geo/layer/gv-layers/layer-filters';
 
 /**
  * Manages an Esri Dynamic layer.
@@ -80,8 +82,9 @@ export class GVEsriDynamic extends AbstractGVRaster {
 
     // Hook a custom function to the ImageLoadFunction of the source object to apply proxy when needed
     olSource.setImageLoadFunction((image, src) => {
-      // Tweak url with the proxy if necessary
-      const theUrl = layerConfig.getUrlWithProxyWhenNeeded(src);
+      // Some gateways require canonical Esri parameter casing rather than OpenLayers' uppercase names.
+      const normalizedSrc = GVEsriDynamic.normalizeExportParamNames(src);
+      const theUrl = layerConfig.getUrlWithProxyWhenNeeded(normalizedSrc);
 
       // Assign the src to the image
       // eslint-disable-next-line no-param-reassign
@@ -299,11 +302,69 @@ export class GVEsriDynamic extends AbstractGVRaster {
   /**
    * Overrides the hit tolerance of the layer.
    *
+   * The identify REST call has no notion of the rendered symbol (unlike OL's vector hit-testing). For point/icon symbols,
+   * the radius is already known from the style parsed from the service's renderer metadata, so it's used directly. For
+   * other geometries (or when no symbol radius is available), there's nothing to size the tolerance from, so it falls back
+   * to the layer type's default.
+   *
    * @returns The hit tolerance for a GV Esri Dynamic layer
    */
   override getHitTolerance(): number {
-    // Override the hit tolerance for a GVEsriDynamic layer
-    return GVEsriDynamic.DEFAULT_HIT_TOLERANCE;
+    const { radius } = GVEsriDynamic.#getMaxPointSymbolInfo(this.getStyle());
+    return radius > 0 ? radius : GVEsriDynamic.DEFAULT_HIT_TOLERANCE;
+  }
+
+  /**
+   * Gets the radius and offset, in pixels, of the largest point/icon symbol defined in a style, across its
+   * simple/uniqueValue/classBreaks entries and any size-driven visual variable. The offset is only auto-applied when every
+   * point/icon entry shares the exact same offset; mixed offsets across categories (e.g. a uniqueValue renderer where some
+   * categories use pins and others don't) can't be resolved before the identify response tells us which category was hit, so
+   * guessing from an arbitrary (e.g. the largest) entry would often apply the wrong category's offset. In that case, use
+   * {@link EsriDynamicLayerEntryConfig.hitToleranceOffset} to target the category that matters. Returns all zeros when no
+   * point symbol is found.
+   *
+   * @param style - The layer style to inspect, if any
+   * @returns The largest point symbol's radius, and the shared xoffset/yoffset in pixels (zero when they're not all equal)
+   */
+  static #getMaxPointSymbolInfo(style: TypeLayerStyleConfig | undefined): { radius: number; offsetX: number; offsetY: number } {
+    const pointStyle = style?.Point ?? style?.MultiPoint;
+    if (!pointStyle) return { radius: 0, offsetX: 0, offsetY: 0 };
+
+    let maxSize = 0;
+    const offsets: [number, number][] = [];
+    pointStyle.info.forEach(({ settings }) => {
+      let size = 0;
+      let offset: [number, number] = [0, 0];
+      if (isSimpleSymbolVectorConfig(settings)) {
+        size = settings.size ?? 0;
+        offset = settings.offset ?? [0, 0];
+      } else if (isIconSymbolVectorConfig(settings)) {
+        size = Math.max(settings.width ?? 0, settings.height ?? 0);
+        offset = settings.offset ?? [0, 0];
+      }
+      maxSize = Math.max(maxSize, size);
+      offsets.push(offset);
+    });
+
+    // Only trust the offset when every entry agrees on it; otherwise we can't know which one applies until after the query
+    const [firstOffsetX, firstOffsetY] = offsets[0] ?? [0, 0];
+    const offsetsAgree = offsets.every(([x, y]) => x === firstOffsetX && y === firstOffsetY);
+    const [offsetX, offsetY] = offsetsAgree ? [firstOffsetX, firstOffsetY] : [0, 0];
+
+    // Data-driven sizing (ESRI visual variables) can render symbols larger than their base 'info' size
+    const visualVariableSizes = (pointStyle.visualVariables ?? [])
+      .filter((visualVar) => visualVar.type === 'sizeInfo')
+      .map((visualVar) => visualVar.maxSize ?? 0);
+
+    // Most real-world point/icon symbols carry a sizable transparent margin around their visible glyph (the service's
+    // declared width/height/size includes that margin), so the plain half-size radius overshoots the actual visible
+    // content on every side; scale it down to better approximate the visible footprint instead of the full declared canvas.
+    const PADDING_COMPENSATION_FACTOR = 0.9;
+    return {
+      radius: Math.ceil((Math.max(maxSize, ...visualVariableSizes, 0) / 2) * PADDING_COMPENSATION_FACTOR),
+      offsetX,
+      offsetY,
+    };
   }
 
   /**
@@ -388,6 +449,27 @@ export class GVEsriDynamic extends AbstractGVRaster {
   }
 
   /**
+   * Re-centers a lon/lat location on the symbol's rendered position (its xoffset/yoffset, e.g. a pin whose anchor sits at
+   * the bottom of the icon, or the {@link EsriDynamicLayerEntryConfig.hitToleranceOffset} override), since the identify REST
+   * call otherwise searches around the raw geometry point.
+   *
+   * @param map - The Map used to resolve the current resolution and projection
+   * @param lonlat - The lon/lat location to re-center
+   * @returns The re-centered lon/lat location
+   */
+  #applyHitToleranceOffset(map: OLMap, lonlat: Coordinate): Coordinate {
+    const { offsetX: styleOffsetX, offsetY: styleOffsetY } = GVEsriDynamic.#getMaxPointSymbolInfo(this.getStyle());
+    const [offsetX, offsetY] = this.getLayerConfig().hitToleranceOffset ?? [styleOffsetX, styleOffsetY];
+    if (offsetX === 0 && offsetY === 0) return lonlat;
+
+    const projection = map.getView().getProjection();
+    const resolution = map.getView().getResolution() ?? 0;
+    const location = Projection.transformFromLonLat(lonlat, projection);
+    const recenteredLocation: Coordinate = [location[0] + offsetX * resolution, location[1] - offsetY * resolution];
+    return Projection.transformToLonLat(recenteredLocation, projection);
+  }
+
+  /**
    * Overrides the return of feature information at the provided long lat coordinate.
    *
    * @param map - The Map where to get Feature Info At LonLat from
@@ -400,7 +482,7 @@ export class GVEsriDynamic extends AbstractGVRaster {
    */
   protected override async getFeatureInfoAtLonLat(
     map: OLMap,
-    lonlat: Coordinate,
+    rawLonLat: Coordinate,
     queryGeometry = true,
     language: TypeDisplayLanguage,
     abortController: AbortController | undefined = undefined
@@ -413,6 +495,10 @@ export class GVEsriDynamic extends AbstractGVRaster {
 
     // Get the layer config in a loaded phase
     const layerConfig = this.getLayerConfig();
+
+    // GV: Click/hover identify dispatches directly with 'at_lon_lat' (see FeatureInfoLayerSet), so the hit-tolerance
+    // GV.CONT: offset re-centering must happen here rather than in getFeatureInfoAtCoordinate
+    const lonlat = this.#applyHitToleranceOffset(map, rawLonLat);
 
     // If not queryable return []
     if (!layerConfig.getQueryableSourceDefaulted()) return featureInfoResult;
@@ -657,7 +743,7 @@ export class GVEsriDynamic extends AbstractGVRaster {
       queryGeometry: false,
       projection: 4326,
       maxAllowableOffset: 6,
-      maxRecordCount: layerConfig.maxRecordCount || 1000,
+      maxPageSize: layerConfig.getMaxPageSizeOrDefault(),
       where: whereClause ?? '1=1',
     };
 
@@ -697,7 +783,7 @@ export class GVEsriDynamic extends AbstractGVRaster {
       queryGeometry,
       projection,
       maxAllowableOffset,
-      maxRecordCount: layerConfig.maxRecordCount || 1000,
+      maxPageSize: layerConfig.getMaxPageSizeOrDefault(),
       where: whereClause ?? '1=1',
     };
 
@@ -747,6 +833,38 @@ export class GVEsriDynamic extends AbstractGVRaster {
   // #endregion PRIVATE METHODS
 
   // #region STATIC METHODS
+
+  /**
+   * Normalizes known export parameter names for case-sensitive ArcGIS servers without re-encoding values.
+   *
+   * @param url - The unproxied export request URL
+   * @returns The URL with canonical Esri parameter names and unchanged values, unknown keys, and fragment
+   */
+  static normalizeExportParamNames(url: string): string {
+    const canonicalNames: Record<string, string> = {
+      f: 'f',
+      format: 'format',
+      transparent: 'transparent',
+      size: 'size',
+      bbox: 'bbox',
+      bboxsr: 'bboxSR',
+      imagesr: 'imageSR',
+      dpi: 'dpi',
+      layers: 'layers',
+      layerdefs: 'layerDefs',
+    };
+    const queryStart = url.indexOf('?');
+    const fragmentStart = url.indexOf('#');
+    if (queryStart < 0 || (fragmentStart >= 0 && fragmentStart < queryStart)) return url;
+
+    // Rewrite only query keys; parsing and serializing the URL could change encoded filters or signed tokens.
+    const queryEnd = fragmentStart >= 0 ? fragmentStart : url.length;
+    const query = url.slice(queryStart, queryEnd).replace(/([?&])([^=&]+)(?==|&|$)/g, (match, separator: string, key: string): string => {
+      const lowerKey = key.toLowerCase();
+      return Object.hasOwn(canonicalNames, lowerKey) ? `${separator}${canonicalNames[lowerKey]}` : match;
+    });
+    return `${url.slice(0, queryStart)}${query}${url.slice(queryEnd)}`;
+  }
 
   /**
    * Applies a view filter to an Esri Dynamic layer's source by updating the `layerDefs` parameter.

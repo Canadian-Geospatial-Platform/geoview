@@ -4,7 +4,7 @@ import type { i18n } from 'i18next';
 
 import { Overlay, type MapBrowserEvent, type MapEvent } from 'ol';
 import { ObjectEvent } from 'ol/Object';
-import OLMap from 'ol/Map';
+import OLMap, { type FrameState } from 'ol/Map';
 import type { ViewOptions } from 'ol/View';
 import View from 'ol/View';
 import type { Coordinate } from 'ol/coordinate';
@@ -17,6 +17,11 @@ import type { Condition } from 'ol/events/condition';
 import { shared as iconImageCache } from 'ol/style/IconImageCache';
 import type { Size } from 'ol/size';
 import type { GeometryFunction } from 'ol/interaction/Draw';
+import { defaults as defaultInteractions } from 'ol/interaction/defaults';
+import DragPan from 'ol/interaction/DragPan';
+import type Interaction from 'ol/interaction/Interaction';
+import Kinetic from 'ol/Kinetic';
+import type Collection from 'ol/Collection';
 import ScaleLine from 'ol/control/ScaleLine';
 
 import queryString from 'query-string';
@@ -34,6 +39,7 @@ import type {
   TypeValidAppBarCoreProps,
   TypeValidFooterBarTabsCoreProps,
   TypeViewportBoundaryLonLat,
+  TypeScaleInfo,
 } from '@/api/types/map-schema-types';
 import {
   MAP_CENTER,
@@ -77,7 +83,6 @@ import type { EventDelegateBase } from '@/api/events/event-helper';
 import EventHelper from '@/api/events/event-helper';
 import { ModalApi } from '@/ui/modal/modal-api';
 import { delay, generateId, getLocalizedMessage } from '@/core/utils/utilities';
-import { getGVElementById } from '@/core/utils/dom-helper';
 import { debounce } from '@/core/utils/debounce';
 import type { TimeIANA } from '@/core/utils/date-mgt';
 import { logger } from '@/core/utils/logger';
@@ -90,6 +95,7 @@ import {
 } from '@/core/utils/constant';
 import type { TypeMapFeaturesConfig, TypeHTMLElement } from '@/core/types/global-types';
 import type { TypeClickMarker } from '@/core/components/click-marker/click-marker';
+import { DomHelper } from '@/core/utils/dom-helper';
 import { InvalidExtentError, InvalidViewportMidpointsError, MapViewportUnavailableError } from '@/core/exceptions/geoview-exceptions';
 import { CancelledError } from '@/core/exceptions/core-exceptions';
 import { Notifications } from '@/core/utils/notifications';
@@ -97,9 +103,10 @@ import {
   getStoreMapCurrentBasemapOptionsOrInitial,
   getStoreMapConfigViewSettings,
   getStoreMapStateJson,
-  type TypeScaleInfo,
+  getStoreMapGeolocatorSearchArea,
 } from '@/core/stores/states/map-state';
-import { TIME_DELAY_BETWEEN_PROPAGATION_FOR_BATCH, type TypeFeatureInfoResultSet } from '@/core/stores/states/feature-info-state';
+import { getStoreUIActiveTrapGeoView } from '@/core/stores/states/ui-state';
+import type { TypeFeatureInfoResultSet } from '@/core/stores/states/feature-info-state';
 import { GeoUtilities } from '@/geo/utils/utilities';
 
 import { GeometryApi } from '@/geo/layer/geometry/geometry';
@@ -129,6 +136,9 @@ export class MapViewer {
   /** Map features configuration properties */
   mapFeaturesConfig: TypeMapFeaturesConfig;
 
+  /** URL used to load the map configuration, when initialized from a config URL. */
+  readonly mapConfigUrl: string | undefined;
+
   /** The id of the map */
   mapId: string;
 
@@ -139,7 +149,11 @@ export class MapViewer {
   /** Plugins attached to the map */
   plugins: PluginsContainer = {};
 
-  /** The overview map React root */
+  /**
+   * The separate overview-map React root, retained for cleanup.
+   *
+   * @deprecated Use the overview toggle's portal in the owning React tree; removed in a future breaking release
+   */
   overviewRoot: Root | undefined;
 
   /** Used to access button bar API to create buttons and button panels on the app-bar */
@@ -264,6 +278,9 @@ export class MapViewer {
   /** Callback delegates for the map projection changed event */
   #onMapProjectionChangedHandlers: MapProjectionChangedDelegate[] = [];
 
+  /** Callback delegates for map-scoped keyboard events */
+  #onMapKeyboardEventHandlers: MapKeyboardEventDelegate[] = [];
+
   /** Callback delegates for the map component added event */
   #onMapComponentAddedHandlers: MapComponentAddedDelegate[] = [];
 
@@ -331,10 +348,12 @@ export class MapViewer {
    *
    * @param mapFeaturesConfig - Map properties
    * @param i18instance - Language instance
+   * @param mapConfigUrl - Optional URL used to load the map configuration
    */
-  constructor(mapFeaturesConfig: TypeMapFeaturesConfig, i18instance: i18n) {
+  constructor(mapFeaturesConfig: TypeMapFeaturesConfig, i18instance: i18n, mapConfigUrl?: string) {
     this.mapId = mapFeaturesConfig.mapId;
     this.mapFeaturesConfig = mapFeaturesConfig;
+    this.mapConfigUrl = mapConfigUrl;
 
     // Initialize the ui domain
     this.#uiDomain = new UIDomain(
@@ -388,9 +407,10 @@ export class MapViewer {
    * This function is called from a useEffect and should be running synchronously.
    *
    * @param mapElement - HTML element to create the map within
+   * @param keyboardTarget - HTML element to attach keyboard events to
    * @returns The OpenLayer map
    */
-  createMap(mapElement: HTMLElement): OLMap {
+  createMap(mapElement: HTMLElement, keyboardTarget: HTMLElement): OLMap {
     // config object
     const mapViewSettings = this.mapFeaturesConfig?.map.viewSettings;
 
@@ -407,8 +427,8 @@ export class MapViewer {
     // will update the padding dynamically when it mounts or changes height.
     const mapInfoInitialHeight = this.mapFeaturesConfig.map.interaction === 'static' ? 0 : parseInt(MAP_INFO_HEIGHT_COLLAPSED);
 
+    // Defer the target until redrawText is patched; attaching it creates the renderer and binds the font-change callback.
     const initialMap = new OLMap({
-      target: mapElement,
       layers: [GeoUtilities.createEmptyBasemap()],
       view: new View({
         projection,
@@ -428,7 +448,8 @@ export class MapViewer {
         padding: [0, 0, mapInfoInitialHeight, 0],
       }),
       controls: [],
-      keyboardEventTarget: this.getHTMLElementMapContainer(),
+      interactions: MapViewer.#createDefaultInteractions(),
+      keyboardEventTarget: keyboardTarget,
     });
 
     // Set the map
@@ -436,14 +457,15 @@ export class MapViewer {
 
     // GV Patch: guard against OpenLayers race condition known issue where redrawText iterates stale layerStatesArray
     // GV entries with null layers during layer removal or projection changes (font-load event timing).
-    const originalRedrawText = this.map.redrawText.bind(this.map);
-    this.map.redrawText = (): void => {
-      try {
-        originalRedrawText();
-      } catch (e) {
-        // Suppress stale frameState race condition during layer removal
-        logger.logDebug('Suppressed OL redrawText race condition', e);
-      }
+    // TODO: Recheck upstream redrawText on the next OpenLayers dependency update; remove this patch once disposed layers are handled.
+    let frameState: FrameState | undefined;
+    initialMap.on('postrender', (event): void => {
+      frameState = event.frameState ?? undefined;
+    });
+    initialMap.redrawText = (): void => {
+      frameState?.layerStatesArray.forEach(({ layer }): void => {
+        if (layer?.hasRenderer()) layer.getRenderer()!.handleFontsChanged();
+      });
     };
 
     // GV Register a handler when the map will postrender before pursuing map initialization
@@ -461,6 +483,9 @@ export class MapViewer {
         logger.logPromiseFailed('initMap in createMap in MapViewer', error);
       });
     });
+
+    // OpenLayers binds the font listener when the target creates its renderer.
+    initialMap.setTarget(mapElement);
 
     // Return the OLMap that is still being initialized..
     return initialMap;
@@ -516,6 +541,7 @@ export class MapViewer {
   /**
    * Initializes the map controls
    */
+  // TODO: REFACTOR MAPVIEWER - Move this function at the 'application' level, because it creates application components on top of the map itself
   initMapControls(): void {
     // Log
     logger.logTraceCore('MAP VIEWER - initMapControls', this.mapId);
@@ -527,14 +553,14 @@ export class MapViewer {
     // Add map controls (scale)
     const scaleBarMetric = new ScaleLine({
       units: 'metric',
-      target: this.getHTMLElementScaleControlBarMetric(),
+      target: DomHelper.getScaleControlBarMetric(mapId),
       bar: true,
       text: true,
     });
 
     const scaleBarImperial = new ScaleLine({
       units: 'imperial',
-      target: this.getHTMLElementScaleControlBarImperial(),
+      target: DomHelper.getScaleControlBarImperial(mapId),
       bar: true,
       text: true,
     });
@@ -543,28 +569,27 @@ export class MapViewer {
     map.addControl(scaleBarImperial);
 
     // Create an overlay for the north pole icon
-    const northPoleId = `${mapId}-northpole`;
     const northPolePosition = Projection.transformFromLonLat(
       [NORTH_POLE_POSITION_LONLAT[1], NORTH_POLE_POSITION_LONLAT[0]],
       this.getProjection()
     );
     this.#northPoleMarkerOverlay = new Overlay({
-      id: northPoleId,
+      id: DomHelper.buildNorthPoleId(mapId),
       position: northPolePosition,
       positioning: 'center-center',
-      element: this.getHTMLElementNorthPole(),
+      element: DomHelper.getNorthPole(mapId),
       stopEvent: false,
     });
     map.addOverlay(this.#northPoleMarkerOverlay);
 
     // Create an overlay for click marker icon
-    const clickMarkerId = `${mapId}-clickmarker`;
+    const clickMarkerId = DomHelper.buildClickMarkerId(mapId);
     this.#clickMarkerOverlay = new Overlay({
       id: clickMarkerId,
       position: [-1, -1],
       positioning: 'center-center',
       offset: [-18, -30],
-      element: this.getHTMLElementClickMarker(),
+      element: DomHelper.getClickMarker(mapId),
       stopEvent: false,
     });
     map.addOverlay(this.#clickMarkerOverlay);
@@ -589,6 +614,32 @@ export class MapViewer {
     // GV Using '!' here, because initMapControls is always supposed to be executed
     return this.#northPoleMarkerOverlay!;
   }
+
+  // #region MAP DOM ELEMENTS (only core OpenLayers controls in this region, because they are directly attached to the map behavior, everything else in DOM Adaptors)
+
+  /**
+   * Retrieves the scale information from the DOM elements.
+   *
+   * @returns The scale information object
+   */
+  getScaleInfoFromDomElement(): TypeScaleInfo {
+    // Get metric values
+    const scaleControlBarMetric = DomHelper.getScaleControlBarMetric(this.mapId);
+    const lineWidthMetric = (scaleControlBarMetric?.querySelector('.ol-scale-bar-inner') as HTMLElement)?.style.width;
+    const labelGraphicMetric = (scaleControlBarMetric?.querySelector('.ol-scale-bar-inner')?.lastChild as HTMLElement)?.innerHTML;
+
+    // Get imperial values
+    const scaleControlBarImperial = DomHelper.getScaleControlBarImperial(this.mapId);
+    const lineWidthImperial = (scaleControlBarImperial?.querySelector('.ol-scale-bar-inner') as HTMLElement)?.style.width;
+    const labelGraphicImperial = (scaleControlBarImperial?.querySelector('.ol-scale-bar-inner')?.lastChild as HTMLElement)?.innerHTML;
+
+    // get resolution value (same for metric and imperial)
+    const labelNumeric = (scaleControlBarMetric?.querySelector('.ol-scale-text') as HTMLElement)?.innerHTML;
+
+    return { lineWidthMetric, labelGraphicMetric, lineWidthImperial, labelGraphicImperial, labelNumeric };
+  }
+
+  // #endregion MAP DOM ELEMENTS
 
   // #region MAP STATES
 
@@ -882,7 +933,7 @@ export class MapViewer {
   // TODO: REFACTOR MAPVIEWER - Move this function at the 'application' level, because it has nothing to do with the map itself
   getGeolocatorSearchArea(): { coords: Coordinate; bbox?: Extent } | undefined {
     // Redirect to controller
-    return this.controllers.uiController.getMapGeolocatorSearchArea();
+    return getStoreMapGeolocatorSearchArea(this.mapId);
   }
 
   /**
@@ -1132,17 +1183,17 @@ export class MapViewer {
   /**
    * Simulate a map click and return promises of store update and ui update.
    *
+   * This will return the results of the query itself as a promise.
+   * Remember than the UI is batched and you should await for the batched results to propagate before verifying the results are appearing in the UI.
+   *
    * @param lonlat - The lonlat coordinates to simulate
    * @returns The simulated map click information
    */
-  simulateMapClick(lonlat: Coordinate): SimulatedMapClick {
+  simulateMapClick(lonlat: Coordinate): Promise<TypeFeatureInfoResultSet> {
     // Prepare the promise when the query initiated by the emitted map single-click event has ended
     const promiseQuery = this.controllers.layerSetController.featureInfoLayerSet
       .onceQueryEnded((event) => event.coordinate === lonlat)
       .then((event) => event.resultSet);
-
-    // Prepare the promise when the query + UI batch propagation delay + buffer to make sure of Zustand delays
-    const promiseQueryBatched = promiseQuery.then(() => delay(TIME_DELAY_BETWEEN_PROPAGATION_FOR_BATCH + 300));
 
     // Transform lonlat to map projection
     const projCode = this.getProjection().getCode();
@@ -1160,7 +1211,7 @@ export class MapViewer {
     this.#emitMapSingleClick(clickCoordinates);
 
     // Return the simulated map click information
-    return { promiseQuery, promiseQueryBatched };
+    return promiseQuery;
   }
 
   /**
@@ -1201,6 +1252,7 @@ export class MapViewer {
     this.controllers.mapController.removeHighlightedFeature('all');
 
     // Remove the dom element (remove rendered map and overview map)
+    // Compatibility cleanup for the deprecated separate root; the owning React tree now cleans up the overview toggle's portal.
     if (this.overviewRoot) this.overviewRoot.unmount();
 
     // Unload all plugins
@@ -1580,60 +1632,6 @@ export class MapViewer {
   // #region HTML DOM MANIPULATIONS
 
   /**
-   * Gets the map keyboard event target element.
-   *
-   * @returns The map container HTML element, if found
-   */
-  getHTMLElementMapContainer(): HTMLElement | undefined {
-    return getGVElementById(this.mapId, 'map');
-  }
-
-  /**
-   * Gets the scale control bar metric element.
-   *
-   * @returns The scale control bar metric HTML element, if found
-   */
-  getHTMLElementScaleControlBarMetric(): HTMLElement | undefined {
-    return getGVElementById(this.mapId, 'scaleControlBarMetric');
-  }
-
-  /**
-   * Gets the scale control bar imperial element.
-   *
-   * @returns The scale control bar imperial HTML element, if found
-   */
-  getHTMLElementScaleControlBarImperial(): HTMLElement | undefined {
-    return getGVElementById(this.mapId, 'scaleControlBarImperial');
-  }
-
-  /**
-   * Gets the north pole marker element.
-   *
-   * @returns The north pole marker HTML element, if found
-   */
-  getHTMLElementNorthPole(): HTMLElement | undefined {
-    return getGVElementById(this.mapId, 'northpole');
-  }
-
-  /**
-   * Gets the click marker element.
-   *
-   * @returns The click marker HTML element, if found
-   */
-  getHTMLElementClickMarker(): HTMLElement | undefined {
-    return getGVElementById(this.mapId, 'clickmarker');
-  }
-
-  /**
-   * Gets the map info bar element.
-   *
-   * @returns The map info bar HTML element, if found
-   */
-  getHTMLElementMapInfo(): HTMLElement | undefined {
-    return getGVElementById(this.mapId, 'mapInfo');
-  }
-
-  /**
    * Calculates the height of the map-info bar in map coordinate units.
    *
    * This is useful for understanding how much of the map extent is hidden beneath the map-info bar overlay.
@@ -1642,8 +1640,8 @@ export class MapViewer {
    *
    * @returns The map-info bar height in map coordinate units, or 0 if the element is not found or resolution is unavailable
    */
-  getHTMLElementMapInfoHeightInMapUnits(): number {
-    const mapInfoHeightPx = this.getHTMLElementMapInfo()?.offsetHeight ?? 0;
+  getMapInfoHeightInMapUnits(): number {
+    const mapInfoHeightPx = DomHelper.getMapInfoOffsetHeight(this.mapId);
     const resolution = this.getView().getResolution() ?? 0;
     return mapInfoHeightPx * resolution;
   }
@@ -1658,30 +1656,8 @@ export class MapViewer {
    */
   updateViewPadding(): void {
     // Static mode: the map-info bar does not overlay the map canvas, so no padding is needed
-    const mapInfoHeight = this.mapFeaturesConfig.map.interaction === 'static' ? 0 : (this.getHTMLElementMapInfo()?.offsetHeight ?? 0);
+    const mapInfoHeight = this.mapFeaturesConfig.map.interaction === 'static' ? 0 : DomHelper.getMapInfoOffsetHeight(this.mapId);
     this.getView().padding = [0, 0, mapInfoHeight, 0];
-  }
-
-  /**
-   * Retrieves the scale information from the DOM elements.
-   *
-   * @returns The scale information object
-   */
-  getScaleInfoFromDomElement(): TypeScaleInfo {
-    // Get metric values
-    const scaleControlBarMetric = this.getHTMLElementScaleControlBarMetric();
-    const lineWidthMetric = (scaleControlBarMetric?.querySelector('.ol-scale-bar-inner') as HTMLElement)?.style.width;
-    const labelGraphicMetric = (scaleControlBarMetric?.querySelector('.ol-scale-bar-inner')?.lastChild as HTMLElement)?.innerHTML;
-
-    // Get imperial values
-    const scaleControlBarImperial = this.getHTMLElementScaleControlBarImperial();
-    const lineWidthImperial = (scaleControlBarImperial?.querySelector('.ol-scale-bar-inner') as HTMLElement)?.style.width;
-    const labelGraphicImperial = (scaleControlBarImperial?.querySelector('.ol-scale-bar-inner')?.lastChild as HTMLElement)?.innerHTML;
-
-    // get resolution value (same for metric and imperial)
-    const labelNumeric = (scaleControlBarMetric?.querySelector('.ol-scale-text') as HTMLElement)?.innerHTML;
-
-    return { lineWidthMetric, labelGraphicMetric, lineWidthImperial, labelGraphicImperial, labelNumeric };
   }
 
   // #endregion HTML DOM MANIPULATIONS
@@ -2129,20 +2105,37 @@ export class MapViewer {
     // If map isn't static
     this.registerMapPointerHandlers(map);
 
-    // Register mouse interaction events. On mouse enter or leave, focus or blur the map container
+    // Register mouse interaction events. Hover focus lets the OpenLayers keyboard pan/zoom work without a click; drag-pan
+    // works without focus, and wheel zoom needs it. In keyboard navigation mode, hover does not focus the map, so it cannot
+    // steal focus from the active control; wheel zoom then works once the map has focus (by click or Tab).
+    // Boundary events also fire when content mounts, unmounts or scrolls under a stationary pointer, so while keyboard-placed
+    // focus (:focus-visible) is held, hover focus waits for genuine pointer movement instead of taking focus on mouseenter.
     const mapHTMLElement = map.getTargetElement();
-    mapHTMLElement.addEventListener('mouseenter', () => {
+    let isHoverFocusPending = false;
+    const focusOnHover = (): void => {
+      isHoverFocusPending = false;
+
       // Intentionally use focus() without focusVisible: true because this is mouse-triggered focus.
       // The focus indicator should NOT appear for mouse hover - only keyboard navigation should show indicators.
-      // This enables scroll wheel zoom without showing the focus ring.
-      mapHTMLElement.focus({ preventScroll: true });
+      if (!getStoreUIActiveTrapGeoView(this.mapId)) mapHTMLElement.focus({ preventScroll: true });
+    };
+
+    mapHTMLElement.addEventListener('mouseenter', () => {
+      isHoverFocusPending = true;
+      if (!DomHelper.getActiveElement()?.matches(':focus-visible')) focusOnHover();
 
       // Emit to the outside
       this.#emitMapMouseEnter({});
     });
 
+    mapHTMLElement.addEventListener('mousemove', (event: MouseEvent) => {
+      if (!isHoverFocusPending || (event.movementX === 0 && event.movementY === 0)) return;
+      focusOnHover();
+    });
+
     mapHTMLElement.addEventListener('mouseleave', () => {
-      mapHTMLElement.blur();
+      isHoverFocusPending = false;
+      if (!getStoreUIActiveTrapGeoView(this.mapId)) mapHTMLElement.blur();
 
       // Emit to the outside
       this.#emitMapMouseLeave({});
@@ -2194,6 +2187,27 @@ export class MapViewer {
     view.on('change:center', this.#handleViewCenterChanged.bind(this));
     view.on('change:resolution', this.#handleViewResolutionChanged.bind(this));
     view.on('change:rotation', this.#handleViewRotationChanged.bind(this));
+  }
+
+  // #region STATIC METHODS PRIVATE
+
+  /**
+   * Creates the default OpenLayers interactions, with drag-pan not limited to a focused map.
+   *
+   * OpenLayers enables `onFocusOnly` by default for a focusable (tabindex) target. Touch gestures do not focus the target
+   * before they start, so the first one-finger drag scrolled the page instead of panning the map. Drag-pan accepts the gesture
+   * without focus (and stops the page scrolling). Mouse wheel zoom stays focus-only; `#registerMapHandlers` focuses the map
+   * on hover when keyboard navigation is inactive, or the map can be focused by click or Tab.
+   *
+   * @returns The default interactions collection
+   */
+  static #createDefaultInteractions(): Collection<Interaction> {
+    const interactions = defaultInteractions({ onFocusOnly: true });
+    const dragPanIndex = interactions.getArray().findIndex((interaction) => interaction instanceof DragPan);
+
+    // Same kinetic settings as the OpenLayers defaults
+    if (dragPanIndex !== -1) interactions.setAt(dragPanIndex, new DragPan({ kinetic: new Kinetic(-0.005, 0.05, 100) }));
+    return interactions;
   }
 
   /**
@@ -2251,6 +2265,10 @@ export class MapViewer {
     if (Math.hypot(cos, sin) < 1e-10) throw new InvalidViewportMidpointsError();
     return Math.atan2(sin, cos);
   }
+
+  // #endregion STATIC METHODS PRIVATE
+
+  // #region HANDLER METHODS
 
   /**
    * Handles when the map ends moving.
@@ -2430,6 +2448,8 @@ export class MapViewer {
     // Show the error using the GeoViewError messageKey and params
     this.notifications.showError(event.error.messageKey, event.error.messageParams);
   }
+
+  // #endregion HANDLER METHODS
 
   /**
    * Check if geometries needs to be loaded from a URL geoms parameter
@@ -2673,6 +2693,43 @@ export class MapViewer {
   // #endregion
 
   // #region EVENTS
+
+  /**
+   * Receives a map-scoped keyboard event from the React map component.
+   *
+   * @param event - The keyboard event and map focus context
+   */
+  notifyMapKeyboardEvent(event: MapKeyboardEvent): void {
+    this.#emitMapKeyboardEvent(event);
+  }
+
+  /**
+   * Emits a map keyboard event to all handlers.
+   *
+   * @param event - The keyboard event and map focus context
+   */
+  #emitMapKeyboardEvent(event: MapKeyboardEvent): void {
+    EventHelper.emitEvent(this, this.#onMapKeyboardEventHandlers, event);
+  }
+
+  /**
+   * Registers a map keyboard event callback.
+   *
+   * @param callback - The callback to be executed whenever a keyboard event is emitted
+   * @returns The callback delegate that was registered
+   */
+  onMapKeyboardEvent(callback: MapKeyboardEventDelegate): MapKeyboardEventDelegate {
+    return EventHelper.onEvent(this.#onMapKeyboardEventHandlers, callback);
+  }
+
+  /**
+   * Unregisters a map keyboard event callback.
+   *
+   * @param callback - The callback to stop being called whenever the event is emitted
+   */
+  offMapKeyboardEvent(callback: MapKeyboardEventDelegate): void {
+    EventHelper.offEvent(this.#onMapKeyboardEventHandlers, callback);
+  }
 
   /**
    * Emits a map init event to all handlers.
@@ -3350,6 +3407,16 @@ export type GeometryJsonResponseGeometry = {
 /** Base interface for map events */
 export interface MapBaseEvent {}
 
+/** Event raised for a keyboard event scoped to a map instance. */
+export interface MapKeyboardEvent extends MapBaseEvent {
+  keyboardEvent: KeyboardEvent;
+  isTextInputFocused: boolean;
+  isMapTargetFocused: boolean;
+}
+
+/** Delegate for the map keyboard event handler function signature. */
+export type MapKeyboardEventDelegate = EventDelegateBase<MapViewer, MapKeyboardEvent, void>;
+
 /**
  * Delegate for the map init event handler function signature.
  */
@@ -3529,13 +3596,3 @@ export interface MarkerIconShowedEvent extends MapBaseEvent {
  * Delegate for the marker icon showed event handler function signature.
  */
 export type MarkerIconShowedDelegate = EventDelegateBase<MapViewer, MarkerIconShowedEvent, void>;
-
-/**
- * Define a return type for a map click simulation to be able to await on different promises.
- */
-export type SimulatedMapClick = {
-  /** Promise resolving when the query of the map click is complete */
-  promiseQuery: Promise<TypeFeatureInfoResultSet>;
-  /** Promise resolving when the query of the map click is complete and the UI has been updated */
-  promiseQueryBatched: Promise<void>;
-};

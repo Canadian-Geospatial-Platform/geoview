@@ -1,3 +1,5 @@
+import type { AbstractBaseLayerEntryConfig } from '@/api/config/validation-classes/abstract-base-layer-entry-config';
+
 /** Handles known service-specific quirks that require special treatment. */
 export class ServicesManagement {
   /**
@@ -17,6 +19,18 @@ export class ServicesManagement {
 
     // All good by default
     return outputFormats;
+  }
+
+  /**
+   * Normalizes known Datacube service URL paths; other URLs are returned unchanged.
+   *
+   * @param path - The service URL to check
+   * @returns The URL with Datacube wrapper and OWS paths normalized when applicable
+   */
+  static checkUrlDatacube(path: string): string {
+    return path.toLowerCase().includes('datacube')
+      ? path.replace('wrapper/ramp/ogc', 'wrapper/ogc').replace('/ows/', '/wrapper/ogc/')
+      : path;
   }
 
   /**
@@ -46,6 +60,24 @@ export class ServicesManagement {
     // Return the tweaked url
     return parsedUrl;
   }
+  /**
+   * Upgrades an advertised HTTP resource URL when the viewer is hosted on HTTPS.
+   *
+   * Only the leading scheme is changed; relative URLs, query strings, and other schemes are preserved.
+   *
+   * @param url - The metadata-advertised resource URL
+   * @returns The HTTPS URL on secure pages, or the unchanged URL otherwise
+   */
+  static ensureHttpsOnSecurePage(url: string): string {
+    // If we're hosted on https page, upgrade the URL to https if it starts with http://
+    if (window?.location.protocol === 'https:') {
+      // Upgrade the protocol to https
+      return url.replace(/^http:\/\//i, 'https://');
+    }
+
+    // As-is
+    return url;
+  }
 
   /**
    * Toggles the MapServer `ms:` prefix on a WFS/WMS layer identifier.
@@ -55,5 +87,36 @@ export class ServicesManagement {
    */
   static toggleMsLayerIdPrefix(layerId: string): string {
     return layerId.startsWith('ms:') ? layerId.slice(3) : `ms:${layerId}`;
+  }
+
+  /**
+   * If no primary-key outfield is configured, marks the first `pk_lyr_id` outfield as type `oid`, falling back to `id`.
+   * Field-name matching is case-insensitive; `pk_lyr_id` is preferred for CDTK layers.
+   *
+   * @param layerConfig - The layer configuration whose outfields are checked and may be modified
+   */
+  static guessAssignationOfPrimaryKeyField(layerConfig: AbstractBaseLayerEntryConfig): void {
+    // If the outfields have no primary key, try to determine one manually
+    if (!layerConfig.hasOutfieldsPK()) {
+      const outfields = layerConfig.getOutfields();
+
+      // Look for a field named 'pk_lyr_id' first, then 'id' as a fallback (CDTK special-case!)
+      const lyrIdField = outfields?.find((field) => field.name.toLowerCase() === 'pk_lyr_id');
+      if (lyrIdField) {
+        lyrIdField.type = 'oid';
+      } else {
+        // Look for a field named 'fid' as a fallback if 'pk_lyr_id' is not found
+        const fidField = outfields?.find((field) => field.name.toLowerCase() === 'fid');
+        if (fidField) {
+          fidField.type = 'oid';
+        } else {
+          // Look for a field named 'id' as a fallback if 'fid' is not found
+          const idField = outfields?.find((field) => field.name.toLowerCase() === 'id');
+          if (idField) {
+            idField.type = 'oid';
+          }
+        }
+      }
+    }
   }
 }

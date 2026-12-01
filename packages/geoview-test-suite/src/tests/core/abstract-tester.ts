@@ -1,10 +1,8 @@
 import type { BaseTestChangedEvent } from './test';
 import type { ClassType } from 'geoview-core/core/types/global-types';
-import type { EventDelegateBase } from 'geoview-core/api/events/event-helper';
 import EventHelper from 'geoview-core/api/events/event-helper';
 import { logger } from 'geoview-core/core/utils/logger';
 import { formatError } from 'geoview-core/core/exceptions/core-exceptions';
-import { delay, whenThisThen } from 'geoview-core/core/utils/utilities';
 import { Test } from './test';
 import { TestSkippedError } from './exceptions';
 
@@ -120,6 +118,38 @@ export abstract class AbstractTester {
   }
 
   /**
+   * Gets the sum of available full test lifecycle durations across all registered tests.
+   *
+   * Tests without start and end timestamps do not contribute. Concurrent test durations can overlap.
+   *
+   * @returns The accumulated recorded test duration in milliseconds, or zero when none are available
+   */
+  getDurationMs(): number {
+    return this.#tests.reduce((total, test) => total + (test.getDurationMs() ?? 0), 0);
+  }
+
+  /**
+   * Gets the sum of available execution callback durations, excluding assertions and finalization.
+   *
+   * Tests without callback start and end timestamps do not contribute, including failed callbacks
+   * without a recorded end time. Concurrent callback durations can overlap.
+   *
+   * @returns The accumulated recorded callback duration in milliseconds, or zero when none are available
+   */
+  getDurationTestMs(): number {
+    return this.#tests.reduce((total, test) => total + (test.getDurationTestMs() ?? 0), 0);
+  }
+
+  /**
+   * Gets the largest estimated starvation duration among all registered tests.
+   *
+   * @returns The maximum test starvation duration in milliseconds, or zero when no tests are registered
+   */
+  getDurationStarvationMs(): number {
+    return this.#tests.reduce((maximum, test) => Math.max(maximum, test.getDurationStarvationMs()), 0);
+  }
+
+  /**
    * Resets all the tests
    */
   resetTests(): void {
@@ -218,11 +248,12 @@ export abstract class AbstractTester {
    *
    * @param test - The test about to be assertion verified
    */
+  // GV This method can be overriden, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   protected onPerformingTestAssertions(test: Test): void {
     // Update the status and step
     test.setStatus('verifying');
-    test.addStep('Verifying assertions...', 'major');
+    test.addStep('Verifying assertions...', 'major', test.getColorBasedOnStatus());
 
     // Emit something?
     // this.#emitTesting({ test });
@@ -305,12 +336,13 @@ export abstract class AbstractTester {
    * @param test - The test which is finalizing
    * @param callback - Optional finalization callback
    */
+  // GV This method can be overriden, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   protected onPerformingTestFinalization<T>(test: Test<T>, callback?: BaseFinalizeDelegate<T>): void {
     // If we do have a callback for finalization
     if (callback) {
       // Add done step
-      test.addStep('Cleaning up...', 'major');
+      test.addStep('Cleaning up...', 'major', test.getColorBasedOnStatus());
     }
   }
 
@@ -323,15 +355,9 @@ export abstract class AbstractTester {
     // Move the test from the running list and add it to the done list
     this.#moveTestFromRunningToDone(test);
 
-    // Determine the color based on status
-    const status = test.getStatus();
-    let color = 'red';
-    if (status === 'success') color = 'green';
-    else if (status === 'skipped') color = 'orange';
-
     // Add done step
     test.setTimeEnd(new Date());
-    test.addStep('Done', 'major', color);
+    test.addStep('Done', 'major', test.getColorBasedOnStatus());
 
     // Emit
     this.#emitDone({ test });
@@ -566,226 +592,6 @@ export abstract class AbstractTester {
 
   // #endregion PRIVATE
 
-  // #region STATIC METHODS
-
-  /**
-   * Returns a promise that resolves when an element matching the given selector exists in the DOM.
-   *
-   * Resolves immediately if the element already exists. Otherwise, uses a MutationObserver on the parent
-   * to wait for the element to appear. Useful for waiting on React to mount a component.
-   *
-   * @param selector - The CSS selector to query for
-   * @param parent - Optional parent element to observe (default: document.body)
-   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting. When omitted, waits indefinitely
-   * @returns A promise that resolves with the matched element
-   */
-  static waitForDomElement(selector: string, parent?: Element, timeout?: number): Promise<Element> {
-    const root = parent ?? document.body;
-
-    // If the element already exists, resolve immediately
-    const existing = root.querySelector(selector);
-    if (existing) {
-      return Promise.resolve(existing);
-    }
-
-    return new Promise<Element>((resolve, reject) => {
-      const state = { resolved: false };
-      const observer = new MutationObserver(() => {
-        if (state.resolved) return;
-        const el = root.querySelector(selector);
-        if (el) {
-          state.resolved = true;
-          observer.disconnect();
-          resolve(el);
-        }
-      });
-      observer.observe(root, { childList: true, subtree: true });
-
-      // Only set up the timeout when a duration is provided; otherwise wait indefinitely
-      if (timeout !== undefined) {
-        setTimeout(() => {
-          if (state.resolved) return;
-          state.resolved = true;
-          observer.disconnect();
-          reject(new Error(`waitForDomElement timed out after ${timeout}ms waiting for "${selector}"`));
-        }, timeout);
-      }
-    });
-  }
-
-  /**
-   * Returns a promise that resolves when an element matching the given class selector exists.
-   *
-   * Resolves immediately if the parent or one of its descendants already matches. Otherwise, observes class attribute changes
-   * within the parent until an element matches the selector.
-   *
-   * @param selector - The CSS class selector to match
-   * @param parent - Optional parent element to observe (default: document.body)
-   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting. When omitted, waits indefinitely
-   * @returns A promise that resolves with the matched element
-   */
-  static waitForClass(selector: string, parent?: Element, timeout?: number): Promise<Element> {
-    const root = parent ?? document.body;
-    const findMatch = (): Element | undefined => (root.matches(selector) ? root : (root.querySelector(selector) ?? undefined));
-
-    const existing = findMatch();
-    if (existing) {
-      return Promise.resolve(existing);
-    }
-
-    return new Promise<Element>((resolve, reject) => {
-      const state = { resolved: false };
-      const observer = new MutationObserver(() => {
-        if (state.resolved) return;
-        const element = findMatch();
-        if (element) {
-          state.resolved = true;
-          observer.disconnect();
-          resolve(element);
-        }
-      });
-      observer.observe(root, { attributes: true, attributeFilter: ['class'], subtree: true });
-
-      if (timeout !== undefined) {
-        setTimeout(() => {
-          if (state.resolved) return;
-          state.resolved = true;
-          observer.disconnect();
-          reject(new Error(`waitForClass timed out after ${timeout}ms waiting for "${selector}"`));
-        }, timeout);
-      }
-    });
-  }
-
-  /**
-   * Returns a promise that resolves when the given element has non-empty text content.
-   *
-   * Resolves immediately if the element already has text content. Otherwise, delegates to waitForDomChange
-   * with a filter that checks for non-empty text. Useful for waiting on React to render text into a DOM element.
-   *
-   * @param element - The DOM element to check for text content
-   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting. When omitted, waits indefinitely
-   * @returns A promise that resolves when the element has text content, or rejects on timeout
-   */
-  static waitForDomContent(element: Element, timeout?: number): Promise<void> {
-    // If the element already has content, resolve immediately
-    if (element.textContent?.trim()) {
-      return Promise.resolve();
-    }
-
-    // Otherwise, wait for a DOM change that results in non-empty text content
-    return this.waitForDomChange(element, () => !!element.textContent?.trim(), timeout);
-  }
-
-  /**
-   * Returns a promise that resolves when a DOM mutation is observed on the given element.
-   *
-   * Uses a MutationObserver to detect changes (childList, subtree, characterData) without polling.
-   * Useful for waiting on React UI updates after a store change.
-   * When a filter is provided, the observer keeps listening until the filter returns true.
-   *
-   * @param element - The DOM element to observe for changes
-   * @param filter - Optional predicate evaluated on each mutation. When provided, only resolves when filter returns true
-   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting. When omitted, waits indefinitely
-   * @returns A promise that resolves when the DOM changes (and passes the filter), or rejects on timeout
-   */
-  static waitForDomChange(element: Element, filter?: () => boolean, timeout?: number): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const state = { resolved: false };
-      const observer = new MutationObserver(() => {
-        if (state.resolved) return;
-        if (filter && !filter()) return;
-        state.resolved = true;
-        observer.disconnect();
-        resolve();
-      });
-      observer.observe(element, { childList: true, subtree: true, characterData: true });
-
-      // Only set up the timeout when a duration is provided; otherwise wait indefinitely
-      if (timeout !== undefined) {
-        setTimeout(() => {
-          if (state.resolved) return;
-          state.resolved = true;
-          observer.disconnect();
-          reject(new Error(`waitForDomChange timed out after ${timeout}ms`));
-        }, timeout);
-      }
-    });
-  }
-
-  /**
-   * Polls a condition at short intervals until it returns true, then resolves.
-   *
-   * This is the preferred way to wait for an expected state change (e.g., store update, layer registration)
-   * rather than using a fixed delay. Delegates to `whenThisThen` from geoview-core utilities.
-   *
-   * @param condition - A predicate that returns true when the expected state is reached
-   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
-   * @returns A promise that resolves with true when the condition is met, or rejects on timeout
-   */
-  static waitForCondition(condition: () => boolean, timeout?: number): Promise<boolean> {
-    return whenThisThen(condition, timeout);
-  }
-
-  /**
-   * Waits for React to fully settle after a state change.
-   *
-   * Uses two nested `requestAnimationFrame` calls followed by a `requestIdleCallback` to ensure
-   * that React's commit phase has completed, the browser has painted the updated DOM, and all
-   * `useEffect` callbacks and microtasks have run before resolving. This is more reliable than a
-   * single `requestIdleCallback` (which can fire between React's render and effect phases) and
-   * avoids the arbitrary fixed delays of `waitForFun`.
-   *
-   * Prefer `waitForCondition` when a specific expected outcome can be checked; use this method
-   * when you need a general "wait for React to finish" without knowing the exact condition.
-   *
-   * @returns A promise that resolves once React has rendered, painted, and executed effects
-   */
-  static waitForReactIdle(): Promise<void> {
-    return new Promise((resolve) => {
-      // First rAF: React's commit phase may still be in progress
-      requestAnimationFrame(() => {
-        // Second rAF: ensures the paint after commit has occurred
-        requestAnimationFrame(() => {
-          // Idle callback: fires after useEffect and any microtasks settle
-          (window as unknown as { requestIdleCallback: (cb: () => void) => void }).requestIdleCallback(() => resolve());
-        });
-      });
-    });
-  }
-
-  /**
-   * Waits until the browser's main thread becomes idle using `requestIdleCallback`.
-   *
-   * This is useful for waiting until React has finished its render and commit phases, since the
-   * idle callback fires only after all pending tasks (renders, effects, layout) have completed.
-   * Prefer polling with `whenThisThen` for specific expected outcomes; use this when you need a
-   * lightweight "wait for React to settle" without knowing the exact condition to check.
-   *
-   * @returns A promise that resolves when the browser reports an idle period
-   */
-  static waitForBrowserIdle(): Promise<void> {
-    return new Promise((resolve) => {
-      (window as unknown as { requestIdleCallback: (cb: () => void) => void }).requestIdleCallback(resolve);
-    });
-  }
-
-  /**
-   * Waits for a purely aesthetic delay to allow the test UI to visually catch up.
-   *
-   * This should only be used for display purposes (e.g., giving the human observer time to see
-   * intermediate state changes in the test runner UI). Never use this for functional synchronization.
-   *
-   * @param period - Optional delay in milliseconds (default: 5000)
-   * @returns A promise that resolves after the delay
-   */
-  static waitForFun(period = 5000): Promise<void> {
-    // Wait for the React UI to actually pick up on the store update
-    return delay(period);
-  }
-
-  // #endregion STATIC METHODS
-
   // #region EVENTS
 
   /**
@@ -803,7 +609,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to be executed whenever the event is emitted
    */
-  onStarted(callback: TestDelegate): void {
+  onStarted(callback: TestDelegate<this>): void {
     // Register the event handler
     EventHelper.onEvent(this.#onTestStartedHandlers, callback);
   }
@@ -813,7 +619,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to stop being called whenever the event is emitted
    */
-  offStarted(callback: TestDelegate): void {
+  offStarted(callback: TestDelegate<this>): void {
     // Unregister the event handler
     EventHelper.offEvent(this.#onTestStartedHandlers, callback);
   }
@@ -833,7 +639,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to be executed whenever the event is emitted
    */
-  onStepUpdated(callback: TestUpdatedDelegate): void {
+  onStepUpdated(callback: TestUpdatedDelegate<this>): void {
     // Register the event handler
     EventHelper.onEvent(this.#onTestUpdatedHandlers, callback);
   }
@@ -843,7 +649,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to stop being called whenever the event is emitted
    */
-  offStepUpdated(callback: TestUpdatedDelegate): void {
+  offStepUpdated(callback: TestUpdatedDelegate<this>): void {
     // Unregister the event handler
     EventHelper.offEvent(this.#onTestUpdatedHandlers, callback);
   }
@@ -863,7 +669,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to be executed whenever the event is emitted
    */
-  onSuccess(callback: SuccessDelegate): void {
+  onSuccess(callback: SuccessDelegate<this>): void {
     // Register the event handler
     EventHelper.onEvent(this.#onSuccessHandlers, callback);
   }
@@ -873,7 +679,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to stop being called whenever the event is emitted
    */
-  offSuccess(callback: SuccessDelegate): void {
+  offSuccess(callback: SuccessDelegate<this>): void {
     // Unregister the event handler
     EventHelper.offEvent(this.#onSuccessHandlers, callback);
   }
@@ -893,7 +699,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to be executed whenever the event is emitted
    */
-  onFailure(callback: FailureDelegate): void {
+  onFailure(callback: FailureDelegate<this>): void {
     // Register the event handler
     EventHelper.onEvent(this.#onFailureHandlers, callback);
   }
@@ -903,7 +709,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to stop being called whenever the event is emitted
    */
-  offFailure(callback: FailureDelegate): void {
+  offFailure(callback: FailureDelegate<this>): void {
     // Unregister the event handler
     EventHelper.offEvent(this.#onFailureHandlers, callback);
   }
@@ -923,7 +729,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to be executed whenever the event is emitted
    */
-  onSkipped(callback: SkippedDelegate): void {
+  onSkipped(callback: SkippedDelegate<this>): void {
     // Register the event handler
     EventHelper.onEvent(this.#onSkippedHandlers, callback);
   }
@@ -933,7 +739,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to stop being called whenever the event is emitted
    */
-  offSkipped(callback: SkippedDelegate): void {
+  offSkipped(callback: SkippedDelegate<this>): void {
     // Unregister the event handler
     EventHelper.offEvent(this.#onSkippedHandlers, callback);
   }
@@ -953,7 +759,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to be executed whenever the event is emitted
    */
-  onDone(callback: TestDelegate): void {
+  onDone(callback: TestDelegate<this>): void {
     // Register the event handler
     EventHelper.onEvent(this.#onDoneHandlers, callback);
   }
@@ -963,7 +769,7 @@ export abstract class AbstractTester {
    *
    * @param callback - The callback to stop being called whenever the event is emitted
    */
-  offDone(callback: TestDelegate): void {
+  offDone(callback: TestDelegate<this>): void {
     // Unregister the event handler
     EventHelper.offEvent(this.#onDoneHandlers, callback);
   }
@@ -986,7 +792,9 @@ export interface TestEvent {
 }
 
 /** Define a delegate for the event handler function signature. */
-export type TestDelegate = EventDelegateBase<AbstractTester, TestEvent, void>;
+export type TestDelegate<TTester extends AbstractTester = AbstractTester> = {
+  bivarianceHack(sender: TTester, event: TestEvent): void;
+}['bivarianceHack'];
 
 /** Define an event for the delegate. */
 export interface TestUpdatedEvent<T = BaseTestChangedEvent> extends TestEvent {
@@ -994,7 +802,9 @@ export interface TestUpdatedEvent<T = BaseTestChangedEvent> extends TestEvent {
 }
 
 /** Define a delegate for the event handler function signature. */
-export type TestUpdatedDelegate = EventDelegateBase<AbstractTester, TestUpdatedEvent, void>;
+export type TestUpdatedDelegate<TTester extends AbstractTester = AbstractTester> = {
+  bivarianceHack(sender: TTester, event: TestUpdatedEvent): void;
+}['bivarianceHack'];
 
 /** Define an event for the delegate. */
 export interface SuccessEvent<T = unknown> extends TestEvent {
@@ -1002,7 +812,9 @@ export interface SuccessEvent<T = unknown> extends TestEvent {
 }
 
 /** Define a delegate for the event handler function signature. */
-export type SuccessDelegate = EventDelegateBase<AbstractTester, SuccessEvent, void>;
+export type SuccessDelegate<TTester extends AbstractTester = AbstractTester> = {
+  bivarianceHack(sender: TTester, event: SuccessEvent): void;
+}['bivarianceHack'];
 
 /** Define an event for the delegate. */
 export interface FailureEvent extends TestEvent {
@@ -1010,7 +822,9 @@ export interface FailureEvent extends TestEvent {
 }
 
 /** Define a delegate for the event handler function signature. */
-export type FailureDelegate = EventDelegateBase<AbstractTester, FailureEvent, void>;
+export type FailureDelegate<TTester extends AbstractTester = AbstractTester> = {
+  bivarianceHack(sender: TTester, event: FailureEvent): void;
+}['bivarianceHack'];
 
 /** Define an event for the delegate. */
 export interface SkippedEvent extends TestEvent {
@@ -1018,4 +832,6 @@ export interface SkippedEvent extends TestEvent {
 }
 
 /** Define a delegate for the event handler function signature. */
-export type SkippedDelegate = EventDelegateBase<AbstractTester, SkippedEvent, void>;
+export type SkippedDelegate<TTester extends AbstractTester = AbstractTester> = {
+  bivarianceHack(sender: TTester, event: SkippedEvent): void;
+}['bivarianceHack'];

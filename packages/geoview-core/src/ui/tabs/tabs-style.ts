@@ -31,6 +31,7 @@ export const getSxClasses = (theme: Theme, isMapFullScreen: boolean, appHeight: 
     },
     header: {
       width: '100%',
+      flexShrink: 0,
     },
     rightIcons: {
       marginTop: theme.spacing(0),
@@ -39,10 +40,10 @@ export const getSxClasses = (theme: Theme, isMapFullScreen: boolean, appHeight: 
       alignItems: 'center',
     },
     panel: {
-      borderTop: 1,
-      borderTopColor: 'divider',
+      borderTop: `1px solid ${theme.palette.divider}`,
       flexGrow: 1,
-      height: isMapFullScreen ? 'calc(100% - 56px)' : `calc(${appHeight} - 56px)`,
+      // In fullscreen the header height varies (e.g. mobile dropdown), so the panel takes the remaining space and may shrink to 0
+      ...(isMapFullScreen ? { flexBasis: 0, minHeight: 0, height: 'auto' } : { height: `calc(${appHeight} - 56px)` }),
       overflow: 'hidden',
       paddingTop: `${theme.spacing(0)} !important`,
       width: '100%',
@@ -51,8 +52,7 @@ export const getSxClasses = (theme: Theme, isMapFullScreen: boolean, appHeight: 
       },
     },
     tab: {
-      fontSize: theme.palette.geoViewFontSize?.default ?? theme.typography.fontSize,
-      fontWeight: 'bold',
+      fontWeight: theme.typography.fontWeightBold,
       minWidth: 'min(4vw, 24px)',
       padding: theme.spacing(1, 3),
       margin: theme.spacing(0),
@@ -66,7 +66,10 @@ export const getSxClasses = (theme: Theme, isMapFullScreen: boolean, appHeight: 
         outlineOffset: `-${FOCUS_OUTLINE_WIDTH}`,
         boxShadow: `inset 0 0 0 ${FOCUS_HALO_SIZE} ${focusIndicator.halo}`,
       },
-      transition: 'background-color 0.3s ease-in-out',
+      transition: theme.transitions.create('background-color', {
+        duration: theme.transitions.duration.standard,
+        easing: theme.transitions.easing.easeInOut,
+      }),
       '&:hover': {
         backgroundColor: theme.palette.action.hover,
         color: theme.palette.text.primary,
@@ -82,6 +85,7 @@ export const getSxClasses = (theme: Theme, isMapFullScreen: boolean, appHeight: 
       },
     },
     mobileDropdown: {
+      // eslint-disable-next-line no-restricted-syntax -- preserve the exact 47px offset
       marginLeft: '47px',
       maxWidth: '200px',
       padding: theme.spacing(1, 0),

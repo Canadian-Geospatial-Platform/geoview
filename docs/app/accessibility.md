@@ -17,8 +17,15 @@ about/notification controls and attribution/scale.
 With focus inside a dynamic viewer, Ctrl+M (or Cmd+M on macOS) focuses the map element
 and **activates**, not toggles, the crosshair. Ctrl+Q exits keyboard navigation mode and
 deactivates the crosshair. Tabbing to another control within the viewer also deactivates it.
-Ctrl+M closes open navigation, About/Version, and Notifications popovers before transferring focus, so Enter acts on the map
-rather than reopening the previous panel.
+Ctrl+M closes open app-bar panels (including both levels of Details) and map popovers before transferring focus,
+without returning focus to their buttons. Footer panels are unaffected. While a modal dialog is open in the viewer,
+the keyboard-entry prompt and viewer shortcuts (including Ctrl+M, Ctrl+Q, and drawing and measurement shortcuts)
+are suspended. The viewer does not forward map keyboard events while its dialog is open. Tab and Shift+Tab stay
+in the dialog, and Escape still dismisses it. Close the dialog before
+pressing Ctrl+Q to exit keyboard navigation mode. Ctrl+M is also ignored while focus is in the Share dialog,
+which renders outside the viewer. With focus inside the viewer, Ctrl+M always cancels the
+browser's default action, including when it is ignored or the map is static, so macOS cannot turn Ctrl+M into Return
+and activate the focused control.
 Escape is not a general crosshair-exit shortcut; drawer editing can use it to cancel a grabbed transform.
 Drawing hints show mouse wording by default. With keyboard navigation on or the crosshair active they show keyboard wording, preceded by "Press Ctrl+M to focus the map." until the map is focused.
 While measuring or drawing, Enter/Space and Shift+Enter/Space also act at the mouse pointer. This is documented in the guide, not in the hints.
@@ -32,7 +39,13 @@ the full map viewport center, not the logical view center shifted by map-info-ba
 This remains true after panning, rotating, or expanding/collapsing the map info bar.
 Activating the keyboard crosshair replaces any stale mouse pointer position.
 
-On first tab into the viewer, users are prompted to enable keyboard navigation mode or skip the viewer. This mode enables a focus trap within the viewer; focusing the map activates crosshair-based interaction.
+On first tab into the viewer, users are prompted to enable keyboard navigation mode or skip the viewer. Enabling the mode activates a focus trap and, for dynamic maps, focuses the top "Skip to main content - Map" link. Activating that link focuses the map and activates crosshair-based interaction.
+For static maps, Enable focuses the viewer shell so Tab moves through its available controls without activating the crosshair.
+
+- Dynamic maps include a permanent **Settings** button below Notifications. Its **Keyboard navigation** switch controls the same mode as the entry prompt; it stays open and focused when the switch changes.
+- Keyboard navigation mode remains enabled during mouse movement. Normal panels and Settings retain their Tab/Shift+Tab boundaries, but a deliberate pointer click may move focus outside them without turning the mode off. Keyboard input then continues from the clicked control.
+- In keyboard navigation mode, hovering over the map does not focus it, so the mouse wheel scrolls the page. Click the map or Tab to focus it before using the wheel to zoom; drag-panning works without focus.
+- Settings temporarily takes focus-trap ownership from another panel. Escape or its Close button returns focus to Settings; clicking elsewhere closes it without pulling focus away from the clicked target. Genuine modal dialogs keep strict focus containment.
 
 - Press Ctrl + Q to exit keyboard navigation mode
 - Press Ctrl + M (or Cmd + M on macOS) with focus inside a dynamic viewer to focus the map and activate the crosshair
@@ -50,11 +63,26 @@ for developer guidance.
 
 #### Focus Traps for Enhanced Navigation
 
-In keyboard navigation mode, activating a panel (e.g., Layers, Legend, Details) enables a focus trap that confines keyboard navigation within that panel. Auto-opened panels may remain outside the active trap.
+In keyboard navigation mode, Tab and Shift+Tab wrap within an open app-bar panel (e.g., Layers) while focus is inside it. Settings works the same way while it is open; Esc closes it and returns focus to its button. Clicking a control outside a panel can move focus there without turning keyboard navigation off. An app-bar panel opened by configuration when the map loads gains this boundary when focus enters it.
 
 - This speeds up navigation by preventing focus from cycling through the entire map
-- Close the active panel or selection by pressing **Esc** — focus returns to the associated button
+- Close the innermost panel or selection containing focus by pressing **Esc** — focus normally returns to the associated button
 - A **Close** or **Exit** button is provided within each trapped panel for explicit closure
+
+**When Details is in the app bar** (it stays there if configured in both bars), pressing Enter with
+the crosshair active opens Details with its feature sub-panel showing (or its guide when there are
+no features). Focus lands on the **main panel's Close button**, not the sub-panel's, and remains
+there as results load. One **Esc** closes Details, focuses the map, and reactivates the crosshair
+for another query.
+
+If focus moves into the feature sub-panel, the first Esc closes only that sub-panel and focuses its
+layer item in the Details layer list. A second Esc closes Details and returns to the crosshair.
+Tabbing, arrow-key navigation, switching results, and mouse movement preserve this return.
+Focus leaving Details, a mouse click (even inside Details), or the viewer window losing focus cancels it.
+Only Esc uses this return: the **Close** button and mouse-opened Details retain their usual behavior.
+Closing and reopening Details remembers its feature sub-panel and selection unless the sub-panel itself was closed.
+If Details is configured only in the footer, Enter switches the footer to Details and focus stays on
+the map; the Close-button focus and Esc returns above don't apply.
 
 Sub-panels provide similar functionality.
 Scrollable right-panel content is also a keyboard stop; focus it and use the arrow keys to scroll
@@ -64,10 +92,12 @@ the panel independently of the page. Scrolling stays within the panel at its top
 
 The Esc key intelligently handles different scenarios:
 
-- Closes the active panel and restores focus to the triggering button, or
+- Closes the innermost active panel and restores focus to its associated control, with the crosshair-query exception above, or
 - Closes modal dialogs (lightbox, export, etc.) and restores focus to the triggering button
 
 Nested content, time-slider deferred closing, and browser fullscreen can affect which action happens first. See [intentional interaction patterns](#002-intentional-interaction-patterns) and [fullscreen constraints](#fullscreen-api-and-esc-key-priority).
+
+Explicitly closing a floating control panel returns focus to its opening button. Clicking away or moving to another panel leaves focus at its new destination.
 
 ### 2. For Screen Reader Users
 
@@ -137,20 +167,15 @@ This mutual exclusion pattern supports multi-panel workflows:
 - Provides exit controls so users can return to the surrounding viewer navigation
 - Supports explicit activation (Enter/Space on a layer) to enter panel content
 
-### 3. Mouse Movement Can Disrupt WCAG Mode
+### 3. Alternating Mouse and Keyboard Input
 
 **Behavior:**
 
-Moving the mouse over the viewer after entering the keyboard-navigation flow exits keyboard mode and dismisses the entry prompt if it is still open. Pointer placement alone does not trigger this transition.
+Moving the mouse does not exit keyboard navigation mode. Users can alternate between pointer and keyboard input without losing the setting. Pointer interaction may move focus to the control being used; focus is not pulled back into the viewer when the user clicks outside a non-modal panel.
 
-To stay in keyboard navigation mode:
+The active panel's Tab/Shift+Tab boundary remains available while keyboard navigation is enabled. Use its Close or Exit control, or press Ctrl+Q, to leave the corresponding keyboard-navigation context. Static maps do not expose the Settings switch.
 
-- Move the pointer away from the viewer before entering keyboard mode
-- Avoid moving the mouse while navigating with the keyboard
-
-**Rationale:**
-
-Mouse movement is treated as a return to mouse interaction, so the viewer releases its keyboard focus trap. This explains the mode change; unresponsive buttons or broken focus traps are not intended behavior.
+Genuine modal dialogs continue to contain focus until they are dismissed.
 
 ---
 
@@ -231,6 +256,15 @@ Pick the primitive by what the element does:
 Preserve the keyboard focus indicator when adapting the control's appearance to an existing layout.
 
 **Delegated listeners** — An `onClick` on a container that reacts to clicks bubbling from real child controls (e.g. scrolling the viewer into view) does not make the container a control. Clicking its empty space must remain harmless.
+
+App-bar, map-info and data-table zoom-to-feature activation reveals the complete map section, including map-info, when it fits
+in the viewport, leaving a small gap above it (reduced when needed to fit the section). Sections already
+visible with that gap do not move. Taller sections use stable alignment with the same gap.
+About/Version and Notifications buttons and their popover contents do not trigger this page scrolling.
+Scrolling respects reduced-motion preferences and does not itself change focus. Footer-bar clicks,
+shortcuts that open a footer tab, and selections from a footer list align the footer bottom with the
+same gap below it when it fits; taller footers align at the top. Map-info buttons (expand, attribution, position, scale) stop
+propagation, so only clicks on the bar itself trigger this scroll. See the [shell scrolling implementation notes](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/ui-style-a11y-i18n.md#shell-scrolling) for maintenance details.
 
 <a id="icon-buttons"></a>
 
@@ -554,7 +588,11 @@ When the Fullscreen API is active, browsers commonly use Esc to exit fullscreen 
 
 **Implication for UI design:** If browser fullscreen and a panel are both open, users may need two Esc presses: one to exit browser fullscreen and another to close the panel. The exact behavior depends on the browser and operating system.
 
-**Note:** This constraint applies only to browser fullscreen via the Fullscreen API, not panel "fullscreen views".
+When browser fullscreen ends, an active keyboard drawing or measurement keeps map focus. Otherwise, focus stays on a connected, visible control. If focus is lost, for example when Resize and its button disappear, focus returns to the navBar fullscreen button.
+
+In browser fullscreen, Tab can move from the viewer into the browser's own controls, which are hidden in fullscreen; keep pressing Tab to return to the page, or press Esc to exit fullscreen.
+
+**Note:** This constraint applies only to browser fullscreen via the Fullscreen API, not panel "fullscreen views". Where the Fullscreen API is unavailable (for example on iPhone), GeoView fills the browser viewport instead. Esc does not exit that mode. Use the fullscreen button to exit; if the footer is expanded to 100%, first reduce or close it to reveal the button.
 
 ### SC 1.1.1 Non-text Content
 
@@ -664,6 +702,23 @@ The explanations and examples are maintained once in [Best Practices](#003-best-
 | Contextual names   | Labels distinguish the action and its target                                                 | [aria-label](#aria-label)                          |
 | Atomic messages    | Announcements include enough context; account for the implicit behavior of `role="status"`   | [aria-live](#aria-live)                            |
 | Touch targets      | Measure the clickable area against the 44×44 CSS pixel design goal                           | [WCAG checks](#wcag-checks)                        |
+
+### Collapse controls and slider names
+
+Give the button that opens a Collapse an `aria-expanded` value driven by the same boolean as the
+Collapse's `in` prop. Set the button's `aria-controls` to the ID of the controlled content. Generate
+the ID per instance so two viewers on one page can expand independently. If `unmountOnExit` removes
+the content, put the ID on a wrapper that stays mounted around the Collapse.
+
+For a single-thumb Slider, point `aria-labelledby` at its visible label, or supply a translated
+`aria-label` when there is no visible label. For a range, use `getAriaLabel(index)` to distinguish
+the lower and upper bounds. A shared `aria-labelledby` overrides those individual names. When the
+number alone would be ambiguous, use `onValueDisplayAriaLabel` to provide localized value text
+with context, such as a date or a depth in metres.
+
+To check, activate the disclosure with the keyboard and inspect its expanded state and control
+target in both positions. Tab to each slider thumb and use an arrow key. In the accessibility
+tree, verify that each thumb keeps its name while its value changes.
 
 For source-search patterns and enforcement details, see the
 [accessibility review procedure](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/ui-style-a11y-i18n.md#accessibility-review-procedure).

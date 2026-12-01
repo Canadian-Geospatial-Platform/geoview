@@ -8,6 +8,7 @@ import type { SelectChangeEvent } from '@mui/material';
 
 import type { ButtonPropsLayerPanel } from '@/ui/panel/panel-types';
 import { Box } from '@/ui/layout';
+import { Typography } from '@/ui/typography/typography';
 import { Button } from '@/ui/button/button';
 import { IconButton } from '@/ui/icon-button/icon-button';
 import { ButtonGroup } from '@/ui/button-group/button-group';
@@ -19,8 +20,9 @@ import { Select } from '@/ui/select/select';
 import { Stepper } from '@/ui/stepper/stepper';
 import { TextField } from '@/ui/text-field/text-field';
 import { ConfigApi } from '@/api/config/config-api';
+import { useShellContainer } from '@/core/containers/shell-container-context';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
-import { useStoreAppDisabledLayerTypes, useStoreAppDisplayLanguage, useStoreAppShellContainer } from '@/core/stores/states/app-state';
+import { useStoreAppDisabledLayerTypes, useStoreAppDisplayLanguage } from '@/core/stores/states/app-state';
 import { useStoreMapConfigServiceUrlsProxyUrl } from '@/core/stores/states/map-state';
 import { logger } from '@/core/utils/logger';
 import { delay, generateId, isValidUUID, validateAndPingUrlOGC } from '@/core/utils/utilities';
@@ -222,7 +224,9 @@ function FileUploadSection({
     >
       {drag && (
         <Box ref={dragPopover} sx={memoSxClasses.dragOverlay}>
-          <h3>{t('layers.dropzone')}</h3>
+          <Typography component="h3" variant="h4">
+            {t('layers.dropzone')}
+          </Typography>
         </Box>
       )}
       <Box>
@@ -409,7 +413,7 @@ export function AddNewLayer(): JSX.Element {
   const serviceTypeErrorId = `${baseId}-service-type-error`;
   const disabledLayerTypes = useStoreAppDisabledLayerTypes();
   const language = useStoreAppDisplayLanguage();
-  const shellContainer = useStoreAppShellContainer();
+  const shellContainer = useShellContainer();
   const configProxyUrl = useStoreMapConfigServiceUrlsProxyUrl();
   const uiController = useUIController();
   const geoChartController = useGeoChartControllerIfExists();
@@ -757,7 +761,7 @@ export function AddNewLayer(): JSX.Element {
 
       if (!abortControllerRef.current.signal.aborted) {
         // Wait on the promise
-        addedLayer.promiseLayer
+        addedLayer.promiseLayerOnMap
           .then(() => {
             doneAdding();
             doneAddedShowMessage(addedLayer.layer);
@@ -1047,9 +1051,13 @@ export function AddNewLayer(): JSX.Element {
 
     if (activeStep === 0) {
       // Focus the upload button using the ref
-      void delay(0).then(() => {
-        uploadButtonRef.current?.focus();
-      });
+      delay(0)
+        .then(() => {
+          uploadButtonRef.current?.focus();
+        })
+        .catch((error: unknown) => {
+          logger.logPromiseFailed('Focus management failed', error);
+        });
 
       return undefined;
     }

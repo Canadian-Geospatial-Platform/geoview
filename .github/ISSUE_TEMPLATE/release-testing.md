@@ -73,7 +73,7 @@ labels: ["testing", "release"]
 
 ## 04 — Basemap
 
-- [ ] [Basemap Selector](../docs/programming/release-testing/04-basemap.md#basemap-selector) (2 tests)
+- [ ] [Basemap Selector](../docs/programming/release-testing/04-basemap.md#basemap-selector) (3 tests)
 - [ ] [Labels & Shaded Relief](../docs/programming/release-testing/04-basemap.md#labels--shaded-relief) (5 tests)
 - [ ] [Basemap with Projection Switch](../docs/programming/release-testing/04-basemap.md#basemap-with-projection-switch) (1 test)
 - [ ] [useAsBasemap Layer Property](../docs/programming/release-testing/04-basemap.md#useasbasemap-layer-property) (1 test)
@@ -279,12 +279,12 @@ labels: ["testing", "release"]
 - [ ] [Skip Links](../docs/programming/release-testing/21-wcag-accessibility.md#skip-links) (3 tests)
 - [ ] [WCAG Mode Dialog](../docs/programming/release-testing/21-wcag-accessibility.md#wcag-mode-dialog) (4 tests)
 - [ ] [Ctrl+Q Exit WCAG Mode](../docs/programming/release-testing/21-wcag-accessibility.md#ctrlq-exit-wcag-mode) (4 tests)
-- [ ] [Map Focus & Crosshair](../docs/programming/release-testing/21-wcag-accessibility.md#map-focus--crosshair) (10 tests)
-- [ ] [Tab Order](../docs/programming/release-testing/21-wcag-accessibility.md#tab-order) (3 tests)
-- [ ] [Panel Focus Trapping (WCAG Mode)](../docs/programming/release-testing/21-wcag-accessibility.md#panel-focus-trapping-wcag-mode) (19 tests)
-- [ ] [Panel Full Screen Mode Focus](../docs/programming/release-testing/21-wcag-accessibility.md#panel-full-screen-mode-focus) (7 tests)
+- [ ] [Map Focus & Crosshair](../docs/programming/release-testing/21-wcag-accessibility.md#map-focus--crosshair) (18 tests)
+- [ ] [Tab Order](../docs/programming/release-testing/21-wcag-accessibility.md#tab-order) (5 tests)
+- [ ] [Panel Focus Trapping (WCAG Mode)](../docs/programming/release-testing/21-wcag-accessibility.md#panel-focus-trapping-wcag-mode) (29 tests)
+- [ ] [Panel Full Screen Mode Focus](../docs/programming/release-testing/21-wcag-accessibility.md#panel-full-screen-mode-focus) (10 tests)
 - [ ] [Guide Panel Keyboard Navigation](../docs/programming/release-testing/21-wcag-accessibility.md#guide-panel-keyboard-navigation) (11 tests)
-- [ ] [Screen Reader & ARIA](../docs/programming/release-testing/21-wcag-accessibility.md#screen-reader--aria) (8 tests)
+- [ ] [Screen Reader & ARIA](../docs/programming/release-testing/21-wcag-accessibility.md#screen-reader--aria) (9 tests)
 - [ ] [Contrast & Visual Indicators](../docs/programming/release-testing/21-wcag-accessibility.md#contrast--visual-indicators) (3 tests)
 - [ ] [Multi-Map WCAG](../docs/programming/release-testing/21-wcag-accessibility.md#multi-map-wcag) (2 tests)
 

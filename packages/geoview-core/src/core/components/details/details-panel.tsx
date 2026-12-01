@@ -1,9 +1,9 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@mui/material/styles';
 import { IconButton } from '@/ui/icon-button/icon-button';
-import { ArrowForwardIosOutlinedIcon, ArrowBackIosOutlinedIcon, ClearHighlightIcon } from '@/ui/icons';
+import { ArrowForwardIosOutlinedIcon, ArrowBackIosOutlinedIcon, ClearHighlightIcon, ZoomToResultsExtentIcon } from '@/ui/icons';
 import { Box } from '@/ui/layout';
 
 import type { TypeContainerBox } from '@/core/types/global-types';
@@ -14,9 +14,11 @@ import {
   useStoreDetailsLayerDataArray,
   useStoreDetailsLayerDataArrayBatch,
   useStoreDetailsSelectedLayerPath,
+  useStoreDetailsCurrentFeatureIndex,
   LAYER_PATH_COORDINATE_INFO,
 } from '@/core/stores/states/feature-info-state';
-import { useStoreUIActiveAppBarTab, useStoreUIActiveFooterBarTab } from '@/core/stores/states/ui-state';
+import { useStoreUIActiveAppBarTab, useStoreUIActiveFooterBarTab, useStoreUIActiveFocusItem } from '@/core/stores/states/ui-state';
+import { useStoreAppIsCrosshairsActive } from '@/core/stores/states/app-state';
 import {
   useStoreLayerNameSet,
   useStoreLayerStatusSet,
@@ -29,7 +31,7 @@ import {
 } from '@/core/stores/states/layer-state';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { useStoreMapClickCoordinates } from '@/core/stores/states/map-state';
-import type { TypeFeatureInfoEntry, TypeLayerData, TypeMapMouseInfo, TypeQueryStatus } from '@/api/types/map-schema-types';
+import type { TypeFeatureInfoEntry, TypeMapMouseInfo, TypeQueryStatus } from '@/api/types/map-schema-types';
 
 import type { LayerListEntry } from '@/core/components/common/layer-list';
 import type { LayoutExposedMethods } from '@/core/components/common/layout';
@@ -37,11 +39,15 @@ import { Layout } from '@/core/components/common/layout';
 import { checkSelectedLayerPathList } from '@/core/components/common/comp-common';
 import { getSxClasses } from './details-style';
 import { FeatureInfo } from './feature-info';
-import { CONTAINER_TYPE, FEATURE_INFO_STATUS, TABS, TIMEOUT } from '@/core/utils/constant';
+import { CONTAINER_TYPE, FEATURE_INFO_STATUS, TABS } from '@/core/utils/constant';
+import { DomHelper } from '@/core/utils/dom-helper';
 import { DetailsSkeleton } from './details-skeleton';
 import { CoordinateInfo, CoordinateInfoSwitch } from './coordinate-info';
 import { logger } from '@/core/utils/logger';
-import { useMapController, useUIController, useDetailsController } from '@/core/controllers/use-controllers';
+import { useMapController, useUIController, useDetailsController, useLayerController } from '@/core/controllers/use-controllers';
+import { GeoUtilities } from '@/geo/utils/utilities';
+import { useAppBarPanelFitOptions } from '@/core/components/common/hooks/use-app-bar-panel-fit-options';
+import { useZoomButtonState } from '@/core/components/common/hooks/use-zoom-button-state';
 
 /** Properties for the details panel component. */
 interface DetailsPanelType {
@@ -66,6 +72,24 @@ type LayerListStructureEntry = {
   /** Unique DOM id for the layer list item. */
   layerUniqueId: string;
 };
+
+/** The last Details zoom (zoom to feature or zoom to all results) and the map click it applied to. */
+type TypeDetailsZoom = {
+  /** The map click that produced the zoomed results. */
+  clickCoordinates: TypeMapMouseInfo | undefined;
+  /** Whether it was a zoom to feature (previous/next then follow the selected feature) rather than a group zoom. */
+  isFeatureZoom: boolean;
+};
+
+/**
+ * Gets the key identifying a feature as a zoom to feature target.
+ *
+ * @param feature - The feature, if any
+ * @returns The feature zoom target key, or an empty string when there is no feature
+ */
+function getFeatureZoomTargetKey(feature: TypeFeatureInfoEntry | undefined): string {
+  return feature ? `${feature.layerPath}|${feature.uid ?? feature.featureKey}` : '';
+}
 
 /**
  * Creates the details panel component.
@@ -92,11 +116,13 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
   const checkedFeatures = useStoreDetailsCheckedFeatures();
   const coordinateInfoEnabled = useStoreDetailsCoordinateInfoEnabled();
   const hideCoordinateInfoSwitch = useStoreDetailsHideCoordinateInfoSwitch();
+  const isCrosshairsActive = useStoreAppIsCrosshairsActive();
   const visibleInRangeLayers = useStoreLayerAllVisibleAndInRangeLayers();
   const orderedLayers = useStoreLayerOrderedLayerPaths();
   const mapClickCoordinates = useStoreMapClickCoordinates();
   const { tabId: appBarTabId, isOpen: appBarIsOpen } = useStoreUIActiveAppBarTab();
   const { tabId: footerBarTabId, isOpen: footerBarIsOpen } = useStoreUIActiveFooterBarTab();
+  const focusItem = useStoreUIActiveFocusItem();
   const queryableByLayerPath = useStoreLayerQueryableByPaths(visibleInRangeLayers);
   const layerNames = useStoreLayerNameSet();
   const layerStatuses = useStoreLayerStatusSet();
@@ -106,16 +132,21 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
   const uiController = useUIController();
   const mapController = useMapController();
   const detailsController = useDetailsController();
+  const layerController = useLayerController();
+  const getPanelFitOptions = useAppBarPanelFitOptions();
 
   // States
-  const [currentFeatureIndex, setCurrentFeatureIndex] = useState<number>(0);
-  const [selectedLayerPathLocal, setSelectedLayerPathLocal] = useState<string>(selectedLayerPath);
-  const [arrayOfLayerListLocal, setArrayOfLayerListLocal] = useState<LayerListStructureEntry[]>([]);
+  const currentFeatureIndex = useStoreDetailsCurrentFeatureIndex();
   const [isRightPanelVisible, setIsRightPanelVisible] = useState<boolean>(false);
-  const prevLayerFeatures = useRef<TypeFeatureInfoEntry[] | undefined | null>(undefined);
-  const prevFeatureIndex = useRef<number>(0); // 0 because that's the default index for the features
   const prevMapClickCoordinates = useRef<TypeMapMouseInfo | undefined>(mapClickCoordinates);
+  const previousHighlightedFeaturesRef = useRef<TypeFeatureInfoEntry[]>([]);
+  const previousLayerFeaturesRef = useRef<TypeFeatureInfoEntry[] | undefined>(undefined);
   const layoutRef = useRef<LayoutExposedMethods>(null);
+  // Identifies the current Details zoom operation: a new zoom, a new map click or a layer switch supersedes the pending ones
+  const zoomOperationRef = useRef<number>(0);
+  // The last Details zoom: after a zoom to feature, previous/next follow the selected feature until a new click, layer switch or group zoom;
+  // after any Details zoom, the click marker is no longer shown on layer switch for that click (a new click resets both)
+  const lastDetailsZoomRef = useRef<TypeDetailsZoom | undefined>(undefined);
   // Tracks that the user explicitly closed the panel so the no-features guide isn't force-reopened underneath them
   const userDismissedGuideRef = useRef<boolean>(false);
   const prevButtonRef = useRef<HTMLButtonElement>(null);
@@ -146,22 +177,6 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       return memoIsCheckedFeaturesSet.has(feature?.uid);
     },
     [memoIsCheckedFeaturesSet]
-  );
-
-  /**
-   * Clears the highlighted features when they are not checked.
-   *
-   * @param arrayToClear - The array to clear of unchecked features
-   */
-  const clearHighlightsUnchecked = useCallback(
-    (arrayToClear: TypeFeatureInfoEntry[] | undefined | null) => {
-      arrayToClear?.forEach((feature) => {
-        if (!memoIsCheckedFeaturesSet.has(feature.uid)) {
-          mapController.removeHighlightedFeature(feature);
-        }
-      });
-    },
-    [memoIsCheckedFeaturesSet, mapController]
   );
 
   /**
@@ -314,6 +329,7 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
     arrayOfLayerData,
     coordinateInfoEnabled,
     queryableByLayerPath,
+
     layerNames,
     layerStatuses,
     layerHiddenSet,
@@ -332,10 +348,9 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
    *
    * Contains only layerPath, numOffeatures, and queryStatus — the minimum needed to detect when a
    * batched update has changed feature counts or added/removed layers. This drives the batch-gated
-   * selection effects and the feature-index reset logic without re-triggering on live display changes.
+   * selection effects and feature-index reset logic without re-triggering on live display changes.
    */
   const memoLayersListBatched = useMemo((): LayerListStructureEntry[] => {
-    // Log
     logger.logTraceUseMemo('DETAILS-PANEL - memoLayersListBatched', arrayOfLayerDataBatch);
 
     return arrayOfLayerDataBatch.map((layer) => ({
@@ -386,6 +401,28 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
     return memoSelectedLayerDataFeatures?.[currentFeatureIndex];
   }, [memoSelectedLayerDataFeatures, currentFeatureIndex]);
 
+  // The current feature is the zoom to feature target; kept in the panel so the last zoom survives navigating between features
+  const featureZoomTargetKey = getFeatureZoomTargetKey(memoCurrentFeature);
+  const { isZoomed: isFeatureZoomed, markZoomed: markFeatureZoomed } = useZoomButtonState(featureZoomTargetKey);
+
+  // The current-click results of the selected layer are the group zoom target; late results change the target
+  const resultsZoomTargetKey = `${selectedLayerPath}|${mapClickCoordinates?.lonlat.join(',') ?? ''}|${memoSelectedLayerDataFeatures?.length ?? 0}`;
+  const { isZoomed: isResultsExtentZoomed, markZoomed: markResultsExtentZoomed } = useZoomButtonState(resultsZoomTargetKey);
+
+  /**
+   * Memoizes whether the selected layer's current-click results have a combined (union) extent to zoom to.
+   */
+  const memoCanZoomToResultsExtent = useMemo((): boolean => {
+    // Log
+    logger.logTraceUseMemo(
+      'DETAILS-PANEL - memoCanZoomToResultsExtent',
+      memoSelectedLayerDataFeatures?.length,
+      memoSelectedLayerData?.featuresHaveGeometry
+    );
+
+    return layerController.canZoomToFeaturesGroupExtent(selectedLayerPath, memoSelectedLayerDataFeatures);
+  }, [layerController, selectedLayerPath, memoSelectedLayerDataFeatures, memoSelectedLayerData?.featuresHaveGeometry]);
+
   /**
    * Memoizes the current feature has geometry.
    */
@@ -396,39 +433,62 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
     return !!memoCurrentFeature?.geometry;
   }, [memoCurrentFeature?.geometry]);
 
+  /** Memoizes the checked features and active current feature that should be highlighted. */
+  const memoFeaturesToHighlight = useMemo((): TypeFeatureInfoEntry[] => {
+    // Log
+    logger.logTraceUseMemo('DETAILS-PANEL - memoFeaturesToHighlight', checkedFeatures, memoCurrentFeature);
+
+    const featuresToHighlight = checkedFeatures.filter(hasValidGeometry);
+    // The current feature is an additional highlight only while its detail pane is visible.
+    if (memoIsPanelOpen && memoCurrentFeature && memoCurrentFeatureHasGeometry && !isFeatureInCheckedFeatures(memoCurrentFeature)) {
+      featuresToHighlight.push(memoCurrentFeature);
+    }
+    return featuresToHighlight;
+  }, [checkedFeatures, hasValidGeometry, isFeatureInCheckedFeatures, memoCurrentFeature, memoCurrentFeatureHasGeometry, memoIsPanelOpen]);
+
+  /** Tracks the layer and feature count used by the current-feature index. */
+  const previousFeatureSelectionRef = useRef({
+    layerPath: selectedLayerPath,
+    featureCount: memoSelectedLayerDataFeatures?.length ?? 0,
+  });
+
+  /** Resets navigation when the selected layer or its feature count changes. */
+  useEffect(() => {
+    logger.logTraceUseEffect('DETAILS-PANEL - reset feature index', selectedLayerPath, memoSelectedLayerDataFeatures?.length);
+
+    const featureCount = memoSelectedLayerDataFeatures?.length ?? 0;
+    if (
+      previousFeatureSelectionRef.current.layerPath !== selectedLayerPath ||
+      previousFeatureSelectionRef.current.featureCount !== featureCount
+    ) {
+      // Restart navigation when the selected layer or its result set changes.
+      detailsController.setCurrentFeatureIndex(0);
+    }
+
+    previousFeatureSelectionRef.current = { layerPath: selectedLayerPath, featureCount };
+  }, [detailsController, selectedLayerPath, memoSelectedLayerDataFeatures?.length]);
+
+  /** Supersedes the pending Details zooms and ends following the selected feature when the map click or the selected layer changes. */
+  useLayoutEffect(() => {
+    logger.logTraceUseEffect('DETAILS-PANEL - supersede Details zooms', selectedLayerPath, mapClickCoordinates);
+
+    // The cleanup runs on every change of the dependencies and on unmount, so a return to a previous layer is a new context too
+    return (): void => {
+      zoomOperationRef.current += 1;
+      if (lastDetailsZoomRef.current) lastDetailsZoomRef.current.isFeatureZoom = false;
+    };
+  }, [selectedLayerPath, mapClickCoordinates]);
+
   /**
-   * Updates the selected features for the highlight on the map.
+   * Starts a Details zoom, superseding any pending one.
    *
-   * Removes the previously highlighted feature and adds a new one.
-   *
-   * @param newIndex - The new index to select the feature
-   * @param prevLayer - Optional layer on which to unselect features
+   * @returns A function that tells whether this zoom has since been superseded
    */
-  const updateFeatureSelected = useCallback(
-    (newIndex: number, prevLayer?: TypeLayerData) => {
-      // Get the current feature in highlight
-      let currentFeature;
-      if (prevLayer?.features) {
-        currentFeature = prevLayer?.features?.[prevFeatureIndex.current];
-      }
-
-      // If found, remove it
-      if (currentFeature && !isFeatureInCheckedFeatures(currentFeature)) {
-        // Remove
-        mapController.removeHighlightedFeature(currentFeature);
-      }
-
-      // Get the next feature navigating to
-      const nextFeature = memoSelectedLayerData?.features?.[newIndex];
-
-      // If found, add it
-      if (nextFeature) mapController.addHighlightedFeature(nextFeature);
-
-      // Update the current feature index
-      setCurrentFeatureIndex(newIndex);
-    },
-    [memoSelectedLayerData?.features, isFeatureInCheckedFeatures, mapController]
-  );
+  const startDetailsZoom = useCallback((): (() => boolean) => {
+    zoomOperationRef.current += 1;
+    const operation = zoomOperationRef.current;
+    return (): boolean => operation !== zoomOperationRef.current;
+  }, []);
 
   /**
    * Effect used when the structural layers list changes.
@@ -443,44 +503,34 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
     if (!memoLayersListBatched.length) detailsController.setSelectedLayerPath('');
   }, [memoLayersListBatched, detailsController]);
 
-  /**
-   * Effect used when the layers list changes.
-   * Note: This useEffect is triggered many times as the layerDataArray gets processed.
-   */
+  /** Keeps map highlights synchronized with checked and current feature selection. */
   useEffect(() => {
-    // Log
-    logger.logTraceUseEffect('DETAILS-PANEL - memoSelectedLayerDataFeatures changed', memoSelectedLayerDataFeatures);
+    logger.logTraceUseEffect('DETAILS-PANEL - synchronize feature highlights', memoFeaturesToHighlight, memoSelectedLayerDataFeatures);
 
-    // Clear the unchecked highlights
-    clearHighlightsUnchecked(prevLayerFeatures.current);
+    const previousFeatures = previousHighlightedFeaturesRef.current;
+    const layerFeaturesChanged = previousLayerFeaturesRef.current !== memoSelectedLayerDataFeatures;
 
-    // Re-highlight all checked features to ensure they persist through zoom
-    checkedFeatures.forEach((checkedFeature) => {
-      if (hasValidGeometry(checkedFeature)) {
-        mapController.addHighlightedFeature(checkedFeature);
-      }
-    });
-    // TODO: REFACTOR - The details-panel should be refactored to simplify the logic of the highlighted features, it's a bit confusing right now, too many useEffects
-    // TO.DOCONT: For example here, it's weird to have the 'memoSelectedLayerDataFeatures' in the dependency array here to make it work...
-  }, [memoSelectedLayerDataFeatures, clearHighlightsUnchecked, checkedFeatures, hasValidGeometry, mapController]);
+    // Remove features that are no longer checked or selected.
+    previousFeatures
+      .filter((feature) => !memoFeaturesToHighlight.includes(feature))
+      .forEach((feature) => mapController.removeHighlightedFeature(feature));
 
-  /**
-   * Use Effect for when the current feature has a geometry loaded
-   */
-  useEffect(() => {
-    // Log
-    logger.logTraceUseEffect('DETAILS-PANEL - memoCurrentFeature changed', memoCurrentFeature);
+    // Add newly checked or selected features.
+    memoFeaturesToHighlight
+      .filter((feature) => !previousFeatures.includes(feature))
+      .forEach((feature) => mapController.addHighlightedFeature(feature));
 
-    // If current feature
-    if (memoCurrentFeature) {
-      // If the geometry has been loaded
-      if (memoCurrentFeatureHasGeometry) {
-        if (memoIsPanelOpen) mapController.addHighlightedFeature(memoCurrentFeature);
-      } else {
-        mapController.removeHighlightedFeature(memoCurrentFeature);
-      }
+    if (layerFeaturesChanged) {
+      // Reapply checked features that were already tracked when query results refresh.
+      checkedFeatures
+        .filter(hasValidGeometry)
+        .filter((feature) => previousFeatures.includes(feature))
+        .forEach((feature) => mapController.addHighlightedFeature(feature));
     }
-  }, [memoCurrentFeature, memoCurrentFeatureHasGeometry, memoIsPanelOpen, mapController]);
+
+    previousHighlightedFeaturesRef.current = memoFeaturesToHighlight;
+    previousLayerFeaturesRef.current = memoSelectedLayerDataFeatures;
+  }, [checkedFeatures, hasValidGeometry, mapController, memoFeaturesToHighlight, memoSelectedLayerDataFeatures]);
 
   /**
    * Effect used to persist the layer path bypass for the layerDataArray.
@@ -546,13 +596,8 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
    */
   const handleClearAllHighlights = useCallback((): void => {
     if (checkedFeatures.length === 0) return;
-    // clear all highlights from features on the map in all layers
-    mapController.removeHighlightedFeature('all');
-    // clear checked features array
     detailsController.removeCheckedFeature('all');
-    // add the highlight to the current feature
-    mapController.addHighlightedFeature(memoSelectedLayerData?.features?.[currentFeatureIndex] as TypeFeatureInfoEntry);
-  }, [checkedFeatures, currentFeatureIndex, detailsController, mapController, memoSelectedLayerData?.features]);
+  }, [checkedFeatures.length, detailsController]);
 
   /**
    * Handles when the right panel is closed in responsive layout.
@@ -561,12 +606,6 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
   const handleRightPanelClosed = useCallback((): void => {
     // Remember the explicit close so the no-features guide effect doesn't immediately force the panel back open
     userDismissedGuideRef.current = true;
-
-    // Only remove the current selected feature highlight if it's not checked
-    const currentFeature = memoSelectedLayerData?.features?.[currentFeatureIndex];
-    if (currentFeature && !isFeatureInCheckedFeatures(currentFeature)) {
-      mapController.removeHighlightedFeature(currentFeature);
-    }
 
     // Return focus to the layer list item that opened this panel
     if (selectedLayerPath) {
@@ -577,7 +616,7 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       // No layer selected, don't move focus
       uiController.disableFocusTrap('no-focus');
     }
-  }, [memoSelectedLayerData, currentFeatureIndex, isFeatureInCheckedFeatures, selectedLayerPath, mapId, mapController, uiController]);
+  }, [selectedLayerPath, mapId, uiController]);
 
   /**
    * Handles when the right panel visibility changes.
@@ -588,25 +627,37 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
 
   /**
    * Handles clicks to forward and back arrows in right panel.
-   * Removes previous feature from selectedFeatures store if it is not checked, and adds new feature.
+   * Updates the selected feature index and restores focus to the navigation button.
    *
    * @param change - The change to index number (-1 for back, 1 for forward)
    */
   const handleFeatureNavigateChange = useCallback(
     (change: -1 | 1): void => {
       const newIndex = currentFeatureIndex + change;
-      const maxIndex = (memoSelectedLayerData?.features?.length ?? 0) - 1;
+      const maxIndex = (memoSelectedLayerDataFeatures?.length ?? 0) - 1;
 
       // Don't navigate if out of bounds
       if (newIndex < 0 || newIndex > maxIndex) {
         return;
       }
 
-      // Keep previous index for navigation
-      prevFeatureIndex.current = currentFeatureIndex;
+      // Let the highlight effect react to the new current feature.
+      detailsController.setCurrentFeatureIndex(newIndex);
 
-      // Update current index
-      updateFeatureSelected(newIndex, memoSelectedLayerData);
+      // When the user zoomed to a feature for these results, bring the newly selected feature into view (pan, zooming out only if needed)
+      const nextFeature = memoSelectedLayerDataFeatures?.[newIndex];
+      if (lastDetailsZoomRef.current?.isFeatureZoom && nextFeature && GeoUtilities.hasFeatureGeometryExtent(nextFeature)) {
+        layerController
+          .panToExtentRestrictedAndOutline(selectedLayerPath, nextFeature.extent, true, getPanelFitOptions(), startDetailsZoom())
+          .then((isFeatureZoomView) => {
+            // The pan already shows what a zoom to this feature would, so its zoom button would have no effect
+            if (isFeatureZoomView) markFeatureZoomed(getFeatureZoomTargetKey(nextFeature));
+          })
+          .catch((error: unknown) => {
+            // Log
+            logger.logPromiseFailed('panToExtentRestrictedAndOutline in handleFeatureNavigateChange in DetailsPanel', error);
+          });
+      }
 
       // Restore focus to the navigation button after React completes the state update and re-render
       requestAnimationFrame(() => {
@@ -619,8 +670,55 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
         }
       });
     },
-    [currentFeatureIndex, memoSelectedLayerData, updateFeatureSelected]
+    [
+      currentFeatureIndex,
+      detailsController,
+      getPanelFitOptions,
+      layerController,
+      markFeatureZoomed,
+      memoSelectedLayerDataFeatures,
+      selectedLayerPath,
+      startDetailsZoom,
+    ]
   );
+
+  /**
+   * Handles when the user zooms to the current feature.
+   * Remembers it so previous/next follow the selected feature until a new click, layer switch or group zoom.
+   */
+  const handleFeatureZoomed = useCallback((): void => {
+    if (!memoCurrentFeature?.extent || isFeatureZoomed) return;
+    lastDetailsZoomRef.current = { clickCoordinates: mapClickCoordinates, isFeatureZoom: true };
+
+    layerController
+      .zoomToExtentRestrictedAndHighlight(
+        selectedLayerPath,
+        memoCurrentFeature,
+        memoCurrentFeature.extent,
+        true,
+        getPanelFitOptions(),
+        false,
+        startDetailsZoom()
+      )
+      .then((isZoomed) => {
+        // Make the button unavailable until the map view changes, unless the zoom was interrupted or superseded
+        if (isZoomed) markFeatureZoomed(featureZoomTargetKey);
+      })
+      .catch((error: unknown) => {
+        // Log
+        logger.logPromiseFailed('zoomToExtentRestrictedAndHighlight in handleFeatureZoomed in DetailsPanel', error);
+      });
+  }, [
+    featureZoomTargetKey,
+    getPanelFitOptions,
+    isFeatureZoomed,
+    layerController,
+    mapClickCoordinates,
+    markFeatureZoomed,
+    memoCurrentFeature,
+    selectedLayerPath,
+    startDetailsZoom,
+  ]);
 
   /**
    * Handles a click on the previous feature navigation button.
@@ -637,67 +735,87 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
   }, [handleFeatureNavigateChange]);
 
   /**
+   * Handles a click on the zoom to all results button.
+   * Zooms to the union of every current-click result of the selected layer, regardless of the checked features.
+   */
+  const handleZoomToResultsExtent = useCallback((): void => {
+    // The button is only aria-disabled, so guard here as well
+    if (!memoCanZoomToResultsExtent || isResultsExtentZoomed || !memoSelectedLayerDataFeatures) return;
+
+    // A group zoom shows the results, so previous/next stop following the selected feature
+    lastDetailsZoomRef.current = { clickCoordinates: mapClickCoordinates, isFeatureZoom: false };
+
+    layerController
+      .zoomToFeaturesGroupExtent(selectedLayerPath, memoSelectedLayerDataFeatures, getPanelFitOptions(), startDetailsZoom())
+      .then((isZoomed) => {
+        // Make the button unavailable until the map view changes, unless the zoom was interrupted or superseded
+        if (isZoomed) markResultsExtentZoomed(resultsZoomTargetKey);
+      })
+      .catch((error: unknown) => {
+        // Log
+        logger.logPromiseFailed('zoomToFeaturesGroupExtent in handleZoomToResultsExtent in DetailsPanel', error);
+      });
+  }, [
+    getPanelFitOptions,
+    isResultsExtentZoomed,
+    layerController,
+    mapClickCoordinates,
+    markResultsExtentZoomed,
+    memoCanZoomToResultsExtent,
+    memoSelectedLayerDataFeatures,
+    resultsZoomTargetKey,
+    selectedLayerPath,
+    startDetailsZoom,
+  ]);
+
+  /**
    * Handles click to change the selected layer in left panel.
+   * Shows the click marker again at the map click, unless the user already used a Details zoom for this click
+   * (the marker would no longer match the zoomed view).
    *
    * @param layerEntry - The data of the newly selected layer
    */
   const handleLayerChange = useCallback(
     (layerEntry: LayerListEntry): void => {
-      // Set the selected layer path in the store which will in turn trigger the store listeners on this component
+      // Start on the first result in the newly selected layer.
+      detailsController.setCurrentFeatureIndex(0);
       detailsController.setSelectedLayerPath(layerEntry.layerPath);
 
-      // Re-highlight the current feature when panel becomes visible (layer selection makes panel visible)
-      // Use setTimeout to ensure the layer data is updated first
-      setTimeout(() => {
-        const layerData = arrayOfLayerDataBatch.find((layer) => layer.layerPath === layerEntry.layerPath);
-        const featureToHighlight = layerData?.features?.[0]; // Will be index 0 after layer change
-        if (featureToHighlight && hasValidGeometry(featureToHighlight)) {
-          mapController.addHighlightedFeature(featureToHighlight);
-        }
-      }, TIMEOUT.deferExecution);
+      // Mark the map click again for the newly selected layer results, only while no Details zoom was used for this click
+      if (mapClickCoordinates && lastDetailsZoomRef.current?.clickCoordinates !== mapClickCoordinates) {
+        mapController.clickMarkerIconShow({ lonlat: mapClickCoordinates.lonlat });
+      }
     },
-    [detailsController, mapController, arrayOfLayerDataBatch, hasValidGeometry]
+    [detailsController, mapClickCoordinates, mapController]
   );
   // #endregion
 
-  // #region PROCESSING
-
   /**
-   * Resets the currently selected feature index to 0 and keeps in reference the previously selected layer and
-   * the previously selected feature index so that in the useEffect, later, the component can udpate
-   * the selected features with the store.
+   * Focuses the Details panel header close button after a new crosshair query.
    */
-  const resetCurrentIndex = (): void => {
-    // Keep reference on previously selected features
-    prevLayerFeatures.current = arrayOfLayerDataBatch.find((layer) => layer.layerPath === selectedLayerPathLocal)?.features;
-    // Keep reference on previously selected index
-    prevFeatureIndex.current = currentFeatureIndex;
-    // Reset the indexing
-    setCurrentFeatureIndex(0);
-  };
+  useEffect(() => {
+    logger.logTraceUseEffect(
+      'DETAILS-PANEL - focus header close button after crosshair query',
+      mapClickCoordinates,
+      appBarTabId,
+      appBarIsOpen
+    );
 
-  // If the structural layer data has changed since last render (driven by batch updates only, not display changes)
-  if (arrayOfLayerListLocal !== memoLayersListBatched) {
-    // Selected array layer data changed
-    setArrayOfLayerListLocal(memoLayersListBatched);
-
-    // Only reset the feature index if the number of features in the currently selected layer changed
-    const currentSelectedLayer = memoLayersListBatched.find((layer) => layer.layerPath === selectedLayerPath);
-    const previousSelectedLayer = arrayOfLayerListLocal.find((layer) => layer.layerPath === selectedLayerPath);
-
-    // Reset index only if feature count changed for the selected layer
-    if (currentSelectedLayer && previousSelectedLayer && currentSelectedLayer.numOffeatures !== previousSelectedLayer.numOffeatures) {
-      resetCurrentIndex();
+    if (
+      mapClickCoordinates &&
+      isCrosshairsActive &&
+      containerType === CONTAINER_TYPE.APP_BAR &&
+      appBarIsOpen &&
+      appBarTabId === TABS.DETAILS
+    ) {
+      uiController.setFocusEscapeReturn({
+        containerId: DomHelper.buildAppBarPanelId(mapId, appBarTabId),
+        elementId: DomHelper.buildMapTargetElementId(mapId),
+      });
+      layoutRef.current?.showRightPanel(true);
+      DomHelper.getAppBarPanelCloseButton(mapId, appBarTabId)?.focus({ focusVisible: true });
     }
-  }
-
-  // If the layer path has changed since last render
-  if (selectedLayerPathLocal !== selectedLayerPath) {
-    // Selected layer path changed
-    setSelectedLayerPathLocal(selectedLayerPath);
-    // Reset the feature index, because it's a whole different selected layer with different features
-    resetCurrentIndex();
-  }
+  }, [mapClickCoordinates, isCrosshairsActive, containerType, appBarIsOpen, appBarTabId, mapId, uiController]);
 
   /**
    * Selects a layer after a map click.
@@ -730,6 +848,9 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
     if (coordinatesChanged) {
       // Clear all highlights
       mapController.removeHighlightedFeature('all');
+
+      // Keep the cleared targets from being restored by the synchronization effect.
+      previousHighlightedFeaturesRef.current = memoFeaturesToHighlight;
 
       // Clear all checked features
       detailsController.removeCheckedFeature('all');
@@ -887,27 +1008,38 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
                 .replace('{total}', `${memoSelectedLayerDataFeatures?.length}`)}
             </Box>
             {memoSelectedLayerData?.features && memoSelectedLayerData.features.length > 1 && (
-              <Box role="group" aria-label={t('details.featureNavigation')} sx={memoSxClasses.rightPanelButtons}>
+              <Box sx={memoSxClasses.rightPanelButtons}>
                 <IconButton
-                  iconRef={prevButtonRef}
-                  aria-label={t('details.previousFeatureBtn')}
+                  aria-label={t('details.zoomToResultsExtent')}
                   tooltipPlacement="top"
-                  onClick={handlePrevFeature}
-                  aria-disabled={isPrevDisabled}
+                  onClick={handleZoomToResultsExtent}
+                  aria-disabled={!memoCanZoomToResultsExtent || isResultsExtentZoomed}
                   className="buttonOutline"
                 >
-                  <ArrowBackIosOutlinedIcon />
+                  <ZoomToResultsExtentIcon />
                 </IconButton>
-                <IconButton
-                  iconRef={nextButtonRef}
-                  aria-label={t('details.nextFeatureBtn')}
-                  tooltipPlacement="top"
-                  onClick={handleNextFeature}
-                  aria-disabled={isNextDisabled}
-                  className="buttonOutline"
-                >
-                  <ArrowForwardIosOutlinedIcon />
-                </IconButton>
+                <Box role="group" aria-label={t('details.featureNavigation')} sx={memoSxClasses.rightPanelButtons}>
+                  <IconButton
+                    iconRef={prevButtonRef}
+                    aria-label={t('details.previousFeatureBtn')}
+                    tooltipPlacement="top"
+                    onClick={handlePrevFeature}
+                    aria-disabled={isPrevDisabled}
+                    className="buttonOutline"
+                  >
+                    <ArrowBackIosOutlinedIcon />
+                  </IconButton>
+                  <IconButton
+                    iconRef={nextButtonRef}
+                    aria-label={t('details.nextFeatureBtn')}
+                    tooltipPlacement="top"
+                    onClick={handleNextFeature}
+                    aria-disabled={isNextDisabled}
+                    className="buttonOutline"
+                  >
+                    <ArrowForwardIosOutlinedIcon />
+                  </IconButton>
+                </Box>
               </Box>
             )}
           </Box>
@@ -916,6 +1048,8 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
             key={`${memoCurrentFeature.uid}-${memoCurrentFeatureHasGeometry ? 'with-geo' : 'no-geo'}`}
             feature={memoCurrentFeature}
             containerType={containerType}
+            onFeatureZoomed={handleFeatureZoomed}
+            isZoomed={isFeatureZoomed}
           />
         </Box>
       );
@@ -939,9 +1073,10 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
             onClick={handleClearAllHighlights}
             className="buttonOutline"
             aria-disabled={checkedFeatures.length === 0}
+            sx={memoSxClasses.clearAllButton}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', height: 24 }}>
-              <ClearHighlightIcon sx={{ fontSize: 24 }} />
+            <Box sx={memoSxClasses.clearHighlightIconContainer}>
+              <ClearHighlightIcon fontSize="medium" />
             </Box>
           </IconButton>
         </Box>
@@ -954,6 +1089,10 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       guideContentIds={[TABS.DETAILS]}
       hideEnlargeBtn={containerType === CONTAINER_TYPE.APP_BAR}
       toggleMode={containerType === CONTAINER_TYPE.APP_BAR}
+      focusOnEntry={
+        containerType !== CONTAINER_TYPE.APP_BAR ||
+        focusItem.escapeReturn?.containerId !== DomHelper.buildAppBarPanelId(mapId, TABS.DETAILS)
+      }
       compact={containerType === CONTAINER_TYPE.APP_BAR && isRightPanelVisible}
     >
       {renderContent()}

@@ -164,6 +164,8 @@ import EventHelper from '@/api/events/event-helper';
 import { getStoreDrawerIsDrawing, getStoreDrawerIsEditing } from '@/core/stores/states/drawer-state';
 import type { GeoViewGeoChartConfig } from '@/api/config/reader/uuid-config-reader';
 
+// GV Controllers shouldn't import DomHelper
+
 /**
  * Controller responsible for Map interactions.
  */
@@ -1030,6 +1032,7 @@ export class MapController extends AbstractMapViewerController {
    * Sets the React root for the overview map so it can be destroyed with the map element.
    *
    * @param overviewRoot - The React root element for the overview map
+   * @deprecated Use the overview toggle's portal in the owning React tree; removed in a future breaking release
    */
   setMapOverviewMapRoot(overviewRoot: Root): void {
     this.getMapViewer().overviewRoot = overviewRoot;
@@ -1661,6 +1664,7 @@ export class MapController extends AbstractMapViewerController {
    * @param sender - The MapViewer instance that emitted the event
    * @param event - The map resolution changed event containing the new zoom level
    */
+  // GV This method is a private handler, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   #handleMapResolutionChanged(sender: MapViewer, event: MapResolutionChangedEvent): void {
     // Save to the store
@@ -1699,6 +1703,7 @@ export class MapController extends AbstractMapViewerController {
    * @param sender - The MapViewer instance that emitted the event
    * @param event - The map rotation event containing the new rotation value
    */
+  // GV This method is a private handler, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   #handleMapRotation(sender: MapViewer, event: MapRotationEvent): void {
     // Save to the store
@@ -1711,6 +1716,7 @@ export class MapController extends AbstractMapViewerController {
    * @param sender - The MapViewer instance that emitted the event
    * @param event - The map pointer move event containing the new pointer position
    */
+  // GV This method is a private handler, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   #handleMapPointerMove(sender: MapViewer, event: MapPointerMoveEvent): void {
     // Save to the store
@@ -1723,6 +1729,7 @@ export class MapController extends AbstractMapViewerController {
    * @param sender - The MapViewer instance that emitted the event
    * @param event - The map single click event containing the clicked coordinates
    */
+  // GV This method is a private handler, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   #handleMapClicked(sender: MapViewer, event: MapSingleClickEvent): void {
     // Nothing?
@@ -1734,6 +1741,7 @@ export class MapController extends AbstractMapViewerController {
    * @param sender - The MapViewer instance that emitted the event
    * @param event - The map mouse enter event
    */
+  // GV This method is a private handler, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   #handleMapMouseEnter(sender: MapViewer, event: MapBaseEvent): void {
     // Save to the store
@@ -1746,6 +1754,7 @@ export class MapController extends AbstractMapViewerController {
    * @param sender - The MapViewer instance that emitted the event
    * @param event - The map mouse leave event
    */
+  // GV This method is a private handler, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   #handleMapMouseLeave(sender: MapViewer, event: MapBaseEvent): void {
     // Save to the store
@@ -1758,6 +1767,7 @@ export class MapController extends AbstractMapViewerController {
    * @param sender - The MapViewer instance that emitted the event
    * @param event - The interaction changed event containing the new interaction mode
    */
+  // GV This method is a private handler, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   #handleMapInteractionChanged(sender: MapViewer, event: MapInteractionChangedEvent): void {
     // Save to the store
@@ -1865,6 +1875,7 @@ export class MapController extends AbstractMapViewerController {
    * @param sender - The MapViewer instance that emitted the event
    * @param event - The map size changed event containing the new size and scale
    */
+  // GV This method is a private handler, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   #handleMapSizeChanged(sender: MapViewer, event: MapSizeChangedEvent): void {
     // Save to the store
@@ -1878,6 +1889,7 @@ export class MapController extends AbstractMapViewerController {
    * @param sender - The map viewer that emitted the event
    * @param event - The marker icon showed event containing the projected coordinates
    */
+  // GV This method is a private handler, hence disable the eslint warning about the 'this'
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this
   #handleMarkerIconShowed(sender: MapViewer, event: MarkerIconShowedEvent): void {
     // Save to the store
@@ -2158,7 +2170,7 @@ export class MapController extends AbstractMapViewerController {
           locked,
           reversed,
           values,
-          delay: delayTimeSlider,
+          delay,
           filtering,
           rangeItems,
           discreteValues,
@@ -2195,7 +2207,7 @@ export class MapController extends AbstractMapViewerController {
             layerPaths: additionalLayerpaths ? [layerPath, ...additionalLayerpaths] : [layerPath],
             title,
             description,
-            delay: delayTimeSlider,
+            delay,
             fields,
             filtering,
             locked,

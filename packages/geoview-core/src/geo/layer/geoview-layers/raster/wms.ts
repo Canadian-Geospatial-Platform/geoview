@@ -43,7 +43,7 @@ import {
   LayerEntryConfigWMSSubLayerNotFoundError,
 } from '@/core/exceptions/layer-entry-config-exceptions';
 import { GetStylesNotSupportedError } from '@/core/exceptions/wfs-renderer-exceptions';
-import { generateId, normalizeDatacubeAccessPath, toArray } from '@/core/utils/utilities';
+import { generateId, toArray } from '@/core/utils/utilities';
 import { Fetch } from '@/core/utils/fetch-helper';
 import { logger } from '@/core/utils/logger';
 import { AbstractGeoViewLayer } from '@/geo/layer/geoview-layers/abstract-geoview-layers';
@@ -482,8 +482,8 @@ export class WMS extends AbstractGeoViewRaster {
         trueServiceUrl = trueServiceUrl.slice(0, -1);
       }
 
-      // Normalize the endpoint
-      const trueServiceUrlNormalized = normalizeDatacubeAccessPath(trueServiceUrl);
+      // Check url for datacube paths
+      const trueServiceUrlNormalized = ServicesManagement.checkUrlDatacube(ServicesManagement.ensureHttpsOnSecurePage(trueServiceUrl));
 
       // Process
       this.#processMetadataInheritance(fetchResult.data.Capability.Layer);
@@ -1242,11 +1242,8 @@ export class WMS extends AbstractGeoViewRaster {
 
       // Avoid duplicate fetches for the same layerId
       if (!seen.has(layerConfig.layerId)) {
-        const promise = (async (): Promise<MetatadaFetchResult> => {
-          try {
-            // Perform the actual metadata fetch
-            const result = await this.fetchMetadataWMSForLayer(url, configProxyUrl, layerConfig.layerId, abortSignal);
-
+        const promise: Promise<MetatadaFetchResult> = this.fetchMetadataWMSForLayer(url, configProxyUrl, layerConfig.layerId, abortSignal)
+          .then((result): MetatadaFetchResult => {
             // Validate capabilities exist
             if (!result.data.Capability) {
               // Wrap error about no capabilities found. Search id: 8c97d776.
@@ -1257,7 +1254,8 @@ export class WMS extends AbstractGeoViewRaster {
             }
 
             return { metadata: result.data, proxyUsed: result.proxyUsed, layerConfig };
-          } catch (error: unknown) {
+          })
+          .catch((error: unknown): never => {
             // If already wrapped, rethrow as-is
             if (error instanceof PromiseRejectErrorWrapper) throw error;
 
@@ -1270,8 +1268,7 @@ export class WMS extends AbstractGeoViewRaster {
               ),
               layerConfig
             );
-          }
-        })();
+          });
 
         // Store the promise for this layerId to avoid duplicate requests
         seen.set(layerConfig.layerId, promise);

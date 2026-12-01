@@ -1,11 +1,13 @@
 import { useStore } from 'zustand';
 
-import { getGeoViewStore, useGeoViewStore } from '@/core/stores/stores-managers';
+import { getGeoViewStore, helperWaitForValueWithSubscription, useGeoViewStore } from '@/core/stores/stores-managers';
 import type { TypeGetStore, TypeSetStore } from '@/core/stores/geoview-store';
 import { useStableSelector } from '@/core/stores/geoview-store';
 import type { TypeMapFeaturesConfig } from '@/core/types/global-types';
 import type { DateTimeStepUnit, RangeItems, TemporalMode, TimeDimension, TimeIANA, TypeDisplayDateFormat } from '@/core/utils/date-mgt';
 import { PluginStateUninitializedError } from '@/core/exceptions/geoview-exceptions';
+
+// GV States shouldn't import DomHelper
 
 // #region INTERFACE DEFINITION
 
@@ -440,6 +442,23 @@ export const getStoreTimeSliderLayer = (mapId: string, layerPath: string): TypeT
   return getStoreTimeSliderState(mapId).timeSliderLayers[layerPath];
 };
 
+/**
+ * Waits for a time-slider layer to be added to the store.
+ *
+ * @param mapId - The map id
+ * @param layerPath - The layer path to wait for
+ * @returns A promise that resolves with the registered time-slider values
+ * @throws {PluginStateUninitializedError} When the TimeSlider plugin is uninitialized
+ */
+export function waitForStoreTimeSliderLayer(mapId: string, layerPath: string): Promise<TypeTimeSliderValues> {
+  const store = getGeoViewStore(mapId);
+  getStoreTimeSliderState(mapId);
+  return helperWaitForValueWithSubscription(
+    () => getStoreTimeSliderLayer(mapId, layerPath),
+    (listener) => store.subscribe(listener)
+  );
+}
+
 /** Hooks the time-slider values for a specific layer path. Safe to call outside the TimeSlider plugin. */
 // GV This hook is called from other components than the TimeSlider so the '?' on the timeSliderState is mandatory
 export const useStoreTimeSliderLayer = (layerPath: string): TypeTimeSliderValues | undefined => {
@@ -740,9 +759,6 @@ export interface TypeTimeSliderValues {
   /** Optional layer paths of additional layers associated with this time slider. */
   additionalLayerpaths?: string[];
 
-  /** Animation delay in milliseconds between steps. */
-  delay: number;
-
   /** The initial slider handle values used as the reset target. */
   defaultValues: number[];
 
@@ -751,6 +767,9 @@ export interface TypeTimeSliderValues {
 
   /** Whether the time dimension uses discrete values rather than a continuous range. */
   discreteValues: boolean;
+
+  /** Animation delay in milliseconds between steps. */
+  delay?: number;
 
   /** Optional step increment for the slider. */
   step?: number;

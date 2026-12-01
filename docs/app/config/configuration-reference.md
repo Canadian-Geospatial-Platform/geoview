@@ -1314,6 +1314,26 @@ See [Layer Style Configuration](#layer-style-configuration) section.
 
 ---
 
+#### hitToleranceOffset (Optional, `esriDynamic` only)
+
+Manual pixel offset `[x, y]` applied when centering the identify click/hover hit-tolerance area, for layers whose entry type is `esriDynamic`.
+
+```typescript
+hitToleranceOffset?: [number, number];
+```
+
+The hit-tolerance radius is derived automatically from the service's point symbol `width`/`height`, but the symbol's `xoffset`/`yoffset` reported by the legacy ESRI symbol schema can't represent a non-center anchor baked into a modern CIM-authored symbol (e.g. a pin whose tip, not its center, marks the location). When the automatically-detected offset doesn't match the symbol's actual rendered position, set this property to manually correct it (same convention as OpenLayers `displacement`: positive values shift up/right).
+
+For a `uniqueValue`/`classBreaks` renderer, the offset can only be auto-detected when every category's point/icon symbol shares the exact same `xoffset`/`yoffset`; if categories use different offsets (or only some use a pin-style symbol), auto-detection can't know which category will be hit before the identify response comes back, so it falls back to no offset. Use `hitToleranceOffset` to manually set the offset for the category that matters in that case.
+
+**Example:**
+
+```json
+"hitToleranceOffset": [0, 25]
+```
+
+---
+
 #### layerText (Optional)
 
 Text/label configuration for displaying feature labels on the map.
@@ -2818,6 +2838,8 @@ interface TypeHeaderLayer {
   type: 'header';
   text: string;
   description?: TypeDescription;
+  fontSizeStep?: 'xs' | 'sm' | 'default' | 'md' | 'lg' | 'xl' | 'xxl' | 'display';
+  /** @deprecated Use fontSizeStep instead. */
   fontSize?: number;
   fontWeight?: 'normal' | 'bold';
 }
@@ -2857,7 +2879,8 @@ interface TypeDescription {
 - **description**: Optional description object with:
   - **text** (Required): Descriptive text to display below header
   - **collapsed** (Optional): Whether description starts collapsed (default: false)
-- **fontSize**: Font size in pixels (range: 8-32, default: 16)
+- **fontSizeStep**: Named typography size: `xs` (12), `sm` (14), `default` (16), `md` (18), `lg` (20), `xl` (24), `xxl` (32), or `display` (48 design pixels). Uses the owning map's calibrated theme and takes precedence over `fontSize`.
+- **fontSize** (deprecated; removed in the next breaking release): Exact design-pixel size (range: 8-32, schema default: 16), converted through the owning map's calibrated `pxToRem` without rounding. Prefer `fontSizeStep`. With neither property, existing default sizing is unchanged.
 - **fontWeight**: Font weight (`"normal"` or `"bold"`, default: "bold")
 
 **TypeGroupLayer** - Display a collapsible group of legend items:
@@ -2914,7 +2937,7 @@ interface TypeDescription {
               "text": "Current weather conditions and forecasts",
               "collapsed": false
             },
-            "fontSize": 18,
+            "fontSizeStep": "md",
             "fontWeight": "bold"
           },
           {
@@ -2939,7 +2962,7 @@ interface TypeDescription {
           {
             "type": "header",
             "text": "Administrative Boundaries",
-            "fontSize": 16
+            "fontSizeStep": "default"
           },
           {
             "type": "layer",
@@ -3659,6 +3682,10 @@ legacy GCS `layers` is unsupported. `GeoCore.createLayerConfigFromUUID` alone ch
 inline entries > GCS custom entries > RCS defaults, without mixing entries across sources.
 Name-only inline overrides remain a separate compatibility branch: `layerName` becomes
 `geoviewLayerName` and, for a single entry, that entry's name too.
+
+Add Layer initialization preserves a single selected ESRI Feature entry when GeoCore returns a
+service-root metadata URL plus a separate layer id. Direct ESRI Feature URLs still require a
+numeric layer endpoint (for example, `/FeatureServer/6`).
 
 Adding VCS support requires all three consumption paths: initial load conversion callback,
 runtime UUID add, and Add Layer UI state/merge before `addGeoviewLayer`.

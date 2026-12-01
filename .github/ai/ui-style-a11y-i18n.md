@@ -11,12 +11,12 @@ Read only the linked section of each doc: search for its heading and read to the
 | Radius tokens and numeric sx multiplier pitfall                        | [Border radius](../../docs/programming/styling-best-practices.md#7--border-radius-named-tokens-on-themeshape)                                     |
 | Display theme registration and demo numbering                          | [Theme registration](../../docs/programming/styling-best-practices.md#4--registering-display-themes)                                              |
 | UI/icon imports                                                        | [Import order](../../docs/programming/best-practices.md#7--how-we-order-the-import-statements)                                                    |
-| Keyboard behavior and focus implementation                            | [Keyboard navigation](../../docs/app/accessibility.md#keyboard-navigation-mode), [Implementation](#keyboard-mode-and-panel-focus)                 |
-| Focus-indicator configuration and exceptions                           | [Focus behavior](../../docs/app/accessibility.md#keyboard-focus-indicators), [Implementation](#focus-indicator-maintenance)                        |
+| Keyboard behavior and focus implementation                             | [Keyboard navigation](../../docs/app/accessibility.md#keyboard-navigation-mode), [Implementation](#keyboard-mode-and-panel-focus)                 |
+| Focus-indicator configuration and exceptions                           | [Focus behavior](../../docs/app/accessibility.md#keyboard-focus-indicators), [Implementation](#focus-indicator-maintenance)                       |
 | Hidden-layer panel grouping, eye toggles, selection, and focus (#3635) | [Panel behavior](../../docs/programming/best-practices.md#hidden-layer-panel-presentation), [Implementation](#hidden-layer-panel-implementation)  |
 | Shared HTML conversion and render-error boundaries                     | [HTML rendering](../../docs/programming/best-practices.md#shared-html-rendering-and-error-boundaries)                                             |
 | Semantic controls, labels, toggles, focus and tooltips                 | [Accessibility checklist](../../docs/app/accessibility.md#code-review-checklist), [ARIA](../../docs/app/accessibility.md#004-aria-best-practices) |
-| Accessibility source searches and enforcement                         | [Review procedure](#accessibility-review-procedure), [Wrapper naming](#wrapper-naming-and-diagnostics)                                            |
+| Accessibility source searches and enforcement                          | [Review procedure](#accessibility-review-procedure), [Wrapper naming](#wrapper-naming-and-diagnostics)                                            |
 | Snackbar persistence and no interactive transient actions              | [Notifications](../../docs/programming/notifications.md#the-governing-wcag-rule)                                                                  |
 | Typed actionable errors, not error.generic                             | [Generic-error failover](../../docs/programming/notifications.md#the-generic-error-message-last-resort-failover)                                  |
 
@@ -34,7 +34,8 @@ Read only the linked section of each doc: search for its heading and read to the
   Update the tracked count on decreases too, so adding a point after undo produces feedback.
 - On-map drawing hints (`DrawingHint`): mouse wording ("Click") by default; keyboard wording when keyboard navigation
   (`activeTrapGeoView`) or the crosshair is active, prefixed with `drawingHint.focusMap` (Ctrl+M) until the crosshair
-  is active. Never mix the two wordings in one message. Mouse use ends keyboard navigation mode, so test with keyboard input.
+  is active. Never mix the two wordings in one message. Pointer use does not end keyboard navigation mode; test
+  pointer actions while it is active and crosshair-only use while it is inactive.
   The hint is a `role="status"` live region (not `aria-hidden`): a screen reader hears the same text, no extra strings.
 - Pointer Enter/Space: `Crosshair` also handles Enter/Space at the mouse pointer while measuring or drawing (not
   editing). Pointer handlers are suspended then, so it tracks the pointer itself and focuses the map on pointer down.
@@ -59,6 +60,94 @@ Search `public/locales/{en,fr}/translation.json` before creating keys: namespace
 keep key parity and meaningful French text. Do not copy hypothetical translation keys from examples.
 The public translation convention is in [UI wrappers and translated labels](../../docs/programming/styling-best-practices.md#3--ui-wrappers-and-translated-labels).
 
+## Typography lint maintenance
+
+Public contract: [Typography](../../docs/programming/styling-best-practices.md#typography).
+The shared [ESLint config](../../packages/eslint.config.js) adds typography selectors to
+`no-restricted-syntax`, retaining existing restrictions and their warning severity.
+Run `npm run lint` from `packages/`; do not replace the rule array in package configs.
+
+Weight checks flag numeric/numeric-string and `bold`, `bolder`, `lighter`, `normal`, or `semibold`
+literals in style/sx values, responsive and conditional branches, JSX props, DOM
+`style.fontWeight` assignments, and static `font-weight` declarations in tagged templates. Theme
+weight-token references, `'inherit'`, and configuration-driven values remain allowed. When changing
+these selectors, verify both flagged literals and allowed values through shared and plugin-local
+ESLint configs.
+
+[`transform-base.ts`](../../packages/geoview-core/src/geo/interaction/transform/transform-base.ts)
+controls bold formatting in the selected text editor overlay. Its line-level disable explicitly
+identifies it as the user's map-text formatting, not UI typography.
+
+Keep exemptions narrow: theme definitions and declarations own tokens/types; export `layout-styles.ts`
+owns PDF/canvas artwork; the measurement button and map text-format toggle have line-level OpenLayers
+text exemptions.
+Drawer TS/TSX UI is checked too; picker headers use their owning StylePanel's paper ref.
+Measurement labels: keep Drawer `measurement-styles.css` and Measure `measurement-label-style.ts`
+aligned with the [public styling contract](../../docs/programming/styling-best-practices.md#typography).
+Maintenance safeguards:
+
+- Measure: draw the backing/pointer in one fill (`lineTo`/`arcTo`, not `roundRect`) to avoid opacity seams;
+  give backing/text ascending z-indices because custom renderers otherwise paint after native text.
+  Translate the render-pixel anchor, scale CSS dimensions by `pixelRatio`, counter-rotate by the render
+  state's rotation, then apply `offsetY` so the backing and offset stay screen-aligned with native text.
+- Cache only the latest text/offset per feature in a WeakMap; update its shared Point when the anchor moves.
+  Measure width once with the supplied context, not internal `ol/render/canvas` helpers.
+  OL 10.9 browser text spacing comes from the full font string: `14px/1.5` matches the 21px backing line-height.
+- Preserve tool-specific anchors, segment styles and area superscripts (Drawer HTML, Measure Unicode).
+  Measure totals export; Drawer overlays do not. Theme migration remains deferred.
+- Keep Drawer CSS independent of navbar mounting: no typography setup in the Draw button
+  (absent on static maps) or measurement-specific synchronization in the core `Map`.
+
+The OpenLayers renderer's destructuring font default is not a style value and needs no disable.
+Console-format strings and numeric legend conversion are not style-object literals, so need no disable.
+Do not exempt export modal UI, whole geo folders, or whole custom-legend files.
+
+## Spacing lint maintenance
+
+Public contract: [Spacing](../../docs/programming/styling-best-practices.md#5--spacing-themespacing-in-style-modules-no-sx-shorthand).
+`SPACING_RESTRICTIONS` in the shared [ESLint config](../../packages/eslint.config.js) are
+`no-restricted-syntax` selectors merged into `BASE_SYNTAX_RESTRICTIONS`, beside the border-radius checks,
+so they apply wherever the base restrictions do. They flag spacing strings with or without units, bare
+numbers outside inline JSX `sx` props, unit-suffixed template literals, and `margin`/`padding`/`gap`
+declarations in tagged CSS templates. Popper `modifiers` options are excluded because their `padding` is
+not CSS. Export `layout-styles.ts` and `utilities.ts` (PDF/canvas artwork) get base restrictions without
+the spacing selectors.
+Selectors match property names, not types, so a non-CSS option named `padding` or `p` in another object
+may need a line-level `// eslint-disable-next-line no-restricted-syntax -- <reason>`. When changing the
+selectors, run `npm run lint` from `packages/` and check both flagged literals and allowed `sx` numbers.
+Size selectors follow value containers (responsive objects/arrays, conditional branches and JSX
+expressions), not helper-call arguments, lookup keys or condition tests. Preserve both positive and
+negative cases when changing these selectors.
+
+## Shell scrolling
+
+The behavioural contract (offset, oversized alignment, map-info buttons) lives in the
+[delegated-listener section](../../docs/app/accessibility.md#2-use-semantic-elements-for-interactions--high-priority).
+Implementation notes:
+
+- `AppBar.handlePopoverClick` stops bubbling on the About/Version and Notifications list-item wrappers.
+  This excludes both the trigger buttons and their portalled popover contents from the app-bar scroll
+  listener; React portal events still bubble through their component ancestors.
+- `DomHelper.scrollMapSectionIntoView(mapId)` measures the `{mapId}-map` section, not a positional shell child:
+  status wrappers precede the map section (#3708). Its callers are Shell and Data Table zoom-to-feature.
+  Both section helpers use `DomHelper.#scrollSectionIntoView` and the shared `PAGE_SCROLL_GAP_PX`
+  (`core/utils/constant.ts`), also read by the UI tests.
+- Footer header, shortcut and list-selection callers use `DomHelper.scrollFooterIntoViewAfterResize`.
+  It captures the footer before the delay, checks `isConnected` afterwards to avoid looking up a deleted
+  viewer, and logs failures with a terminal catch (#3742).
+- `DomHelper.lockPageScroll` counts active locks and saves the original page state only on the first
+  acquisition. Each release is idempotent; only the last release restores the snapshot, regardless of
+  release order. TODO: restore the overlapping-lock regression `MapTester.testPageScrollLock`, which is
+  pending the testing refactor (see the [test catalog](../../docs/app/testing/test-catalog.md#31-map-functions), #3742).
+- `UITester.testMapSectionScroll` mutates page scroll, so the UI suite waits for page exclusivity
+  (see [Sequential vs Parallel Execution](../../docs/app/testing/test-templates.md#sequential-vs-parallel-execution))
+  and runs its scenarios sequentially.
+  Footer assertions must start from bounds that trigger `scrollIfNotVisible`. Close app-bar panels only
+  while the toggle is visible: focus restoration otherwise re-centres the off-screen toggle. Map-info
+  scroll tests click the `{mapId}-mapInfo` bar, not its buttons.
+- Real Enter/Space, focus, reduced-motion and fullscreen checks stay in the
+  [global release plan](../../docs/programming/release-testing/01-global.md#map-section-scrolling).
+
 ## Theme and scrollbar maintenance
 
 Public contracts: [Theme tokens and external-theme safety](../../docs/programming/styling-best-practices.md#2--theme-tokens-and-external-theme-safety)
@@ -82,13 +171,30 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
 - The `.geoview-map` wrapper contains the shell and focusable controls; `#{mapId}-mapTargetElement`
   is the OpenLayers canvas container. [Map](../../packages/geoview-core/src/core/components/map/map.tsx)
   assigns `tabIndex=0` for dynamic maps and `-1` for static maps. Its Ctrl/Cmd+M handler requires
-  focus inside that viewer and non-static interaction; it activates rather than toggles the crosshair.
-  Flush map-control popover closure (navbar, About/Version, Notifications) before focusing the map
-  so MUI focus restoration cannot reclaim focus; clear the registered focus item without restoring caller focus.
+  focus inside that viewer; it activates rather than toggles the crosshair. Once focus is confirmed inside
+  the viewer, call `preventDefault()` before any branch (modal, static, or acting): macOS Chrome maps
+  Ctrl+M to Return, which otherwise activates the focused control, such as a dialog's close button.
+  Only dynamic maps act on the shortcut.
+  Use `DomHelper.hasOpenModal` before redirecting Tab to the entry links, opening the entry prompt,
+  processing Ctrl+Q, forwarding map keyboard events, or handling separate draw/measure shortcuts.
+  This checks the viewer root for `[role="dialog"][aria-modal="true"]` even if focus escaped and
+  still matches during exit transitions. Share renders outside the viewer root; focus in Share
+  does not reach handlers scoped to the viewer. Fullscreen Dialog keeps MUI focus enforcement;
+  its transition callback focuses Close on entry and restores the trigger on exit. Read-only Legend
+  also excludes its class toggles and image buttons from tab order through `showControls`: MUI's
+  backward wrap does not filter out inert descendants on its own.
+  Flush app-bar panel and map-popover closure (navbar, About/Version, Notifications) before focusing
+  the map so MUI focus restoration cannot reclaim focus; clear the registered focus item without
+  restoring caller focus. Leave footer panels and remembered Details sub-panel state unchanged.
   Derive panel openness from the close-request version during render; closing through a passive
   effect schedules a second render whose focus-trap cleanup can run after map focus. New map-control
   popovers use the `useMapPopover` hook, which owns that derivation, rather than re-implementing it.
   Keep the animated Popper wrapper at module scope: creating it during render remounts its focus trap.
+  Popper does not restore focus on unmount: the dismissal owner decides whether to focus its trigger.
+  Explicit Close, Escape, and Resize pointer commit restore it; click-away and superseding controller
+  closes do not steal focus from their destination. Do not infer this decision from the active DOM element
+  or re-enable MUI restoration. Native browser fullscreen Escape is not a synthetic popup-close test path;
+  Group 6 covers Resize Close, pointer commit, and fullscreen exit (#3694).
   Crosshair coordinate checks must measure the SVG artwork center, not just its element box;
   off-center artwork can leave a visible offset even when viewport coordinates are correct.
   Compare tolerances in the unit being measured: layout snaps to 1/64 px, which is meters at low zoom,
@@ -98,19 +204,73 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
   before the Draw interaction aborts its sketch: measurement uses a capture-phase listener, and the drawer's
   handler is registered in `onHook`, ahead of any Draw instance. Reordering either makes one Escape do both.
   Editing follows the same rule through `DrawerController.handleEditingEscape()`: a grab or selection is cleared first.
-- [API.#manageMapCrosshairOnFocus](../../packages/geoview-core/src/api/api.ts) updates crosshair state
-  on Tab release. It does not manage focus-indicator CSS. Do not restore JS-managed `.keyboard-focused`.
+- [Map](../../packages/geoview-core/src/core/components/map/map.tsx) updates crosshair state on Tab release
+  for focus within its own root. It activates only when the map target itself is focused and does not
+  manage focus-indicator CSS. Do not restore JS-managed `.keyboard-focused`.
+- [MapViewer](../../packages/geoview-core/src/geo/map/map-viewer.ts) must not let mouseenter or
+  mouseleave move focus while `activeTrapGeoView` is enabled. Keep `#createDefaultInteractions()` as
+  is: `defaultInteractions({ onFocusOnly: true })` with only `DragPan` replaced, so drag-pan works
+  without focus and wheel zoom stays focus-only. In keyboard navigation mode, the map needs a click or
+  Tab before the wheel zooms. Do not set `onFocusOnly: false`; it would also enable unfocused wheel
+  zoom. A real map blur releases crosshair interactions only; it must not disable the mode.
 - [Shell](../../packages/geoview-core/src/core/containers/shell.tsx) uses `activeTrapGeoView` to switch
-  `.geoview-keyboard-active`/`.geoview-keyboard-inactive` and enable its viewer-level trap.
-  [FocusTrapDialog](../../packages/geoview-core/src/core/containers/focus-trap.tsx) handles entry,
-  Ctrl+Q exit, and the shell mousemove listener. Check `movementX`/`movementY`: zero movement must not
-  exit keyboard mode during resize/fullscreen transitions. Keep listener cleanup paired with exit.
+  `.geoview-keyboard-active`/`.geoview-keyboard-inactive` and keep its viewer-level Tab boundary.
+  The dynamic-map Settings switch and entry prompt must invoke the same mode lifecycle through the
+  Shell callback; never add a config flag or a separate mode state. Settings stays mounted in the app bar
+  below Notifications on dynamic maps only. After Enable closes the prompt, explicitly focus
+  `DomHelper.getWCAGLinkToMap(mapId)` for dynamic maps or `DomHelper.getShellElement(mapId)` for static maps.
+  Static maps omit the inner skip link; the shell has `tabIndex=-1` and accepts programmatic focus without FocusTrap autofocus.
+  Do not focus the OpenLayers target or activate the crosshair on entry; the skip link owns that action.
+  The unanswered entry prompt is modal; pointer movement neither dismisses it nor changes keyboard mode.
+  It closes only through Enable or Skip. Movement after Enable leaves keyboard mode unchanged.
   Fullscreen exit restores map focus for active crosshair drawing/measurement on the next animation
   frame, after browser focus restoration. Cancel pending restoration on controller unhook or fullscreen re-entry.
 - [FocusTrapContainer](../../packages/geoview-core/src/core/components/common/focus-trap-container.tsx)
-  coordinates active panel targets. Close-button visibility is not equivalent to active-trap ownership.
+  coordinates a single active inner focus owner; close-button visibility is not equivalent to ownership.
+  Use `focusOnEntry: false` when temporarily taking ownership for Settings so it does not jump to Exit.
+  Restore the previous owner after an Escape/Close dismissal, but do not steal focus after pointer
+  click-away or supersede focus after a genuine modal opens. Non-modal shell, panel, and Popper traps
+  may disable enforcement while retaining their Tab boundaries; never relax containment for actual
+  modal dialogs. Remove `aria-modal` from non-modal panels.
+  App-bar Escape first calls `UIController.restoreFocusOnEscape(containerId)`; a matching
+  `focusItem.escapeReturn` is consumed into the existing one-shot focus restoration request with
+  `reactivateCrosshair`. Otherwise it uses the ordinary header Close handler. Close itself does not
+  consume the crosshair return.
+  Cancel delayed focus work when its owner closes or changes, and guard against restoring focus over
+  a newer modal or panel.
+  [Panel](../../packages/geoview-core/src/ui/panel/panel.tsx) snapshots the store's `activeElementId`
+  when scheduling opening autofocus. At execution, focus Close only if ownership is unchanged or
+  now belongs to this panel. An existing footer owner must not block opening autofocus; a new Settings
+  owner must. Keep the transition callbacks running even when autofocus is skipped.
+  Footer [Tabs](../../packages/geoview-core/src/ui/tabs/tabs.tsx) releases ownership on collapse and
+  acquires it on open/selection. Registering ownership while collapsing consumes the entry transition,
+  so reopening the same tab cannot retrigger focus from unchanged owner values.
+  About, Notifications, and navbar popovers read the current store owner in their coordination effects.
+  If a different active owner exists, close without restoring focus; acquire ownership only when unowned.
+  Keep the opening handler's pre-close snapshot for ordinary dismissal, but discard it when yielding.
+  Use [useMapPopover](../../packages/geoview-core/src/core/components/common/hooks/use-map-popover.ts)
+  for app-bar map popovers so Ctrl/Cmd+M closure is derived before map focus and cannot reclaim focus
+  in a passive effect.
   [ResponsiveGridLayout](../../packages/geoview-core/src/core/components/common/responsive-grid-layout.tsx)
-  also checks toggle/mobile mode, content, and right-panel visibility.
+  also checks toggle/mobile mode, content, and right-panel visibility when deciding which controls
+  to show. Its nested non-modal trap always uses `disableEnforceFocus`: Tab/Shift+Tab still wrap at
+  its sentinels, but pointer or popover focus outside the sub-panel is not reclaimed. Apply this
+  shared rule to app-bar and footer consumers, not a Details-only override. Fullscreen dialogs
+  retain their own containment. Do not add `disableRestoreFocus`.
+- [DetailsPanel](../../packages/geoview-core/src/core/components/details/details-panel.tsx) records
+  `focusItem.escapeReturn` (app-bar Details container and map target IDs from `DomHelper`) before
+  showing its right panel and focusing the main Close button for a crosshair query. Keep this on
+  the existing focus item, not a parallel query-origin flag. Shell preserves the link through internal
+  focus moves and keyboard-generated clicks, including sub-panel Escape back to the layer item;
+  document focus leaving the container, pointerdown, a real mouse click, or window blur cancels it.
+  Mouse movement does not. Only main-panel Escape consumes it.
+  Pass `focusOnEntry` through Layout to suppress automatic feature/guide focus during this handoff:
+  map blur deactivates the crosshair and otherwise enables a competing sub-panel animation-frame focus.
+  ResponsiveGridLayout reads the latest permission through a ref, not an opening-effect dependency;
+  re-enabling permission when the link clears must not steal focus back. Cancel pending autofocus
+  frames on cleanup and preserve explicit layer/Guide navigation.
+  Do not reset the right panel on outer dismissal: reopening via app-bar, Close, Esc, or Ctrl+M must
+  retain its existing sub-panel/feature selection.
 - Right-panel scrolling belongs to `.panel-content-container`, not its outer wrapper. It takes the
   remaining flex height below the panel controls. Preserve its keyboard focusability and vertical scroll
   containment (#3697).
@@ -180,6 +340,9 @@ Contract: [Select naming](../../docs/app/accessibility.md#select-naming) and
   `Omit<IconButtonProps, 'aria-label'>` plus required `'aria-label': string`.
   This catches missing props, not empty/meaningless labels. The wrapper forwards `aria-disabled`
   without blocking `onClick`; callers must return early in activation handlers.
+- [Switch](../../packages/geoview-core/src/ui/switch/switch.tsx) must use a caller-supplied `id`
+  consistently for both the input and `FormControlLabel.htmlFor`; otherwise the visible label may
+  not become the switch's accessible name. Verify custom-ID switches with a role/name accessibility query.
 - [Select](../../packages/geoview-core/src/ui/select/select.tsx) uses an exclusive label/aria-label
   union, but TypeScript accepts empty strings. Runtime checks log missing, conflicting, empty, or
   whitespace-only naming props through `logger.logError` without interrupting rendering.
@@ -188,6 +351,14 @@ Contract: [Select naming](../../docs/app/accessibility.md#select-naming) and
 - Visible labels use a generated `useId` value unless `labelId` is supplied. `inputLabel` customizations
   cannot override its `id`. The visible `label` also goes to Material Select for the outlined notch.
   With `aria-label`, no InputLabel is rendered and no `labelId` is connected.
+
+### Collapse and Slider
+
+When editing a disclosure, verify that the trigger's expanded state follows the Collapse and
+that its control reference resolves to a unique mounted element. For sliders, check the accessible
+name and value of each thumb independently. Follow the
+[component guidance](../../docs/app/accessibility.md#collapse-controls-and-slider-names) for naming
+props, value formatting, and keyboard verification.
 
 ### Accessibility review procedure
 

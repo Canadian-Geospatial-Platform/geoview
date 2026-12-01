@@ -19,6 +19,7 @@ import { getSxClasses, SLIDER_WIDTH_STYLE } from './time-slider-style';
 import { visuallyHidden } from 'geoview-core/ui/style/default';
 import { Switch } from 'geoview-core/ui/switch/switch';
 import { useTimeSliderController } from 'geoview-core/core/controllers/use-controllers';
+import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 
 import type { SxStyles } from 'geoview-core/ui/style/types';
 
@@ -770,7 +771,8 @@ export function TimeSlider(props: TimeSliderProps): JSX.Element {
     logger.logTraceUseEffect('TIME-SLIDER - announcement', storeValues, isPlaying, formatRange);
 
     if (isPlaying) return;
-    if (sliderBoxRef.current?.contains(document.activeElement)) return;
+    const activeElement = DomHelper.getActiveElement();
+    if (!activeElement || sliderBoxRef.current?.contains(activeElement)) return;
 
     setAnnouncement(formatRange(storeValues));
   }, [storeValues, isPlaying, formatRange]);
@@ -867,7 +869,7 @@ export function TimeSlider(props: TimeSliderProps): JSX.Element {
     <Box onKeyDown={handleKeyDown} sx={memoSxClasses.containerPadding}>
       {/* Header with title and filter switch */}
       <Box sx={memoSxClasses.headerContainer}>
-        <Typography component="h2" sx={memoSxClasses.panelTitle}>
+        <Typography variant="h4" component="h2">
           {renderDisplayTitle()}
         </Typography>
         <Tooltip title={filtering ? t('timeSlider.slider.disableFilter') : t('timeSlider.slider.enableFilter')}>
@@ -1025,7 +1027,7 @@ export function TimeSlider(props: TimeSliderProps): JSX.Element {
 
       {/* Description */}
       {(description || additionalLayerpaths?.length) && (
-        <Typography component="div" sx={memoSxClasses.descriptionText}>
+        <Typography variant="body2" component="div" sx={memoSxClasses.descriptionText}>
           {description || renderLayerNames()}
         </Typography>
       )}

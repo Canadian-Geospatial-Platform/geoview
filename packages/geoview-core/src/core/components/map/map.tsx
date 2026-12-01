@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FocusEvent } from 'react';
 import { flushSync } from 'react-dom';
 
 import { useTranslation } from 'react-i18next';
@@ -29,9 +30,9 @@ import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { logger } from '@/core/utils/logger';
 
 import { useStoreLayerAreLayersLoading } from '@/core/stores/states/layer-state';
-import { getStoreAppIsCrosshairsActive, useStoreAppGeoviewHTMLElement } from '@/core/stores/states/app-state';
+import { getStoreAppIsCrosshairsActive } from '@/core/stores/states/app-state';
 import { useUIController } from '@/core/controllers/use-controllers';
-import { buildGVElementId, GV_DOM_SUFFIX } from '@/core/utils/dom-helper';
+import { DomHelper } from '@/core/utils/dom-helper';
 
 /** Props for the Map component. */
 type MapProps = {
@@ -64,13 +65,31 @@ export function Map(props: MapProps): JSX.Element {
   const mapLoaded = useStoreMapLoaded();
   const mapInteraction = useStoreMapInteraction();
   const layersAreLoading = useStoreLayerAreLayersLoading();
-  const geoviewHTMLElement = useStoreAppGeoviewHTMLElement();
-
   const uiController = useUIController();
   const [shortcutMessage, setShortcutMessage] = useState<string>('');
 
   // flag to check if map is initialized. we added to prevent double rendering in StrictMode
   const hasRun = useRef<boolean>(false);
+
+  /**
+   * Deactivates crosshair interactions when keyboard focus leaves the map region.
+   *
+   * @param event - The map region blur event
+   */
+  const handleMapBlur = (event: FocusEvent<HTMLElement>): void => {
+    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+      uiController.setCrosshairActive(false);
+    }
+  };
+
+  /**
+   * Reactivates keyboard pan and zoom when the map target itself gains focus (e.g. hover focus after a blur), leaving the crosshair unchanged.
+   *
+   * @param event - The map region focus event
+   */
+  const handleMapFocus = (event: FocusEvent<HTMLElement>): void => {
+    if (event.target === event.currentTarget && mapInteraction !== 'static') uiController.setActiveMapInteractionWCAG(true);
+  };
 
   /**
    * Initializes the map viewer on mount.
@@ -84,7 +103,7 @@ export function Map(props: MapProps): JSX.Element {
       hasRun.current = true;
 
       // Create map
-      viewer.createMap(mapElement.current);
+      viewer.createMap(mapElement.current, DomHelper.getMapContainer(viewer.mapId));
     }
     // NOTE: `viewer` is included for React exhaustive-deps compliance but does not change during component lifetime.
   }, [viewer]);
@@ -94,26 +113,35 @@ export function Map(props: MapProps): JSX.Element {
    */
   useEffect(() => {
     // Log
-    logger.logTraceUseEffect('MAP - Crosshair shortcut listener');
+    logger.logTraceUseEffect('MAP - Keyboard event listener');
 
     const handleGlobalShortcut = (event: KeyboardEvent): void => {
+      const activeElement = DomHelper.getActiveElementWithinMap(mapId);
+
+      // Only handle shortcuts while focus is within this specific map instance.
+      if (!activeElement) return;
+
+      const isMapFocusShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'm' && !event.shiftKey;
+
+      if (isMapFocusShortcut) {
+        // Reserve the shortcut in this viewer whether it acts or is blocked: macOS maps Ctrl+M to Return,
+        // which would otherwise activate the focused control (e.g. a dialog's close button).
+        event.preventDefault();
+      }
+
+      if (DomHelper.hasOpenModal(mapId)) return;
+
+      const isTextInputFocused = DomHelper.isInputOrContentEditableElement(activeElement);
+      const isMapTargetFocused = mapElement.current?.contains(activeElement) ?? false;
+      viewer.notifyMapKeyboardEvent({ keyboardEvent: event, isTextInputFocused, isMapTargetFocused });
+
       // Ctrl+M (or Cmd+M on Mac)
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'm' && !event.shiftKey) {
+      if (isMapFocusShortcut) {
         // Only activate if map interaction is not static
         if (mapInteraction !== 'static' && mapElement.current) {
-          // Check if the currently focused element is within the GeoView app
-          const { activeElement } = document;
-
-          // Only respond if focus is within this specific map instance
-          if (!activeElement || !geoviewHTMLElement?.contains(activeElement)) {
-            return; // Focus is not in this map - let another map instance handle it
-          }
-
-          event.preventDefault();
-
-          // Finish closing panels and restoring their focus before transferring focus to the map.
+          // Release panel focus traps before transferring focus to the map.
           flushSync((): void => {
-            uiController.closeMapPopovers();
+            uiController.closeMapControls();
             setShortcutMessage('');
           });
 
@@ -131,18 +159,45 @@ export function Map(props: MapProps): JSX.Element {
     return (): void => {
       document.removeEventListener('keydown', handleGlobalShortcut);
     };
-  }, [mapInteraction, mapId, uiController, geoviewHTMLElement, t]);
+  }, [viewer, mapInteraction, mapId, uiController, t]);
+
+  /**
+   * Updates crosshair activation when Tab changes focus within this map.
+   */
+  useEffect(() => {
+    // Log
+    logger.logTraceUseEffect('MAP - Crosshair focus listener');
+
+    const handleTabFocus = (event: KeyboardEvent): void => {
+      if (event.key !== 'Tab') return;
+
+      const activeElement = DomHelper.getActiveElementWithinMap(mapId);
+      if (!activeElement || DomHelper.hasOpenModal(mapId)) return;
+
+      const mapFocus = activeElement === mapElement.current;
+      if (mapFocus) logger.logInfo(`Map ${mapId} focus and crosshair is enabled`, [mapFocus]);
+      uiController.setCrosshairActive(mapFocus);
+    };
+
+    document.addEventListener('keyup', handleTabFocus);
+
+    return (): void => {
+      document.removeEventListener('keyup', handleTabFocus);
+    };
+  }, [mapId, uiController]);
 
   return (
     // ? the map is focusable and needs to be tabbable for keyboard navigation (only when interaction is dynamic)
     <Box
-      id={buildGVElementId(mapId, GV_DOM_SUFFIX.mapTarget)}
+      id={DomHelper.buildMapTargetElementId(mapId)}
       ref={mapElement}
       sx={memoSxClasses.mapContainer}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the map region is keyboard-operable (arrow-key panning, crosshair) when interaction is dynamic
       tabIndex={mapInteraction === 'static' ? -1 : 0}
       role="region"
       aria-label={t('map.container', { mapId })}
+      onFocus={handleMapFocus}
+      onBlur={handleMapBlur}
     >
       <Typography role="status" aria-live="polite" sx={visuallyHidden}>
         {shortcutMessage}

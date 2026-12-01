@@ -27,15 +27,22 @@ import { Button } from '@/ui/button/button';
 import { List } from '@/ui/list/list';
 import type { SxStyles } from '@/ui/style/types';
 import { visuallyHidden } from '@/ui/style/default';
+
 import { useUIController } from '@/core/controllers/use-controllers';
-import { useStoreAppNotifications, useStoreAppShellContainer } from '@/core/stores/states/app-state';
+import { useShellContainer } from '@/core/containers/shell-container-context';
+import { useStoreAppNotifications } from '@/core/stores/states/app-state';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { useStoreMapInteraction } from '@/core/stores/states/map-state';
-import { useStoreUIActiveTrapGeoView } from '@/core/stores/states/ui-state';
+import {
+  getStoreUIFocusItem,
+  useStoreUIActiveFocusItem,
+  useStoreUIActiveTrapGeoView,
+  type FocusItemProps,
+} from '@/core/stores/states/ui-state';
 import { useMapPopover } from '@/core/components/common/hooks/use-map-popover';
 import { CONTAINER_TYPE, TIMEOUT } from '@/core/utils/constant';
+import { DomHelper } from '@/core/utils/dom-helper';
 import { logger } from '@/core/utils/logger';
-import { handleEscapeKey } from '@/core/utils/utilities';
 import { useShake } from '@/core/utils/useSpringAnimations';
 import { getSxClasses } from './notifications-style';
 
@@ -101,18 +108,20 @@ const NotificationItem = memo(
 
     // #endregion Handlers
 
-    const icon = (() => {
-      switch (notification.notificationType) {
-        case 'success':
-          return <CheckCircleIcon color="success" />;
-        case 'info':
-          return <InfoIcon color="info" />;
-        case 'warning':
-          return <WarningIcon color="warning" />;
-        default:
-          return <ErrorIcon color="error" />;
-      }
-    })();
+    let icon: JSX.Element;
+    switch (notification.notificationType) {
+      case 'success':
+        icon = <CheckCircleIcon color="success" />;
+        break;
+      case 'info':
+        icon = <InfoIcon color="info" />;
+        break;
+      case 'warning':
+        icon = <WarningIcon color="warning" />;
+        break;
+      default:
+        icon = <ErrorIcon color="error" />;
+    }
 
     return (
       <Box sx={sxClasses.notificationItem} component="li">
@@ -184,7 +193,7 @@ const NotificationHeader = memo(
 
     return (
       <Box component="header" sx={sxClasses.notificationsHeader}>
-        <Typography component="h2" sx={sxClasses.notificationsTitle} id={titleId}>
+        <Typography component="h2" variant="h6" sx={sxClasses.notificationsTitle} id={titleId}>
           {t('appbar.notifications')}
         </Typography>
         <IconButton
@@ -289,6 +298,8 @@ const Notifications = memo((): JSX.Element => {
   const bellButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const removeAllButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusItemRef = useRef<FocusItemProps | undefined>(undefined);
+  const previousOpenRef = useRef(open);
 
   // Ref to read the latest notificationsCount inside the notifications effect without making it a dep
   const notificationsCountRef = useRef(notificationsCount);
@@ -298,18 +309,21 @@ const Notifications = memo((): JSX.Element => {
   const notifications = useStoreAppNotifications();
   const interaction = useStoreMapInteraction();
   const activeTrapGeoView = useStoreUIActiveTrapGeoView();
+  const focusItem = useStoreUIActiveFocusItem();
   const uiController = useUIController();
 
   // Get container
   const mapId = useStoreGeoViewMapId();
-  const mapElem = useStoreAppShellContainer();
+  const shellContainer = useShellContainer();
 
   // Element IDs for accessibility and focus management
+  // TODO: Centralize these IDs in DomHelper using buildGVElementId and add notification-specific element getters as needed.
   const dialogId = `${mapId}-notification-dialog`;
   const titleId = `${mapId}-notification-title`;
   const closeButtonId = `${mapId}-notification-close-button`;
   const bellButtonId = `${mapId}-${CONTAINER_TYPE.APP_BAR}-notifications-btn`;
   const removeAllButtonId = `${mapId}-notification-remove-all-button`;
+  const focusTrapId = DomHelper.buildGVElementId(mapId, 'notification-focus-trap');
 
   // Animation
   const shakeAnimation = useShake();
@@ -323,23 +337,68 @@ const Notifications = memo((): JSX.Element => {
    */
   const handleOpenPopover = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>): void => {
-      if (open) close();
-      else openAt(event.currentTarget);
+      if (open) {
+        close();
+        return;
+      }
+
+      const previousFocusItem = openAt(event.currentTarget);
+      if (activeTrapGeoView) {
+        previousFocusItemRef.current = previousFocusItem;
+        uiController.enableFocusTrap({
+          activeElementId: focusTrapId,
+          callbackElementId: bellButtonId,
+          focusOnEntry: false,
+        });
+      }
     },
-    [open, close, openAt]
+    [activeTrapGeoView, bellButtonId, close, focusTrapId, open, openAt, uiController]
   );
 
   /**
    * Handles when the user clicks away from the notification popover.
    */
+  const closePopover = useCallback(
+    (restoreTrigger: boolean): void => {
+      if (getStoreUIFocusItem(mapId).activeElementId === focusTrapId) {
+        uiController.enableFocusTrap({
+          ...(previousFocusItemRef.current ?? { activeElementId: false, callbackElementId: false }),
+          focusOnEntry: false,
+        });
+      }
+      previousFocusItemRef.current = undefined;
+      close();
+      if (restoreTrigger) bellButtonRef.current?.focus();
+    },
+    [close, focusTrapId, mapId, uiController]
+  );
+
+  /**
+   * Closes the notifications popover without stealing click-away focus.
+   */
   const handleClickAway = useCallback((): void => {
-    if (open) close();
-  }, [open, close]);
+    if (open) closePopover(false);
+  }, [closePopover, open]);
+
+  /**
+   * Closes the notifications popover and returns focus to its button.
+   */
+  const handleClose = useCallback((): void => {
+    closePopover(true);
+  }, [closePopover]);
+
+  /**
+   * Handles Escape as a local, explicit popover dismissal.
+   */
+  const handleKeyDown = useCallback(
+    (key: string): void => {
+      if (key === 'Escape') closePopover(true);
+    },
+    [closePopover]
+  );
 
   /**
    * Removes a single notification.
-   *
-   * @param key - The notification key to remove
    */
   const handleRemoveNotification = useCallback(
     (key: string): void => {
@@ -374,6 +433,28 @@ const Notifications = memo((): JSX.Element => {
   );
 
   // #endregion Handlers
+
+  /**
+   * Acquires unowned focus in keyboard mode and yields to newer owners or controller closure.
+   */
+  useEffect(() => {
+    logger.logTraceUseEffect('NOTIFICATIONS - focus owner', open, activeTrapGeoView, focusItem.activeElementId);
+    const currentFocusItem = getStoreUIFocusItem(mapId);
+    if (open && currentFocusItem.activeElementId && currentFocusItem.activeElementId !== focusTrapId) {
+      closePopover(false);
+    } else if (open && activeTrapGeoView && currentFocusItem.activeElementId !== focusTrapId) {
+      if (previousFocusItemRef.current === undefined) previousFocusItemRef.current = currentFocusItem;
+      uiController.enableFocusTrap({
+        activeElementId: focusTrapId,
+        callbackElementId: bellButtonId,
+        focusOnEntry: false,
+      });
+    }
+
+    const wasOpen = previousOpenRef.current;
+    previousOpenRef.current = open;
+    if (wasOpen && !open) closePopover(false);
+  }, [activeTrapGeoView, bellButtonId, closePopover, focusItem.activeElementId, focusTrapId, mapId, open, uiController]);
 
   // Effects
   /**
@@ -467,15 +548,14 @@ const Notifications = memo((): JSX.Element => {
           role="dialog"
           id={dialogId}
           aria-labelledby={titleId}
-          aria-modal="true"
           open={open}
           anchorEl={anchorEl}
           placement="right-end"
           strategy="fixed"
           onClose={handleClickAway}
-          container={mapElem}
+          container={shellContainer}
           focusSelector={`#${closeButtonId}`}
-          focusTrap={activeTrapGeoView}
+          focusTrap={activeTrapGeoView && focusItem.activeElementId === focusTrapId}
           modifiers={[
             {
               name: 'eventListeners',
@@ -491,11 +571,11 @@ const Notifications = memo((): JSX.Element => {
             },
           ]}
           sx={memoSxClasses.popper}
-          handleKeyDown={handleEscapeKey}
+          handleKeyDown={handleKeyDown}
         >
           <Paper component="section" sx={memoSxClasses.popoverPaper}>
             <NotificationHeader
-              onClose={handleClickAway}
+              onClose={handleClose}
               t={t}
               sxClasses={memoSxClasses}
               titleId={titleId}

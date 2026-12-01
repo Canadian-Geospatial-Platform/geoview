@@ -128,14 +128,41 @@ signal merging and typed errors. Choose `fetchJson`, `fetchEsriJson` (embedded E
 `fetchWithTimeout` is a legacy JSON alias. Workers instead use `fetchWithTimeout` from
 `@/core/utils/fetch-worker-helper`; importing `Fetch` into a worker breaks the build.
 
+`fetchJson`, `fetchArrayBuffer`, and helpers that delegate to them (including `fetchText` and
+`fetchEsriJson`) default to no retries. Opt in using the named request option, for example
+`Fetch.fetchJson(url, { retryCount: 3 })`: three retries means four attempts total.
+`retryCount` must be a nonnegative safe integer. Only bodyless GET/HEAD requests are retried,
+after HTTP 429, 500, 502, 503, or 504 responses or network failures.
+OGC feature pages and ESRI feature chunks explicitly opt into three retries.
+`fetchEsriJson` also retries embedded ESRI errors with codes 429, 500, 502, 503, or 504
+within that same budget; other embedded errors fail immediately. ESRI chunk loading
+does not add another retry cycle, and timeouts terminate the whole operation.
+Readable `Retry-After` headers take precedence
+(seconds or HTTP date); otherwise 429 waits are 5/10/20 seconds and other retry waits are
+2/5/10 seconds (the last delay is reused for further retries). Network failures wait
+1/2/4 seconds with exponential backoff, capped at 10 seconds. Cross-origin services must expose `Retry-After`
+through CORS for it to be readable.
+The existing timeout covers all attempts, waits, and body reading; caller cancellation also
+interrupts retry waits. Other HTTP errors, parsing failures, and non-GET/HEAD requests are not
+retried by this shared policy. This is reactive recovery, not a proactive rate limiter:
+OGC pagination still follows next links sequentially, and exhausted retries still fail the load.
+
 Use `delay(ms)`, cancellable `doTimeout(ms)` and event-driven `waitFor*` methods instead of raw `setTimeout`
 or polling. React timer refs cleaned up with `clearTimeout` are the callback-style exception.
 Use `whenThisThen` only when no suitable event exists.
+
+`TIMEOUT.fadingPanelDuration` is deprecated and will be removed in a future breaking release.
+Use the owning theme's `theme.transitions.duration.standard` for panel transitions instead.
 
 Catch only the intended recoverable error: check `instanceof`, handle that type, and rethrow all others.
 Broad suppression is reserved for documented best-effort boundaries such as optional legend enrichment.
 `GeoViewError.throwIfAborted(error)` rethrows aborts during format fallback. Update `@throws` for errors
 that now propagate; do not silently replace real failures with warnings.
+
+For fire-and-forget promise chains, attach a terminal `.catch()` that handles rejection. Do not prefix
+the chain with the `void` operator when that handler resolves normally; `void` does not handle
+rejections. If the catch handler can throw or return a rejected promise, handle that resulting
+rejection as well.
 
 ### Shared HTML rendering and error boundaries
 
@@ -243,31 +270,50 @@ static loadImage(src: string): Promise<HTMLImageElement | null> {
 
 ## 8- How we order code at the beginning of a component
 
-We should follow a standard order when we create a component so it is easy to find the needed piece of code
+Use the following declaration order in **function components and custom hooks**. Keep each group together and omit groups that are not needed:
 
-- Props assignement
-- Get context
-- Translation
-- Theme and style
-- Store
-- Internal state
+1. **Props** — destructure component props.
+2. **Context** — read React context.
+3. **Translation** — initialize translation helpers.
+4. **Theme and style** — read the theme and build styles.
+5. **Store** — read store selectors and controller hooks.
+6. **Constants** — group local constants and values derived from the inputs above.
+7. **State and refs** — group `useState` and `useRef` declarations, followed by values derived from that state.
+8. **Functions and callbacks** — local helper functions, event handlers, and grouped `useCallback` declarations.
+9. **Effects** — group `useEffect` and `useLayoutEffect` declarations after the callbacks they use.
+10. **Rendering and return** — rendering helpers, then the final JSX return or the custom hook's returned value.
+
+**Dependencies take precedence:** a derived constant must come after the state, ref, or other value it reads, but before callbacks and effects when possible. For example, `hasChanged` derived from `count` belongs immediately after the state declarations, not below an unrelated `useCallback`. Keep component-independent constants outside the component or hook.
+
+The `const` keyword alone does not determine the group: `const [value, setValue] = useState(...)` belongs in **state**, while `const handleClick = useCallback(...)` belongs in **callbacks**. Keep the hooks shown here unconditional and preserve their call order across renders.
+
+This custom hook illustrates the order after input setup:
 
 ```ts
-const { myScale } = ...props
+function useCounter(
+  initialCount: number,
+  onCountChange: (count: number) => void
+): { count: number; hasChanged: boolean; increment: () => void } {
+  // Constants
+  const startingCount = Math.max(0, initialCount);
 
-const mapId = useGeoViewMapId();
+  // State and state-derived values
+  const [count, setCount] = useState(startingCount);
+  const hasChanged = count !== startingCount;
 
-const { t } = useTranslation<string>();
+  // Callbacks
+  const increment = useCallback((): void => {
+    setCount((previousCount): number => previousCount + 1);
+  }, []);
 
-const theme = useTheme();
-const sxClasses = getSxClasses(theme);
+  // Effects
+  useEffect((): void => {
+    onCountChange(count);
+  }, [count, onCountChange]);
 
-// get the values from store
-const expanded = useUIMapInfoExpanded();
-const scale = useMapScale();
-
-// internal component state
-const [scaleMode, setScaleMode] = useState<number>(0);
+  // Rendering or custom hook result
+  return { count, hasChanged, increment };
+}
 ```
 
 ## 9- How we format JSDOC
@@ -391,14 +437,26 @@ When a function calls another function that throws and does **not** catch the er
 - If the caller wraps the error into a new error type, document the new type only
 - If the callee has no `@throws` documentation, check its implementation and document what it actually throws
 
+### Line comments
+
+Separate a `//` comment from the code above it with a blank line, so it visibly introduces the statements that follow it.
+
+```ts
+test.addStep("Activating the map-info bar...");
+
+// Clip the top of the section; the bar itself stays on screen below it
+await positionSection(context, -40);
+```
+
+Skip the blank line when the comment:
+
+- is the first line of a block (directly after `{` or `case x:`), or the first item of an argument list, array or object literal
+- continues a comment on the previous line
+- trails code on the same line
+
 ## 10- How we order functions in component
 
-In components, functions should be ordered in the following way:
-
-- Core functions that are reusable without dependencies;
-- Event handlers functions that may change the states and raise events/callbacks;
-- Hooks section where we have the useEffect, useCallback methods grouped together (as the other those are defined is actually important - best to group them)
-- Rendering methods used for rendering the JSX
+Follow the [complete component and custom-hook order in section 8](#8--how-we-order-code-at-the-beginning-of-a-component). Within the functions and callbacks group, place core helper functions before event handlers and keep `useCallback` declarations together. Effects follow callbacks; rendering helpers and the final return come last.
 
 ## 11- How we order functions in classes
 
@@ -628,17 +686,17 @@ waitForMapReady(): Promise<MapBaseEvent> {
 
 **Existing examples:**
 
-| Method                           | Class                 | Resolves when...                            |
-| -------------------------------- | --------------------- | ------------------------------------------- |
-| `waitForMapReady()`              | `MapViewer`           | The map is fully initialized                |
-| `waitForMoveEnd()`               | `MapViewer`           | The current animation/interaction completes |
-| `waitForRender()`                | `MapViewer`           | The next `rendercomplete` event fires       |
-| `waitForBounds()`                | `AbstractBaseGVLayer` | The layer's bounds become available         |
-| `waitForLoadedOnce()`            | `AbstractGVLayer`     | The layer reaches its first `loaded` state  |
-| `waitForLayerToGetRegistered()`  | `AbstractLayerSet`    | A layer path is registered in the set       |
-| `waitForAllLayersStatus()`       | `LayerController`     | All layers reach a given status             |
-| `waitForLayersLoaded()`          | `LayerController`     | Map is ready + all layers are loaded        |
-| `waitForOverviewMapVisibility()` | `MapController`       | Overview map reaches expected visibility    |
+| Method                           | Class                 | Resolves when...                                                        |
+| -------------------------------- | --------------------- | ----------------------------------------------------------------------- |
+| `waitForMapReady()`              | `MapViewer`           | The map is fully initialized                                            |
+| `waitForMoveEnd()`               | `MapViewer`           | The current animation/interaction completes                             |
+| `waitForRender()`                | `MapViewer`           | The next `rendercomplete` event fires                                   |
+| `waitForBounds()`                | `AbstractBaseGVLayer` | The layer's bounds become available                                     |
+| `waitForLoadedOnce()`            | `AbstractGVLayer`     | The layer reaches its first `loaded` state                              |
+| `waitForLayerToGetRegistered()`  | `AbstractLayerSet`    | Config must reach `processed`; rejects if it errors before registration |
+| `waitForAllLayersStatus()`       | `LayerController`     | All layers reach a given status                                         |
+| `waitForLayersLoaded()`          | `LayerController`     | Map is ready + all layers are loaded                                    |
+| `waitForOverviewMapVisibility()` | `MapController`       | Overview map reaches expected visibility                                |
 
 **Why prefer `waitFor*` over `whenThisThen` polling:**
 
@@ -676,6 +734,12 @@ onceLayerQueried(filter?: (event: LayerQueriedEvent) => boolean): Promise<LayerQ
 
 **Checklist when adding a new event:** After writing the `#emit*`, `once*`, `on*`, `off*` group, verify that `once*` has `filter?: (event: EventType) => boolean` in its signature and passes it to `onceEventPromise`.
 
+### Testing transient state
+
+When a test triggers an action that emits an event, create the filtered `once*` promise **before** triggering the action. The event may be emitted synchronously, so subscribing afterward can miss it. Filter by the relevant operation and, when available, a stable entity identifier. Use the event payload to identify what changed, then read the owning store to verify its current state; receiving an event alone does not prove that the state is still present.
+
+Keep the test isolated by clearing pre-existing state and registering cleanup for state created by the test.
+
 ## <a id="accessibility"></a>17- Accessibility (WCAG 2.1 Level AA)
 
 The [accessibility guide](../app/accessibility.md) owns the shared guidance:
@@ -688,30 +752,35 @@ The [accessibility guide](../app/accessibility.md) owns the shared guidance:
 
 ## <a id="dom-access"></a>18- Map-scoped DOM access (no direct `document.*`)
 
-Multiple GeoView maps can live on the same HTML page. Every DOM id must therefore be **map-scoped**, and every DOM lookup must be **restricted to a single map's subtree** so it never resolves an element that belongs to a different map. To enforce this, direct `document.getElementById` / `document.querySelector` / `document.querySelectorAll` calls are **banned** in `geoview-core` and flagged by an ESLint `no-restricted-syntax` rule. Use the helpers below instead.
+Multiple GeoView maps can live on the same HTML page. Every DOM id must therefore be **map-scoped**, and every DOM lookup must be **restricted to a single map's subtree** so it never resolves an element that belongs to a different map. To enforce this, direct `document.getElementById` / `document.querySelector` / `document.querySelectorAll` calls are **banned** in `geoview-core` and flagged by an ESLint `no-restricted-syntax` rule.
+
+Map scoping is necessary, but it does not make DOM access appropriate in every layer. React components own the rendered UI. Keep element lookup, measurement, focus, and other DOM operations at that UI or browser-integration boundary. Controllers should request semantic UI actions or consume semantic values through APIs and events; domains should remain independent of the DOM. Moving a selector behind a helper and calling that helper from a controller only hides the dependency; it does not remove it.
 
 ### The `${mapId}-suffix` id convention
 
-DOM ids follow the **generic → specific** format `` `${mapId}-${suffix}` `` (e.g. `map1-shell`, `map1-appBar`, `map1-footerbar-header`). Never use the reversed `` `${suffix}-${mapId}` `` form, and never create an id without a `mapId` prefix. Build ids through the helper so the convention lives in one place:
+DOM ids follow the **generic → specific** format `` `${mapId}-${suffix}` `` (e.g. `map1-shell`, `map1-appBar`, `map1-footerbar-header`). Never use the reversed `` `${suffix}-${mapId}` `` form, and never create an id without a `mapId` prefix. Use the pure ID builder so the convention lives in one place:
 
 ```ts
-import { buildGVElementId } from "@/core/utils/dom-helper";
+import { DomHelper } from "@/core/utils/dom-helper";
 
-const id = buildGVElementId(mapId, "shell"); // → "map1-shell"
+const id = DomHelper.buildGVElementId(mapId, "shell"); // → "map1-shell"
 ```
 
 ### The wrappers (`@/core/utils/dom-helper`)
 
-All wrappers scope the lookup to the map's root element. When the root is not mounted yet, they fall back to a global lookup **and log a warning** (a global lookup is not map-scoped and can hit another map).
+DOM lookup helpers scope queries to the map's root element. Use them from UI or browser-integration code that genuinely needs an imperative DOM operation and does not already have the element through a React ref or context. `DomHelper.getGVRootElement(mapId)` throws when the root is absent; other root-scoped lookup helpers also throw in that case. When the root exists, a missing descendant returns `undefined` (or an empty array for `queryGVSelectorAll`).
 
-| Helper                             | Use for                                                    | Returns                    |
-| ---------------------------------- | ---------------------------------------------------------- | -------------------------- |
-| `buildGVElementId(mapId, suffix)`  | Creating a canonical `${mapId}-suffix` id                  | `string`                   |
-| `getGVElementById(mapId, suffix)`  | Finding a descendant by its map-relative **suffix**        | `HTMLElement \| undefined` |
-| `getGVElementByFullId(mapId, id)`  | Finding a descendant when you already hold the **full** id | `HTMLElement \| undefined` |
-| `getGVRootElement(mapId)`          | Getting the map's **root** element (live DOM)              | `HTMLElement \| undefined` |
-| `queryGVSelector(mapId, selector)` | A CSS selector scoped inside the map                       | `Element \| undefined`     |
-| `queryGVSelectorAll(mapId, sel)`   | A CSS selector (all matches) scoped inside the map         | `Element[]`                |
+`buildGVElementId` only constructs a string and can be used wherever a canonical DOM id is needed. The lookup helpers return live DOM elements and belong at the UI boundary; their map-scoped behavior is not a reason for controllers or domains to query or manipulate rendered UI.
+
+| Helper                                       | Use for                                                    | Returns                                        |
+| -------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| `DomHelper.buildGVElementId(mapId, suffix)`  | Creating a canonical `${mapId}-suffix` id                  | `string`                                       |
+| `DomHelper.getGVElementById(mapId, suffix)`  | Finding a descendant by its map-relative **suffix**        | `HTMLElement \| undefined`                     |
+| `DomHelper.getGVElementByFullId(mapId, id)`  | Finding a descendant when you already hold the **full** id | `HTMLElement \| undefined`                     |
+| `DomHelper.getGVRootElement(mapId)`          | Getting the map's **root** element (live DOM)              | `HTMLElement` (throws when the root is absent) |
+| `DomHelper.getActiveElementWithinMap(mapId)` | Getting the active element when focus is inside the map    | `Element \| undefined`                         |
+| `DomHelper.queryGVSelector(mapId, selector)` | A CSS selector scoped inside the map                       | `HTMLElement \| undefined`                     |
+| `DomHelper.queryGVSelectorAll(mapId, sel)`   | A CSS selector (all matches) scoped inside the map         | `HTMLElement[]`                                |
 
 ```ts
 // ❌ Bad: global, collides across maps, banned by ESLint
@@ -719,59 +788,47 @@ const el = document.getElementById(`${mapId}-appBar`);
 const tab = document.querySelector('[role="tab"][aria-selected="true"]');
 
 // ✅ Good: map-scoped wrappers
-import {
-  getGVElementById,
-  getGVElementByFullId,
-  queryGVSelector,
-} from "@/core/utils/dom-helper";
+import { DomHelper } from "@/core/utils/dom-helper";
 
-const el = getGVElementById(mapId, "appBar"); // suffix → builds "map1-appBar", scoped
-const btn = getGVElementByFullId(mapId, closeButtonId); // caller already has the full id
-const tab = queryGVSelector(mapId, '[role="tab"][aria-selected="true"]');
+const el = DomHelper.getGVElementById(mapId, "appBar"); // suffix → builds "map1-appBar", scoped
+const btn = DomHelper.getGVElementByFullId(mapId, closeButtonId); // caller already has the full id
+const tab = DomHelper.queryGVSelector(
+  mapId,
+  '[role="tab"][aria-selected="true"]',
+);
 ```
 
-### TSX: the `useGVElementById` hook
+### React: refs and map-scoped lookup
 
-In React components, prefer the reactive hook, which is backed by the store's root element (`useStoreAppGeoviewHTMLElement`). It returns a stable `(suffix) => HTMLElement | undefined` function:
-
-```tsx
-import { useGVElementById } from "@/core/stores/states/app-state";
-
-const getElementById = useGVElementById();
-// ...later, in an effect/handler:
-getElementById("footerbar-header")?.focus();
-```
+Prefer a component-owned ref or an existing context when the element is already available in the React tree. The shell element is provided through `useShellContainer()`. The map root is not provided through a React context; UI or browser-integration code that needs it by map ID can use `DomHelper.getGVRootElement(mapId)`.
 
 ### Root element vs. specific descendant — which API?
 
 This is the key decision:
 
-| You need…                                                                                               | Use                                                                                                |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **The root element itself** (attach a listener to the whole map, measure it, use as a portal container) | `useStoreAppGeoviewHTMLElement()` (TSX hook) or `getStoreAppGeoviewHTMLElement(mapId)` (TS getter) |
-| The root element in a non-React one-shot, from the **live DOM**                                         | `getGVRootElement(mapId)`                                                                          |
-| A **specific descendant by id**, imperatively (effects, handlers, controllers, utils, plugins)          | `getGVElementById(mapId, suffix)` / `getGVElementByFullId(mapId, fullId)`                          |
-| A **specific descendant by id**, reactively in TSX                                                      | `useGVElementById()`                                                                               |
-| A **CSS selector** scoped to one map                                                                    | `queryGVSelector(mapId, selector)` / `queryGVSelectorAll(mapId, selector)`                         |
+| You need…                                                                 | Use                                                                                            |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **The root element itself** when the component owns it                    | The component's existing ref                                                                   |
+| The root element in UI or browser-integration code, from the **live DOM** | `DomHelper.getGVRootElement(mapId)`                                                            |
+| A **specific descendant by id** in UI code when no ref is available       | `DomHelper.getGVElementById(mapId, suffix)` / `DomHelper.getGVElementByFullId(mapId, fullId)`  |
+| A **CSS selector** scoped to one map in UI or browser-integration code    | `DomHelper.queryGVSelector(mapId, selector)` / `DomHelper.queryGVSelectorAll(mapId, selector)` |
+| The shell element as a React portal/container target                      | `useShellContainer()`                                                                          |
 
-**Why the store getter/hook is fine for the root but not for descendant lookups:** the store getter/hook returns the map's root element (a legitimate store value, not a raw DOM query, so it is not banned). For a **descendant**, hand-rolling `useStoreAppGeoviewHTMLElement().querySelector('#' + CSS.escape(...))` re-implements the id-building, escaping, scoping, and fallback at every call site — exactly the duplication the wrappers remove.
+Do not store live map-root or shell DOM elements in Zustand. Use `useShellContainer()` for the shell element; use a component-owned ref when available, or `DomHelper.getGVRootElement(mapId)` for a required map-scoped root lookup. Controllers should not receive DOM elements or call `DomHelper` to implement UI behavior. Expose a semantic action or value instead, such as a request to open a registered panel or a measured layout inset.
 
-**`getGVRootElement` vs `getStoreAppGeoviewHTMLElement`:** the wrapper reads the **live DOM** (`document.getElementById(mapId)`) each call — robust during init/teardown; the store getter returns a **cached** reference (which is the placeholder `<div>` until config is applied). Use the store getter/hook when you want the React-tracked root (and no null handling); use `getGVRootElement` for imperative one-shots that must reflect the current DOM.
+**`useShellContainer()` vs. `DomHelper.getGVRootElement()`:** use the shell context for the shell container; use `DomHelper.getGVRootElement(mapId)` to resolve the live map root by ID. The helper throws if the root is absent.
 
-### Store hook vs. dom-helper: reactive vs. imperative
+### React refs/context vs. DomHelper
 
-A common question is "now that the dom-helper does the same map-scoped lookup, why keep the root cached in the store at all?" The answer: **the store does not cache a faster lookup — it caches a _reactive anchor_.** Only the **root** element is stored (`appState.geoviewHTMLElement`); the descendant hooks (`useGVElementById`, `useStoreAppShellContainer`) still do a live scoped query — they just anchor it on that reactive root. The store provides two things the dom-helper does not:
+Prefer an existing ref or context in React. Use `DomHelper` for a map-scoped lookup only when UI or browser-integration code needs an element that is not already available:
 
-1. **Reactivity (the main reason).** The stored root starts as a throwaway placeholder `<div>` and is assigned the real element **once** at startup. That `set()` **re-renders every subscriber**, which is exactly what makes a descendant hook re-run and finally resolve (e.g. `#map1-shell`). A `getGVRootElement(mapId)` called in a render body returns `undefined` on the early renders and **never triggers a re-render** when the element later mounts — there is no subscription.
-2. **Render-safety / purity.** Reading the store in render is pure and concurrent-safe. Calling `document.getElementById` (or `getGVRootElement`) **in the render body** is a DOM read during render — impure and unsafe under concurrent React. It is perfectly fine inside an event handler, `useEffect`, controller, or util, but not in render.
-
-So they are **layered, not competing** — the store even populates itself _using_ the dom-helper (`getGVRootElement`). Pick by moment of use:
-
-| Moment of use                                                                                                                                      | Use                                                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **During render** — portal `container`, focus-trap container, a prop, or the component must **re-render** when the element appears                 | **store hook** (`useStoreAppGeoviewHTMLElement`, `useStoreAppShellContainer`, `useGVElementById`) |
-| **At the moment of an action** — click/keydown handler, `useEffect` body, controller method, scroll-into-view (element is guaranteed present then) | **dom-helper** (`getGVElementById`, `queryGVSelector`, `getGVRootElement`)                        |
-| **Non-React `.ts`** — controllers, layer code (no hooks available)                                                                                 | **dom-helper**                                                                                    |
+| Moment of use                                                                                    | Use                                                                      |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| **A component-owned element** in React                                                           | **Its existing ref**                                                     |
+| **The shell element** as a React portal/container target                                         | **`useShellContainer()`**                                                |
+| **A map root or descendant not already available by ref/context** in UI/browser-integration code | **`DomHelper`**                                                          |
+| **In a controller or domain** — request UI behavior or use layout/state information              | **A semantic API, event, or value; not `DomHelper` or an `HTMLElement`** |
+| **In tests** — locate a map-owned element for an assertion or interaction                        | **`DomHelper`**                                                          |
 
 ### Legitimate exceptions (keep `document.*`, add a disable)
 
@@ -783,7 +840,7 @@ A few lookups are genuinely **not** a single map's descendant. Keep the raw `doc
 - **Generic `@/ui` components** (`slider`, `popover`) that receive a `containerId` prop and have **no** `mapId`.
 - **The fullscreen-portaled guide**, which is map-scoped via `[data-map-id="${mapId}"]` but must be queried globally because the portal moves it out of the map root.
 
-> Note: `document.getElementsByClassName` / `getElementsByTagName` are **not** flagged by the rule, but still scope them to a map's root (e.g. `getGVRootElement(mapId)?.getElementsByClassName(...)`) whenever the result should be map-specific.
+> Note: `document.getElementsByClassName` / `getElementsByTagName` are **not** flagged by the rule, but still scope them to a map's root (e.g. `DomHelper.getGVRootElement(mapId).getElementsByClassName(...)`) whenever the result should be map-specific.
 
 ## <a id="where-to-log"></a>19- Where to log — controllers, not store state files
 

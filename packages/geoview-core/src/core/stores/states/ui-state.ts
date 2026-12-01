@@ -7,9 +7,10 @@ import type {
   TypeValidNavBarProps,
 } from '@/api/types/map-schema-types';
 import { getGeoViewStore, useGeoViewStore } from '@/core/stores/stores-managers';
-import { getGVElementByFullId } from '@/core/utils/dom-helper';
 import type { TypeSetStore, TypeGetStore } from '@/core/stores/geoview-store';
 import type { TypeMapFeaturesConfig } from '@/core/types/global-types';
+
+// GV States shouldn't import DomHelper
 
 // #region INTERFACE DEFINITION
 
@@ -48,6 +49,12 @@ export interface IUIState {
   /** Identifies which element currently holds focus-trap control. */
   focusItem: FocusItemProps;
 
+  /** One-shot request for the UI shell to restore focus after a focus trap closes. */
+  focusRestoreRequest: TypeFocusRestoreRequest | undefined;
+
+  /** Monotonic identifier used to distinguish successive focus restoration requests. */
+  focusRestoreSequence: number;
+
   /** Tab identifiers that are hidden from the footer bar. */
   hiddenTabs: string[];
 
@@ -80,8 +87,14 @@ export interface IUIState {
     /** Enables the focus trap on a specific UI element. */
     enableFocusTrap: (uiFocus: FocusItemProps) => void;
 
-    /** Disables the focus trap and optionally restores focus to a callback element. */
-    disableFocusTrap: (callbackElementId?: string) => void;
+    /** Updates the current focus item's scoped Escape return target. */
+    setFocusEscapeReturn: (escapeReturn: FocusItemProps['escapeReturn']) => void;
+
+    /** Disables the focus trap and publishes an optional focus restoration request. */
+    disableFocusTrap: (callbackElementId?: string, reactivateCrosshair?: boolean) => void;
+
+    /** Clears a focus restoration request after the UI shell handles it. */
+    clearFocusRestoreRequest: (requestId: number) => void;
 
     /** Sets the active footer-bar tab by id. */
     setActiveFooterBarTab: (id: string | undefined) => void;
@@ -147,6 +160,8 @@ export function initializeUIState(set: TypeSetStore, get: TypeGetStore): IUIStat
     activeTrapGeoView: false,
     corePackagesComponents: [],
     focusItem: { activeElementId: false, callbackElementId: false },
+    focusRestoreRequest: undefined,
+    focusRestoreSequence: 0,
     hiddenTabs: ['data-table', 'time-slider', 'geochart'],
     footerTabs: [],
     appBarPanelIds: [],
@@ -197,39 +212,64 @@ export function initializeUIState(set: TypeSetStore, get: TypeGetStore): IUIStat
        * @param uiFocus - The focus item properties
        */
       enableFocusTrap: (uiFocus: FocusItemProps): void => {
+        const { uiState } = get();
         set({
           uiState: {
-            ...get().uiState,
-            focusItem: { activeElementId: uiFocus.activeElementId, callbackElementId: uiFocus.callbackElementId },
+            ...uiState,
+            focusItem: { ...uiFocus, escapeReturn: uiState.focusItem.escapeReturn },
+            focusRestoreRequest: undefined,
           },
         });
       },
 
-      // TODO: WCAG Issue #3222 RAF seems to be working well for timing purposes
-      // (RAF ensures that modal transitions, focus trap releases, and DOM updates, are completed before focus restoration takes place)
-      // Try removing setTimeout from all instances of disableFocusTrap as that might now be redundant
-      // See issue #3222 for more detail.
       /**
-       * Disables the focus trap and restores focus to the callback element.
+       * Updates the Escape return target without changing the active focus trap.
        *
-       * @param callBackElementId - The element ID to restore focus to
+       * @param escapeReturn - The scoped return target, or undefined to cancel it
        */
-      disableFocusTrap: (callBackElementId: string): void => {
-        const id = callBackElementId ?? (get().uiState.focusItem.callbackElementId as string);
-        requestAnimationFrame(() => {
-          // Don't focus if 'no-focus' is passed
-          if (id !== 'no-focus') {
-            const element = getGVElementByFullId(get().mapId, id);
-            if (element) {
-              // Explicitly request focus indicator for keyboard users
-              element.focus({ focusVisible: true });
-            }
-          }
-        });
+      setFocusEscapeReturn: (escapeReturn: FocusItemProps['escapeReturn']): void => {
+        const { uiState } = get();
+        if (uiState.focusItem.escapeReturn === escapeReturn) return;
         set({
           uiState: {
-            ...get().uiState,
-            focusItem: { activeElementId: false, callbackElementId: false },
+            ...uiState,
+            focusItem: { ...uiState.focusItem, escapeReturn },
+          },
+        });
+      },
+
+      /**
+       * Disables the focus trap and requests focus restoration from the UI shell.
+       *
+       * @param callBackElementId - The element ID to restore focus to
+       * @param reactivateCrosshair - Whether to reactivate the crosshair after restoring map focus
+       */
+      disableFocusTrap: (callBackElementId?: string, reactivateCrosshair = false): void => {
+        const { uiState } = get();
+        const elementId = callBackElementId ?? uiState.focusItem.callbackElementId;
+        const requestId = uiState.focusRestoreSequence + 1;
+        set({
+          uiState: {
+            ...uiState,
+            focusItem: { activeElementId: false, callbackElementId: false, escapeReturn: uiState.focusItem.escapeReturn },
+            focusRestoreSequence: requestId,
+            focusRestoreRequest: elementId && elementId !== 'no-focus' ? { requestId, elementId, reactivateCrosshair } : undefined,
+          },
+        });
+      },
+
+      /**
+       * Clears a focus restoration request after the UI shell handles it.
+       *
+       * @param requestId - The identifier of the completed request
+       */
+      clearFocusRestoreRequest: (requestId: number): void => {
+        const { uiState } = get();
+        if (uiState.focusRestoreRequest?.requestId !== requestId) return;
+        set({
+          uiState: {
+            ...uiState,
+            focusRestoreRequest: undefined,
           },
         });
       },
@@ -574,11 +614,39 @@ export const useStoreUINavBarButtonPanelVersion = (): number =>
 /** Hooks the map-control popover close request counter. */
 export const useStoreUIPopoverCloseVersion = (): number => useStore(useGeoViewStore(), (state) => state.uiState.popoverCloseVersion);
 
+/**
+ * Gets the map-control popover close request counter.
+ *
+ * @param mapId - The map identifier
+ * @returns The current close request version
+ */
+export const getStoreUIPopoverCloseVersion = (mapId: string): number => getStoreUIState(mapId).popoverCloseVersion;
+
 /** Hooks the current focus-trap item from the UI state. */
 export const useStoreUIActiveFocusItem = (): FocusItemProps => useStore(useGeoViewStore(), (state) => state.uiState.focusItem);
 
+/**
+ * Gets the current focus-trap item from the map's UI state.
+ *
+ * @param mapId - The map identifier
+ * @returns The focus item and its focus-entry behavior
+ */
+export const getStoreUIFocusItem = (mapId: string): FocusItemProps => getStoreUIState(mapId).focusItem;
+
+/** Hooks the pending focus restoration request for the UI shell. */
+export const useStoreUIFocusRestoreRequest = (): TypeFocusRestoreRequest | undefined =>
+  useStore(useGeoViewStore(), (state) => state.uiState.focusRestoreRequest);
+
 /** Hooks whether the GeoView-level keyboard focus trap is active. */
 export const useStoreUIActiveTrapGeoView = (): boolean => useStore(useGeoViewStore(), (state) => state.uiState.activeTrapGeoView);
+
+/**
+ * Gets whether the GeoView-level keyboard focus trap is active.
+ *
+ * @param mapId - The map identifier
+ * @returns Whether keyboard navigation mode is enabled
+ */
+export const getStoreUIActiveTrapGeoView = (mapId: string): boolean => getStoreUIState(mapId).activeTrapGeoView;
 
 /** Hooks the footer panel resize value. */
 export const useStoreUIFooterPanelResizeValue = (): number => useStore(useGeoViewStore(), (state) => state.uiState.footerPanelResizeValue);
@@ -645,15 +713,35 @@ export const enableStoreUIFocusTrap = (mapId: string, uiFocus: FocusItemProps): 
 };
 
 /**
+ * Updates the focus item's scoped Escape return target.
+ *
+ * @param mapId - The map identifier
+ * @param escapeReturn - The scoped return target, or undefined to cancel it
+ */
+export const setStoreUIFocusEscapeReturn = (mapId: string, escapeReturn: FocusItemProps['escapeReturn']): void => {
+  getStoreUIState(mapId).actions.setFocusEscapeReturn(escapeReturn);
+};
+
+/**
  * Disables the focus trap and restores focus to a callback element.
  *
  * Uses requestAnimationFrame to ensure DOM updates complete before focus restoration.
  *
  * @param mapId - The map identifier
  * @param callbackElementId - Optional element identifier to restore focus to. If 'no-focus' is passed, focus is not restored
+ * @param reactivateCrosshair - Whether to reactivate the crosshair after restoring map focus
  */
-export const disableStoreUIFocusTrap = (mapId: string, callbackElementId?: string): void => {
-  getStoreUIState(mapId).actions.disableFocusTrap(callbackElementId);
+export const disableStoreUIFocusTrap = (mapId: string, callbackElementId?: string, reactivateCrosshair = false): void => {
+  getStoreUIState(mapId).actions.disableFocusTrap(callbackElementId, reactivateCrosshair);
+};
+
+/** Clears a focus restoration request after the UI shell handles it.
+ *
+ * @param mapId - The map identifier
+ * @param requestId - The identifier of the completed request
+ */
+export const clearStoreUIFocusRestoreRequest = (mapId: string, requestId: number): void => {
+  getStoreUIState(mapId).actions.clearFocusRestoreRequest(requestId);
 };
 
 /**
@@ -787,6 +875,29 @@ export type FocusItemProps = {
 
   /** The id of the element to restore focus to when the trap is released, or false. */
   callbackElementId: string | false;
+
+  /** Whether acquiring this focus owner should move focus to its Exit control. */
+  focusOnEntry?: boolean;
+
+  /** Escape restores this target only while focus remains within the originating container. */
+  escapeReturn?: {
+    /** The container whose Escape dismissal may restore focus. */
+    containerId: string;
+    /** The element to focus after that container closes. */
+    elementId: string;
+  };
+};
+
+/** A one-shot request for the UI shell to restore focus after a focus trap closes. */
+export type TypeFocusRestoreRequest = {
+  /** Unique identifier for this request. */
+  requestId: number;
+
+  /** Map-scoped element id to receive focus. */
+  elementId: string;
+
+  /** Whether this request should reactivate the crosshair after restoring map focus. */
+  reactivateCrosshair?: boolean;
 };
 
 /** Describes the active app-bar tab state. */

@@ -26,10 +26,10 @@ Before writing a test, classify it into one of these groups:
 
 ### Group 3 — Map (state, projection, interaction)
 
-| Category            | Tester Class      | Suite Class        | Execution Pattern  |
-| ------------------- | ----------------- | ------------------ | ------------------ |
-| **Map Interaction** | `MapTester`       | `suite-map`        | Sequential `await` |
-| **Map Config**      | `MapConfigTester` | `suite-map-config` | Sequential `await` |
+| Category                     | Tester Class      | Suite Class        | Execution Pattern                     |
+| ---------------------------- | ----------------- | ------------------ | ------------------------------------- |
+| **Map Interaction / UI**     | `MapTester`       | `suite-map`        | Complex mixed; UI checks last         |
+| **Map Config**               | `MapConfigTester` | `suite-map-config` | Sequential `await`                   |
 
 ### Group 4 — Component Panels (footer bar tabs, app bar features)
 
@@ -37,7 +37,6 @@ Before writing a test, classify it into one of these groups:
 | ----------------- | ----------------------- | ------------------------ | ----------------------------------- |
 | **Details Panel** | `DetailsTester`         | `suite-details`          | Guarded (`details` tab required)    |
 | **Data Table**    | `DataTableTester` (new) | `suite-data-table` (new) | Guarded (`data-table` tab required) |
-| **UI / DOM**      | `UITester`              | `suite-ui`               | `Promise.all()`                     |
 
 ### Group 5 — Plugins (external packages)
 
@@ -48,7 +47,13 @@ Before writing a test, classify it into one of these groups:
 | **Time Slider** | `TimeSliderTester` (new) | `suite-time-slider` (new) | Guarded (`time-slider` plugin required) |
 | **Drawer**      | `DrawerTester` (new)     | `suite-drawer` (new)      | Guarded (`drawer` plugin required)      |
 
-> **Choosing the right group:** Pure function with no side effects → Group 1. Adds/removes/queries a layer → Group 2. Changes map zoom/projection/basemap → Group 3. Interacts with a footer bar tab or app bar panel → Group 4. Tests a plugin package → Group 5.
+### Group 6 — A11Y and UX (keyboard accessibility and cross-panel interactions)
+
+| Category              | Tester Class   | Suite Class     | Execution Pattern                     |
+| --------------------- | -------------- | --------------- | ------------------------------------- |
+| **Keyboard / Focus** | `A11yUxTester`, `A11yEntryTester` | `suite-a11y-ux` | Sequential on the dedicated suite map |
+
+> **Choosing the right group:** Pure function with no side effects → Group 1. Adds/removes/queries a layer → Group 2. Changes map state or tests map-scoped UI → Group 3. Tests a dedicated Details or Data Table panel suite → Group 4. Tests a plugin package → Group 5. Tests keyboard focus or cross-panel accessibility/UX → Group 6.
 
 ---
 
@@ -87,7 +92,7 @@ testFunctionNameScenario(): Promise<Test<ResultType>> {
 - No `async` callback unless the function is async
 - No `callbackFinalize` (no cleanup needed for pure functions)
 - Import functions directly from geoview-core: `import { fn } from 'geoview-core/core/utils/utilities'`
-- Constants for test data go as `static readonly` on the tester class (not on `GVAbstractTester` unless shared across testers)
+- Shared test-data constants go in `TestConstants` in `src/tests/testers/constants.ts`; tester-specific constants stay on their tester class.
 - All tests run in parallel via `Promise.all()`
 
 ### Example — Testing `range()`
@@ -113,6 +118,8 @@ testRange(): Promise<Test<number[]>> {
 
 **Group 1** — For testing that a layer config is correctly created and validated (without adding it to the map).
 
+`TestConstants.MY_LAYER_*` entries in these templates are placeholders for constants you define.
+
 ```typescript
 /**
  * Tests [LayerType] config validation.
@@ -121,7 +128,7 @@ testRange(): Promise<Test<number[]>> {
  */
 testMyLayerConfigValidation(): Promise<Test<TypeGeoviewLayerConfig>> {
   const gvLayerId = generateId();
-  const layerUrl = GVAbstractTester.MY_LAYER_URL;
+  const layerUrl = TestConstants.MY_LAYER_URL;
   const gvLayerName = 'My Layer Config Test';
 
   return this.test(
@@ -130,7 +137,7 @@ testMyLayerConfigValidation(): Promise<Test<TypeGeoviewLayerConfig>> {
       test.addStep('Creating the GeoView Layer Configuration...');
       const gvConfig = MyLayerClass.createGeoviewLayerConfig(
         gvLayerId, gvLayerName, layerUrl, false,
-        [{ id: GVAbstractTester.MY_LAYER_ID }]
+        [{ id: TestConstants.MY_LAYER_ID }]
       );
       return gvConfig;
     },
@@ -167,8 +174,8 @@ testMyLayerConfigValidation(): Promise<Test<TypeGeoviewLayerConfig>> {
  */
 testAddMyLayer(): Promise<Test<AbstractGVLayer>> {
   const gvLayerId = generateId();
-  const layerUrl = GVAbstractTester.MY_LAYER_URL;
-  const layerPath = `${gvLayerId}/${GVAbstractTester.MY_LAYER_ID}`;
+  const layerUrl = TestConstants.MY_LAYER_URL;
+  const layerPath = `${gvLayerId}/${TestConstants.MY_LAYER_ID}`;
   const gvLayerName = 'My Layer';
 
   return this.test(
@@ -177,7 +184,7 @@ testAddMyLayer(): Promise<Test<AbstractGVLayer>> {
       test.addStep('Creating the GeoView Layer Configuration...');
       const gvConfig = MyLayerClass.createGeoviewLayerConfig(
         gvLayerId, gvLayerName, layerUrl, false,
-        [{ id: GVAbstractTester.MY_LAYER_ID }]
+        [{ id: TestConstants.MY_LAYER_ID }]
       );
       await this.helperStepAddLayerOnMap(test, gvConfig);
       return this.helperStepCheckLayerAtLayerPath(test, layerPath);
@@ -185,7 +192,7 @@ testAddMyLayer(): Promise<Test<AbstractGVLayer>> {
     (test) => {
       LayerTester.helperStepAssertLayerExists(
         test, this.getMapId(), layerPath, undefined,
-        GVAbstractTester.MY_LAYER_ICON_LIST
+        TestConstants.MY_LAYER_ICON_LIST
       );
     },
     (test) => {
@@ -216,8 +223,8 @@ testAddMyLayer(): Promise<Test<AbstractGVLayer>> {
  */
 testAddMyLayerBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
   const gvLayerId = generateId();
-  const layerUrl = GVAbstractTester.BAD_URL;
-  const layerPath = `${gvLayerId}/${GVAbstractTester.MY_LAYER_ID}`;
+  const layerUrl = TestConstants.BAD_URL;
+  const layerPath = `${gvLayerId}/${TestConstants.MY_LAYER_ID}`;
   const gvLayerName = 'My Layer';
 
   return this.testError(
@@ -227,7 +234,7 @@ testAddMyLayerBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
       test.addStep('Creating the GeoView Layer Configuration...');
       const gvConfig = MyLayerClass.createGeoviewLayerConfig(
         gvLayerId, gvLayerName, layerUrl, false,
-        [{ id: GVAbstractTester.MY_LAYER_ID }]
+        [{ id: TestConstants.MY_LAYER_ID }]
       );
       await this.helperStepAddLayerOnMap(test, gvConfig);
     },
@@ -259,8 +266,8 @@ testAddMyLayerBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
  */
 testMyLayerQuery(): Promise<Test<TypeFeatureInfoResult>> {
   const gvLayerId = generateId();
-  const layerUrl = GVAbstractTester.MY_LAYER_URL;
-  const layerPath = `${gvLayerId}/${GVAbstractTester.MY_LAYER_ID}`;
+  const layerUrl = TestConstants.MY_LAYER_URL;
+  const layerPath = `${gvLayerId}/${TestConstants.MY_LAYER_ID}`;
   const gvLayerName = 'My Layer Query';
 
   return this.test(
@@ -268,7 +275,7 @@ testMyLayerQuery(): Promise<Test<TypeFeatureInfoResult>> {
     async (test) => {
       test.addStep('Creating the GeoView Layer Configuration...');
       const gvConfig = MyLayerClass.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-        { id: GVAbstractTester.MY_LAYER_ID },
+        { id: TestConstants.MY_LAYER_ID },
       ]);
 
       await this.helperStepAddLayerOnMap(test, gvConfig);
@@ -278,7 +285,7 @@ testMyLayerQuery(): Promise<Test<TypeFeatureInfoResult>> {
       await this.getMapViewer().layer.allFeatureInfoLayerSet.waitForLayerToGetRegistered(layerPath);
 
       test.addStep('Setting zoom level...');
-      await this.getControllersRegistry().mapController.zoomMap(REQUIRED_ZOOM, GVAbstractTester.USE_ZOOM_ANIMATION);
+      await this.getControllersRegistry().mapController.zoomMap(REQUIRED_ZOOM, TestConstants.USE_ZOOM_ANIMATION);
 
       test.addStep('Triggering getAllFeatureInfo query...');
       return this.getControllersRegistry().layerSetController.triggerGetAllFeatureInfo(layerPath);
@@ -442,7 +449,7 @@ testMyPanelBehavior(): Promise<Test<ResultType>> {
 - Use `this.getControllersRegistry().uiController.setActiveFooterBarTab()` to activate tabs
 - Use `delay()` after tab switches to allow UI to update (minimum 500ms, some panels need 2000ms)
 - Access store state via `getStore*` getters for assertions (e.g., `getStoreUIActiveFooterBarTab`, `getStoreDetailsFeatures`)
-- Access DOM in a **map-scoped** way: for the map root use `getStoreAppGeoviewHTMLElement(mapId)`; for a specific descendant prefer the wrappers `getGVElementById(mapId, suffix)` / `queryGVSelector(mapId, selector)` from `geoview-core/core/utils/dom-helper`. Never use `document.getElementById` / `document.querySelector` directly (see [Best Practices §18 — Map-scoped DOM access](../../programming/best-practices.md#dom-access))
+- Access DOM in a **map-scoped** way: for the map root use `DomHelper.getGVRootElement(mapId)`; for a specific descendant prefer `DomHelper.getGVElementById(mapId, suffix)` / `DomHelper.queryGVSelector(mapId, selector)` from `geoview-core/core/utils/dom-helper`. Never use `document.getElementById` / `document.querySelector` directly (see [Best Practices §18 — Map-scoped DOM access](../../programming/best-practices.md#dom-access))
 
 ### Suite Guard Pattern
 
@@ -522,6 +529,14 @@ Controllers are the preferred path for map operations. MapViewer provides low-le
 Use `setMapZoomLevel()` only for an immediate non-awaited change.
 When the next step depends on zoom completion, await `mapController.zoomMap`.
 
+An instant fit (`duration: 0` or no animation) completes synchronously, so it cannot be interrupted. To test an interrupted zoom, start it with a long explicit `duration`, wait for `view.getAnimating()` with `whenThisThen`, then call `view.cancelAnimations()`. Do not cancel from `movestart`: map rendering needs `requestAnimationFrame`, which hidden tabs pause. Omit `duration` to keep the default animation; an explicit `duration: undefined` overrides the default and makes the fit instant.
+
+### Waiting for Attribute Changes
+
+`DomHelper.waitForDomElement` only re-checks when nodes are added or removed, so a selector that depends on an attribute changing on an existing element (e.g. `button[aria-disabled="true"]`) never resolves and, without a timeout, freezes the suite. Poll with `whenThisThen(() => root.querySelector(selector), TestConstants.UI_STATE_TIMEOUT_MS, 50)` instead (it rejects once the timeout is exceeded), or use `waitForClass` for `class` changes.
+
+Vector queries are pixel-based, so their results depend on the current view: the result count varies with zoom (pixel hit tolerance), and a coordinate outside the view returns no result. Reset the view (e.g. `mapController.zoomToInitialExtent`) before a query that depends on it when earlier tests moved the map.
+
 ### `queryLayerFeatures()` Visibility Guards
 
 Before querying, `queryLayerFeatures()` checks:
@@ -534,17 +549,18 @@ If either check fails, it returns `{ results: [] }` silently (no error thrown). 
 ### `whenThisThen()` for Async Conditions
 
 Prefer the existing event-driven `allFeatureInfoLayerSet.waitForLayerToGetRegistered(layerPath)`
-before querying. Use `whenThisThen` only for conditions with no suitable event; the polling example
+before querying. A layer config must reach `processed` before its GV layer can be registered; the
+wait rejects if the config enters an error state first. Use `whenThisThen` only for conditions with no suitable event; the polling example
 below remains a fallback, not the default registration pattern.
 
 ```typescript
-import { whenThisThen } from 'geoview-core/core/utils/utilities';
+import { whenThisThen } from "geoview-core/core/utils/utilities";
 
 // Wait for a layer to be registered before querying
 // prettier-ignore
 await whenThisThen(
   () => this.getMapViewer().layer.allFeatureInfoLayerSet.getRegisteredLayerPaths().includes(layerPath),
-  GVAbstractTester.LAYER_REGISTRATION_TIMEOUT_MS
+  10000
 );
 ```
 
@@ -553,6 +569,7 @@ await whenThisThen(
 - Tests that modify shared map state (zoom, projection, center) → run **sequentially** via `await`
 - Pure function tests and config validation → run in **parallel** via `Promise.all()`
 - Query tests → run **after** all parallel tests (they change zoom)
+- Tests that mutate page-level state shared by every map (e.g. window scroll) → `await this.waitForPageExclusivity()` in the suite first. "Run all" launches every map's suites in parallel, so such tests pass alone but fail beside other maps. Only one suite per page may use it.
 
 ### Race Conditions with Layer Removal
 

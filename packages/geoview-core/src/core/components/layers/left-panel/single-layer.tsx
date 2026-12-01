@@ -43,9 +43,8 @@ import { LayerIcon } from '@/core/components/common/layer-icon';
 import { logger } from '@/core/utils/logger';
 import { Divider } from '@/ui/divider/divider';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
-import { getGVElementByFullId } from '@/core/utils/dom-helper';
-import { scrollListItemIntoView } from '@/core/utils/utilities';
-import { TIMEOUT, TABS } from '@/core/utils/constant';
+import { DomHelper } from '@/core/utils/dom-helper';
+import { CONTAINER_TYPE, TIMEOUT, TABS } from '@/core/utils/constant';
 import type { TypeContainerBox } from '@/core/types/global-types';
 import { useStoreUIActiveTrapGeoView } from '@/core/stores/states/ui-state';
 import { useLayerController, useLayerCreatorController } from '@/core/controllers/use-controllers';
@@ -179,9 +178,9 @@ export function SingleLayer({
     logger.logTraceUseEffect('SINGLE-LAYER - scroll list item into view', layerIsSelected, layerId);
 
     if (layerIsSelected && layerId) {
-      const listItem = getGVElementByFullId(mapId, layerListItemButtonId);
+      const listItem = DomHelper.getGVElementByFullId(mapId, layerListItemButtonId);
       if (listItem) {
-        scrollListItemIntoView(listItem);
+        DomHelper.scrollListItemIntoView(listItem);
       }
     }
   }, [layerIsSelected, layerId, layerListItemButtonId, mapId]);
@@ -198,8 +197,13 @@ export function SingleLayer({
    * Blurs any focused button element that is not within this layer.
    */
   const blurOtherLayerButtons = useCallback((): void => {
-    const activeElement = document.activeElement as HTMLElement;
-    if (activeElement && activeElement.tagName === 'BUTTON' && !layerListItemRef.current?.contains(activeElement)) {
+    const activeElement = DomHelper.getActiveElement();
+    if (
+      activeElement instanceof HTMLElement &&
+      activeElement.tagName === 'BUTTON' &&
+      typeof activeElement.blur === 'function' &&
+      !layerListItemRef.current?.contains(activeElement)
+    ) {
       activeElement.blur();
     }
   }, []);
@@ -272,7 +276,11 @@ export function SingleLayer({
     // Set selected layer path
     layerController.setSelectedLayerPath(layerPath);
     showLayerDetailsPanel?.(layerId || '');
-  }, [layerController, layerPath, layerId, layerStatus, showLayerDetailsPanel, blurOtherLayerButtons]);
+
+    if (containerType === CONTAINER_TYPE.FOOTER_BAR) {
+      DomHelper.scrollFooterIntoViewAfterResize(mapId);
+    }
+  }, [layerController, layerPath, layerId, layerStatus, showLayerDetailsPanel, blurOtherLayerButtons, containerType, mapId]);
 
   /**
    * Handles clicking on the reorder arrow buttons.
@@ -285,7 +293,7 @@ export function SingleLayer({
       // Reorder
       layerController.reorderLayer(layerPath, direction);
 
-      // Scroll into view after DOM updates (scrollListItemIntoView utility does not work well for this)
+      // Scroll into view after DOM updates (DomHelper.scrollListItemIntoView does not work well for this)
       requestAnimationFrame(() => {
         layerListItemRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
       });
@@ -305,7 +313,7 @@ export function SingleLayer({
         // Prevent double-firing via native button click event
         event.preventDefault();
 
-        // Scroll into view after DOM updates (scrollListItemIntoView utility does not work well for this)
+        // Scroll into view after DOM updates (DomHelper.scrollListItemIntoView does not work well for this)
         requestAnimationFrame(() => {
           layerListItemRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
         });
@@ -435,7 +443,11 @@ export function SingleLayer({
     // Select the layer if not already selected
     selectLayerIfNeeded();
 
-    void layerCreatorController.reloadLayer(layerPath);
+    // Asynchronously reload the layer
+    layerCreatorController.reloadLayer(layerPath).catch((error: unknown) => {
+      // Log error
+      logger.logPromiseFailed(`Reload failed for GeoView layer ${layerPath}`, error);
+    });
   }, [layerCreatorController, layerPath, selectLayerIfNeeded]);
 
   /**
@@ -450,8 +462,11 @@ export function SingleLayer({
         // Set ref to indicate a reload has been requested so focus can be set to the reload button after status updates
         reloadRequestedRef.current = true;
 
-        // Reload layer
-        void layerCreatorController.reloadLayer(layerPath);
+        // Asynchronously reload the layer
+        layerCreatorController.reloadLayer(layerPath).catch((error: unknown) => {
+          // Log error
+          logger.logPromiseFailed(`Reload failed for GeoView layer ${layerPath}`, error);
+        });
 
         // Prevent double-firing via native button click event
         event.preventDefault();
@@ -675,7 +690,11 @@ export function SingleLayer({
             aria-label={`${t('layers.toggleVisibility')} - ${layerName}`} // WCAG - Provide descriptive aria-label for screen readers
             aria-pressed={isVisible}
           >
-            {isVisible ? <VisibilityOutlinedIcon /> : <VisibilityOffOutlinedIcon />}
+            {isVisible ? (
+              <VisibilityOutlinedIcon data-testid="VisibilityOutlinedIcon" />
+            ) : (
+              <VisibilityOffOutlinedIcon data-testid="VisibilityOffOutlinedIcon" />
+            )}
           </IconButton>
         )}
       </>
@@ -805,13 +824,13 @@ export function SingleLayer({
       if (layerStatus === 'loaded') {
         // Successful reload - focus the main layer button
         requestAnimationFrame(() => {
-          getGVElementByFullId(mapId, layerListItemButtonId)?.focus();
+          DomHelper.getGVElementByFullId(mapId, layerListItemButtonId)?.focus();
           reloadRequestedRef.current = false;
         });
       } else if (layerStatus === 'error') {
         // Failed reload - focus the reload button for retry
         requestAnimationFrame(() => {
-          getGVElementByFullId(mapId, reloadButtonId)?.focus();
+          DomHelper.getGVElementByFullId(mapId, reloadButtonId)?.focus();
           reloadRequestedRef.current = false;
         });
       }
@@ -862,10 +881,18 @@ export function SingleLayer({
 
     return [
       memoSxClasses.listItemButton,
-      { minHeight: '4.51rem' },
+      memoSxClasses.singleLayerListItemButton,
       (!inVisibleRange || parentHidden || !isVisible || layerStatus === 'error') && memoSxClasses.outOfRange,
     ] as SxProps;
-  }, [inVisibleRange, parentHidden, isVisible, layerStatus, memoSxClasses.listItemButton, memoSxClasses.outOfRange]);
+  }, [
+    inVisibleRange,
+    parentHidden,
+    isVisible,
+    layerStatus,
+    memoSxClasses.listItemButton,
+    memoSxClasses.singleLayerListItemButton,
+    memoSxClasses.outOfRange,
+  ]);
 
   return (
     <ListItem
@@ -903,8 +930,8 @@ export function SingleLayer({
               primary={layerName !== undefined ? layerName : layerId}
               secondary={memoLayerDescription}
               slotProps={{
-                primary: { noWrap: true },
-                secondary: { noWrap: true },
+                primary: { component: 'span', noWrap: true },
+                secondary: { variantMapping: { body2: 'span' }, noWrap: true },
               }}
             />
           </ListItemButton>

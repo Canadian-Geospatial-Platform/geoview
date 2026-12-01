@@ -3,9 +3,11 @@ import type { SxStyles } from 'geoview-core/ui/style/types';
 import { Box, Button, Typography } from 'geoview-core/ui';
 import { ArrowBackIcon, ArrowForwardIcon } from 'geoview-core/ui/icons';
 import { logger } from 'geoview-core/core/utils/logger';
+import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { useTranslation } from 'geoview-core/core/translation/i18n';
 import { GeoUtilities } from 'geoview-core/geo/utils/utilities';
-import { useStacBrowserController } from 'geoview-core/core/controllers/use-controllers';
+import { useMapController, useStacBrowserController } from 'geoview-core/core/controllers/use-controllers';
+import { useStoreGeoViewMapId } from 'geoview-core/core/stores/geoview-store';
 import type { TypeStacStyledFootprint } from 'geoview-core/core/controllers/stac-browser-controller';
 
 import type {
@@ -63,6 +65,9 @@ export function StacCollectionDetail(props: StacCollectionDetailProps): JSX.Elem
   const descriptionId = useId();
 
   const stacController = useStacBrowserController();
+  const mapController = useMapController();
+  const mapId = useStoreGeoViewMapId();
+
   /**
    * Resolves the collection extent and item footprint styles over package defaults.
    */
@@ -162,7 +167,9 @@ export function StacCollectionDetail(props: StacCollectionDetailProps): JSX.Elem
    */
   useEffect(() => {
     logger.logTraceUseEffect('STAC-COLLECTION-DETAIL - Fetch items on mount', collection.id);
-    void tryLoadItems();
+    tryLoadItems().catch((error: unknown) => {
+      logger.logPromiseFailed(`STAC-COLLECTION-DETAIL - useEffect - Failed to fetch items for collection ${collection.id}`, error);
+    });
     return (): void => {
       itemsRequestIdRef.current += 1;
     };
@@ -175,7 +182,9 @@ export function StacCollectionDetail(props: StacCollectionDetailProps): JSX.Elem
    */
   const handleNextPage = useCallback((): void => {
     if (isLoading || !nextUrl) return;
-    void tryLoadItems(nextUrl);
+    tryLoadItems(nextUrl).catch((error: unknown) => {
+      logger.logPromiseFailed(`STAC-COLLECTION-DETAIL - handleNextPage - Failed to fetch items at url ${nextUrl}`, error);
+    });
   }, [isLoading, nextUrl, tryLoadItems]);
 
   /**
@@ -183,7 +192,9 @@ export function StacCollectionDetail(props: StacCollectionDetailProps): JSX.Elem
    */
   const handlePrevPage = useCallback((): void => {
     if (isLoading || !prevUrl) return;
-    void tryLoadItems(prevUrl);
+    tryLoadItems(prevUrl).catch((error: unknown) => {
+      logger.logPromiseFailed(`STAC-COLLECTION-DETAIL - handlePrevPage - Failed to fetch items at url ${prevUrl}`, error);
+    });
   }, [isLoading, prevUrl, tryLoadItems]);
 
   /**
@@ -198,10 +209,12 @@ export function StacCollectionDetail(props: StacCollectionDetailProps): JSX.Elem
    */
   const handleZoomToExtent = useCallback((): void => {
     if (!memoUnionExtent) return;
-    stacController.zoomToLonLatBbox(memoUnionExtent).catch((error: unknown) => {
+    // The STAC browser only lives in the app bar and this zoom is triggered from inside its panel, so the panel is known to be open
+    const padding = DomHelper.Map.getAppBarPanelFitPadding(mapId, 'stac-browser', mapController.getMapSize());
+    stacController.zoomToLonLatBbox(memoUnionExtent, padding).catch((error: unknown) => {
       logger.logError('STAC-COLLECTION-DETAIL - Failed to zoom to collection extent', error);
     });
-  }, [stacController, memoUnionExtent]);
+  }, [stacController, mapController, memoUnionExtent, mapId]);
 
   // #endregion
 
@@ -230,7 +243,7 @@ export function StacCollectionDetail(props: StacCollectionDetailProps): JSX.Elem
 
       {/* Collection Header */}
       <Box sx={memoSxClasses.detailSection}>
-        <Typography component="h3" tabIndex={-1} data-stac-view-focus sx={memoSxClasses.detailTitle}>
+        <Typography component="h3" variant="h4" tabIndex={-1} data-stac-view-focus sx={memoSxClasses.detailTitle}>
           {StacFieldUtils.getCollectionTitle(collection)}
         </Typography>
 
@@ -254,7 +267,9 @@ export function StacCollectionDetail(props: StacCollectionDetailProps): JSX.Elem
         {/* Keywords */}
         {collection.keywords && collection.keywords.length > 0 && (
           <Box sx={memoSxClasses.metadataRow}>
-            <Typography sx={memoSxClasses.metadataLabel}>{t('stacBrowser.keywords')}</Typography>
+            <Typography variant="label" sx={memoSxClasses.metadataLabel}>
+              {t('stacBrowser.keywords')}
+            </Typography>
             <Box sx={memoSxClasses.keywordChipsRow}>
               {collection.keywords.map((keyword) => (
                 <Box key={keyword} component="span" sx={memoSxClasses.keywordChip}>
@@ -268,22 +283,30 @@ export function StacCollectionDetail(props: StacCollectionDetailProps): JSX.Elem
         {/* License */}
         {collection.license && (
           <Box sx={memoSxClasses.metadataRow}>
-            <Typography sx={memoSxClasses.metadataLabel}>{t('stacBrowser.license')}</Typography>
-            <Typography sx={memoSxClasses.resultMeta}>{collection.license}</Typography>
+            <Typography variant="label" sx={memoSxClasses.metadataLabel}>
+              {t('stacBrowser.license')}
+            </Typography>
+            <Typography variant="body2" sx={memoSxClasses.resultMeta}>
+              {collection.license}
+            </Typography>
           </Box>
         )}
 
         {/* Temporal extent */}
         {memoTemporalDisplay && (
           <Box sx={memoSxClasses.metadataRow}>
-            <Typography sx={memoSxClasses.metadataLabel}>{t('stacBrowser.temporal')}</Typography>
-            <Typography sx={memoSxClasses.resultMeta}>{memoTemporalDisplay}</Typography>
+            <Typography variant="label" sx={memoSxClasses.metadataLabel}>
+              {t('stacBrowser.temporal')}
+            </Typography>
+            <Typography variant="body2" sx={memoSxClasses.resultMeta}>
+              {memoTemporalDisplay}
+            </Typography>
           </Box>
         )}
 
         {/* Zoom to collection extent */}
         {memoUnionExtent && (
-          <Button type="text" variant="outlined" size="small" onClick={handleZoomToExtent} sx={memoSxClasses.zoomButton}>
+          <Button type="text" variant="outlined" size="small" onClick={handleZoomToExtent}>
             {t('stacBrowser.zoomToExtent')}
           </Button>
         )}
@@ -291,7 +314,7 @@ export function StacCollectionDetail(props: StacCollectionDetailProps): JSX.Elem
 
       {/* Items Section */}
       <Box sx={memoSxClasses.detailSection}>
-        <Typography component="h4" sx={memoSxClasses.itemsSectionTitle}>
+        <Typography component="h4" variant="h6" sx={memoSxClasses.itemsSectionTitle}>
           {t('stacBrowser.items')}
           {numberMatched !== undefined ? ` (${numberMatched.toLocaleString(display.dateDisplay.language)})` : ''}
         </Typography>

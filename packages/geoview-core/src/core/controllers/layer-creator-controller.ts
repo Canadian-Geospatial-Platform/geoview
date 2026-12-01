@@ -80,6 +80,8 @@ import { WKB } from '@/geo/layer/geoview-layers/vector/wkb';
 import { LayerGeoCoreError } from '@/core/exceptions/geocore-exceptions';
 import { GVGroupLayer } from '@/geo/layer/gv-layers/gv-group-layer';
 
+// GV Controllers shouldn't import DomHelper
+
 export class LayerCreatorController extends AbstractMapViewerController {
   /** Reference on the UI domain. */
   #uiDomain: UIDomain;
@@ -383,7 +385,7 @@ export class LayerCreatorController extends AbstractMapViewerController {
     const result: GeoViewLayerAddedResult = this.#addGeoviewLayerStep2(geoviewLayerConfig, abortSignal);
 
     // If any errors happened during the processing, we want to show them in the notifications
-    result.promiseLayer.catch((error: unknown) => {
+    result.promiseLayerOnMap.catch((error: unknown) => {
       // GV This is the major catcher of many possible layer processing issues
 
       // Show the error(s).
@@ -420,15 +422,20 @@ export class LayerCreatorController extends AbstractMapViewerController {
       .then(() => {
         // After each GeoCore layer loads, remove any new child paths that weren't in the original order
         parentPaths.forEach((parentPath) => {
-          void this.onceLayerConfigAdded().then(() => {
-            // Only process group layers — single-layer GeoCore UUIDs have no children to prune
-            const layerConfig = this.getControllersRegistry().layerController.getLayerEntryConfigIfExists(parentPath);
-            if (layerConfig instanceof GroupLayerEntryConfig) {
-              this.#getAllChildPaths(parentPath)
-                .filter((childPath) => !originalOrderedLayers.includes(childPath))
-                .forEach((childPath) => this.removeLayerUsingPath(childPath));
-            }
-          });
+          this.onceLayerConfigAdded()
+            .then(() => {
+              // Only process group layers — single-layer GeoCore UUIDs have no children to prune
+              const layerConfig = this.getControllersRegistry().layerController.getLayerEntryConfigIfExists(parentPath);
+              if (layerConfig instanceof GroupLayerEntryConfig) {
+                this.#getAllChildPaths(parentPath)
+                  .filter((childPath) => !originalOrderedLayers.includes(childPath))
+                  .forEach((childPath) => this.removeLayerUsingPath(childPath));
+              }
+            })
+            .catch((error: unknown) => {
+              // Log the error
+              logger.logPromiseFailed('Error occurred while processing layer config added', error);
+            });
         });
 
         // Restore original layer order
@@ -436,11 +443,15 @@ export class LayerCreatorController extends AbstractMapViewerController {
 
         // Restore original visibility for each layer when it first loads
         originalOrderedLayers.forEach((layerPath) => {
-          void this.#layerDomain
+          this.#layerDomain
             .onceLayerFirstLoaded((event) => event.layer.getLayerPath() === layerPath)
             .then((event) => {
               const { visible } = originalLegendLayersInfo.find((info) => info.layerPath === layerPath) ?? {};
               event.layer?.setVisible(visible ?? true);
+            })
+            .catch((error: unknown) => {
+              // Log the error
+              logger.logPromiseFailed('Error occurred while restoring layer visibility', error);
             });
         });
       })
@@ -491,12 +502,12 @@ export class LayerCreatorController extends AbstractMapViewerController {
       }
 
       // Registration can move the row before asynchronous metadata loading completes.
-      const { layer, promiseLayer } = this.addGeoviewLayer(structuredClone(configSnapshot));
+      const { layer, promiseLayerOnMap } = this.addGeoviewLayer(structuredClone(configSnapshot));
       this.#restoreOrderedLayerPaths(rootLayerId, originalOrderedPaths, originalRootPaths);
 
       let reloadSucceeded = false;
       try {
-        await promiseLayer;
+        await promiseLayerOnMap;
         reloadSucceeded = layer.getLayerLoadErrors().length === 0;
       } catch (error: unknown) {
         // addGeoviewLayer already reports load failures through its promise handler.
@@ -860,7 +871,7 @@ export class LayerCreatorController extends AbstractMapViewerController {
     layerBeingAdded.onLayerGVCreated(this.#handleLayerGVCreated.bind(this));
 
     // Create a promise that the layer will be added on the map
-    const promiseLayer = new Promise<void>((resolve, reject) => {
+    const promiseLayerOnMap = new Promise<void>((resolve, reject) => {
       // Continue the addition process
       layerBeingAdded
         .createGeoViewLayers(this.#uiDomain.getDisplayDateMode(), this.getMapViewer().getProjection(), abortSignal)
@@ -888,7 +899,7 @@ export class LayerCreatorController extends AbstractMapViewerController {
     });
 
     // Return the layer with the promise it'll be on the map
-    return { layer: layerBeingAdded, promiseLayer };
+    return { layer: layerBeingAdded, promiseLayerOnMap };
   }
 
   /**
@@ -1539,7 +1550,7 @@ export type GeoViewLayerAddedResult = {
   /** The created GeoView layer instance. */
   layer: AbstractGeoViewLayer;
   /** A promise that resolves when the layer is fully loaded. */
-  promiseLayer: Promise<void>;
+  promiseLayerOnMap: Promise<void>;
 };
 
 /** Defines the event payload for the layer loaded delegate. */

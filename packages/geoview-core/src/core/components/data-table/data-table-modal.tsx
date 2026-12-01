@@ -13,16 +13,18 @@ import { Modal } from '@/ui/modal/modal';
 import { MRTTable as Table, type MRT_ColumnDef as MRTColumnDef } from '@/ui/table/table';
 import { Box } from '@/ui/layout';
 import { CircularProgress } from '@/ui/circular-progress/circular-progress';
-import { useUIController } from '@/core/controllers/use-controllers';
 import type { TypeFieldEntry } from '@/api/types/map-schema-types';
+import { sanitizeHtmlContent, enhanceLinksAccessibility } from '@/core/utils/utilities';
+import { useShellContainer } from '@/core/containers/shell-container-context';
+import { useUIController } from '@/core/controllers/use-controllers';
 import { UseHtmlToReact } from '@/core/components/common/hooks/use-html-to-react';
 import { useStoreUIActiveFocusItem } from '@/core/stores/states/ui-state';
-import { useStoreAppDisplayLanguage, useStoreAppShellContainer } from '@/core/stores/states/app-state';
+import { useStoreAppDisplayLanguage } from '@/core/stores/states/app-state';
 import { useStoreDataTableAllFeaturesDataArray } from '@/core/stores/states/data-table-state';
 import { useStoreLayerNameSet, useStoreLayerSelectedLayerPath } from '@/core/stores/states/layer-state';
 import { logger } from '@/core/utils/logger';
-import { sanitizeHtmlContent, enhanceLinksAccessibility } from '@/core/utils/utilities';
-import { getSxClasses } from './data-table-style';
+import type { SxStyles } from '@/ui/style/types';
+import { dataTableModalContentStyle, getDataTableModalContentTextStyle, getSxClasses } from './data-table-style';
 import { useFeatureFieldInfos } from './hooks/useFeatureFieldInfos';
 
 /** Linkify configuration options for URL detection and formatting. */
@@ -49,9 +51,7 @@ export default function DataTableModal(): JSX.Element {
 
   const { t } = useTranslation();
 
-  const sxtheme = useTheme();
-  const sxClasses = getSxClasses(sxtheme);
-
+  const theme = useTheme();
   const [isLoading, setIsLoading] = useState(true);
 
   // get store function
@@ -59,7 +59,7 @@ export default function DataTableModal(): JSX.Element {
   const selectedLayerPath = useStoreLayerSelectedLayerPath();
   const layersData = useStoreDataTableAllFeaturesDataArray();
   const language = useStoreAppDisplayLanguage();
-  const shellContainer = useStoreAppShellContainer();
+  const shellContainer = useShellContainer();
   const layerNames = useStoreLayerNameSet();
   const uiController = useUIController();
 
@@ -67,6 +67,15 @@ export default function DataTableModal(): JSX.Element {
 
   // Create columns for data table.
   const mappedLayerData = useFeatureFieldInfos(layersData);
+
+  const memoSxClasses = useMemo((): SxStyles => getSxClasses(theme), [theme]);
+  /**
+   * Memoizes the data table modal text container styles for the current theme.
+   */
+  const memoDataTableModalContentTextStyle = useMemo((): ReturnType<typeof getDataTableModalContentTextStyle> => {
+    logger.logTraceUseMemo('DATA-TABLE-MODAL - memoDataTableModalContentTextStyle', theme);
+    return getDataTableModalContentTextStyle(theme);
+  }, [theme]);
 
   /**
    * Finds the layer data matching the selected layer path.
@@ -87,7 +96,7 @@ export default function DataTableModal(): JSX.Element {
   const getCellValue = useCallback(
     (cellValue: string | number | JSX.Element): JSX.Element => {
       return typeof cellValue === 'string' || typeof cellValue === 'number' ? (
-        <Box component="div" sx={sxClasses.tableCell}>
+        <Box component="div" sx={memoSxClasses.tableCell}>
           <UseHtmlToReact
             htmlContent={sanitizeHtmlContent(
               enhanceLinksAccessibility(linkifyHtml(cellValue.toString(), linkifyOptions), t('general.opensInNewTab'))
@@ -96,12 +105,12 @@ export default function DataTableModal(): JSX.Element {
           />
         </Box>
       ) : (
-        <Box component="div" sx={sxClasses.tableCell}>
+        <Box component="div" sx={memoSxClasses.tableCell}>
           {cellValue}
         </Box>
       );
     },
-    [sxClasses.tableCell, t]
+    [memoSxClasses.tableCell, t]
   );
 
   /**
@@ -196,7 +205,7 @@ export default function DataTableModal(): JSX.Element {
       contentModal={
         <>
           {isLoading && (
-            <Box sx={sxClasses.loadingSpinnerContainer}>
+            <Box sx={memoSxClasses.loadingSpinnerContainer}>
               <CircularProgress
                 isLoaded={!isLoading}
                 style={{
@@ -216,7 +225,7 @@ export default function DataTableModal(): JSX.Element {
               muiPaginationProps={{
                 rowsPerPageOptions: [50, 100],
               }}
-              muiTableContainerProps={{ sx: { maxHeight: 'calc(90vh - 200px)' } }}
+              muiTableContainerProps={{ sx: memoSxClasses.dataTableModalTableContainer }}
               enableStickyHeader
               enableSorting
               positionToolbarAlertBanner="none"
@@ -232,8 +241,8 @@ export default function DataTableModal(): JSX.Element {
           )}
         </>
       }
-      contentStyle={{ overflow: 'hidden', height: '100%', display: 'flex', flexDirection: 'column' }}
-      contentTextStyle={{ padding: 0, flex: 1, display: 'flex', flexDirection: 'column' }}
+      contentStyle={dataTableModalContentStyle}
+      contentTextStyle={memoDataTableModalContentTextStyle}
     />
   );
 }

@@ -38,8 +38,11 @@ import { AbstractGVVector } from '@/geo/layer/gv-layers/vector/abstract-gv-vecto
 import type { TypeLegendItem, TypeLegendLayer, TypeLegendLayerItem } from '@/core/components/layers/types';
 import type { AbstractBaseGVLayer } from '@/geo/layer/gv-layers/abstract-base-layer';
 import { AbstractGVLayer } from '@/geo/layer/gv-layers/abstract-gv-layer';
+import { GVEsriDynamic } from '@/geo/layer/gv-layers/raster/gv-esri-dynamic';
 import { GVEsriImage } from '@/geo/layer/gv-layers/raster/gv-esri-image';
 import { GVWMS } from '@/geo/layer/gv-layers/raster/gv-wms';
+
+// GV Controllers shouldn't import DomHelper
 
 /**
  * LayerSetController class that extends the AbstractMapViewerController and provides methods to interact with map layers.
@@ -192,6 +195,9 @@ export class LayerSetController extends AbstractMapViewerController {
   /**
    * Performs a details query at the provided longitude/latitude.
    * This call will also open the details panel if not already open.
+   *
+   * This will return the results of the query itself as a promise.
+   * Remember than the UI is batched and you should await for the batched results to propagate before verifying the results are appearing in the UI.
    *
    * @param longlat - The longitude/latitude coordinates to query
    */
@@ -551,6 +557,17 @@ export class LayerSetController extends AbstractMapViewerController {
         legendLayerEntry.hasText = !!layer.getTextOLLayer();
         legendLayerEntry.textVisible = layer.getTextVisible();
         legendLayerEntry.wmsGetStylesFullUrl = layer.getLayerConfig().getWmsGetStylesFullUrl();
+        legendLayerEntry.maxPageSize = layer.getLayerConfig().getMaxPageSize();
+        legendLayerEntry.maxRecordCount = layer.getLayerConfig().getMaxRecordCount();
+        legendLayerEntry.vectorStrategy = layer.getLayerConfig().getSource().strategy ?? 'all';
+        legendLayerEntry.totalRecordsCount = layer.getLayerConfig().getTotalRecordsCount();
+        legendLayerEntry.totalRecordsCountSource = layer.getLayerConfig().getTotalRecordsCountSource();
+      }
+
+      // If the layer is GVEsriDynamic
+      if (layer instanceof GVEsriDynamic) {
+        legendLayerEntry.maxPageSize = layer.getLayerConfig().getMaxPageSize();
+        legendLayerEntry.maxRecordCount = layer.getLayerConfig().getMaxRecordCount();
       }
 
       // If the layer is GVEsriImage

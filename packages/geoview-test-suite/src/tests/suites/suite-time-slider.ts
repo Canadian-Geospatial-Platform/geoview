@@ -1,6 +1,6 @@
 import type { API } from 'geoview-core/api/api';
-import type { ControllerRegistry } from 'geoview-core/core/controllers/base/controller-registry';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
+import type { ControllerRegistry } from 'geoview-core/core/controllers/base/controller-registry';
 import { TestSuiteCannotExecuteError } from '../core/exceptions';
 import { TimeSliderTester } from '../testers/time-slider-tester';
 import { GVAbstractTestSuite } from './abstract-gv-test-suite';
@@ -15,7 +15,7 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
    *
    * @param api - The shared api
    * @param mapViewer - The map viewer
-   * @param controllerRegistry - The controller registry
+   * @param controllerRegistry - The controller registry for the map viewer
    */
   constructor(api: API, mapViewer: MapViewer, controllerRegistry: ControllerRegistry) {
     super(api, mapViewer, controllerRegistry);
@@ -38,10 +38,10 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
    * @returns The description of the Test Suite
    */
   override getDescriptionAsHtml(): string {
-    return `Tests Time Slider controller behavior:<br/>
-      <b>Reset</b> — Registered defaults are restored through the controller<br/>
-      <b>Overlap constraints</b> — Discrete and continuous dual handles remain separated<br/>
-      <b>Group dimension</b> — WMS group and sub-layer dimensions are flagged in the store`;
+    return `Tests Time Slider controller values and WMS group-dimension registration:<br/>
+      <b>Reset</b> — Restore registered defaults without changing the saved default values<br/>
+      <b>Overlap constraints</b> — Discrete timestamps and stepped continuous values are constrained for both active-thumb directions<br/>
+      <b>Group dimension</b> — Verify WMS group/sub-layer flags and time-slider store entries, with VPN-aware execution`;
   }
 
   /**
@@ -82,7 +82,7 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
     await this.#timeSliderTester.testWMSLayerLandcoverGroupDimensionFlags(this.getIsRunningOnVPN());
 
     // Resolve when all
-    return Promise.resolve();
+    return;
   }
 
   /**
@@ -95,6 +95,6 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
     await this.#timeSliderTester.testConstrainValues();
     await this.#timeSliderTester.testWMSLayerLandcoverGroupDimensionFlags(this.getIsRunningOnVPN());
 
-    return Promise.resolve();
+    return;
   }
 }

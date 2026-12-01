@@ -1,4 +1,6 @@
+import { TestConstants } from '../testers/constants';
 import { AbstractTestSuite } from '../core/abstract-test-suite';
+import type { GVAbstractTester } from '../testers/abstract-gv-tester';
 import type { API } from 'geoview-core/api/api';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
 import type { ControllerRegistry } from 'geoview-core/core/controllers/base/controller-registry';
@@ -6,14 +8,14 @@ import type { ControllerRegistry } from 'geoview-core/core/controllers/base/cont
 /**
  * Main GeoView Abstract Suite class.
  */
-export abstract class GVAbstractTestSuite extends AbstractTestSuite {
+export abstract class GVAbstractTestSuite extends AbstractTestSuite<GVAbstractTester> {
   /** The api */
   #api: API;
 
   /** The MapViewer */
   #mapViewer: MapViewer;
 
-  /** The ControllerRegistry */
+  /** The controller registry for the map viewer */
   #controllerRegistry: ControllerRegistry;
 
   /**
@@ -21,7 +23,6 @@ export abstract class GVAbstractTestSuite extends AbstractTestSuite {
    *
    * @param api - The api, mainly used to retrieve the MapViewer
    * @param mapViewer - The map viewer
-   * @param controllerRegistry - The controller registry, used to pass to testers that need it
    */
   protected constructor(api: API, mapViewer: MapViewer, controllerRegistry: ControllerRegistry) {
     super();
@@ -64,7 +65,7 @@ export abstract class GVAbstractTestSuite extends AbstractTestSuite {
   }
 
   /**
-   * Gets the MapViewer.
+   * Gets the MapViewer assigned for the current suite execution.
    *
    * @returns The map viewer
    */
@@ -73,21 +74,31 @@ export abstract class GVAbstractTestSuite extends AbstractTestSuite {
   }
 
   /**
-   * Gets the controllers registry.
+   * Gets the Map Id.
    *
-   * @returns The controllers registry
+   * @returns The map id
+   */
+  getMapId(): string {
+    return this.getMapViewer().mapId;
+  }
+
+  /**
+   * Gets the controller registry for the map viewer.
+   *
+   * @returns The controller registry
    */
   getControllersRegistry(): ControllerRegistry {
     return this.#controllerRegistry;
   }
 
   /**
-   * Gets the Map Id.
+   * Restores the current map's initial extent using the shared test zoom-animation setting.
    *
-   * @returns The map id
+   * @returns A promise that resolves when the zoom completes
    */
-  getMapId(): string {
-    return this.#mapViewer.mapId;
+  zoomToInitialExtent(): Promise<void> {
+    this.addStep('Zooming back to initial extent before continuing the tests...');
+    return this.getControllersRegistry().mapController.zoomToInitialExtent(TestConstants.USE_ZOOM_ANIMATION);
   }
 
   // #endregion METHODS

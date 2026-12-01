@@ -19,7 +19,7 @@ import {
 import { getSxClasses } from './legend-styles';
 import { logger } from '@/core/utils/logger';
 import { generateId } from '@/core/utils/utilities';
-import { getGVElementByFullId } from '@/core/utils/dom-helper';
+import { DomHelper } from '@/core/utils/dom-helper';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { useLayerController } from '@/core/controllers/use-controllers';
 import { CONST_LAYER_TYPES } from '@/api/types/layer-schema-types';
@@ -27,6 +27,7 @@ import { CONST_LAYER_TYPES } from '@/api/types/layer-schema-types';
 interface ItemsListProps {
   items: TypeLegendItem[];
   layerPath: string;
+  showControls: boolean;
 }
 
 /**
@@ -42,6 +43,7 @@ const LegendListItem = memo(
     item: { icon, name, isVisible },
     layerVisible,
     canToggle,
+    showControls,
     showNameTooltip,
     onToggle,
     sxClasses,
@@ -50,6 +52,7 @@ const LegendListItem = memo(
     item: TypeLegendItem;
     layerVisible: boolean;
     canToggle: boolean;
+    showControls: boolean;
     showNameTooltip: boolean;
     onToggle?: () => void;
     sxClasses: Record<string, object>;
@@ -87,6 +90,7 @@ const LegendListItem = memo(
         >
           <ListItemButton
             id={id}
+            tabIndex={showControls ? undefined : -1}
             onClick={!isDisabled ? onToggle : undefined}
             disabled={isDisabled}
             disableRipple
@@ -96,7 +100,7 @@ const LegendListItem = memo(
             aria-pressed={isVisible && layerVisible}
           >
             <ListItemIcon>
-              <Box sx={{ display: 'flex', padding: '0 18px 0 18px', margin: '0 -18px 0 -18px' }}>
+              <Box sx={sxClasses.legendItemIconContainer}>
                 {icon ? <Box component="img" alt="" src={icon} /> : <BrowserNotSupportedIcon />}
               </Box>
             </ListItemIcon>
@@ -104,6 +108,8 @@ const LegendListItem = memo(
               primary={name}
               slotProps={{
                 primary: {
+                  variant: 'body1',
+                  component: 'span',
                   noWrap: !isDisabled,
                 },
               }}
@@ -127,12 +133,15 @@ const CONST_NAME_LENGTH_TOOLTIP = 30;
  * @param props - Properties defined in ItemsListProps interface
  * @returns The items list element, or null if no items
  */
-export const ItemsList = memo(({ items, layerPath }: ItemsListProps): JSX.Element | null => {
+export const ItemsList = memo(({ items, layerPath, showControls }: ItemsListProps): JSX.Element | null => {
   logger.logTraceRender('components/legend/legend-layer-items');
 
   // Hooks
   const theme = useTheme();
-  const memoSxClasses = useMemo(() => {
+  /**
+   * Builds the themed styles for the legend item list.
+   */
+  const memoSxClasses = useMemo((): Record<string, object> => {
     logger.logTraceUseMemo('LEGEND-LAYER-ITEMS - memoSxClasses', theme);
     return getSxClasses(theme);
   }, [theme]);
@@ -196,7 +205,7 @@ export const ItemsList = memo(({ items, layerPath }: ItemsListProps): JSX.Elemen
   useEffect(() => {
     logger.logTraceUseEffect('LEGEND-LAYER-ITEMS - keep focus on toggled layer', items);
     if (lastToggledRef.current) {
-      getGVElementByFullId(mapId, lastToggledRef.current)?.focus();
+      DomHelper.getGVElementByFullId(mapId, lastToggledRef.current)?.focus();
       lastToggledRef.current = null;
     }
   }, [items, mapId]); // Re-run when items change
@@ -227,6 +236,7 @@ export const ItemsList = memo(({ items, layerPath }: ItemsListProps): JSX.Elemen
           <LegendListItem
             key={`${item.name}-${item.isVisible}-${item.icon}`}
             id={itemId}
+            showControls={showControls}
             {...commonProps}
             onToggle={canToggle ? () => handleToggleItemVisibility(item, itemId) : undefined}
             sxClasses={memoSxClasses}

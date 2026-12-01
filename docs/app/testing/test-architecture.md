@@ -19,11 +19,11 @@ packages/geoview-test-suite/src/
     │   ├── suite-core.ts               # Date/utility tests
     │   ├── suite-config.ts             # Layer config validation
     │   ├── suite-layer.ts              # Layer add/remove/legend/query
-    │   ├── suite-map.ts                # Map zoom/projection/basemap
+    │   ├── suite-map-functions.ts      # Map interactions and map-scoped UI checks
+    │   ├── suite-a11y-ux.ts            # Keyboard accessibility and cross-panel UX
     │   ├── suite-map-config.ts         # Map config creation/destruction
     │   ├── suite-geochart.ts           # Geochart plugin tests
     │   ├── suite-details.ts            # Details panel tests
-    │   ├── suite-ui.ts                 # DOM-level UI tests
     │   ├── suite-utilities.ts          # Utility function tests
     │   ├── suite-swiper.ts             # Swiper plugin tests
     │   └── suite-time-slider.ts         # Time Slider plugin tests
@@ -33,10 +33,11 @@ packages/geoview-test-suite/src/
         ├── config-tester.ts
         ├── layer-tester.ts
         ├── map-tester.ts
+        ├── a11y-ux-tester.ts
+        ├── a11y-entry-tester.ts
         ├── map-config-tester.ts
         ├── geochart-tester.ts
         ├── details-tester.ts
-        ├── ui-tester.ts
         └── time-slider-tester.ts
 ```
 
@@ -72,6 +73,10 @@ Each test follows this lifecycle:
 
 ## Execution Flow
 
+The base suite's `launchTestSuite()` rejects launches while the suite is running before invoking
+`onInitializeLaunchTestSuite()`. This hook initializes context before `onCanExecuteTestSuite()` checks
+eligibility. GeoView suites use it to bind the current map and controllers to the suite and its testers.
+
 ```
 1. Plugin reads config: "suites": ["suite-layer", "suite-config"]
 2. Plugin creates suite instances via if/else-if chain in onAdd()
@@ -105,11 +110,11 @@ Test instance
 
 ## Execution Patterns
 
-| Pattern                         | When to Use                        | Example                           |
-| ------------------------------- | ---------------------------------- | --------------------------------- |
-| `Promise.all()` (parallel)      | Independent tests, no shared state | `suite-config`, `suite-ui`        |
-| Mixed parallel + sequential     | Some tests modify map state        | `suite-layer`                     |
-| Sequential `await`              | All tests modify shared state      | `suite-map`, `suite-map-config`   |
+| Pattern                         | When to Use                        | Example                                            |
+| ------------------------------- | ---------------------------------- | -------------------------------------------------- |
+| `Promise.all()` (parallel)      | Independent tests, no shared state | `suite-config`                                     |
+| Mixed parallel + sequential     | Some tests modify map state        | `suite-layer`, `suite-map`                         |
+| Sequential `await`              | All tests modify shared state      | `suite-map-config`                                 |
 | `onCanExecuteTestSuite()` guard | Suite requires specific plugin     | `suite-geochart`, `suite-details`, `suite-time-slider` |
 
 ## Key Design Decisions
@@ -342,6 +347,7 @@ class TestSuitePlugin {
     this.#suites = {
       "suite-config": GVTestSuiteConfig,
       "suite-map": GVTestSuiteMapVaria,
+      "suite-a11y-ux": GVTestSuiteA11yUx,
       "suite-layer": GVTestSuiteLayer,
       "suite-geochart": GVTestSuiteGeochart,
       "suite-time-slider": GVTestSuiteTimeSlider,
@@ -529,6 +535,13 @@ async launchTestSuite() {
 ### 2. Observer Pattern
 
 Event system for state changes:
+
+`AbstractTestSuite<TTester>` preserves its tester type in all five suite event families:
+started, updated, success, failure, and skipped. Their event payloads expose `tester: TTester`,
+and delegates receive `AbstractTestSuite<TTester>` as the sender. The type parameter defaults
+to `AbstractTester`; `GVAbstractTestSuite` specializes it to `GVAbstractTester`.
+Tester event callbacks likewise receive the concrete tester instance as their sender,
+so a suite can subscribe with a bound handler without narrowing the tester event contract.
 
 ```typescript
 test.onStatusChanged((event) => {

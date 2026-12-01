@@ -7,10 +7,13 @@ import { Tabs } from '@/ui/tabs/tabs';
 // default tabs icon and class
 import { LegendIcon, InfoIcon, LayersIcon, StorageIcon, QuestionMarkIcon } from '@/ui/icons';
 
-import { usePluginController, useUIController } from '@/core/controllers/use-controllers';
 import { getSxClasses } from './footer-bar-style';
+import { DEFAULT_FOOTER_TABS_ORDER } from '@/api/types/map-schema-types';
+import { FooterPlugin } from '@/api/plugin/footer-plugin';
+import { usePluginController, useUIController } from '@/core/controllers/use-controllers';
+import { useShellContainer } from '@/core/containers/shell-container-context';
 import { ResizeFooterPanel } from '@/core/components/footer-bar/hooks/resize-footer-panel';
-import { useStoreAppIsFullscreenActive, useStoreAppHeight, useStoreAppShellContainer } from '@/core/stores/states/app-state';
+import { useStoreAppIsFullscreenActive, useStoreAppHeight } from '@/core/stores/states/app-state';
 import { useStoreDetailsLayerDataArrayBatch } from '@/core/stores/states/feature-info-state';
 import {
   useStoreUIActiveFooterBarTab,
@@ -19,20 +22,17 @@ import {
   useStoreUIHiddenTabs,
   useStoreUIFooterTabs,
 } from '@/core/stores/states/ui-state';
-import { DEFAULT_FOOTER_TABS_ORDER } from '@/api/types/map-schema-types';
 import { CONTAINER_TYPE, TABS } from '@/core/utils/constant';
 import { useStoreGeoViewConfig, useStoreGeoViewMapId } from '@/core/stores/geoview-store';
-import { getGVRootDataAttribute } from '@/core/utils/dom-helper';
+import { DomHelper } from '@/core/utils/dom-helper';
 import { UseHtmlToReact } from '@/core/components/common/hooks/use-html-to-react';
 import { Legend } from '@/core/components/legend/legend';
 import { LayersPanel } from '@/core/components/layers/layers-panel';
 import { DetailsPanel } from '@/core/components/details/details-panel';
 import { Datapanel } from '@/core/components/data-table/data-panel';
-import { camelCase, delay, scrollIfNotVisible } from '@/core/utils/utilities';
+import { camelCase } from '@/core/utils/utilities';
 import { logger } from '@/core/utils/logger';
-import { TIMEOUT } from '@/core/utils/constant';
 import { Guide } from '@/core/components/guide/guide';
-import { FooterPlugin } from '@/api/plugin/footer-plugin';
 import type { FooterBarApi } from './footer-bar-api';
 
 /** Props for the FooterBar component. */
@@ -71,9 +71,9 @@ export function FooterBar(props: FooterBarProps): JSX.Element | null {
   const arrayOfLayerDataBatch = useStoreDetailsLayerDataArrayBatch();
   const activeFooterBarTab = useStoreUIActiveFooterBarTab();
   const activeTrapGeoView = useStoreUIActiveTrapGeoView();
-  const shellContainer = useStoreAppShellContainer();
+  const shellContainer = useShellContainer();
   const backupAppHeight: number = useStoreAppHeight();
-  const appHeight = getGVRootDataAttribute(mapId, 'data-footer-height') ?? `${backupAppHeight}px`;
+  const appHeight = DomHelper.getDataFooterHeight(mapId, backupAppHeight);
   const hiddenTabs: string[] = useStoreUIHiddenTabs();
   const uiController = useUIController();
   const pluginController = usePluginController();
@@ -109,16 +109,8 @@ export function FooterBar(props: FooterBarProps): JSX.Element | null {
    * Handles when the user clicks the footer header to scroll it into view.
    */
   const handleHeaderClick = useCallback((): void => {
-    // Need delay to allow tabs container to resize on expand/collapse
-    delay(TIMEOUT.tabsContainerResize).then(
-      () => {
-        if (tabsContainerRef.current) {
-          scrollIfNotVisible(tabsContainerRef.current, 'end');
-        }
-      },
-      (error: unknown) => logger.logPromiseFailed('Delay failed in handleHeaderClick', error)
-    );
-  }, []);
+    DomHelper.scrollFooterIntoViewAfterResize(mapId);
+  }, [mapId]);
 
   // #endregion HANDLERS
 
@@ -247,13 +239,17 @@ export function FooterBar(props: FooterBarProps): JSX.Element | null {
 
     // default values as set by the height of the div
     let footerHeight = 'fit-content';
+    let footerFlex = '';
 
-    // adjust values from px to % to accomodate fullscreen plus page zoom
+    // In fullscreen, share the shell height with the map by ratio (see useMapResize). Height stays auto so the
+    // footer's minimum size is its header and the resize control stays visible on short screens
     if (isMapFullScreen && activeFooterBarTab.isOpen) {
-      footerHeight = `${footerPanelResizeValue}%`;
+      footerHeight = 'auto';
+      footerFlex = `${footerPanelResizeValue} 1 0%`;
     }
 
     tabsContainerRef.current.style.height = footerHeight;
+    tabsContainerRef.current.style.flex = footerFlex;
   }, [tabsContainerRef, activeFooterBarTab.isOpen, isMapFullScreen, footerPanelResizeValue]);
 
   /**
@@ -283,7 +279,7 @@ export function FooterBar(props: FooterBarProps): JSX.Element | null {
   }, [pluginController, activeFooterBarTab]);
 
   return memoFooterBarTabs.length > 0 ? (
-    <Box ref={tabsContainerRef} sx={memoSxClasses.tabsContainer} className="tabsContainer" id={`${mapId}-tabsContainer`}>
+    <Box ref={tabsContainerRef} sx={memoSxClasses.tabsContainer} className="tabsContainer" id={DomHelper.buildTabsContainerId(mapId)}>
       <Tabs
         mapId={mapId}
         shellContainer={shellContainer}

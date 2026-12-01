@@ -28,6 +28,19 @@ export const OL_ZOOM_DURATION = 500;
 /** OpenLayers zoom padding values as percentage of the map size dimensions [width, height] (both sides!). */
 export const OL_ZOOM_PERCENT_PADDING: [number, number] = [0.05, 0.05];
 
+/** Fixed padding in pixels, on each side, used when zooming to a feature or a STAC extent. */
+export const OL_ZOOM_PIXEL_PADDING = 25;
+
+/**
+ * Closest scale denominator (1:10,000) a feature zoom can reach: Details and Data Table "zoom to feature"
+ * and Details "zoom to all results". Prevents points, coincident points and tiny extents from zooming excessively
+ * close; the current resolution is kept when already closer, and the layer visibility-scale range takes precedence.
+ */
+export const OL_ZOOM_FEATURE_MAX_SCALE = 10000;
+
+/** Map fit padding in map pixels ordered as top, right, bottom, left. */
+export type TypeMapFitPadding = [number, number, number, number];
+
 /** The extended FitOptions for Geoview. */
 export type GVFitOptions = FitOptions & { percentPadding?: [number, number] };
 
@@ -86,6 +99,9 @@ export const OVERVIEW_MAP_MIN_CONTAINER_WIDTH = 700;
  * Breakdown: overview map (150px) + info bar (40px or 80px) + Room for navBar and spacing (balance).
  */
 export const OVERVIEW_MAP_MIN_CONTAINER_HEIGHT = 361;
+
+/** Gap (in pixels) above the map section or below the footer when scrolling into view. */
+export const PAGE_SCROLL_GAP_PX = 25;
 
 /** Layer lifecycle status values. */
 export const LAYER_STATUS = {
@@ -175,7 +191,6 @@ export const TIMEOUT: Record<string, number> = {
 
   dataPanelLoading: 100,
   interactionFocusText: 100,
-  resizeButtonFocusRestore: 100,
   guideSearchVisibility: 100,
 
   guideReturnFocus: 200,
@@ -186,6 +201,7 @@ export const TIMEOUT: Record<string, number> = {
   guideSearchSectionExpand: 300,
   guideAnchorFocus: 300,
 
+  /** @deprecated Use theme.transitions.duration.standard; removed in a future breaking release */
   fadingPanelDuration: 300, // Duration for fade-out and fade-in halves (ms) when crossfading between e.g. details and settings views
 
   modalFocusClose: 500,

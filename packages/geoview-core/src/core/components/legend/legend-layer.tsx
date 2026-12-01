@@ -104,7 +104,7 @@ const LegendLayerHeader = memo(
         <LayerIcon layerPath={layerPath} />
         <ListItemText
           primary={
-            <Typography component="div" id={layerNameId}>
+            <Typography component="div" variant="h5" id={layerNameId} sx={sxClasses.legendPrimary}>
               {layerName}
               {!layerInVisibleRange && (
                 <Box component="span" sx={sxClasses.visuallyHidden}>
@@ -114,7 +114,6 @@ const LegendLayerHeader = memo(
               )}
             </Typography>
           }
-          sx={sxClasses.legendTitle}
           className="legendTitle"
           disableTypography
           secondary={showControls ? <SecondaryControls layerPath={layerPath} /> : undefined}
@@ -219,7 +218,7 @@ export function LegendLayer({ layerPath, showControls, containerType }: LegendLa
   }, [layerStatus, layerName, t]);
 
   return (
-    <ListItem className="legendListItem" sx={memoSxClasses.legendListItem} key={layerPath}>
+    <ListItem data-layer-path={layerPath} className="legendListItem" sx={memoSxClasses.legendListItem} key={layerPath}>
       <LegendLayerHeader
         layerPath={layerPath}
         tooltip={t('layers.toggleCollapse')}

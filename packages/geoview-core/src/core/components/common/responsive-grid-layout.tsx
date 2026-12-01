@@ -4,7 +4,7 @@ import { useState, useCallback, forwardRef, useImperativeHandle, useEffect, useR
 import { useTranslation } from 'react-i18next';
 
 import { useMediaQuery } from '@mui/material';
-import type { SxProps } from '@mui/material/styles';
+import type { SxProps, Theme } from '@mui/material/styles';
 import { useTheme } from '@mui/material/styles';
 import Markdown from 'markdown-to-jsx';
 
@@ -19,14 +19,15 @@ import type { SxStyles } from '@/ui/style/types';
 import { composeSxProps } from '@/ui/style/types';
 
 import { ResponsiveGrid } from './responsive-grid';
-import { getSxClasses } from './responsive-grid-layout-style';
+import { getSxClasses, TOP_PANEL_STYLES } from './responsive-grid-layout-style';
 import { getSxClasses as getGuideSxClasses } from '@/core/components/guide/guide-style';
 import { FullScreenDialog } from './full-screen-dialog';
+import { useShellContainer } from '@/core/containers/shell-container-context';
 import { logger } from '@/core/utils/logger';
 import { transformMarkdownIds } from '@/core/utils/utilities';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
-import { getGVElementById } from '@/core/utils/dom-helper';
-import { useStoreAppGuide, useStoreAppIsFullscreenActive, useStoreAppShellContainer } from '@/core/stores/states/app-state';
+import { DomHelper } from '@/core/utils/dom-helper';
+import { useStoreAppGuide, useStoreAppIsCrosshairsActive, useStoreAppIsFullscreenActive } from '@/core/stores/states/app-state';
 import { useStoreUIActiveTrapGeoView, useStoreUIActiveFocusItem } from '@/core/stores/states/ui-state';
 import type { TypeContainerBox } from '@/core/types/global-types';
 import { CONTAINER_TYPE, TIMEOUT, LIGHTBOX_SELECTORS } from '@/core/utils/constant';
@@ -54,6 +55,8 @@ interface ResponsiveGridLayoutProps {
   containerType: TypeContainerBox;
   titleFullscreen: string;
   toggleMode?: boolean;
+  /** Allows automatically opened content to take focus without affecting explicit user navigation. */
+  focusOnEntry?: boolean;
 }
 
 /** Methods exposed by the ResponsiveGridLayout component via ref. */
@@ -103,6 +106,7 @@ const ResponsiveGridLayout = forwardRef(
       containerType,
       titleFullscreen,
       toggleMode = false,
+      focusOnEntry = true,
     }: ResponsiveGridLayoutProps,
     ref: Ref<ResponsiveGridLayoutExposedMethods>
   ): JSX.Element => {
@@ -126,13 +130,18 @@ const ResponsiveGridLayout = forwardRef(
     /** Tracks whether the guide was auto-opened (vs explicitly toggled by user). */
     const wasAutoOpenedRef = useRef(false);
 
+    /** Ownership changes update focus permission without acting as another panel opening. */
+    const focusOnEntryRef = useRef(focusOnEntry);
+    focusOnEntryRef.current = focusOnEntry;
+
     // Store
     const mapId = useStoreGeoViewMapId();
     const guide = useStoreAppGuide();
+    const isCrosshairsActive = useStoreAppIsCrosshairsActive();
     const isFocusTrap = useStoreUIActiveTrapGeoView();
     const isMapFullScreen = useStoreAppIsFullscreenActive();
     const focusItem = useStoreUIActiveFocusItem();
-    const shellContainer = useStoreAppShellContainer();
+    const shellContainer = useShellContainer();
 
     // States
     const [isRightPanelVisible, setIsRightPanelVisible] = useState<boolean>(false);
@@ -174,29 +183,17 @@ const ResponsiveGridLayout = forwardRef(
     }, [theme]);
 
     /** Sx props for the left-top panel. */
-    const leftTopSxProps = { zIndex: isFullScreen ? 'unset' : 200 };
+    const leftTopSxProps = isFullScreen ? TOP_PANEL_STYLES.leftFullscreen : TOP_PANEL_STYLES.left;
 
     /** Sx props for the right-top panel. */
-    const rightTopSxProps = { zIndex: isFullScreen ? 'unset' : 100, alignContent: 'flex-end' };
+    const rightTopSxProps = isFullScreen ? TOP_PANEL_STYLES.rightFullscreen : TOP_PANEL_STYLES.right;
 
     /** Memoized sx for the right-top content box layout. */
-    const memoRightTopContentSx = useMemo((): SxProps => {
+    const memoRightTopContentSx = useMemo((): SxProps<Theme> | undefined => {
       logger.logTraceUseMemo('RESPONSIVE-GRID-LAYOUT - memoRightTopContentSx', containerType, theme.breakpoints);
 
-      return {
-        display: 'flex',
-        alignItems: containerType === CONTAINER_TYPE.APP_BAR ? 'end' : 'center',
-        flexDirection: containerType === CONTAINER_TYPE.APP_BAR ? 'column' : 'row',
-        gap: containerType === CONTAINER_TYPE.APP_BAR ? '10px' : '0',
-        [theme.breakpoints.up('sm')]: {
-          justifyContent: containerType === CONTAINER_TYPE.APP_BAR ? 'space-between' : 'right',
-        },
-        [theme.breakpoints.down('sm')]: {
-          justifyContent: 'space-between',
-        },
-        width: '100%',
-      };
-    }, [containerType, theme.breakpoints]);
+      return composeSxProps(memoSxClasses.rightTopContent, containerType === CONTAINER_TYPE.APP_BAR && memoSxClasses.rightTopContentAppBar);
+    }, [containerType, theme.breakpoints, memoSxClasses]);
 
     // Expose imperative methods to parent component
     useImperativeHandle(
@@ -340,12 +337,18 @@ const ResponsiveGridLayout = forwardRef(
       // Log
       logger.logTraceUseEffect('LAYOUT - focus on close button when guide is open in WCAG');
 
-      if (isGuideOpen) {
-        // Use RAF for next frame
-        requestAnimationFrame(() => {
-          getGVElementById(mapId, `${containerType}-guide-close-btn`)?.focus();
-        });
-      }
+      if (!isGuideOpen || (!focusOnEntryRef.current && wasAutoOpenedRef.current)) return undefined;
+
+      // Use RAF for next frame; cancel on cleanup so an unmounted map root is never queried
+      const frame = requestAnimationFrame(() => {
+        if (!focusOnEntryRef.current && wasAutoOpenedRef.current) return;
+
+        // Focus on the close button for the container type
+        DomHelper.getGuideCloseButton(mapId, containerType)?.focus();
+      });
+      return (): void => {
+        cancelAnimationFrame(frame);
+      };
     }, [isGuideOpen, mapId, containerType]);
 
     /**
@@ -371,12 +374,16 @@ const ResponsiveGridLayout = forwardRef(
      */
     useEffect(() => {
       logger.logTraceUseEffect('RESPONSIVE-GRID-LAYOUT - focus close button when right panel visible', isRightPanelVisible, hasContent);
-      if (isRightPanelVisible && hasContent && !isGuideOpen && closeBtnRef.current) {
-        requestAnimationFrame(() => {
-          closeBtnRef.current?.focus();
+      if (focusOnEntryRef.current && isRightPanelVisible && hasContent && !isGuideOpen && !isCrosshairsActive && closeBtnRef.current) {
+        const frame = requestAnimationFrame(() => {
+          if (focusOnEntryRef.current) closeBtnRef.current?.focus();
         });
+        return (): void => {
+          cancelAnimationFrame(frame);
+        };
       }
-    }, [isRightPanelVisible, hasContent, isGuideOpen]);
+      return undefined;
+    }, [isRightPanelVisible, hasContent, isGuideOpen, isCrosshairsActive]);
 
     /**
      * Handles the enlarge toggle button click.
@@ -481,7 +488,7 @@ const ResponsiveGridLayout = forwardRef(
           size="small"
           variant="outlined"
           startIcon={isEnlarged ? <ArrowForwardIcon /> : <ArrowBackIcon />}
-          sx={{ boxShadow: 'none' }}
+          sx={memoSxClasses.enlargeButton}
           onClick={handleEnlargeToggle}
           tooltip={isEnlarged ? t('dataTable.reduceBtn') : t('dataTable.enlargeBtn')}
         >
@@ -521,7 +528,7 @@ const ResponsiveGridLayout = forwardRef(
           size="small"
           variant="outlined"
           color="primary"
-          startIcon={<CloseIcon sx={{ fontSize: theme.palette.geoViewFontSize?.sm }} />}
+          startIcon={<CloseIcon />}
           onClick={handleClosePanel}
           tooltip={t('general.closeSelection')}
           aria-label={t('general.closeSelection')}
@@ -649,7 +656,7 @@ const ResponsiveGridLayout = forwardRef(
 
             {isFocusTrap && !isFullScreen && hasContent && (
               <IconButton
-                id={`${mapId}-${containerType}-guide-close-btn`}
+                id={DomHelper.buildGuideCloseButtonId(mapId, containerType)}
                 onClick={handleCloseGuide}
                 sx={composeSxProps(
                   memoSxClasses.guideCloseBtn,
@@ -683,8 +690,9 @@ const ResponsiveGridLayout = forwardRef(
 
       // Wrap the content box in FocusTrap - control activation via 'open' prop
       // disableAutoFocus is used to prevent modals fighting for focus when opened
+      // Non-modal panels keep their Tab boundary without reclaiming pointer or popover focus.
       const wrappedMainContent = (
-        <FocusTrap open={shouldTrapFocus} disableAutoFocus>
+        <FocusTrap open={shouldTrapFocus} disableAutoFocus disableEnforceFocus>
           <Box
             ref={isGuideOpen ? undefined : rightMainRef}
             tabIndex={shouldTrapFocus ? -1 : undefined} // MUI will throw an error and automatically set this to -1 when box is focused

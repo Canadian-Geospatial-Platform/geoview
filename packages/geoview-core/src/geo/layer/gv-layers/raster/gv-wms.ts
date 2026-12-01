@@ -5,14 +5,16 @@ import type { ImageWMS } from 'ol/source';
 import type { ImageSourceEvent } from 'ol/source/Image';
 import type { Extent } from 'ol/extent';
 import type { Projection as OLProjection, ProjectionLike } from 'ol/proj';
-import type { Map as OLMap } from 'ol';
+import type { Feature, Map as OLMap } from 'ol';
+import type { Geometry } from 'ol/geom';
 import { Polygon } from 'ol/geom';
 
 import EventHelper, { type EventDelegateBase } from '@/api/events/event-helper';
 import type { LayerBaseEvent } from '@/geo/layer/gv-layers/abstract-base-layer';
 import { Fetch } from '@/core/utils/fetch-helper';
 import { parseXMLToJson } from '@/core/utils/utilities';
-import { GeoUtilities, type SourceFeaturesInfo } from '@/geo/utils/utilities';
+import { ServicesManagement } from '@/geo/utils/services-management';
+import { GeoUtilities } from '@/geo/utils/utilities';
 import { GVLayerUtilities } from '@/geo/layer/gv-layers/utils';
 import type { OgcWmsLayerEntryConfig } from '@/api/config/validation-classes/raster-validation-classes/ogc-wms-layer-entry-config';
 import type { VectorLayerEntryConfig } from '@/api/config/validation-classes/vector-layer-entry-config';
@@ -44,14 +46,15 @@ import {
   LayerImageFailedToLoadWidthTooBigError,
   InvalidProjectionError,
   NoExtentError,
+  NoPrimaryKeyFieldError,
 } from '@/core/exceptions/geoview-exceptions';
 import { logger } from '@/core/utils/logger';
-import { encodeLayersParam } from '@/core/utils/ogc-url-helper';
+import { encodeLayersParam, getNextOgcFeaturePageUrl } from '@/core/utils/ogc-url-helper';
 import { formatError, ResponseContentError } from '@/core/exceptions/core-exceptions';
 import { GeoViewError } from '@/core/exceptions/geoview-exceptions';
 import { AbstractGVLayer } from '@/geo/layer/gv-layers/abstract-gv-layer';
 import { WfsRenderer } from '@/geo/utils/renderer/wfs-renderer';
-import { WFS } from '@/geo/layer/geoview-layers/vector/wfs';
+import { WFS, type TypeWFSFeaturePage } from '@/geo/layer/geoview-layers/vector/wfs';
 import { GeoviewRenderer } from '@/geo/utils/renderer/geoview-renderer';
 import { AbstractGVRaster } from '@/geo/layer/gv-layers/raster/abstract-gv-raster';
 import { Projection } from '@/geo/utils/projection';
@@ -61,17 +64,11 @@ import type { LayerFilters } from '@/geo/layer/gv-layers/layer-filters';
  * Manages a WMS layer.
  */
 export class GVWMS extends AbstractGVRaster {
-  /** The max feature count returned by the GetFeatureInfo */
-  static readonly DEFAULT_MAX_FEATURE_COUNT: number = 100;
-
   /**
    * The default Get Feature Info tolerance to use for QGIS Server services which are more picky by default (really needs to be zoomed in to get results, by default).
    * WMS needed a bigger tolerance to pick up more results during the spatial queries (to make it look more like the tolerance for other layer types)
    */
   static readonly DEFAULT_GET_FEATURE_INFO_TOLERANCE: number = 20;
-
-  /** The Get Feature Info feature count to use */
-  #getFeatureInfoFeatureCount: number = GVWMS.DEFAULT_MAX_FEATURE_COUNT;
 
   /** The Get Feature Info tolerance to use for QGIS Server services which are more picky by default (really needs to be zoomed in to get results, by default) */
   #getFeatureInfoTolerance: number = GVWMS.DEFAULT_GET_FEATURE_INFO_TOLERANCE;
@@ -577,7 +574,10 @@ export class GVWMS extends AbstractGVRaster {
     if (!wfsLayerConfig) throw new LayerConfigWFSMissingError(this.getLayerPath());
 
     // Get the primary key field name (equivalent of objectid for Esri Dynamic)
-    const pkFieldName = wfsLayerConfig.getOutfieldsPK().name;
+    const pkFieldName = wfsLayerConfig.getOutfieldsPK()?.name;
+
+    // If not found
+    if (!pkFieldName) throw new NoPrimaryKeyFieldError(this.getLayerPath());
 
     // Create the sql filter using the object IDs
     const sqlFilter = objectIds.length === 1 ? `${pkFieldName} = ${objectIds[0]}` : `${pkFieldName} in (${objectIds.join(', ')})`;
@@ -591,21 +591,17 @@ export class GVWMS extends AbstractGVRaster {
     // GV Using 'en' as default language in the callback as the language is unnecessary to get extent from features here anyways
     const language = 'en';
 
-    // Fetch and parse features using the WFS format fallback strategy.
-    const parsedFeatures = await WFS.fetchWithFormatFallback<TypeFeatureInfoResult>(
+    const featureInfoResult = await GVWMS.#fetchAndFormatFeatureInfoFromWFS(
+      wmsLayerConfig,
       wfsLayerConfig,
-      (url, requestInit) => GVWMS.#fetchAndParseFeaturesFromWFSUrl(url, wmsLayerConfig, wfsLayerConfig, language, undefined, requestInit),
-      (url, requestInit) =>
-        GVWMS.#fetchAndParseFeaturesFromWFSTextUrl(url, wmsLayerConfig, wfsLayerConfig, language, undefined, requestInit),
-      undefined,
-      undefined,
       xmlFilterReady,
-      outProjection.getCode()
+      outProjection.getCode(),
+      language
     );
 
     // For each feature
     let calculatedExtent: Extent | undefined;
-    parsedFeatures.results.forEach((feature) => {
+    featureInfoResult.results.forEach((feature) => {
       // If calculatedExtent has not been defined, set it to extent
       if (!calculatedExtent) calculatedExtent = feature.extent;
       else calculatedExtent = GeoUtilities.getExtentUnion(calculatedExtent, feature.extent);
@@ -648,24 +644,6 @@ export class GVWMS extends AbstractGVRaster {
    */
   setOverrideCRS(value: CRSOverride | undefined): void {
     this.#overrideCRS = value;
-  }
-
-  /**
-   * Gets the feature count used for GetFeatureInfo requests.
-   *
-   * @returns The current GetFeatureInfo feature count
-   */
-  getGetFeatureInfoFeatureCount(): number {
-    return this.#getFeatureInfoFeatureCount;
-  }
-
-  /**
-   * Sets the feature count used for GetFeatureInfo requests.
-   *
-   * @param value - The new GetFeatureInfo feature count
-   */
-  setGetFeatureInfoFeatureCount(value: number): void {
-    this.#getFeatureInfoFeatureCount = value;
   }
 
   /**
@@ -750,7 +728,7 @@ export class GVWMS extends AbstractGVRaster {
    *        allow cancellation of the WFS request.
    * @returns A promise that resolves with the feature info result
    * @throws {RequestAbortedError} When the request was aborted by the caller's signal
-   * @throws {LayerInvalidFeatureInfoFormatWMSError} When no supported format returns usable feature info data
+   * @throws {LayerInvalidFeatureInfoFormatWFSError} When no supported WFS format returns usable feature info data
    */
   #fetchFeatureInfoWithFormatFallbackForWFS(
     wmsLayerConfig: OgcWmsLayerEntryConfig,
@@ -816,17 +794,13 @@ export class GVWMS extends AbstractGVRaster {
     // Wrap the ogc filter request
     const xmlFilterReady = WfsRenderer.wrapOGCFilter(xmlFilterTotal, 'wfs', wfsLayerConfig.getVersionIsHigherThan2());
 
-    // Use the generic format fallback strategy with our own parse pipeline
-    return WFS.fetchWithFormatFallback<TypeFeatureInfoResult>(
+    return GVWMS.#fetchAndFormatFeatureInfoFromWFS(
+      wmsLayerConfig,
       wfsLayerConfig,
-      (url, requestInit) =>
-        GVWMS.#fetchAndParseFeaturesFromWFSUrl(url, wmsLayerConfig, wfsLayerConfig, language, abortController, requestInit),
-      (url, requestInit) =>
-        GVWMS.#fetchAndParseFeaturesFromWFSTextUrl(url, wmsLayerConfig, wfsLayerConfig, language, abortController, requestInit),
-      undefined,
-      undefined,
       xmlFilterReady,
-      projectionCode
+      projectionCode,
+      language,
+      abortController
     );
   }
 
@@ -880,7 +854,6 @@ export class GVWMS extends AbstractGVRaster {
           this.getGetFeatureInfoTolerance(),
           projectionCode,
           MIME_TYPE_FORMAT_GEOJSON,
-          this.getGetFeatureInfoFeatureCount(),
           abortController
         );
 
@@ -904,7 +877,6 @@ export class GVWMS extends AbstractGVRaster {
           this.getGetFeatureInfoTolerance(),
           projectionCode,
           MIME_TYPE_FORMAT_JSON,
-          this.getGetFeatureInfoFeatureCount(),
           abortController
         );
 
@@ -927,7 +899,6 @@ export class GVWMS extends AbstractGVRaster {
           viewResolution,
           this.getGetFeatureInfoTolerance(),
           projectionCode,
-          this.getGetFeatureInfoFeatureCount(),
           abortController
         );
 
@@ -1081,7 +1052,7 @@ export class GVWMS extends AbstractGVRaster {
     const inputProjection = supportedCrs ? projectionCode : undefined;
     const sourceFeaturesInfo = await GeoUtilities.readFeaturesFromGeoJSON(responseData, inputProjection, projectionCode);
     const requestedPageUrls = new Set([url]);
-    let nextPageUrl = GVWMS.#getNextOgcFeaturePageUrl(responseData, url);
+    let nextPageUrl = getNextOgcFeaturePageUrl(responseData, url);
 
     while (nextPageUrl && !requestedPageUrls.has(nextPageUrl)) {
       requestedPageUrls.add(nextPageUrl);
@@ -1096,7 +1067,7 @@ export class GVWMS extends AbstractGVRaster {
       // eslint-disable-next-line no-await-in-loop
       const nextPageFeatures = await GeoUtilities.readFeaturesFromGeoJSON(nextPageResponse, inputProjection, projectionCode);
       sourceFeaturesInfo.features.push(...nextPageFeatures.features);
-      nextPageUrl = GVWMS.#getNextOgcFeaturePageUrl(nextPageResponse, nextPageUrl);
+      nextPageUrl = getNextOgcFeaturePageUrl(nextPageResponse, nextPageUrl);
     }
 
     // Done fetching the features, time to apply the filters if any
@@ -1109,7 +1080,7 @@ export class GVWMS extends AbstractGVRaster {
     }
 
     // Format and return the features
-    return GVWMS.#formatFeatureInfoResultFromVectorFeatures(sourceFeaturesInfo, wmsLayerConfig, ogcFeatureLayerConfig, language);
+    return GVWMS.#formatFeatureInfoResultFromVectorFeatures(sourceFeaturesInfo.features, wmsLayerConfig, ogcFeatureLayerConfig, language);
   }
 
   // #endregion PRIVATE METHODS
@@ -1121,27 +1092,46 @@ export class GVWMS extends AbstractGVRaster {
   // #region STATIC PRIVATE METHODS
 
   /**
-   * Fetches feature data from a WFS GetFeature request URL (expected to return GeoJSON),
-   * parses the response into OpenLayers features, and converts them into GeoView
-   * Feature Info entries with appropriate attribute formatting.
+   * Fetches features through the WFS format fallback and formats them as WMS feature info.
    *
-   * This method:
-   * - Performs an HTTP request to a WFS GetFeature endpoint.
-   * - Parses the returned GeoJSON into OL features.
-   * - Applies WFS/WMS configuration (schema, outfields, styles, filters).
-   * - Formats fields according to WFS metadata, including date parsing rules.
-   * - Returns an array of standardized `TypeFeatureInfoEntry` objects.
+   * @param wmsLayerConfig - The WMS layer configuration for the result
+   * @param wfsLayerConfig - The associated WFS layer configuration to query
+   * @param filter - Optional WFS filter to apply to the request
+   * @param projectionCode - The output projection code
+   * @param language - The display language used to resolve the feature name field
+   * @param abortController - Optional {@link AbortController} used to cancel the request
+   * @returns A promise that resolves with the formatted feature info result
+   * @throws {LayerInvalidFeatureInfoFormatWFSError} When no supported WFS format returns usable results
+   */
+  static async #fetchAndFormatFeatureInfoFromWFS(
+    wmsLayerConfig: OgcWmsLayerEntryConfig,
+    wfsLayerConfig: OgcWfsLayerEntryConfig,
+    filter: string | undefined,
+    projectionCode: string,
+    language: TypeDisplayLanguage,
+    abortController?: AbortController
+  ): Promise<TypeFeatureInfoResult> {
+    const wfsFeaturePage = await WFS.fetchWithFormatFallback(
+      wfsLayerConfig,
+      (url, requestInit) => GVWMS.#fetchAndParseFeaturesFromWFSUrl(url, abortController, requestInit),
+      (url, requestInit) => GVWMS.#fetchAndParseFeaturesFromWFSTextUrl(url, wfsLayerConfig, abortController, requestInit),
+      undefined,
+      undefined,
+      filter,
+      projectionCode
+    );
+
+    return GVWMS.#formatFeatureInfoResultFromVectorFeatures(wfsFeaturePage.features, wmsLayerConfig, wfsLayerConfig, language);
+  }
+
+  /**
+   * Fetches and parses one GeoJSON WFS feature page, retaining the page metadata for the shared pager.
    *
    * @param urlWithOutputJson - The full WFS GetFeature request URL. Must specify an output format compatible
    *   with GeoJSON (e.g., `outputFormat=application/json`)
-   * @param wmsLayerConfig - The associated WMS layer configuration. Styling and filter settings from this
-   *   config are applied when formatting the Feature Info results
-   * @param wfsLayerConfig - The WFS layer configuration used for schema tags, outfields, metadata, and
-   *   date formatting
-   * @param language - The display language, used to guess the best name field if `nameField` is not provided in the WMS layer config
    * @param abortController - Optional {@link AbortController} used to cancel the fetch request
    * @param requestInit - Optional fetch settings used by the shared WFS format fallback
-   * @returns A promise that resolves with the feature info result
+   * @returns A promise that resolves with parsed WFS features and paging counts
    * @throws {ResponseError} When the response is not OK (non-2xx)
    * @throws {ResponseEmptyError} When the JSON response is empty
    * @throws {RequestTimeoutError} When the request exceeds the timeout duration
@@ -1150,75 +1140,68 @@ export class GVWMS extends AbstractGVRaster {
    */
   static async #fetchAndParseFeaturesFromWFSUrl(
     urlWithOutputJson: string,
-    wmsLayerConfig: OgcWmsLayerEntryConfig,
-    wfsLayerConfig: OgcWfsLayerEntryConfig,
-    language: TypeDisplayLanguage,
     abortController: AbortController | undefined = undefined,
     requestInit?: RequestInit
-  ): Promise<TypeFeatureInfoResult> {
+  ): Promise<TypeWFSFeaturePage> {
     // Call the GetFeature
     const responseData = await Fetch.fetchJson(urlWithOutputJson, {
       ...requestInit,
       signal: requestInit?.signal ?? abortController?.signal,
     });
+    const pageMetadata = WFS.readWFSPageMetadata(responseData);
 
     // Read the features
     const sourceFeaturesInfo = await GeoUtilities.readFeaturesFromGeoJSON(responseData, undefined);
     // ? Ignore the data projection of the WFS, because we don't want to confuse it with the data projection of the WMS
 
     // Return the parsed result
-    return GVWMS.#formatFeatureInfoResultFromVectorFeatures(sourceFeaturesInfo, wmsLayerConfig, wfsLayerConfig, language);
+    return { ...sourceFeaturesInfo, ...pageMetadata };
   }
 
   /**
-   * Fetches feature data from a WFS GetFeature request URL and parses XML/GML fallback formats.
+   * Fetches and parses one XML/GML WFS feature page, retaining the page metadata for the shared pager.
    *
    * @param urlWithOutputFormat - The full WFS GetFeature request URL
-   * @param wmsLayerConfig - The associated WMS layer configuration
    * @param wfsLayerConfig - The WFS layer configuration used for schema tags, outfields, metadata, and date formatting
-   * @param language - The display language, used to guess the best name field if `nameField` is not provided in the WMS layer config
    * @param abortController - Optional {@link AbortController} used to cancel the fetch request
    * @param requestInit - Optional fetch settings used by the shared WFS format fallback
-   * @returns A promise that resolves with the feature info result
+   * @returns A promise that resolves with parsed WFS features and paging counts
    */
   static async #fetchAndParseFeaturesFromWFSTextUrl(
     urlWithOutputFormat: string,
-    wmsLayerConfig: OgcWmsLayerEntryConfig,
     wfsLayerConfig: OgcWfsLayerEntryConfig,
-    language: TypeDisplayLanguage,
     abortController: AbortController | undefined = undefined,
     requestInit?: RequestInit
-  ): Promise<TypeFeatureInfoResult> {
+  ): Promise<TypeWFSFeaturePage> {
     // Call the GetFeature
     const responseData = await Fetch.fetchText(urlWithOutputFormat, {
       ...requestInit,
       signal: requestInit?.signal ?? abortController?.signal,
     });
+    const pageMetadata = WFS.readWFSPageMetadata(responseData);
 
     // Read the features
     const sourceFeaturesInfo = await GeoUtilities.readFeaturesFromWFS(responseData, wfsLayerConfig.getVersionOrDefault(), undefined);
 
     // Return the parsed result
-    return GVWMS.#formatFeatureInfoResultFromVectorFeatures(sourceFeaturesInfo, wmsLayerConfig, wfsLayerConfig, language);
+    return { ...sourceFeaturesInfo, ...pageMetadata };
   }
 
   /**
    * Formats OpenLayers features returned from an associated vector service into a WMS feature info result.
    *
-   * @param sourceFeaturesInfo - The parsed OpenLayers features and source projection information
+   * @param features - The parsed OpenLayers features
    * @param wmsLayerConfig - The associated WMS layer configuration
    * @param vectorLayerConfig - The vector layer configuration used for schema tags, outfields, metadata, and date formatting
    * @param language - The display language, used to guess the best name field if `nameField` is not provided in the WMS layer config
    * @returns The formatted feature info result
    */
   static #formatFeatureInfoResultFromVectorFeatures(
-    sourceFeaturesInfo: SourceFeaturesInfo,
+    features: Feature<Geometry>[],
     wmsLayerConfig: OgcWmsLayerEntryConfig,
     vectorLayerConfig: VectorLayerEntryConfig,
     language: TypeDisplayLanguage
   ): TypeFeatureInfoResult {
-    const { features } = sourceFeaturesInfo;
-
     // Find the best name field and validate its existance at the same time when one was initially configured
     const nameField = AbstractGVLayer.findBestNameField(wmsLayerConfig.getNameField(), vectorLayerConfig.getOutfields(), language);
 
@@ -1269,7 +1252,6 @@ export class GVWMS extends AbstractGVRaster {
     qgisServerTolerance: number,
     projectionCode: ProjectionLike,
     infoFormat: 'application/json' | 'application/geojson',
-    maxFeatures: number | undefined,
     abortController: AbortController | undefined = undefined
   ): Promise<Record<string, unknown>[]> {
     // Try to get the information using xml format
@@ -1281,7 +1263,7 @@ export class GVWMS extends AbstractGVRaster {
       qgisServerTolerance,
       projectionCode,
       infoFormat,
-      maxFeatures,
+      undefined,
       abortController
     );
 
@@ -1347,7 +1329,6 @@ export class GVWMS extends AbstractGVRaster {
     viewResolution: number,
     qgisServerTolerance: number,
     projectionCode: ProjectionLike,
-    maxFeatures: number | undefined,
     abortController: AbortController | undefined = undefined
   ): Promise<Record<string, unknown>[]> {
     // Try to get the information using GML format
@@ -1359,7 +1340,7 @@ export class GVWMS extends AbstractGVRaster {
       qgisServerTolerance,
       projectionCode,
       MIME_TYPE_FORMAT_GML,
-      maxFeatures,
+      undefined,
       abortController
     );
 
@@ -1874,10 +1855,8 @@ export class GVWMS extends AbstractGVRaster {
     // Fetch and return the image (handle proxy fallback for CORS/network errors)
     if (!queryUrl) throw new ResponseContentError('No url to fetch the legend with');
 
-    // Ensure HTTPS
-    if (queryUrl.toLowerCase().startsWith('http:')) {
-      queryUrl = `https${queryUrl.slice(4)}`;
-    }
+    // Ensure https
+    queryUrl = ServicesManagement.ensureHttpsOnSecurePage(queryUrl);
 
     // If the proxy to use is the Esri proxy
     if (layerConfig.getIsUsingEsriProxy()) {
@@ -1946,32 +1925,6 @@ export class GVWMS extends AbstractGVRaster {
     // If we have a style, we want to make sure to only get the features for which we have a style
     // If we have no style, we do our best to include any/all features
     return !layerStyle;
-  }
-
-  /**
-   * Resolves the next page URL from an OGC API Features response.
-   *
-   * @param responseData - The OGC API Features response
-   * @param currentPageUrl - The URL of the current page, used to resolve relative links
-   * @returns The absolute next page URL, or undefined when the response has no next link
-   */
-  static #getNextOgcFeaturePageUrl(responseData: unknown, currentPageUrl: string): string | undefined {
-    if (typeof responseData !== 'object' || responseData === null || !('links' in responseData) || !Array.isArray(responseData.links)) {
-      return undefined;
-    }
-
-    const nextLink = responseData.links.find((link: unknown): link is { rel: 'next'; href: string } => {
-      return (
-        typeof link === 'object' && link !== null && 'rel' in link && link.rel === 'next' && 'href' in link && typeof link.href === 'string'
-      );
-    });
-
-    if (!nextLink) return undefined;
-
-    const nextPageUrl = new URL(nextLink.href, currentPageUrl);
-    const currentPageCrs = new URL(currentPageUrl).searchParams.get('crs');
-    if (currentPageCrs && !nextPageUrl.searchParams.has('crs')) nextPageUrl.searchParams.set('crs', currentPageCrs);
-    return nextPageUrl.toString();
   }
 
   // #endregion STATIC PRIVATE METHODS

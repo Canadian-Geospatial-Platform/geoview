@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import { useStore } from 'zustand';
 
 import type { DisplayDateMode, TypeDisplayLanguage, TypeDisplayTheme } from '@/api/types/map-schema-types';
@@ -10,9 +9,10 @@ import type { NotificationDetailsType } from '@/core/components/notifications/no
 import type { TypeMapFeaturesConfig } from '@/core/types/global-types';
 import type { DrawGeometryType } from '@/core/stores/states/drawer-state';
 import { getScriptAndAssetURL } from '@/core/utils/utilities';
-import { buildGVElementId, getGVRootElement, GV_DOM_SUFFIX } from '@/core/utils/dom-helper';
 import type { TimeIANA, TypeDisplayDateDefaults } from '@/core/utils/date-mgt';
 import { DateMgt } from '@/core/utils/date-mgt';
+
+// GV States shouldn't import DomHelper
 
 /** Describes the visible map hint for drawing, measurement, or editing. */
 export type TypeDrawingHint =
@@ -63,9 +63,6 @@ export interface IAppState {
   /** The URL of the metadata service used for layer metadata lookups. */
   metadataServiceURL: string | undefined;
 
-  /** The root HTML element that hosts the GeoView map instance. */
-  geoviewHTMLElement: HTMLElement;
-
   /** The current height (in pixels) of the map container. */
   height: number;
 
@@ -83,6 +80,9 @@ export interface IAppState {
 
   /** Whether the viewer is currently in fullscreen mode. */
   isFullscreenActive: boolean;
+
+  /** Whether the active fullscreen mode fills the browser viewport because native fullscreen is unavailable. */
+  isFullscreenFallback: boolean;
 
   /** The list of active notification messages shown to the user. */
   notifications: Array<NotificationDetailsType>;
@@ -102,6 +102,7 @@ export interface IAppState {
 
   /** Store actions callable from adaptors. */
   actions: {
+    setShowUnsymbolizedFeatures: (show: boolean) => void;
     setCircularProgress: (active: boolean) => void;
     setCrosshairActive: (active: boolean) => void;
     /** Sets the visible drawing or editing instructions. */
@@ -110,7 +111,7 @@ export interface IAppState {
     setDisplayDateMode: (displayDateMode: DisplayDateMode) => void;
     setDisplayDateTimezone: (displayDateTimezone: TimeIANA) => void;
     setDisplayTheme: (theme: TypeDisplayTheme) => void;
-    setFullScreenActive: (active: boolean) => void;
+    setFullScreenActive: (active: boolean, isFallback?: boolean) => void;
     setHeight: (height: number) => void;
     setGuide: (guide: TypeGuideObject) => void;
     setNotifications: (notifications: NotificationDetailsType[]) => void;
@@ -141,13 +142,13 @@ export function initializeAppState(set: TypeSetStore, get: TypeGetStore): IAppSt
     guide: {},
     geolocatorServiceURL: '',
     metadataServiceURL: '',
-    geoviewHTMLElement: document.createElement('div'), // create an empty div before real one is assigned
     height: 0,
     geoviewAssetsURL: getScriptAndAssetURL(),
     isCircularProgressActive: false,
     isCrosshairsActive: false,
     drawingHint: undefined,
     isFullscreenActive: false,
+    isFullscreenFallback: false,
     notifications: [],
     showUnsymbolizedFeatures: true, // default: true to always have features by default, some WMS will not expose the GetStyles for their WFS equivalent
     showLayerHighlightLayerBbox: true,
@@ -155,7 +156,6 @@ export function initializeAppState(set: TypeSetStore, get: TypeGetStore): IAppSt
     // initialize default stores section from config information when store receive configuration file
     setDefaultConfigValues: (geoviewConfig: TypeMapFeaturesConfig) => {
       const lang = VALID_DISPLAY_LANGUAGE.includes(geoviewConfig.displayLanguage!) ? geoviewConfig.displayLanguage! : 'en';
-      const geoviewHTMLElement = getGVRootElement(get().mapId)!;
       set({
         appState: {
           ...get().appState,
@@ -165,8 +165,6 @@ export function initializeAppState(set: TypeSetStore, get: TypeGetStore): IAppSt
           displayTheme: geoviewConfig.theme!, // Was defaulted so can use '!'
           geolocatorServiceURL: geoviewConfig.serviceUrls?.geolocatorUrl,
           metadataServiceURL: geoviewConfig.serviceUrls?.metadataUrl,
-          geoviewHTMLElement,
-          height: geoviewHTMLElement?.clientHeight || 600,
           showUnsymbolizedFeatures: geoviewConfig.globalSettings?.showUnsymbolizedFeatures!, // Was defaulted so can use '!'
           showLayerHighlightLayerBbox: geoviewConfig.globalSettings?.showLayerHighlightLayerBbox ?? true,
         },
@@ -174,6 +172,20 @@ export function initializeAppState(set: TypeSetStore, get: TypeGetStore): IAppSt
     },
 
     actions: {
+      /**
+       * Sets whether features without symbology are displayed.
+       *
+       * @param show - Whether to display unsymbolized features
+       */
+      setShowUnsymbolizedFeatures: (show: boolean): void => {
+        set({
+          appState: {
+            ...get().appState,
+            showUnsymbolizedFeatures: show,
+          },
+        });
+      },
+
       /**
        * Sets the circularProgress state.
        *
@@ -278,15 +290,17 @@ export function initializeAppState(set: TypeSetStore, get: TypeGetStore): IAppSt
       },
 
       /**
-       * Sets the isFullscreenActive state.
+       * Sets the isFullscreenActive and isFullscreenFallback states.
        *
-       * @param isFullscreenActive - The new state.
+       * @param isFullscreenActive - The new state
+       * @param isFallback - Whether fullscreen fills the browser viewport instead of using the native API (ignored when inactive)
        */
-      setFullScreenActive: (isFullscreenActive: boolean): void => {
+      setFullScreenActive: (isFullscreenActive: boolean, isFallback = false): void => {
         set({
           appState: {
             ...get().appState,
             isFullscreenActive,
+            isFullscreenFallback: isFullscreenActive && isFallback,
           },
         });
       },
@@ -474,6 +488,17 @@ export const getStoreAppIsFullscreenActive = (mapId: string): boolean => getStor
 export const useStoreAppIsFullscreenActive = (): boolean => useStore(useGeoViewStore(), (state) => state.appState.isFullscreenActive);
 
 /**
+ * Gets whether the active fullscreen mode is the viewport-filling fallback for the given map.
+ *
+ * @param mapId - The map identifier
+ * @returns True if the fullscreen fallback is active
+ */
+export const getStoreAppIsFullscreenFallback = (mapId: string): boolean => getStoreAppState(mapId).isFullscreenFallback;
+
+/** Hook that returns whether the active fullscreen mode is the viewport-filling fallback. */
+export const useStoreAppIsFullscreenFallback = (): boolean => useStore(useGeoViewStore(), (state) => state.appState.isFullscreenFallback);
+
+/**
  * Gets the geolocator service URL for the given map.
  *
  * @param mapId - The map identifier.
@@ -496,36 +521,6 @@ export const getStoreAppMetadataServiceURL = (mapId: string): string | undefined
 /** Hook that returns the metadata service URL. */
 export const useStoreAppMetadataServiceURL = (): string | undefined =>
   useStore(useGeoViewStore(), (state) => state.appState.metadataServiceURL);
-
-/**
- * Gets the root GeoView HTML element for the given map.
- *
- * @param mapId - The map identifier.
- * @returns The HTML element hosting the map.
- */
-export const getStoreAppGeoviewHTMLElement = (mapId: string): HTMLElement => getStoreAppState(mapId).geoviewHTMLElement;
-
-/** Hook that returns the root GeoView HTML element for the current map. */
-export const useStoreAppGeoviewHTMLElement = (): HTMLElement => useStore(useGeoViewStore(), (state) => state.appState.geoviewHTMLElement);
-
-/**
- * Hook that returns a map-scoped element lookup for the current map.
- *
- * The returned function resolves an element by its map-relative suffix (without the `${mapId}-`
- * prefix) inside the current map's root element, so lookups never collide across maps on the page.
- *
- * @returns A stable function `(suffix) => HTMLElement | undefined` scoped to the current map
- */
-export const useGVElementById = (): ((suffix: string) => HTMLElement | undefined) => {
-  const root = useStoreAppGeoviewHTMLElement();
-  return useCallback(
-    (suffix: string): HTMLElement | undefined => {
-      const fullId = buildGVElementId(root.id, suffix);
-      return root.querySelector<HTMLElement>(`#${CSS.escape(fullId)}`) ?? undefined;
-    },
-    [root]
-  );
-};
 
 /**
  * Gets the map container height for the given map.
@@ -589,31 +584,6 @@ export const useStoreAppShowUnsymbolizedFeatures = (): boolean =>
 // #region STATE GETTERS & HOOKS - OTHERS (no match between getter-hook)
 
 /**
- * Hook that returns the shell container HTML element for the current map.
- *
- * Delegates to `useGVElementById` so the shell is resolved through the single reactive-lookup path
- * (map-scoped query anchored on the reactively-stored root element), rather than a hand-written query.
- *
- * @returns The shell container element.
- */
-export const useStoreAppShellContainer = (): HTMLElement => {
-  return useGVElementById()(GV_DOM_SUFFIX.shell) as HTMLElement;
-};
-
-/**
- * Hook that returns the OpenLayers map target element for the current map.
- *
- * Reactive counterpart to `getGVMapTargetElement`: resolved through the reactive-lookup path so a component
- * re-renders once the element is mounted. Use this for render-time needs; use `getGVMapTargetElement(mapId)`
- * for imperative access in effects, handlers, controllers, or non-React code.
- *
- * @returns The map target element, or undefined when the map is not yet mounted.
- */
-export const useStoreAppMapTargetElement = (): HTMLElement | undefined => {
-  return useGVElementById()(GV_DOM_SUFFIX.mapTarget);
-};
-
-/**
  * Gets whether to show highlight bounding boxes around layer features for the given map.
  *
  * @param mapId - The map identifier.
@@ -634,6 +604,16 @@ export const getStoreAppDisplayDateFormatDefault = (mapId: string): TypeDisplayD
 
 // #region STATE ADAPTORS
 // GV These methods should be called from a State Adaptor class listening on domain events triggered by controllers.
+
+/**
+ * Sets whether unsymbolized features are displayed at runtime without changing the map configuration.
+ *
+ * @param mapId - The map identifier
+ * @param show - Whether to display unsymbolized features
+ */
+export const setStoreAppShowUnsymbolizedFeatures = (mapId: string, show: boolean): void => {
+  getStoreAppState(mapId).actions.setShowUnsymbolizedFeatures(show);
+};
 
 /**
  * Sets the circular progress indicator active state.
@@ -710,9 +690,10 @@ export const setStoreAppDrawingHint = (mapId: string, drawingHint: TypeDrawingHi
  *
  * @param mapId - The map identifier
  * @param active - Whether fullscreen mode is active
+ * @param isFallback - Whether fullscreen fills the browser viewport instead of using the native API
  */
-export const setStoreAppFullScreenActive = (mapId: string, active: boolean): void => {
-  getStoreAppState(mapId).actions.setFullScreenActive(active);
+export const setStoreAppFullScreenActive = (mapId: string, active: boolean, isFallback = false): void => {
+  getStoreAppState(mapId).actions.setFullScreenActive(active, isFallback);
 };
 
 /**

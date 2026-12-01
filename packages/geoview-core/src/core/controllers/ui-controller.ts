@@ -3,7 +3,7 @@ import KeyboardZoom from 'ol/interaction/KeyboardZoom';
 import type { Coordinate } from 'ol/coordinate';
 import type View from 'ol/View';
 
-import type { Extent, TypeDisplayLanguage, TypeDisplayTheme } from '@/api/types/map-schema-types';
+import type { TypeDisplayLanguage, TypeDisplayTheme } from '@/api/types/map-schema-types';
 import { AbstractMapViewerController } from '@/core/controllers/base/abstract-map-viewer-controller';
 import type { ControllerRegistry } from '@/core/controllers/base/controller-registry';
 import { logger } from '@/core/utils/logger';
@@ -12,8 +12,11 @@ import {
   addStoreUIFooterTab,
   bumpStoreUINavBarButtonPanelVersion,
   closeStoreUIMapPopovers,
+  clearStoreUIFocusRestoreRequest,
   disableStoreUIFocusTrap,
   enableStoreUIFocusTrap,
+  getStoreUIFocusItem,
+  getStoreUIActiveAppBarTab,
   hideStoreUITabButton,
   removeStoreUIAppBarPanelId,
   removeStoreUIFooterTab,
@@ -21,6 +24,7 @@ import {
   setStoreUIActiveFooterBarTab,
   setStoreUIActiveTrapGeoView,
   setStoreUIFooterBarIsOpen,
+  setStoreUIFocusEscapeReturn,
   setStoreUIFooterPanelResizeValue,
   setStoreUIMapInfoExpanded,
   showStoreUITabButton,
@@ -30,9 +34,7 @@ import {
 import {
   addStoreAppNotification,
   getStoreAppGeoviewAssetsURL,
-  getStoreAppHeight,
   getStoreAppIsCrosshairsActive,
-  getStoreAppIsFullscreenActive,
   removeStoreAppAllNotifications,
   removeStoreAppNotification,
   setStoreAppCircularProgress,
@@ -47,13 +49,13 @@ import {
   setStoreAppHeight,
   type TypeDrawingHint,
 } from '@/core/stores/states/app-state';
-import { getGVElementById, getGVMapTargetElement, getGVRootDataAttribute } from '@/core/utils/dom-helper';
+import { getStoreMapConfigNavBar } from '@/core/stores/states/map-state';
 import { getStoreDrawerIsDrawing } from '@/core/stores/states/drawer-state';
-import { getStoreMapConfigNavBar, getStoreMapGeolocatorSearchArea } from '@/core/stores/states/map-state';
 import type { TimeIANA } from '@/core/utils/date-mgt';
+import { DomHelper } from '@/core/utils/dom-helper';
 import type { TypeHTMLElement } from '@/core/types/global-types';
 import { formatError } from '@/core/exceptions/core-exceptions';
-import { createGuideObject, exitFullscreen, getFullscreenElement, requestFullscreen } from '@/core/utils/utilities';
+import { createGuideObject, exitFullscreen, getFullscreenElement, isFullscreenSupported, requestFullscreen } from '@/core/utils/utilities';
 import type { SnackbarType } from '@/core/utils/notifications';
 import type { NotificationDetailsType } from '@/core/components/notifications/notifications';
 import type {
@@ -68,6 +70,8 @@ import type {
   UIDomain,
 } from '@/core/domains/ui-domain';
 import type { MapViewer } from '@/geo/map/map-viewer';
+
+// GV Controllers shouldn't import DomHelper
 
 /**
  * Controller responsible for managing the UI state interactions.
@@ -99,6 +103,9 @@ export class UIController extends AbstractMapViewerController {
   /** The element currently in fullscreen for this map, undefined when fullscreen is not active. */
   #fullscreenElement?: TypeHTMLElement;
 
+  /** Whether the active fullscreen fills the browser viewport because native fullscreen is unavailable or was rejected. */
+  #fullscreenFallback = false;
+
   /** The view state saved when entering fullscreen. */
   #fullscreenSavedView?: TypeFullscreenSavedView;
 
@@ -108,7 +115,7 @@ export class UIController extends AbstractMapViewerController {
   /** Whether the view was changed (user or programmatic) while in fullscreen, sticky until exit. */
   #fullscreenViewChanged = false;
 
-  /** Pending map-focus restoration after the browser finishes leaving fullscreen. */
+  /** Pending focus restoration after the browser finishes leaving fullscreen. */
   #fullscreenFocusFrame?: number;
 
   /** The bounded reference to the browser fullscreen change handler. */
@@ -249,10 +256,17 @@ export class UIController extends AbstractMapViewerController {
    * Sets the active footer bar tab.
    *
    * @param tab - The tab identifier to activate, or undefined to deactivate
+   * @param open - Whether the footer bar should be open after activating the tab
    */
-  setActiveFooterBarTab(tab: string | undefined): void {
+  setActiveFooterBarTab(tab: string | undefined, open = true): void {
     // Save in the store
     setStoreUIActiveFooterBarTab(this.getMapId(), tab);
+
+    // If opening the panel too
+    if (open) {
+      // Open the footer bar if requested
+      this.setFooterBarIsOpen(open);
+    }
   }
 
   /**
@@ -283,6 +297,8 @@ export class UIController extends AbstractMapViewerController {
    * @param isFocusTrapped - Whether focus should be trapped in the panel
    */
   setActiveAppBarTab(tab: string | undefined, isOpen: boolean, isFocusTrapped: boolean): void {
+    if (!isOpen || tab !== getStoreUIActiveAppBarTab(this.getMapId()).tabId) this.setFocusEscapeReturn(undefined);
+
     // Save in the store
     setStoreUIActiveAppBarTab(this.getMapId(), tab, isOpen, isFocusTrapped);
   }
@@ -310,6 +326,29 @@ export class UIController extends AbstractMapViewerController {
   }
 
   /**
+   * Sets or cancels the scoped Escape return target on the existing focus item.
+   *
+   * @param escapeReturn - The scoped return target, or undefined to cancel it
+   */
+  setFocusEscapeReturn(escapeReturn: FocusItemProps['escapeReturn']): void {
+    setStoreUIFocusEscapeReturn(this.getMapId(), escapeReturn);
+  }
+
+  /**
+   * Releases focus ownership and requests restoration when the originating container closes via Escape.
+   *
+   * @param containerId - The container being dismissed
+   * @returns Whether this dismissal consumed a scoped Escape return target
+   */
+  restoreFocusOnEscape(containerId: string): boolean {
+    const { escapeReturn } = getStoreUIFocusItem(this.getMapId());
+    if (escapeReturn?.containerId !== containerId) return false;
+    this.setFocusEscapeReturn(undefined);
+    disableStoreUIFocusTrap(this.getMapId(), escapeReturn.elementId, true);
+    return true;
+  }
+
+  /**
    * Enables the focus trap with the given focus item properties.
    *
    * @param uiFocus - The focus item properties to apply
@@ -327,6 +366,15 @@ export class UIController extends AbstractMapViewerController {
   disableFocusTrap(callbackElementId?: string): void {
     // Save in store
     disableStoreUIFocusTrap(this.getMapId(), callbackElementId);
+  }
+
+  /**
+   * Completes a focus restoration request handled by the UI shell.
+   *
+   * @param requestId - The identifier of the completed request
+   */
+  completeFocusRestore(requestId: number): void {
+    clearStoreUIFocusRestoreRequest(this.getMapId(), requestId);
   }
 
   /**
@@ -454,16 +502,21 @@ export class UIController extends AbstractMapViewerController {
   }
 
   /**
-   * Returns focus to the navbar button that started a keyboard drawing tool.
+   * Closes app-bar panels and map popovers without restoring their triggers or changing footer panels.
+   */
+  closeMapControls(): void {
+    this.setActiveAppBarTab(undefined, false, false);
+    this.closeMapPopovers();
+  }
+
+  /**
+   * Returns focus to the measurement button.
    *
    * Does nothing unless the map itself has focus, and not in fullscreen, where Escape exits fullscreen instead.
-   *
-   * @param suffix - The map-relative id suffix of the tool button
    */
-  focusToolButton(suffix: string): void {
-    const mapId = this.getMapId();
-    if (getStoreAppIsFullscreenActive(mapId) || document.activeElement !== getGVMapTargetElement(mapId)) return;
-    getGVElementById(mapId, suffix)?.focus({ focusVisible: true });
+  focusMeasurementButton(): void {
+    if (!AbstractMapViewerController.isToolButtonFocusable(this.getMapId())) return;
+    DomHelper.getButtonMeasurement(this.getMapId())?.focus({ focusVisible: true });
   }
 
   /**
@@ -510,10 +563,12 @@ export class UIController extends AbstractMapViewerController {
   /**
    * Toggles the fullscreen state.
    *
-   * When entering fullscreen, saves the current view (center, resolution, rotation) and requests fullscreen on the provided element.
-   * When exiting, only asks the browser to leave fullscreen; the view is handled once the browser reports the exit
-   * (same path for the fullscreen button, the `Esc` key and this API). If the user did not change the view while in fullscreen,
-   * the saved view is restored exactly; otherwise the current center and resolution are kept.
+   * When entering fullscreen, saves the current view (center, resolution, rotation) and requests native fullscreen on the provided element.
+   * When native fullscreen is unavailable (e.g. iPhone, or an iframe without fullscreen permission) or the request is rejected,
+   * the viewer fills the browser viewport instead (fallback mode); browser chrome may remain visible.
+   * When exiting, only asks the browser to leave native fullscreen; the view is handled once the browser reports the exit
+   * (same path for the fullscreen button, the `Esc` key and this API). The fallback mode exits immediately. If the user did not
+   * change the view while in fullscreen, the saved view is restored exactly; otherwise the current center and resolution are kept.
    * Calls that do not change the state (entering while active, exiting while inactive) are ignored.
    *
    * @param status - Whether to enter or exit fullscreen
@@ -533,28 +588,34 @@ export class UIController extends AbstractMapViewerController {
       this.#fullscreenSettledState = viewState;
       this.#fullscreenViewChanged = false;
       this.#fullscreenElement = element;
+      this.#fullscreenFallback = !isFullscreenSupported(element);
 
       // Track view changes and size changes, and listen for the browser leaving fullscreen
       this.#addFullscreenListeners();
 
-      // Request full screen on the element
-      void requestFullscreen(element).catch((): void => {
-        if (this.#fullscreenElement === element && getFullscreenElement() !== element) this.#handleFullscreenExited();
-      });
+      if (!this.#fullscreenFallback) {
+        // Request full screen on the element, fill the viewport instead if the browser rejects it
+        requestFullscreen(element).catch((): void => {
+          if (this.#fullscreenElement === element && !this.#fullscreenFallback && getFullscreenElement() !== element) {
+            this.#fullscreenFallback = true;
+            setStoreAppFullScreenActive(this.getMapId(), true, true);
+          }
+        });
+      }
 
       // Save in store
-      setStoreAppFullScreenActive(this.getMapId(), true);
+      setStoreAppFullScreenActive(this.getMapId(), true, this.#fullscreenFallback);
       return;
     }
 
     // Exiting fullscreen, if not active, nothing to do
     if (!this.#fullscreenElement) return;
 
-    if (getFullscreenElement() === this.#fullscreenElement) {
+    if (!this.#fullscreenFallback && getFullscreenElement() === this.#fullscreenElement) {
       // Ask the browser to exit, the 'fullscreenchange' handler finishes the exit
       exitFullscreen();
     } else {
-      // The browser is not in fullscreen on this map (e.g. request rejected), finish the exit now
+      // Fallback mode, or the browser is not in fullscreen on this map, finish the exit now
       this.#handleFullscreenExited();
     }
   }
@@ -670,29 +731,6 @@ export class UIController extends AbstractMapViewerController {
   }
 
   /**
-   * Gets the current geolocator search area from the store.
-   *
-   * @returns The current geolocator search area, or undefined if not set
-   */
-  getMapGeolocatorSearchArea(): { coords: Coordinate; bbox?: Extent } | undefined {
-    // Return the store value
-    return getStoreMapGeolocatorSearchArea(this.getMapId());
-  }
-
-  /**
-   * Gets the effective footer height for the map.
-   *
-   * Prefers a consumer-provided `data-footer-height` attribute on the root element, falling back to the store's
-   * app height. Combines a DOM read with a store value, so it lives on the controller rather than in `dom-helper`
-   * (which must stay store-free). Callable from non-React code via `mapViewer.controllers.uiController`.
-   *
-   * @returns The footer height as a CSS length string (e.g. '600px')
-   */
-  getFooterHeight(): string {
-    return getGVRootDataAttribute(this.getMapId(), 'data-footer-height') ?? `${getStoreAppHeight(this.getMapId())}px`;
-  }
-
-  /**
    * Resizes the map viewer height without destroying and recreating the MapViewer.
    *
    * Updates the stored viewer height so the footer bar split and the OpenLayers canvas recalculate to match,
@@ -762,10 +800,11 @@ export class UIController extends AbstractMapViewerController {
    * Handles the browser fullscreen change events while this map is in fullscreen.
    *
    * Finishes the exit when the browser is no longer in fullscreen on this map's element (fullscreen button, `Esc` key or API).
+   * Ignored in fallback mode, which never enters native fullscreen (another element's change must not exit it).
    */
   #handleFullscreenChanged(): void {
-    // If still in fullscreen on this map's element (e.g. the 'enter' event), nothing to do
-    if (!this.#fullscreenElement || getFullscreenElement() === this.#fullscreenElement) return;
+    // If still in fullscreen on this map's element (e.g. the 'enter' event), or in fallback mode, nothing to do
+    if (!this.#fullscreenElement || this.#fullscreenFallback || getFullscreenElement() === this.#fullscreenElement) return;
 
     this.#handleFullscreenExited();
   }
@@ -806,6 +845,7 @@ export class UIController extends AbstractMapViewerController {
     const settledState = this.#fullscreenSettledState;
     const viewChanged = this.#fullscreenViewChanged;
     this.#fullscreenElement = undefined;
+    this.#fullscreenFallback = false;
     this.#fullscreenSavedView = undefined;
     this.#fullscreenSettledState = undefined;
     this.#fullscreenViewChanged = false;
@@ -825,15 +865,23 @@ export class UIController extends AbstractMapViewerController {
     setStoreAppFullScreenActive(this.getMapId(), false);
 
     const mapId = this.getMapId();
-    if (this.#hasActiveKeyboardTool()) {
-      // The browser can restore focus to the fullscreen caller after fullscreenchange.
-      this.#fullscreenFocusFrame = requestAnimationFrame((): void => {
-        this.#fullscreenFocusFrame = undefined;
-        if (!getFullscreenElement() && this.#hasActiveKeyboardTool()) {
-          getGVMapTargetElement(mapId)?.focus({ preventScroll: true });
-        }
-      });
-    }
+
+    // Let fullscreen-only controls unmount and browser focus restoration finish before checking for lost focus.
+    this.#fullscreenFocusFrame = requestAnimationFrame((): void => {
+      this.#fullscreenFocusFrame = undefined;
+      if (getFullscreenElement()) return;
+
+      if (this.#hasActiveKeyboardTool()) {
+        DomHelper.getMapTargetElement(mapId)?.focus({ preventScroll: true });
+        return;
+      }
+
+      const focusedElement = DomHelper.getActiveElement();
+      const hasLostFocus = !focusedElement?.isConnected || focusedElement === focusedElement.ownerDocument.body;
+      if (hasLostFocus) {
+        DomHelper.getGVElementById(mapId, 'button-fullscreen')?.focus({ preventScroll: true });
+      }
+    });
   }
 
   /**
@@ -851,7 +899,7 @@ export class UIController extends AbstractMapViewerController {
   }
 
   /**
-   * Cancels a pending map-focus restoration scheduled after leaving fullscreen.
+   * Cancels a pending focus restoration scheduled after leaving fullscreen.
    */
   #cancelFullscreenFocusRestore(): void {
     if (this.#fullscreenFocusFrame !== undefined) cancelAnimationFrame(this.#fullscreenFocusFrame);

@@ -11,18 +11,20 @@ import { getFocusTrapSxClasses } from './containers-style';
 import type { SxStyles } from '@/ui/style/types';
 import { ARROW_KEY_CODES } from '@/core/utils/constant';
 import { doTimeout } from '@/core/utils/utilities';
-import { getGVElementById, getGVMapTargetElement, getGVRootElement } from '@/core/utils/dom-helper';
+import { DomHelper } from '@/core/utils/dom-helper';
 import { logger } from '@/core/utils/logger';
-import { useStoreAppGeoviewHTMLElement } from '@/core/stores/states/app-state';
 import { useStoreUIActiveTrapGeoView } from '@/core/stores/states/ui-state';
 import { useEventListener } from '@/core/components/common/hooks/use-event-listener';
+import { useShellContainer } from './shell-container-context';
 
 /** Interface for the focus trap properties. */
 interface FocusTrapProps {
   /** The map identifier. */
   mapId: string;
-  /** The focus trap element identifier. */
-  focusTrapId: string;
+  /** Whether the viewer supports dynamic interactions and Settings. */
+  isDynamic: boolean;
+  /** Registers the coordinated keyboard-navigation mode lifecycle with the viewer shell. */
+  registerModeAction: (action: (active: boolean) => void) => () => void;
 }
 
 /** Delay in milliseconds before focusing an element after DOM updates. */
@@ -39,7 +41,7 @@ export function FocusTrapDialog(props: FocusTrapProps): JSX.Element {
   logger.logTraceRender('containers/focus-trap/focus-trap');
 
   // Read from props
-  const { mapId, focusTrapId } = props;
+  const { mapId, isDynamic, registerModeAction } = props;
 
   // Hooks
   const { t } = useTranslation<string>();
@@ -47,43 +49,45 @@ export function FocusTrapDialog(props: FocusTrapProps): JSX.Element {
   const memoSxClasses = useMemo((): SxStyles => getFocusTrapSxClasses(theme), [theme]);
 
   // State
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean>(false);
   const navigationLinkRef = useRef('');
 
   // Store
-  // tracks if the last action was done through a keyboard (map navigation) or mouse (mouse movement)
+  // Tracks whether the user has entered keyboard navigation mode.
   const uiController = useUIController();
   const activeTrapGeoView = useStoreUIActiveTrapGeoView();
 
   // Get container and fullscreen state
-  const geoviewElement = useStoreAppGeoviewHTMLElement();
-  const mapElementStore = getGVMapTargetElement(mapId) as HTMLElement;
+  const shellContainer = useShellContainer();
   const fullScreen = useMediaQuery(theme.breakpoints.down('md'));
 
-  // ? useRef, if not mapElementStore is undefined - happen because the value is used inside an event listener
-  const mapElementRef = useRef(mapElementStore);
+  const gvRootElement = DomHelper.getGVRootElement(mapId);
+  const mapTargetElement = DomHelper.getMapTargetElement(mapId);
+
+  // ? useRef, if not mapTargetElement is undefined - happen because the value is used inside an event listener
+  const mapElementRef = useRef(mapTargetElement);
 
   /**
    * Keeps the mapElementRef in sync with the store value.
    */
   useEffect(() => {
-    logger.logTraceUseEffect('FOCUS-TRAP - mapElementRef', mapElementStore);
-    mapElementRef.current = mapElementStore;
-  }, [mapElementStore]);
+    logger.logTraceUseEffect('FOCUS-TRAP - mapElementRef', mapTargetElement);
+    mapElementRef.current = mapTargetElement;
+  }, [mapTargetElement]);
 
   // Use shellElementRef.current instead of querying DOM multiple times
   const shellElementRef = useRef<HTMLElement | null>(null);
 
-  /** Tracks the current mousemove handler to prevent listener accumulation. */
-  const mouseMoveHandlerRef = useRef<((event: MouseEvent) => void) | undefined>(undefined);
+  /** Cancels a pending focus request when a user moves focus elsewhere. */
+  const focusJobRef = useRef<ReturnType<typeof doTimeout> | undefined>(undefined);
 
   /**
    * Caches the shell element reference to avoid repeated DOM queries.
    */
   useEffect(() => {
     logger.logTraceUseEffect('FOCUS-TRAP - shellElementRef');
-    shellElementRef.current = geoviewElement.querySelector('.geoview-shell');
-  }, [geoviewElement]);
+    shellElementRef.current = shellContainer ?? null;
+  }, [shellContainer]);
 
   /**
    * Tracks whether the keyboard navigation dialog has been shown to the user.
@@ -99,16 +103,16 @@ export function FocusTrapDialog(props: FocusTrapProps): JSX.Element {
 
     const handleTabNavigation = (evt: KeyboardEvent): void => {
       // Only intercept Tab key
-      if (evt.key !== 'Tab' || activeTrapGeoView || hasBeenPromptedRef.current) {
+      if (evt.key !== 'Tab' || activeTrapGeoView || hasBeenPromptedRef.current || DomHelper.hasOpenModal(mapId)) {
         return;
       }
 
-      const topLink = getGVElementById(focusTrapId, 'toplink');
-      const bottomLink = getGVElementById(focusTrapId, 'bottomlink');
-      const currentFocus = document.activeElement;
+      const topLink = DomHelper.getWCAGTopLink(mapId);
+      const bottomLink = DomHelper.getWCAGBottomLink(mapId);
+      const currentFocus = DomHelper.getActiveElement();
 
       // Only intercept if focus is within geoview container
-      if (!currentFocus || !geoviewElement.contains(currentFocus)) {
+      if (!currentFocus || !gvRootElement.contains(currentFocus)) {
         return;
       }
 
@@ -122,18 +126,19 @@ export function FocusTrapDialog(props: FocusTrapProps): JSX.Element {
 
     // Use capture phase to intercept before other handlers
     // Scope to geoviewElement to avoid conflicts with other maps
-    geoviewElement.addEventListener('keydown', handleTabNavigation, { capture: true });
+    gvRootElement.addEventListener('keydown', handleTabNavigation, { capture: true });
 
     return () => {
-      geoviewElement.removeEventListener('keydown', handleTabNavigation, { capture: true });
+      gvRootElement.removeEventListener('keydown', handleTabNavigation, { capture: true });
     };
-  }, [focusTrapId, geoviewElement, activeTrapGeoView]);
+  }, [mapId, gvRootElement, activeTrapGeoView]);
 
   /**
    * Marks the user as having been prompted when the modal opens.
    * Reset prompt flag when modal is dismissed.
    */
   useEffect(() => {
+    logger.logTraceUseEffect('FOCUS-TRAP - mark navigation prompt shown', open);
     if (open) {
       hasBeenPromptedRef.current = true;
     }
@@ -144,119 +149,133 @@ export function FocusTrapDialog(props: FocusTrapProps): JSX.Element {
    * when focus is set to map and arrows and enter keys are used to navigate the map.
    */
   const handleScrolling = useCallback((evt: KeyboardEvent): void => {
-    if (mapElementRef.current === document.activeElement) {
+    if (mapElementRef.current === DomHelper.getActiveElement()) {
       if (evt.code === 'Space') {
         evt.preventDefault();
       }
     }
   }, []);
 
-  // Create an object to store shared functions (avoid circular dependencies)
-  const handlers = useRef<
-    | {
-        exit: () => void;
-        handleKeyDown: (evt: KeyboardEvent) => void;
-      }
-    | undefined
-  >(undefined);
-
   /**
-   * Initializes the handlers ref with exit and keydown functions to avoid circular dependencies.
+   * Enables or disables the existing keyboard-navigation mode.
+   *
+   * @param active - Whether keyboard navigation is enabled
    */
-  useEffect(() => {
-    logger.logTraceUseEffect('FOCUS-TRAP - handlers', handlers.current);
-
-    // The handlers.current ref pattern is being used to break circular dependencies.
-    // The circular dependency occurs because:
-    // - handleKeyDown needs to call exit
-    // - exit needs to remove the handleKeyDown event listener
-    // - If we used useCallback, each function would need to depend on the other
-    handlers.current = {
-      exit: () => {
-        uiController.setActiveTrapGeoView(false);
-        geoviewElement.classList.remove('map-focus-trap');
-
-        if (handlers.current?.handleKeyDown && shellElementRef.current) {
-          shellElementRef.current.removeEventListener('keydown', handlers.current.handleKeyDown);
-        }
-        document.removeEventListener('keydown', handleScrolling);
-
-        // Clean up mousemove listener if it exists
-        if (mouseMoveHandlerRef.current && shellElementRef.current) {
-          shellElementRef.current.removeEventListener('mousemove', mouseMoveHandlerRef.current);
-          mouseMoveHandlerRef.current = undefined;
-        }
-
-        // The setTimeout is used to ensure the DOM has been updated and the element is ready to receive focus
-        setTimeout(() => {
-          // Explicitly request focus indicator for keyboard users
-          getGVElementById(focusTrapId, 'toplink')?.focus({ focusVisible: true });
-        }, FOCUS_DELAY);
-        uiController.setCrosshairActive(false);
-      },
-      handleKeyDown: (evt: KeyboardEvent) => {
-        if (!ARROW_KEY_CODES.includes(evt.code)) {
-          mapElementStore.style.border = 'unset';
-        }
-
-        if (evt.code === 'KeyQ' && evt.ctrlKey) {
-          handlers.current?.exit();
-        }
-      },
-    };
-  }, [focusTrapId, geoviewElement, handleScrolling, mapElementStore, uiController]);
+  const setKeyboardNavigationMode = useCallback(
+    (active: boolean): void => {
+      focusJobRef.current?.cancel();
+      uiController.setActiveTrapGeoView(active);
+      if (!active) uiController.setCrosshairActive(false);
+    },
+    [uiController]
+  );
 
   /**
-   * Exits the focus trap by delegating to the handlers ref.
+   * Schedules a focus request after the entry dialog updates, unless focus has moved elsewhere.
+   *
+   * @param getTarget - Resolves the map-scoped destination after rendering
+   * @param preventScroll - Whether to keep the page from scrolling the destination into view
+   */
+  const requestFocus = useCallback(
+    (getTarget: () => HTMLElement | undefined, preventScroll: boolean): void => {
+      focusJobRef.current?.cancel();
+      const focusedElement = DomHelper.getActiveElement();
+      const promptElement = DomHelper.getGVElementById(mapId, 'wcag-dialog-title')?.closest('.MuiDialog-root');
+      const focusJob = doTimeout(FOCUS_DELAY);
+      focusJobRef.current = focusJob;
+      focusJob.promise
+        .then((result) => {
+          if (result !== 'timeout') return;
+
+          const currentElement = DomHelper.getActiveElement();
+          if (
+            currentElement &&
+            currentElement !== focusedElement &&
+            currentElement.tagName !== 'BODY' &&
+            !promptElement?.contains(currentElement)
+          ) {
+            return;
+          }
+          getTarget()?.focus({ preventScroll, focusVisible: true });
+        })
+        .catch((error) => {
+          logger.logError('FocusTrapDialog focus delay rejected unexpectedly:', error);
+        });
+    },
+    [mapId]
+  );
+
+  /**
+   * Exits keyboard navigation mode and restores the outer skip link.
    */
   const exitFocus = useCallback((): void => {
-    handlers.current?.exit();
-  }, []);
+    setKeyboardNavigationMode(false);
+    uiController.disableFocusTrap('no-focus');
+    uiController.closeMapPopovers();
+    DomHelper.getWCAGTopLink(mapId)?.focus({ focusVisible: true });
+  }, [mapId, setKeyboardNavigationMode, uiController]);
 
   /**
-   * Handles keydown events by delegating to the handlers ref.
+   * Handles keyboard-navigation shortcuts and map focus styling.
    */
-  const handleExit = useCallback((evt: KeyboardEvent): void => {
-    handlers.current?.handleKeyDown(evt);
-  }, []);
+  const handleExit = useCallback(
+    (evt: KeyboardEvent): void => {
+      if (DomHelper.hasOpenModal(mapId)) return;
+
+      if (mapTargetElement && !ARROW_KEY_CODES.includes(evt.code)) mapTargetElement.style.border = 'unset';
+
+      if (evt.code === 'KeyQ' && evt.ctrlKey) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        exitFocus();
+      }
+    },
+    [exitFocus, mapId, mapTargetElement]
+  );
 
   /**
-   * Activates the focus trap on the shell element.
+   * Registers the shared mode action with the shell and installs mode-specific keyboard handlers.
    */
-  const setFocusTrap = useCallback((): void => {
-    if (shellElementRef.current) {
-      const mapHTMLElement = shellElementRef.current;
+  useEffect(() => {
+    logger.logTraceUseEffect('FOCUS-TRAP - mode lifecycle', activeTrapGeoView);
 
-      uiController.setActiveTrapGeoView(true);
-      mapHTMLElement.classList.add('map-focus-trap');
-      mapHTMLElement.addEventListener('keydown', handleExit);
+    const unregisterModeAction = registerModeAction(setKeyboardNavigationMode);
+    const shellElement = shellElementRef.current;
+    if (!shellElement) return unregisterModeAction;
 
-      // The setTimeout is used to ensure the DOM has been updated and the element is ready to receive focus
-      // Focus on the skip to main content link to skip app bar
-      setTimeout(() => {
-        // Explicitly request focus indicator for keyboard users (WCAG navigation)
-        getGVElementById(mapId, 'main-map')?.focus({ preventScroll: true, focusVisible: true });
-      }, FOCUS_DELAY);
+    if (activeTrapGeoView) {
+      gvRootElement.classList.add('map-focus-trap');
+      shellElement.addEventListener('keydown', handleExit);
+      shellElement.addEventListener('keydown', handleScrolling);
+    } else {
+      gvRootElement.classList.remove('map-focus-trap');
     }
-  }, [handleExit, mapId, uiController]);
+
+    return (): void => {
+      unregisterModeAction();
+      shellElement.removeEventListener('keydown', handleExit);
+      shellElement.removeEventListener('keydown', handleScrolling);
+      gvRootElement.classList.remove('map-focus-trap');
+    };
+  }, [activeTrapGeoView, gvRootElement, handleExit, handleScrolling, registerModeAction, setKeyboardNavigationMode]);
 
   /**
-   * Handles when the user clicks the enable focus trap button.
+   * Activates keyboard navigation and focuses the dynamic map's skip link or the static viewer's shell.
    */
   const handleEnable = useCallback((): void => {
     setOpen(false);
-    setFocusTrap();
-  }, [setFocusTrap]);
+    setKeyboardNavigationMode(true);
+    // The static shell can be taller than the viewport, where native focus scrolling would jump the page.
+    requestFocus(() => (isDynamic ? DomHelper.getWCAGLinkToMap(mapId) : DomHelper.getShellElement(mapId)), !isDynamic);
+  }, [isDynamic, mapId, requestFocus, setKeyboardNavigationMode]);
 
   /**
-   * Handles when the user clicks the skip button.
+   * Closes the entry prompt and focuses the skip link selected by the user.
    */
   const handleSkip = useCallback((): void => {
     setOpen(false);
-
-    // The setTimeout is used to ensure the DOM has been updated and the element is ready to receive focus
-    setTimeout(() => getGVElementById(focusTrapId, navigationLinkRef.current)?.focus(), FOCUS_DELAY);
-  }, [focusTrapId]);
+    requestFocus(() => DomHelper.getGVElementById(mapId, navigationLinkRef.current), false);
+  }, [mapId, requestFocus]);
 
   /**
    * Manages skip top and bottom link navigation.
@@ -264,15 +283,15 @@ export function FocusTrapDialog(props: FocusTrapProps): JSX.Element {
   const manageLinks = useCallback(
     (event: HTMLElementEventMap[keyof HTMLElementEventMap]): void => {
       // If not Tab, skip to the right link (handle the ref of the link)
-      if (!(event instanceof KeyboardEvent) || event.key !== 'Tab') {
+      if (!(event instanceof KeyboardEvent) || event.key !== 'Tab' || DomHelper.hasOpenModal(mapId)) {
         return;
       }
 
       // If Tab from topLink or shift+Tab from bottomLink, focus the map element
       const targetId = (event.target as HTMLElement).id;
       let linkId = '';
-      if (targetId.endsWith('-toplink')) linkId = 'toplink';
-      else if (targetId.endsWith('-bottomlink')) linkId = 'bottomlink';
+      if (targetId.endsWith('-wcag-toplink')) linkId = 'toplink';
+      else if (targetId.endsWith('-wcag-bottomlink')) linkId = 'bottomlink';
       if (
         (event.code === 'Tab' && !event.shiftKey && linkId === 'toplink') ||
         (event.code === 'Tab' && event.shiftKey && linkId === 'bottomlink')
@@ -280,54 +299,37 @@ export function FocusTrapDialog(props: FocusTrapProps): JSX.Element {
         // prevent the event to tab to inner map
         event.preventDefault();
         event.stopPropagation();
-        navigationLinkRef.current = linkId === 'toplink' ? 'bottomlink' : 'toplink';
+        navigationLinkRef.current = linkId === 'toplink' ? 'wcag-bottomlink' : 'wcag-toplink';
 
         setOpen(true);
-        // when map element get focus and focus is not trap, show dialog window
-        // if user move the mouse over the map, cancel the dialog
-        // remove the top and bottom link from focus cycle and start the FocusTrap
-        document.addEventListener('keydown', handleScrolling);
-        if (shellElementRef.current) {
-          // Remove previous listener if it exists to prevent accumulation
-          if (mouseMoveHandlerRef.current) {
-            shellElementRef.current.removeEventListener('mousemove', mouseMoveHandlerRef.current);
-          }
-
-          // Create named handler so we can remove it manually after real movement
-          const handleMouseMove = (mouseEvent: MouseEvent): void => {
-            // Only exit WCAG mode if mouse actually moved (not a window resize event)
-            if (mouseEvent.movementX !== 0 || mouseEvent.movementY !== 0) {
-              // Real movement detected - remove listener and exit WCAG mode
-              if (mouseMoveHandlerRef.current && shellElementRef.current) {
-                shellElementRef.current.removeEventListener('mousemove', mouseMoveHandlerRef.current);
-                mouseMoveHandlerRef.current = undefined;
-              }
-              setOpen(false);
-              exitFocus();
-            }
-          };
-
-          // Store and add the listener
-          mouseMoveHandlerRef.current = handleMouseMove;
-          shellElementRef.current.addEventListener('mousemove', handleMouseMove);
-        }
+        // Show the entry prompt at the viewer's keyboard-navigation boundary.
       }
     },
-    [exitFocus, handleScrolling]
+    [mapId]
   );
-  useEventListener<HTMLElement>('keydown', manageLinks, getGVElementById(focusTrapId, 'bottomlink'));
-  useEventListener<HTMLElement>('keydown', manageLinks, getGVElementById(focusTrapId, 'toplink'));
+  useEventListener<HTMLElement>('keydown', manageLinks, DomHelper.getWCAGBottomLink(mapId));
+  useEventListener<HTMLElement>('keydown', manageLinks, DomHelper.getWCAGTopLink(mapId));
 
   /**
    * Focuses the enable button when the modal opens.
    */
   useEffect(() => {
+    logger.logTraceUseEffect('FOCUS-TRAP - focus enable button', open, mapId);
     if (!open) return undefined;
 
     const delayJob = doTimeout(FOCUS_DELAY);
+    const initialFocus = DomHelper.getActiveElement();
     delayJob.promise
       .then((result) => {
-        if (result === 'timeout') getGVElementById(focusTrapId, 'enable-focus')?.focus();
+        const currentFocus = DomHelper.getActiveElement();
+        if (
+          result === 'timeout' &&
+          (currentFocus === initialFocus ||
+            currentFocus?.tagName === 'BODY' ||
+            currentFocus?.id === DomHelper.buildGVElementId(mapId, 'enable-focus'))
+        ) {
+          DomHelper.getGVElementById(mapId, 'enable-focus')?.focus();
+        }
       })
       .catch((error) => {
         logger.logError('FocusTrapDialog enable-focus delay rejected unexpectedly:', error);
@@ -336,13 +338,13 @@ export function FocusTrapDialog(props: FocusTrapProps): JSX.Element {
     return () => {
       delayJob.cancel();
     };
-  }, [open, focusTrapId]);
+  }, [open, mapId]);
 
   /**
    * Logs the currently active focused element for debugging.
    */
   function handleFocusIn(): void {
-    const activeEl = document.activeElement;
+    const activeEl = DomHelper.getActiveElement();
     if (activeEl) {
       logger.logDebug('FOCUS-TRAP Focused element:', activeEl, 'id:', activeEl.id, 'class:', activeEl.className);
     }
@@ -363,23 +365,27 @@ export function FocusTrapDialog(props: FocusTrapProps): JSX.Element {
 
   return (
     <Modal
-      container={getGVRootElement(focusTrapId)}
-      modalId={focusTrapId}
+      container={gvRootElement}
+      modalId={mapId}
       open={open}
-      aria-labelledby={`${focusTrapId}-wcag-dialog-title`}
-      aria-describedby={`${focusTrapId}-wcag-dialog-description`}
+      aria-labelledby={`${mapId}-wcag-dialog-title`}
+      aria-describedby={`${mapId}-wcag-dialog-description`}
       fullScreen={fullScreen}
+      width={fullScreen ? '100%' : '32rem'}
+      disableRestoreFocus
       sx={memoSxClasses.trap}
-      titleId={`${focusTrapId}-wcag-dialog-title`}
+      titleId={`${mapId}-wcag-dialog-title`}
       title={t('keyboardnav.focusdialog.title')}
-      contentTextId={`${focusTrapId}-wcag-dialog-description`}
-      contentModal={<UseHtmlToReact htmlContent={t('keyboardnav.focusdialog.main')} />}
+      contentTextId={`${mapId}-wcag-dialog-description`}
+      contentModal={
+        <UseHtmlToReact htmlContent={t(isDynamic ? 'keyboardnav.focusdialog.main' : 'keyboardnav.focusdialog.mainStatic')} omitWrappers />
+      }
       actions={
         <>
-          <Button id={`${focusTrapId}-enable-focus`} autoFocus onClick={handleEnable} type="text" sx={memoSxClasses.modalButton}>
+          <Button id={`${mapId}-enable-focus`} autoFocus onClick={handleEnable} type="text" sx={memoSxClasses.modalButton}>
             {t('keyboardnav.focusdialog.button.enable')}
           </Button>
-          <Button id={`${focusTrapId}-skip-focus`} onClick={handleSkip} type="text" sx={memoSxClasses.modalButton}>
+          <Button id={`${mapId}-skip-focus`} onClick={handleSkip} type="text" sx={memoSxClasses.modalButton}>
             {t('keyboardnav.focusdialog.button.skip')}
           </Button>
         </>
