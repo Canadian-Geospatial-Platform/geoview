@@ -53,6 +53,22 @@
         }
       }
 
+      // Reads the requested tileset from the query string, encoded or not: "?tileset=<url>" or a bare "?<url>".
+      // The value is taken verbatim (not split on & or ?) so a pasted URL keeps its own query string.
+      function getRequestedTileset() {
+        const query = window.location.search.slice(1);
+        const hasKey = query.startsWith('tileset=');
+        let value = hasKey ? query.slice('tileset='.length) : query;
+        try {
+          value = decodeURIComponent(value);
+        } catch (e) {
+          // Not percent-encoded (e.g. a literal %): keep it as pasted
+        }
+        // A bare query must be an absolute http(s) URL; anything else (e.g. "?lang=fr") is not a tileset
+        if (!hasKey && !/^https?:\/\//i.test(value)) return null;
+        return resolveUrl(value);
+      }
+
       async function fetchJson(url) {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
@@ -62,7 +78,7 @@
       async function start() {
         const mapEl = document.getElementById('map3D');
         const input = document.getElementById('config-url');
-        const requested = resolveUrl(new URLSearchParams(window.location.search).get('tileset'));
+        const requested = getRequestedTileset();
 
         // The side file holds the plugin's default options, used as a base for a requested tileset
         let sideOptions = {};
