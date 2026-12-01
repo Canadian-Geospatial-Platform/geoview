@@ -172,6 +172,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testWMSLayerWithDatacubeMSI`                 | test      | Test a WMS with Datacube MSI                                                             |
 | `testWMSLayerWithDatacubeMSINoFullSubLayers`  | test      | Test a WMS with Datacube MSI                                                             |
 | `testWMSBadUrl`                               | testError | Test a WMS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testWmsLayerRestrictionFixture`              | test      | Test WMS LAYERS URL restrictions scope discovered and final Add Layer entries             |
 
 #### 1.2.5 WFS
 
@@ -182,6 +183,9 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testWFSLayerWithGeometCurrentConditions` | test      | Test a WFS with Geomet Current Conditions                                                       |
 | `testWFSBadUrl`                           | testError | Test a WFS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_        |
 | `testWFSOkayUrlNoCap`                     | testError | Test a WFS config with a okay url but no capabilities... _(expects `LayerNoCapabilitiesError`)_ |
+| `testOgcLayerRestrictionFixtures`         | test      | Test WFS LAYERS URL parsing, discovery scoping, and final Add Layer configuration               |
+| `testOgcLayerRestrictionUnknownId`        | testError | Test an unadvertised WFS LAYERS identifier raises validation feedback                           |
+| `testOgcLayerRestrictionEmptyId`          | testError | Test an empty WFS LAYERS identifier is rejected                                                |
 
 #### 1.2.6 GeoJSON
 
@@ -247,6 +251,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | -------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------- |
 | `testStandaloneGeocoreWithAirborne`          | test | Test Geocore with Airborne                                                                                           |
 | `testInitGeocoreEsriFeaturePreservesLayerId` | test | Test Add Layer GeoCore initialization produces the expected configuration with only the selected FeatureServer layer |
+| `testGeocoreMissingOrEmptyEntriesFallback`  | test | Test missing and empty GeoCore sublayer lists use resolved entries and retain overrides                              |
 
 #### 1.2.13 Settings Cascade
 
