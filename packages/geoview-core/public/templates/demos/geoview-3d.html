@@ -41,25 +41,16 @@
       const MAP_CONFIG_URL = new URL('./configs/demo-3d-config.json', window.location.href).href;
       const SIDE_CONFIG_URL = new URL('./configs/demo-3d-config-tiles-3d.json', window.location.href).href;
 
-      // Returns an absolute http(s) URL, or null if the value is not usable
+      // Returns an absolute http(s) URL, or null if the value is empty or not usable
       function resolveUrl(value) {
+        // An empty value would otherwise resolve to the page's own URL
+        if (!value) return null;
         try {
           const url = new URL(value, window.location.href);
           return /^https?:$/.test(url.protocol) ? url.href : null;
         } catch (e) {
           return null;
         }
-      }
-
-      // Finds "tilesetUrl" anywhere in a parsed JSON object
-      function findTilesetUrl(node) {
-        if (!node || typeof node !== 'object') return null;
-        if (typeof node.tilesetUrl === 'string') return node.tilesetUrl;
-        for (const value of Object.values(node)) {
-          const found = findTilesetUrl(value);
-          if (found) return found;
-        }
-        return null;
       }
 
       async function fetchJson(url) {
@@ -71,9 +62,9 @@
       async function start() {
         const mapEl = document.getElementById('map3D');
         const input = document.getElementById('config-url');
-        const requested = resolveUrl(new URLSearchParams(window.location.search).get('tileset') || '');
+        const requested = resolveUrl(new URLSearchParams(window.location.search).get('tileset'));
 
-        // The side file holds the plugin's default options (read only for the box and as a base)
+        // The side file holds the plugin's default options, used as a base for a requested tileset
         let sideOptions = {};
         try {
           const side = await fetchJson(SIDE_CONFIG_URL);
@@ -90,10 +81,8 @@
           mapConfig.corePackagesConfig = [...others, { 'tiles-3d': { ...sideOptions, tilesetUrl: requested } }];
           mapEl.removeAttribute('data-config-url');
           mapEl.setAttribute('data-config', JSON.stringify(mapConfig));
-        } else {
-          // Default: map loads from data-config-url and the plugin reads the side file
-          input.value = findTilesetUrl(sideOptions) || '';
         }
+        // Otherwise the box stays empty, the map loads from data-config-url and the plugin reads the side file
         cgpv.init();
         if (requested) open3DPanelWhenMapSettled();
       }
