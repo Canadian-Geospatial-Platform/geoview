@@ -4,6 +4,7 @@ import type { TypeMapMouseInfo } from '@/api/types/map-schema-types';
 import { AbstractController } from './abstract-controller';
 import type { ControllerRegistry } from '@/core/controllers/base/controller-registry';
 import type { TypeFeatureInfoResultSet } from '@/core/stores/states/feature-info-state';
+import type { TypeMapClickOrigin } from '@/core/stores/states/map-state';
 import { getStoreAppIsFullscreenActive, getStoreAppIsFullscreenFallback } from '@/core/stores/states/app-state';
 import { DomHelper } from '@/core/utils/dom-helper';
 import type { MapViewer } from '@/geo/map/map-viewer';
@@ -88,10 +89,15 @@ export class AbstractMapViewerController extends AbstractController {
    *
    * @param coordinates - The coordinates of the map click event
    * @param abortSignal - Optional signal to abort the operation
+   * @param clickOrigin - The query input origin, defaults to other
    */
-  performMapClickAction(coordinates: TypeMapMouseInfo, abortSignal?: AbortSignal): Promise<TypeFeatureInfoResultSet> {
+  performMapClickAction(
+    coordinates: TypeMapMouseInfo,
+    abortSignal?: AbortSignal,
+    clickOrigin: TypeMapClickOrigin = 'other'
+  ): Promise<TypeFeatureInfoResultSet> {
     // Redirect to map controller
-    this.getControllersRegistry().mapController.setClickCoordinates(coordinates, abortSignal);
+    this.getControllersRegistry().mapController.setClickCoordinates(coordinates, abortSignal, clickOrigin);
 
     // Perform a query at the clicked lonlat using layerSetController
     return this.getControllersRegistry().layerSetController.queryAtLonLat(coordinates.lonlat);
