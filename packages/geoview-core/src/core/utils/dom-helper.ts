@@ -179,6 +179,40 @@ export abstract class DomHelper {
   }
 
   /**
+   * Hovers a button and waits for its newly mounted tooltip, including body-level portals.
+   *
+   * Callers must serialize page interactions so another viewer cannot open a competing tooltip.
+   *
+   * @param button - The button whose tooltip should open
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns The newly rendered tooltip
+   * @throws {Error} When the tooltip is missing or multiple new tooltips appear
+   */
+  static async waitForButtonTooltip(button: HTMLElement, timeout?: number): Promise<HTMLElement> {
+    // Tooltip portals live outside the map root; retain existing nodes to exclude unrelated tooltips.
+    const existing = new Set(document.querySelectorAll('[role="tooltip"]'));
+    button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    const tooltip = await whenThisThen(() => {
+      const candidates = Array.from(document.querySelectorAll<HTMLElement>('[role="tooltip"]')).filter(
+        (element) => !existing.has(element) && element.checkVisibility()
+      );
+      if (candidates.length > 1) throw new Error(`Multiple tooltips opened while hovering button '${button.id}'`);
+      return candidates[0];
+    }, timeout);
+    if (!tooltip) throw new Error(`Tooltip not rendered for button '${button.id}'`);
+    return tooltip;
+  }
+
+  /**
+   * Ends a synthetic button hover so its tooltip can close.
+   *
+   * @param button - The hovered button
+   */
+  static endButtonHover(button: HTMLElement): void {
+    button.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+  }
+
+  /**
    * Gets the Data Table shortcut in a Layers panel, including when it is disabled.
    *
    * @param panel - The Layers panel to search
@@ -1193,6 +1227,20 @@ export abstract class DomHelper {
   }
 
   /**
+   * Reads the displayed label of an app-bar button or footer tab.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The tab identifier
+   * @param containerType - The container hosting the tab
+   * @returns The accessible app-bar label or visible footer label, if rendered
+   */
+  static getTabLabel(mapId: string, tabId: string, containerType: TypeContainerBox): string | undefined {
+    return containerType === CONTAINER_TYPE.APP_BAR
+      ? (this.getAppBarButton(mapId, tabId)?.getAttribute('aria-label') ?? undefined)
+      : this.getGVElementById(mapId, `tab-${tabId}`)?.textContent?.trim();
+  }
+
+  /**
    * Builds the DOM id for a map's measurement button.
    *
    * @param mapId - The map identifier
@@ -1698,6 +1746,18 @@ export abstract class DomHelper {
     }
 
     /**
+     * Reads a displayed field value from the Details feature table.
+     *
+     * @param mapId - The map identifier
+     * @param label - The field's displayed label
+     * @returns The field text, if the table and field are rendered
+     */
+    static getFieldValue(mapId: string, label: string): string | undefined {
+      const table = DomHelper.getAppBarPanelDetails(mapId)?.querySelector('.details-feature-info-table table');
+      return table ? this.getFeatureInfoRows(table).find((row) => row.label === label)?.value : undefined;
+    }
+
+    /**
      * Waits for the Details zoom-to-results button, optionally in a specific disabled state.
      *
      * @param mapId - The map identifier
@@ -1801,6 +1861,24 @@ export abstract class DomHelper {
   };
 
   // #endregion DETAILS SPECIFIC
+
+  // #region TIME-SLIDER SPECIFIC
+
+  /**
+   * Reads localized value text from the Time Slider's rendered thumbs.
+   *
+   * @param mapId - The map identifier
+   * @returns Numeric timestamps and their accessible formatted dates
+   */
+  static getTimeSliderDateValues(mapId: string): { value: number; text: string | undefined }[] {
+    const panel = this.getGVElementById(mapId, 'panel-time-slider') ?? this.getAppBarPanel(mapId, 'time-slider');
+    return Array.from(panel?.querySelectorAll<HTMLInputElement>('input[type="range"]') ?? []).map((input) => ({
+      value: Number(input.value),
+      text: input.getAttribute('aria-valuetext') ?? undefined,
+    }));
+  }
+
+  // #endregion TIME-SLIDER SPECIFIC
 
   // #region DATA-TABLE SPECIFIC
 

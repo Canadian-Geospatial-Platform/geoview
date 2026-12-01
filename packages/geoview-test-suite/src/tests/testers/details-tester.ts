@@ -1302,6 +1302,85 @@ export class DetailsTester extends GVAbstractTester {
     );
   }
   /**
+   * Tests that an already rendered Details date follows both language changes.
+   *
+   * @returns The expected and displayed date for each language
+   */
+  testDateLanguageSwitch(): Promise<Test<{ expected: string; actual: string | undefined }[]>> {
+    const mapId = this.getMapId();
+
+    // Preserve the incoming locale and UI state rather than assuming an English runner with closed panels.
+    const originalLanguage = getStoreAppDisplayLanguage(mapId);
+    const originalSelection = getStoreDetailsSelectedLayerPath(mapId);
+    const restorePanels = this.preserveShortcutPanelState();
+    const initialExtent = this.getMapViewer().getView().calculateExtent();
+    let rootLayerPath: string | undefined;
+    return this.test(
+      'Test Details dates update when switching English and French...',
+      async (test): Promise<{ expected: string; actual: string | undefined }[]> => {
+        // Keep the same queried feature mounted while only its display language changes.
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (root): void => {
+            // Retain the cleanup path even if fixture loading fails after registration.
+            rootLayerPath = root;
+          },
+        });
+
+        // Use the map-click flow to populate Details and expose its feature table before reading the date.
+        await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.ONTARIO_CENTER_LONLAT);
+        await this.openShortcutPanel(test, 'details');
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(layer.getLayerPath());
+        await DomHelper.waitForReactIdle();
+
+        // Capture the raw date once so each locale is checked against the same source value.
+        const feature = getStoreDetailsFeatures(mapId, layer.getLayerPath())?.[getStoreDetailsCurrentFeatureIndex(mapId)];
+        const date = feature?.fieldInfo.creationDate?.value;
+        if (!(date instanceof Date)) throw new Error('The polygon fixture did not return a creationDate Date value');
+        const legend = getStoreLayerLegendLayerByPath(mapId, layer.getLayerPath());
+        const observations: { expected: string; actual: string | undefined }[] = [];
+
+        // Read actual table text after each switch, including the switch back to English.
+        for (const language of ['en', 'fr', 'en'] as const) {
+          test.addStep(`Switching Details date display to ${language}...`);
+          // eslint-disable-next-line no-await-in-loop -- Each locale must render before switching the shared map again.
+          await this.getMapViewer().setLanguage(language);
+
+          // Match Details' effective layer overrides, falling back to the map's format and timezone.
+          const expected = DateMgt.formatDate(
+            date,
+            (legend?.displayDateFormat ?? getStoreAppDisplayDateFormatDefault(mapId).datetimeFormat)[language],
+            language,
+            legend?.displayDateTimezone ?? getStoreAppDisplayDateTimezone(mapId),
+            legend?.dateTemporalMode ?? DateMgt.DEFAULT_TEMPORAL_MODE
+          );
+
+          // A completed language change does not guarantee React has replaced the displayed date yet.
+          // eslint-disable-next-line no-await-in-loop -- Capture this locale's rendered date before proceeding.
+          await whenThisThen(() => DomHelper.Details.getFieldValue(mapId, 'Creation Date') === expected, TestConstants.UI_STATE_TIMEOUT_MS);
+          observations.push({ expected, actual: DomHelper.Details.getFieldValue(mapId, 'Creation Date') });
+        }
+        return observations;
+      },
+      (test, observations): void => {
+        // Require all three observations so switching back to English is covered as well as switching to French.
+        test.addStep('Verifying the rendered date uses each selected locale without re-querying...');
+        Test.assertIsArrayLengthEqual(observations, 3);
+        observations.forEach(({ actual, expected }): void => Test.assertIsEqual(actual, expected));
+      },
+      async (test): Promise<void> => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+
+        // Restore the original selection only after fixture removal, which can change the selected layer.
+        await this.getMapViewer().setLanguage(originalLanguage);
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(originalSelection);
+        await this.getControllersRegistry().mapController.zoomToExtent(initialExtent, false);
+        await restorePanels();
+      }
+    );
+  }
+
+  /**
    * Waits for fresh coordinate data and captures the corresponding rendered content.
    *
    * @param coordinate - The longitude/latitude expected from the most recent map click

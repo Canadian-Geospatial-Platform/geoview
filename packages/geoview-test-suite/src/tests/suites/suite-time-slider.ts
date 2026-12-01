@@ -44,7 +44,8 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
       <b>Reset</b> — Restore registered defaults without changing the saved default values<br/>
       <b>Overlap constraints</b> — Discrete timestamps and stepped continuous values are constrained for both active-thumb directions<br/>
       <b>Group dimension</b> — Verify WMS group/sub-layer flags and time-slider store entries, with VPN-aware execution<br/>
-      <b>Layers shortcut</b> — Click the temporal layer shortcut and verify Time Slider opens with that layer selected`;
+      <b>Layers shortcut</b> — Click the temporal layer shortcut and verify Time Slider opens with that layer selected<br/>
+      <b>Language</b> — Reformat unchanged slider timestamps in English, French, and English again`;
   }
 
   /**
@@ -53,7 +54,7 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 6;
+    return 7;
   }
 
   /**
@@ -100,6 +101,7 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
     await this.#timeSliderTester.testConstrainValues();
     await this.#timeSliderTester.testWMSLayerLandcoverGroupDimensionFlags(this.getIsRunningOnVPN());
     await this.#timeSliderTester.testLayersToTimeSliderShortcut();
+    await this.#timeSliderTester.testDateLanguageSwitch();
 
     return;
   }

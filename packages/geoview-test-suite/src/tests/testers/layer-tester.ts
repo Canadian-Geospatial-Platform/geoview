@@ -34,9 +34,11 @@ import {
   getStoreLayerSelectedLayerPath,
 } from 'geoview-core/core/stores/states/layer-state';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
+import { getStoreAppDisplayLanguage } from 'geoview-core/core/stores/states/app-state';
 import { generateId, whenThisThen } from 'geoview-core/core/utils/utilities';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { CONTAINER_TYPE } from 'geoview-core/core/utils/constant';
+import type { TypeContainerBox } from 'geoview-core/core/types/global-types';
 import { LayerStatusErrorError } from 'geoview-core/core/exceptions/layer-exceptions';
 import type { LayerNoCapabilitiesError } from 'geoview-core/core/exceptions/layer-exceptions';
 import { LayerServiceMetadataUnableToFetchError } from 'geoview-core/core/exceptions/layer-exceptions';
@@ -4204,9 +4206,113 @@ export class LayerTester extends GVAbstractTester {
     );
   }
 
+  /**
+   * Tests that reloading GeoCore layers during language switching updates their displayed names.
+   *
+   * @returns English, French, and restored English layer-name snapshots
+   */
+  testGeocoreLanguageSwitch(): Promise<Test<string[][]>> {
+    const mapId = this.getMapId();
+
+    // Preserve the actual incoming locale and selection, including French runner pages.
+    const originalLanguage = getStoreAppDisplayLanguage(mapId);
+    const originalSelection = getStoreLayerSelectedLayerPath(mapId) ?? '';
+    const restorePanels = this.preserveShortcutPanelState();
+    let rootLayerPath: string | undefined;
+    return this.test(
+      'Test GeoCore layer names update from English to French and back...',
+      async (test): Promise<string[][]> => {
+        // Establish the baseline before adding a fixture whose catalog supplies bilingual names.
+        await this.getMapViewer().setLanguage('en');
+        const layer = await this.addLayerCommemorativeViaGeocore(test, {
+          onLayerPath: (root): void => {
+            // Track the assigned root rather than assuming the UUID was added without a duplicate suffix.
+            rootLayerPath = root;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+        const { layerController } = this.getControllersRegistry();
+
+        // Read the label from the same Layers container opened by the navigation helper.
+        await this.openShortcutPanel(test, 'layers');
+        const containerType = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('layers') ? 'footerBar' : 'appBar';
+        await DomHelper.waitForLayerBoxInLayersPanel(mapId, layerPath, containerType, TestConstants.UI_STATE_TIMEOUT_MS);
+
+        // Keep the English snapshot for both the French difference check and the switch-back comparison.
+        const english = this.#readLanguageSwitchNames(layerPath, containerType);
+        const snapshots = [english];
+
+        // GeoCore names are refreshed only when the public language API's reload flag is enabled.
+        for (const language of ['fr', 'en'] as const) {
+          const previousConfig = layerController.getLayerEntryConfig(layerPath);
+          test.addStep(`Switching to ${language} and waiting for the replacement GeoCore layer...`);
+          // eslint-disable-next-line no-await-in-loop -- A second switch must not interrupt this language's GeoCore reload.
+          await this.getMapViewer().setLanguage(language, true);
+
+          // A loaded layer with the same path may still be the old instance; require replacement first.
+          // eslint-disable-next-line no-await-in-loop -- Wait for the replacement rather than observing the previous language's layer.
+          await whenThisThen(() => {
+            const config = layerController.getLayerEntryConfigIfExists(layerPath);
+            return config && config !== previousConfig && config.layerStatus === 'loaded';
+          });
+          // eslint-disable-next-line no-await-in-loop -- Finish legend loading before reading this language's names.
+          await this.waitLayerAtLayerPath(test, layerPath);
+          // eslint-disable-next-line no-await-in-loop -- Capture this language's synchronized labels before switching back.
+          await whenThisThen(() => {
+            const names = this.#readLanguageSwitchNames(layerPath, containerType);
+            return (
+              names.every((name) => !!name && name === names[0]) && (language === 'fr' ? names[0] !== english[0] : names[0] === english[0])
+            );
+          }, TestConstants.UI_STATE_TIMEOUT_MS);
+          snapshots.push(this.#readLanguageSwitchNames(layerPath, containerType));
+        }
+        return snapshots;
+      },
+      (test, snapshots): void => {
+        // Each locale must agree across runtime, store, and DOM; a translated label alone is insufficient.
+        test.addStep('Verifying runtime, legend store, and Layers labels follow both language changes...');
+        Test.assertIsArrayLengthEqual(snapshots, 3);
+        snapshots.forEach((names): void => {
+          Test.assertIsEqual(names[0].length > 0, true);
+          Test.assertIsArrayEqual(names, [names[0], names[0], names[0]]);
+        });
+
+        // Require an actual translation followed by an exact return to the original English names.
+        Test.assertIsEqual(snapshots[0][0] !== snapshots[1][0], true);
+        Test.assertIsArrayEqual(snapshots[2], snapshots[0]);
+      },
+      async (test): Promise<void> => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+
+        // Restore remaining GeoCore layers in the incoming locale before restoring the selected layer.
+        await this.getMapViewer().setLanguage(originalLanguage, true);
+        await this.getControllersRegistry().layerController.waitForLayersLoaded();
+        this.getControllersRegistry().layerController.setSelectedLayerPath(originalSelection);
+        await restorePanels();
+      }
+    );
+  }
+
   // #endregion LAYER FUNCTIONS
 
   // #region PRIVATE METHODS
+
+  /**
+   * Reads the runtime, legend-store, and rendered names of a language-switch fixture.
+   *
+   * @param layerPath - The fixture's layer path
+   * @param containerType - The container hosting Layers
+   * @returns Names in runtime, store, and DOM order
+   */
+  #readLanguageSwitchNames(layerPath: string, containerType: TypeContainerBox): string[] {
+    const mapId = this.getMapId();
+    return [
+      this.getControllersRegistry().layerController.getGeoviewLayer(layerPath).getLayerName(),
+      getStoreLayerLegendLayerByPath(mapId, layerPath)?.layerName ?? '',
+      DomHelper.getLayerBoxLayerName(mapId, layerPath, containerType) ?? '',
+    ];
+  }
 
   /**
    * Adds the ZPEGT WMS group and verifies its resolved name and metadata-derived sublayer names.

@@ -51,7 +51,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       <b>North arrow</b> — Rotation computation under LCC projection<br/>
       <b>Vector tiles</b> — Projection warning<br/>
       <b>Geometry</b> — Geometry group z-index updates<br/>
-      <b>Language</b> — Runtime language switch<br/>
+      <b>Language</b> — Runtime language flag and English/French navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
       <b>UI tabs</b> — Footer bar selection, app bar selection, then footer bar tab creation<br/>
       <b>Fullscreen</b> — Restore the original view without interaction; preserve the current view after interaction<br/>
       <b>UI</b> — Details panel guide Top anchor; footer-height getter for non-React consumers<br/>
@@ -149,9 +149,13 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     await this.#mapTester.testControllerGetFooterHeight();
 
     // Page-scrolling fixtures must not run alongside other UI/map mutations, including other maps under "Run all".
+    // The language inventory already acquired page exclusivity; keep it for the scrolling fixtures.
+    // Tooltip portals are page-level; other maps must not interact while checking the language inventory.
     await this.waitForPageExclusivity();
 
-    // Now that the suite has exclusivity, test scrolling
+    // Language changes affect every rendered panel; do not overlap other UI tests.
+    await this.#mapTester.testLanguageSwitchUI('fr');
+    await this.#mapTester.testLanguageSwitchUI('en');
     await this.#mapTester.testMapSectionScroll('partial');
     await this.#mapTester.testMapSectionScroll('transitions');
     await this.#mapTester.testMapSectionScroll('visible');

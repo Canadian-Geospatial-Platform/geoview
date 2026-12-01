@@ -137,10 +137,18 @@ Use the buttons above Map 1 to test both paths.
 
 | Test                | Description                   | Steps                                                                     | Expected Result                                                 | Auto |
 | ------------------- | ----------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------- | ---- |
-| Switch EN → FR      | UI updates to French          | 1. On Map 1, switch language to French                                    | All UI text (buttons, labels, tabs, tooltips) updates to French | M    |
-| Switch FR → EN      | UI updates to English         | 1. Switch back to English                                                 | All UI text updates to English                                  | M    |
-| Layer names update  | GeoCore names follow language | 1. Switch language with GeoCore layers loaded (Map 1 has a GeoCore layer) | Layer names update to the new language                          | C    |
-| Date formats update | Dates follow locale           | 1. Switch language<br>2. Check time slider and details panel              | Date displays use the new locale format                         | M    |
+| Switch EN → FR      | UI inventory updates to French | 1. On Map 1, switch language to French                                   | Defined control labels, panel tabs, and tooltips update to French | A    |
+| Switch FR → EN      | UI inventory updates to English | 1. Switch back to English                                               | The same inventory updates to English                            | A    |
+| Layer names update  | GeoCore names follow language | 1. Switch language with GeoCore reloading enabled (Map 1 has a GeoCore layer) | Runtime, legend-store, and rendered layer names update in both directions | A    |
+| Date formats update | Dates follow locale           | 1. Switch language<br>2. Check time slider and details panel              | Selected feature dates and slider thumb dates use the new locale without replacing their source values | A    |
+
+> Automated by `MapTester.testLanguageSwitchUI` (both directions), `LayerTester.testGeocoreLanguageSwitch`,
+> and `testDateLanguageSwitch` in both `DetailsTester` and `TimeSliderTester`.
+> The UI inventory covers Zoom in/out, Home, Full screen, Settings, About, and configured Export button labels and actual tooltips;
+> configured core-panel labels cover Details, Legend, Layers, Data Table, Guide, and app-bar Geolocator.
+> This is a defined regression inventory, not an exhaustive audit of every string in every plugin.
+> GeoCore names require `setLanguage(language, true)`; the default UI-only switch does not reload catalog layers.
+> See the [test catalog](../../app/testing/test-catalog.md).
 
 ## Two-Map Shortcuts
 

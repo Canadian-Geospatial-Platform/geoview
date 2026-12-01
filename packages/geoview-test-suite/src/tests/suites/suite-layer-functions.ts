@@ -62,7 +62,8 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
       <b>Text visibility</b> — Layer controller updates synchronize the vector layer's independent text flag and legend store<br/>
       <b>WMS styles</b> — Named and repeated selections synchronize runtime, source STYLES, and legend store; empty selections preserve the active style<br/>
       <b>ESRI geometry pairing</b> — Dynamic feature geometry and OBJECTID pairing<br/>
-      <b>WMS and ESRI class filtering</b> — Toggling Cities and freshet classes filters rendered WMS, Dynamic, and Feature layers`;
+      <b>WMS and ESRI class filtering</b> — Toggling Cities and freshet classes filters rendered WMS, Dynamic, and Feature layers<br/>
+      <b>GeoCore language</b> — Reloaded English/French names synchronize runtime, legend store, and Layers labels`;
   }
 
   /**
@@ -71,7 +72,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 30;
+    return 31;
   }
 
   /**
@@ -206,6 +207,9 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
 
     // Shortcut navigation changes shared panel state, so run it sequentially.
     await this.#layerTester.testLegendToLayersShortcut();
+
+    // Language-driven GeoCore reloads must not overlap any other layer operations.
+    await this.#layerTester.testGeocoreLanguageSwitch();
 
     return;
   }

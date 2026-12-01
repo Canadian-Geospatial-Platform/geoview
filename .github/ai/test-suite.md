@@ -60,6 +60,11 @@ Read only the linked section of each doc: search for its heading and read to the
 
 ### Gotchas & Pitfalls
 
+- Language-switch tests must check rendered text, not just the store flag. GeoCore name checks use
+  `setLanguage(language, true)` and wait for replacement config identity plus loading before reading names.
+  Button tooltips portal to the document body: use `DomHelper.waitForButtonTooltip` with exclusive page access
+  and always end the synthetic hover in cleanup.
+
 - `GeoJSON.createGeoviewLayerConfig` currently copies only entry IDs and names from shell entries.
   Fixture-specific initial settings must be assigned to the returned configuration before layer addition.
 
