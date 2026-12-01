@@ -570,6 +570,10 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 
 `testLegendToLayersShortcut` clicks the fixture's Legend settings shortcut and verifies that Layers opens with the correct layer selected. It restores the original panels and removes the fixture.
 
+`testGeocoreLanguageSwitch` reloads the bilingual commemorative GeoCore fixture through `setLanguage(language, true)`.
+It verifies English/French/English names agree across the runtime layer, legend store, and rendered Layers label,
+waiting for replacement configurations rather than accepting a stale loaded layer.
+
 #### 2.2.1 Layer Path Resolution
 
 [↑ Back to top](#table-of-contents)
@@ -685,28 +689,29 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 **Suite:** `suite-map` · **File:** `tests/suites/suite-map-functions.ts` · **Tester:** `MapTester` (`tests/testers/map-tester.ts`)
 **Execution:** Complex mixed — sequential `await` for state-modifying tests · **Guard:** None
 
-| Method                              | Type | Description                                                                                                         |
-| ----------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------- |
-| `testInitialMapState`               | test | Test projection                                                                                                     |
-| `testMapZoom`                       | test | Test zoom                                                                                                           |
-| `testSwitchProjectionAndExtent`     | test | Test switch projection back and forth, zoom and zoom to initial extent                                              |
-| `testMeasurementReprojection`       | test | Test line length and polygon perimeter/area across projection switches; preserve geographic coordinates and stop the active sketch |
-| `testGeometryGroupZIndex`           | test | Test geometry group z-index get/set operations                                                                      |
-| `testZoomToExtent`                  | test | Test zoom to lon/lat extent                                                                                         |
-| `testZoomToCoordinate`              | test | Test zoom to lon/lat coordinate                                                                                     |
-| `testFooterBarSelectTab`            | test | Test footer bar select tab                                                                                          |
-| `testAppBarSelectTab`               | test | Test app bar select tab                                                                                             |
-| `testFooterBarCreateTab`            | test | Test footer bar create custom tab                                                                                   |
-| `testSetLanguage`                   | test | Test set language to French                                                                                         |
-| `testCreateAndSetBasemap`           | test | Test create and set basemap                                                                                         |
-| `testNorthArrowRotationLCC`         | test | Test north arrow rotation in LCC projection for British Columbia                                                    |
-| `testNonQueryableLayerNotInDetails` | test | Test non-queryable layer not in details after map click                                                             |
-| `testLayerHoverableState`           | test | Test layer hoverable state in hoverFeatureInfoLayerSet                                                              |
-| `testVectorTileProjectionWarning`   | test | Test vector tile projection warning on projection switch                                                            |
-| `testFullscreenViewRestoration`     | test | Test exact view restoration without interaction and current view retention after interaction                        |
-| `testGuideDetailsPanelTopAnchor`    | test | Test selecting the Details panel and verifying the guide’s Top anchor behavior                                      |
-| `testControllerGetFooterHeight`     | test | Test `UIController.getFooterHeight()` from a non-React consumer                                                     |
-| `testCrosshairCoordinates`          | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation |
+| Method                                 | Type | Description                                                                                  |
+| -------------------------------------- | ---- | -------------------------------------------------------------------------------------------- |
+| `testInitialMapState`                  | test | Test projection                                                                              |
+| `testMapZoom`                          | test | Test zoom                                                                                    |
+| `testSwitchProjectionAndExtent`        | test | Test switch projection back and forth, zoom and zoom to initial extent                       |
+| `testGeometryGroupZIndex`              | test | Test geometry group z-index get/set operations                                               |
+| `testZoomToExtent`                     | test | Test zoom to lon/lat extent                                                                  |
+| `testZoomToCoordinate`                 | test | Test zoom to lon/lat coordinate                                                              |
+| `testFooterBarSelectTab`               | test | Test footer bar select tab                                                                   |
+| `testAppBarSelectTab`                  | test | Test app bar select tab                                                                      |
+| `testFooterBarCreateTab`               | test | Test footer bar create custom tab                                                            |
+| `testSetLanguage`                      | test | Test set language to French                                                                  |
+| `testLanguageSwitchUI('fr')`            | test | Switch English to French and verify the defined control/tab label inventory plus actual button tooltips. |
+| `testLanguageSwitchUI('en')`            | test | Switch French to English using the same inventory; restore the incoming language and remove the fixture. |
+| `testCreateAndSetBasemap`              | test | Test create and set basemap                                                                  |
+| `testNorthArrowRotationLCC`            | test | Test north arrow rotation in LCC projection for British Columbia                             |
+| `testNonQueryableLayerNotInDetails`    | test | Test non-queryable layer not in details after map click                                      |
+| `testLayerHoverableState`              | test | Test layer hoverable state in hoverFeatureInfoLayerSet                                       |
+| `testVectorTileProjectionWarning`      | test | Test vector tile projection warning on projection switch                                     |
+| `testFullscreenViewRestoration`        | test | Test exact view restoration without interaction and current view retention after interaction |
+| `testGuideDetailsPanelTopAnchor`       | test | Test selecting the Details panel and verifying the guide’s Top anchor behavior               |
+| `testControllerGetFooterHeight`        | test | Test `UIController.getFooterHeight()` from a non-React consumer                              |
+| `testCrosshairCoordinates`             | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation |
 
 > **TODO:** Add back `testPageScrollLock` (two cases, release newest/oldest first) in `MapTester` and register it in this suite (then update `getTestsTotalFinal()`). It checks that overlapping `DomHelper.lockPageScroll` locks keep the page locked until the last release, that repeated releases are harmless, and that the original overflow styles are restored. It was removed to avoid conflicts with the ongoing testing refactor; the implementation is in commit `a65be1b9ea` (#3742).
 
@@ -915,17 +920,18 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 **Suite:** `suite-details` · **File:** `tests/suites/suite-details.ts` · **Tester:** `DetailsTester` (`tests/testers/details-tester.ts`)
 **Execution:** Sequential · **Guard:** `details` must be in the app bar
 
-| Method                                               | Type | Description                                                                                                                                         |
-| ---------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `testClearAllHighlights`                             | test | Test Clear all highlights on layer _{layerPath}_ ...                                                                                                |
-| `testPolygonFeatureDetailsTable`                     | test | Check polygon Details field labels, values, images, and map-configured date formatting using a temporary fixture...                                 |
-| `testAirborneFeatureDetailsTable`                    | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent...                             |
-| `testCitiesFeatureDetailsTable`                      | test | Check rendered Cities WMS/WFS name and population using a temporary fixture...                                                                      |
-| `testShowCoordinateInfoToggle`                       | test | Toggle coordinate information, check decimal and DMS values after map clicks, hide content while disabled, and re-enable for the latest location... |
-| `testZoomToResultsGroupExtent`                       | test | Test group-result zoom using its own polygon fixture; removes the fixture and restores the map extent...                                            |
-| `testZoomToFeatureBoundAndPan`                       | test | Test bounded feature zoom and navigation using its own polygon fixture; removes the fixture and restores the map extent...                          |
-| `testZoomToResultsButtonUnavailableUntilViewChanges` | test | Test zoom-button availability using its own polygon fixture; removes the fixture and restores the map extent...                                     |
-| `testLayerSelectionPersistence`                      | test | Test Details layer selection persistence across map clicks using added GeoJSON polygons and Top Projects fixtures...                                |
+| Method                       | Type | Description                                          |
+| ---------------------------- | ---- | ---------------------------------------------------- |
+| `testClearAllHighlights`     | test | Test Clear all highlights on layer _{layerPath}_ ... |
+| `testPolygonFeatureDetailsTable` | test | Check polygon Details field labels, values, images, and map-configured date formatting using a temporary fixture... |
+| `testDateLanguageSwitch` | test | Keep a queried polygon feature selected while switching English/French/English; compare the rendered creation date with the selected locale's format. |
+| `testAirborneFeatureDetailsTable` | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent... |
+| `testCitiesFeatureDetailsTable` | test | Check rendered Cities WMS/WFS name and population using a temporary fixture... |
+| `testShowCoordinateInfoToggle` | test | Toggle coordinate information, check decimal and DMS values after map clicks, hide content while disabled, and re-enable for the latest location... |
+| `testZoomToResultsGroupExtent` | test | Test group-result zoom using its own polygon fixture; removes the fixture and restores the map extent... |
+| `testZoomToFeatureBoundAndPan` | test | Test bounded feature zoom and navigation using its own polygon fixture; removes the fixture and restores the map extent... |
+| `testZoomToResultsButtonUnavailableUntilViewChanges` | test | Test zoom-button availability using its own polygon fixture; removes the fixture and restores the map extent... |
+| `testLayerSelectionPersistence` | test | Test Details layer selection persistence across map clicks using added GeoJSON polygons and Top Projects fixtures... |
 
 ---
 
@@ -1004,6 +1010,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testConstrainValues`                      | test | Test Time Slider prevents dual-handle overlap for discrete and continuous ranges...              |
 | `testWMSLayerLandcoverGroupDimensionFlags` | test | Test WMS Landcover group dimension flags are set in the store on the group and its sub-layers... |
 | `testLayersToTimeSliderShortcut` | test | Click the temporal layer's Layers shortcut and verify Time Slider opens with that layer selected; restore panels and remove the fixture. |
+| `testDateLanguageSwitch` | test | Switch English/French/English on the selected temporal fixture; verify thumb timestamps remain unchanged and accessible dates use the selected locale. |
 
 ---
 

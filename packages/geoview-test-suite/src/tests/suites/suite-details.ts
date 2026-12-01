@@ -50,7 +50,8 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
       <b>Feature navigation</b> — Bound point-feature zoom; pan to small features, zoom out for larger features and avoid zooming back in<br/>
       <b>Button state</b> — Disable group zoom after fitting, re-enable it after view changes and stop feature-follow after switching layers<br/>
       <b>Selection</b> — Preserve the manually selected layer across map clicks<br/>
-      <b>Panel-aware zoom</b> — Keep the feature center clear of the open Details panel and map controls<br/>`;
+      <b>Panel-aware zoom</b> — Keep the feature center clear of the open Details panel and map controls<br/>
+      <b>Language</b> — Reformat the selected feature's date in English, French, and English again<br/>`;
   }
 
   /**
@@ -59,7 +60,7 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 11;
+    return 12;
   }
 
   /**
@@ -128,6 +129,9 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
 
     // Test zoom to feature with an open app-bar panel
     await this.#detailsTester.testZoomToFeatureWithPanelOffset();
+
+    // Changing language must not overlap queries or other panel interactions.
+    await this.#detailsTester.testDateLanguageSwitch();
 
     // Resolve when all done
     return;

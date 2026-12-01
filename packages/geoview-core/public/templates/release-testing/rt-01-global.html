@@ -121,7 +121,7 @@
       insertPageHeader();
 
       function switchLang(mapId, lang) {
-        cgpv.api.getMapViewer(mapId).setLanguage(lang);
+        cgpv.api.getMapViewer(mapId).setLanguage(lang, true);
       }
 
       function showMsg(mapId, type) {

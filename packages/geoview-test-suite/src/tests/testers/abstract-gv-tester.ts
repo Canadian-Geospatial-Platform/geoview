@@ -1704,7 +1704,7 @@ export abstract class GVAbstractTester extends AbstractTester {
   protected async clickPanelShortcut(test: Test, panel: HTMLElement, translationKey: string): Promise<void> {
     const label = getLocalizedMessage(getStoreAppDisplayLanguage(this.getMapId()), translationKey);
     test.addStep(`Clicking the "${label}" shortcut...`);
-    const button = await whenThisThen(() => DomHelper.getEnabledButtonByAccessibleLabel(panel, label), TestConstants.UI_STATE_TIMEOUT_MS);
+    const button = await whenThisThen(() => DomHelper.getEnabledButtonByAccessibleLabel(panel, label));
     if (!button) throw new Error(`The "${label}" shortcut was not rendered or enabled`);
     button.click();
   }

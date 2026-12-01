@@ -8,16 +8,17 @@ import { TestConstants } from './constants';
 import { TestError } from '../core/exceptions';
 import { Test } from '../core/test';
 import { GVAbstractTester } from './abstract-gv-tester';
-import { delay, generateId, getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { delay, generateId, whenThisThen, getLocalizedMessage } from 'geoview-core/core/utils/utilities';
 import type {
   Extent,
   TypeBasemapId,
   TypeMapState,
   TypeMapMouseInfo,
   TypeValidMapProjectionCodes,
+  TypeDisplayLanguage,
 } from 'geoview-core/api/types/map-schema-types';
-import { MEASURE_GROUP_KEY, PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
-import { GeoUtilities } from 'geoview-core/geo/utils/utilities';
+import type { TypeContainerBox } from 'geoview-core/core/types/global-types';
+import { PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab, getStoreUIFooterTabs } from 'geoview-core/core/stores/states/ui-state';
 import {
@@ -957,6 +958,73 @@ export class MapTester extends GVAbstractTester {
   }
 
   /**
+   * Tests rendered UI translations when switching between English and French.
+   *
+   * @param targetLanguage - The language to switch to from the opposite language
+   * @returns The translated navigation labels and configured panel labels
+   */
+  testLanguageSwitchUI(targetLanguage: TypeDisplayLanguage): Promise<Test<LanguageSwitchUIResult>> {
+    const mapId = this.getMapId();
+    const originalLanguage = getStoreAppDisplayLanguage(mapId);
+    const sourceLanguage = targetLanguage === 'fr' ? 'en' : 'fr';
+    const restorePanels = this.preserveShortcutPanelState();
+    let rootLayerPath: string | undefined;
+    return this.test(
+      `Test UI language switch ${sourceLanguage} to ${targetLanguage}...`,
+      async (test): Promise<LanguageSwitchUIResult> => {
+        // A queryable fixture exposes the configured Data Table tab for the inventory.
+        await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (root): void => {
+            rootLayerPath = root;
+          },
+        });
+
+        // Establish the opposite language even when the runner initially uses French.
+        test.addStep(`Preparing the ${sourceLanguage} UI...`);
+        await this.getMapViewer().setLanguage(sourceLanguage);
+        await DomHelper.waitForReactIdle();
+        const before = this.#readLanguageLabels();
+        const sourceTooltips = await this.#readLanguageTooltips();
+
+        // Observe rendered controls, not just the language flag or translation dictionary.
+        test.addStep(`Switching the rendered UI to ${targetLanguage}...`);
+        await this.getMapViewer().setLanguage(targetLanguage);
+        const expected = this.#getLanguageLabelKeys().map((key) => getLocalizedMessage(targetLanguage, key));
+        await whenThisThen(() => JSON.stringify(this.#readLanguageLabels()) === JSON.stringify(expected));
+        const tooltips = await this.#readLanguageTooltips();
+        return {
+          before,
+          after: this.#readLanguageLabels(),
+          expected,
+          language: getStoreAppDisplayLanguage(mapId),
+          sourceTooltips,
+          tooltips,
+          expectedTooltips: this.#getLanguageControls().map(({ key }) => getLocalizedMessage(targetLanguage, key)),
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying both translated navigation controls and the active language...');
+        Test.assertIsEqual(result.language, targetLanguage);
+        Test.assertIsArrayEqual(result.after, result.expected);
+        Test.assertIsEqual(JSON.stringify(result.before) !== JSON.stringify(result.after), true);
+
+        test.addStep('Verifying actual tooltip text updates for every inventory button...');
+        Test.assertIsArrayEqual(result.tooltips, result.expectedTooltips);
+        Test.assertIsEqual(JSON.stringify(result.sourceTooltips) !== JSON.stringify(result.tooltips), true);
+      },
+      async (test): Promise<void> => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+
+        // Restore the actual incoming language rather than assuming an English test page.
+        test.addStep(`Restoring language to ${originalLanguage}...`);
+        await this.getMapViewer().setLanguage(originalLanguage);
+        await restorePanels();
+      }
+    );
+  }
+
+  /**
    * Test selecting details panel and finding the "Top" anchor in the guide container.
    *
    * @returns A promise that resolves when the test completes
@@ -1273,6 +1341,92 @@ export class MapTester extends GVAbstractTester {
   }
 
   // #endregion PRIVATE METHODS - MEASUREMENT
+
+  // #region PRIVATE METHODS - LANGUAGE
+
+  /**
+   * Lists the configured panel labels covered by language-switch checks.
+   *
+   * @returns Panel identifiers and their hosting containers
+   */
+  #getLanguagePanels(): { tab: string; container: TypeContainerBox }[] {
+    const config = this.getMapViewer().mapFeaturesConfig;
+    return [
+      ...(config.appBar?.tabs.core ?? [])
+        .filter((tab) => ['details', 'legend', 'layers', 'data-table', 'guide', 'geolocator'].includes(tab))
+        .map((tab) => ({ tab, container: 'appBar' as const })),
+      ...(config.footerBar?.tabs.core ?? [])
+        .filter((tab) => ['details', 'legend', 'layers', 'data-table', 'guide'].includes(tab))
+        .map((tab) => ({ tab, container: 'footerBar' as const })),
+    ];
+  }
+
+  /**
+   * Lists navigation and app-bar controls in the language inventory.
+   *
+   * @returns Stable control identifiers paired with their translation keys
+   */
+  #getLanguageControls(): { suffix: string; key: string }[] {
+    return [
+      { suffix: 'button-zoom-in', key: 'mapnav.zoomIn' },
+      { suffix: 'button-zoom-out', key: 'mapnav.zoomOut' },
+      { suffix: 'button-home', key: 'mapnav.home' },
+      { suffix: 'button-fullscreen', key: 'mapnav.fullscreen' },
+      { suffix: 'appBar-settings-btn', key: 'appbar.settings' },
+      { suffix: 'appBar-version-btn', key: 'appbar.version' },
+      ...(this.getMapViewer().mapFeaturesConfig.appBar?.tabs.core.includes('export')
+        ? [{ suffix: 'appBar-export-modal-btn', key: 'appbar.export' }]
+        : []),
+    ];
+  }
+
+  /**
+   * Lists the expected translation keys in the rendered-label inventory's order.
+   *
+   * @returns Control keys followed by configured panel-title keys
+   */
+  #getLanguageLabelKeys(): string[] {
+    return [
+      ...this.#getLanguageControls().map(({ key }) => key),
+      ...this.#getLanguagePanels().map(({ tab }) => `${tab === 'data-table' ? 'dataTable' : tab}.title`),
+    ];
+  }
+
+  /**
+   * Reads translated navigation and configured panel labels from the rendered map.
+   *
+   * @returns Labels in the language inventory's stable order
+   */
+  #readLanguageLabels(): string[] {
+    const mapId = this.getMapId();
+    return [
+      ...this.#getLanguageControls().map(({ suffix }) => DomHelper.getGVElementById(mapId, suffix)?.getAttribute('aria-label') ?? ''),
+      ...this.#getLanguagePanels().map(({ tab, container }) => DomHelper.getTabLabel(mapId, tab, container) ?? ''),
+    ];
+  }
+
+  /**
+   * Opens and reads each inventory button's tooltip, closing it before the next hover.
+   *
+   * @returns Rendered tooltip text in control-inventory order
+   */
+  async #readLanguageTooltips(): Promise<string[]> {
+    const texts: string[] = [];
+    for (const { suffix } of this.#getLanguageControls()) {
+      const button = DomHelper.getGVElementById(this.getMapId(), suffix);
+      if (!button) throw new Error(`Language inventory button '${suffix}' is not rendered`);
+      try {
+        // eslint-disable-next-line no-await-in-loop -- Tooltips share a portal and must be opened one at a time.
+        const tooltip = await DomHelper.waitForButtonTooltip(button);
+        texts.push(tooltip.textContent?.trim() ?? '');
+      } finally {
+        DomHelper.endButtonHover(button);
+      }
+    }
+    return texts;
+  }
+
+  // #endregion PRIVATE METHODS - LANGUAGE
 
   // #region PRIVATE METHODS - MAP SECTION SCROLL
 
@@ -1760,6 +1914,17 @@ type TypeMeasurementReprojectionResult = {
   restored: TypeMeasurementSnapshot;
   /** Whether the active measurement sketch stopped on the first switch. */
   isSketchStopped: boolean;
+};
+
+/** Rendered UI observations for a directional language switch. */
+type LanguageSwitchUIResult = {
+  before: string[];
+  after: string[];
+  expected: string[];
+  language: TypeDisplayLanguage;
+  sourceTooltips: string[];
+  tooltips: string[];
+  expectedTooltips: string[];
 };
 
 /** Crosshair activation and drawing observations from a rendered view. */

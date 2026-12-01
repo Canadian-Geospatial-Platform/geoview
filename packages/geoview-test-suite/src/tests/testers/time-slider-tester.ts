@@ -2,6 +2,7 @@ import { TestConstants } from './constants';
 import { Test } from '../core/test';
 import { GVAbstractTester } from './abstract-gv-tester';
 import { TestSkippedError } from '../core/exceptions';
+import type { TypeDisplayLanguage } from 'geoview-core/api/types/map-schema-types';
 import {
   addStoreTimeSliderLayer,
   getStoreTimeSliderLayer,
@@ -13,7 +14,13 @@ import {
   waitForStoreTimeSliderLayer,
 } from 'geoview-core/core/stores/states/time-slider-state';
 import { getStoreLayerTimeDimension } from 'geoview-core/core/stores/states/layer-state';
-import type { TimeDimension } from 'geoview-core/core/utils/date-mgt';
+import { DateMgt, type TimeDimension } from 'geoview-core/core/utils/date-mgt';
+import {
+  getStoreAppDisplayLanguage,
+  getStoreAppDisplayDateFormatDefault,
+  getStoreAppDisplayDateTimezone,
+} from 'geoview-core/core/stores/states/app-state';
+import { getStoreLayerLegendLayerByPath } from 'geoview-core/core/stores/states/layer-state';
 import type { AbstractBaseGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-base-layer';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { TIMEOUT } from 'geoview-core/core/utils/constant';
@@ -544,6 +551,102 @@ export class TimeSliderTester extends GVAbstractTester {
         this.getControllersRegistry().layerController.setSelectedLayerPath(initialLayersLayer);
         await restorePanels();
       }
+    );
+  }
+  /**
+   * Tests localized Time Slider dates without replacing the selected temporal layer.
+   *
+   * @returns Whether every rendered thumb matches its locale-specific date
+   */
+  testDateLanguageSwitch(): Promise<Test<boolean[]>> {
+    const mapId = this.getMapId();
+
+    // Preserve the incoming locale, selected temporal layer, and panel state for later tests.
+    const originalLanguage = getStoreAppDisplayLanguage(mapId);
+    const originalSelection = getStoreTimeSliderSelectedLayerPath(mapId);
+    const restorePanels = this.preserveShortcutPanelState();
+    let rootLayerPath: string | undefined;
+    return this.test(
+      'Test Time Slider dates update when switching English and French...',
+      async (test): Promise<boolean[]> => {
+        const controller = this.getControllersRegistry().timeSliderController;
+        if (!controller) throw new Error('The Time Slider controller is unavailable');
+
+        // Register a real temporal fixture before opening the slider and selecting its layer.
+        const layer = await this.addLayerEsriDynamicHistoFloodEvents(test, {
+          onLayerPath: (root): void => {
+            // Capture the cleanup path before subsequent loading or UI waits can fail.
+            rootLayerPath = root;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+
+        // Layer loading and Time Slider registration are separate readiness conditions.
+        const slider = await waitForStoreTimeSliderLayer(mapId, layerPath);
+        await this.toggleFooterbarTab(test, 'time-slider', true);
+        controller.setSelectedLayerPathTimeSlider(layerPath);
+        const observations: boolean[] = [];
+
+        // Compare accessible dates with the timestamps on the same thumbs after each language change.
+        for (const language of ['en', 'fr', 'en'] as const) {
+          test.addStep(`Switching Time Slider date display to ${language}...`);
+          // eslint-disable-next-line no-await-in-loop -- Each locale must render before switching the shared map again.
+          await this.getMapViewer().setLanguage(language);
+
+          // Wait for React to reformat every thumb without changing the registered timestamps.
+          // eslint-disable-next-line no-await-in-loop -- Observe the current locale before starting the next switch.
+          await whenThisThen(() => this.#matchesDateLanguage(layerPath, language, slider.values));
+          observations.push(this.#matchesDateLanguage(layerPath, language, slider.values));
+        }
+        return observations;
+      },
+      (test, observations): void => {
+        // Cover the initial English render, French translation, and return to English.
+        test.addStep('Verifying each locale formats the unchanged slider timestamps...');
+        Test.assertIsArrayEqual(observations, [true, true, true]);
+      },
+      async (test): Promise<void> => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+
+        // Restore the original selection after fixture removal has updated the Time Slider store.
+        await this.getMapViewer().setLanguage(originalLanguage);
+        this.getControllersRegistry().timeSliderController?.setSelectedLayerPathTimeSlider(originalSelection);
+        await restorePanels();
+      }
+    );
+  }
+  /**
+   * Checks that rendered slider dates match the requested locale and original timestamps.
+   *
+   * @param layerPath - The selected temporal layer
+   * @param language - The locale to verify
+   * @param values - The timestamps captured before changing language
+   * @returns Whether every thumb has the expected timestamp and localized date
+   */
+  #matchesDateLanguage(layerPath: string, language: TypeDisplayLanguage, values: number[]): boolean {
+    const mapId = this.getMapId();
+    const slider = getStoreTimeSliderLayer(mapId, layerPath);
+    if (!slider) throw new Error(`Time Slider layer '${layerPath}' is no longer registered`);
+    const legend = getStoreLayerLegendLayerByPath(mapId, layerPath);
+    const thumbs = DomHelper.getTimeSliderDateValues(mapId);
+    return (
+      thumbs.length === values.length &&
+      thumbs.length > 0 &&
+      thumbs.every(
+        ({ value, text }, index) =>
+          value === values[index] &&
+          text ===
+            DateMgt.formatDate(
+              value,
+              (slider.displayDateFormat ?? legend?.displayDateFormat ?? getStoreAppDisplayDateFormatDefault(mapId).datetimeFormat)[
+                language
+              ],
+              language,
+              slider.displayDateTimezone ?? legend?.displayDateTimezone ?? getStoreAppDisplayDateTimezone(mapId),
+              slider.serviceDateTemporalMode ?? legend?.dateTemporalMode ?? DateMgt.DEFAULT_TEMPORAL_MODE
+            )
+      )
     );
   }
 }

@@ -542,7 +542,7 @@ export class DataTableTester extends GVAbstractTester {
 
         // Tab activation precedes the delayed layer selection and table rendering.
         await DomHelper.waitForTabSelected(mapId, 'data-table', 'footerBar');
-        await whenThisThen(() => getStoreDataTableSelectedLayerPath(mapId) === layerPath, TestConstants.UI_STATE_TIMEOUT_MS);
+        await whenThisThen(() => getStoreDataTableSelectedLayerPath(mapId) === layerPath);
         await DomHelper.DataTable.waitForDataTable(mapId);
         return layerPath;
       },
@@ -613,7 +613,7 @@ export class DataTableTester extends GVAbstractTester {
         const enabledButton = await whenThisThen(() => {
           const button = getButton();
           return button?.checkVisibility() && button.getAttribute('aria-disabled') === 'false' ? button : undefined;
-        }, TestConstants.UI_STATE_TIMEOUT_MS);
+        });
         const enabledAvailable = !!enabledButton && !enabledButton.disabled;
 
         // Disabled shortcuts remain discoverable for screen readers, but their handlers must reject clicks.
@@ -623,7 +623,7 @@ export class DataTableTester extends GVAbstractTester {
         const disabledButton = await whenThisThen(() => {
           const button = getButton();
           return button?.getAttribute('aria-disabled') === 'true' ? button : undefined;
-        }, TestConstants.UI_STATE_TIMEOUT_MS);
+        });
         if (!disabledButton) throw new Error('The disabled Data Table shortcut was not rendered');
 
         // Snapshot state immediately before activation to detect any navigation or selection side effect.
