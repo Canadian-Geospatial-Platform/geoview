@@ -160,6 +160,35 @@ export abstract class DomHelper {
   }
 
   /**
+   * Finds a visible, enabled button by its accessible label within a panel or layer entry.
+   *
+   * @param container - The panel or layer entry to search
+   * @param label - The localized label, optionally followed by a layer-name suffix
+   * @returns The matching button, or undefined when unavailable
+   */
+  static getEnabledButtonByAccessibleLabel(container: HTMLElement, label: string): HTMLButtonElement | undefined {
+    return Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-label]')).find((button): boolean => {
+      const accessibleLabel = button.getAttribute('aria-label');
+      return (
+        (accessibleLabel === label || accessibleLabel?.startsWith(`${label} - `) === true) &&
+        !button.disabled &&
+        button.getAttribute('aria-disabled') !== 'true' &&
+        button.checkVisibility()
+      );
+    });
+  }
+
+  /**
+   * Gets the Data Table shortcut in a Layers panel, including when it is disabled.
+   *
+   * @param panel - The Layers panel to search
+   * @returns The shortcut button, or undefined when it is not rendered
+   */
+  static getLayersDataTableShortcutButton(panel: HTMLElement): HTMLButtonElement | undefined {
+    return panel.querySelector<HTMLButtonElement>('[id$="-table-details"]') ?? undefined;
+  }
+
+  /**
    * Gets the layer list item button in the specified Layers panel.
    *
    * @param mapId - The map identifier
@@ -183,6 +212,48 @@ export abstract class DomHelper {
     // The fullscreen legend renders the same layers; scope to the requested panel's own list.
     const container = this.getGVElementById(mapId, `${containerType}-legendContainer`);
     return container?.querySelector<HTMLElement>(`[data-layer-path="${CSS.escape(layerPath)}"]`) ?? undefined;
+  }
+
+  /**
+   * Waits for a layer's entry to mount in the specified Layers panel.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param containerType - The app bar or footer bar containing the Layers panel
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns The mounted layer list item button
+   * @throws {Error} When the root element is not found or the wait times out
+   */
+  static async waitForLayerBoxInLayersPanel(
+    mapId: string,
+    layerPath: string,
+    containerType: TypeContainerBox,
+    timeout?: number
+  ): Promise<HTMLElement> {
+    const element = await whenThisThen(() => this.getLayerBoxInLayersPanel(mapId, layerPath, containerType), timeout);
+    if (!element) throw new Error(`Layer '${layerPath}' was not rendered in the ${containerType} Layers panel for map '${mapId}'`);
+    return element;
+  }
+
+  /**
+   * Waits for a layer's entry to mount in the specified Legend panel.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param containerType - The app bar or footer bar containing the Legend panel
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns The mounted legend list item
+   * @throws {Error} When the root element is not found or the wait times out
+   */
+  static async waitForLayerBoxInLegendPanel(
+    mapId: string,
+    layerPath: string,
+    containerType: TypeContainerBox,
+    timeout?: number
+  ): Promise<HTMLElement> {
+    const element = await whenThisThen(() => this.getLayerBoxInLegendPanel(mapId, layerPath, containerType), timeout);
+    if (!element) throw new Error(`Layer '${layerPath}' was not rendered in the ${containerType} Legend panel for map '${mapId}'`);
+    return element;
   }
 
   /**
@@ -1454,51 +1525,35 @@ export abstract class DomHelper {
   }
 
   /**
-   * Waits for an app bar tab button to receive the active class.
+   * Waits for a tab to receive its container's selected class.
    *
    * @param mapId - The map container identifier
-   * @param tabId - The app bar tab identifier
-   * @returns A promise that resolves with the active app bar tab button element
+   * @param tabId - The tab identifier
+   * @param containerType - The app bar or footer bar containing the tab
+   * @returns A promise that resolves with the selected tab button element
    * @throws {Error} When the root element is not found
    */
-  static waitForAppbarTabSelected(mapId: string, tabId: string): Promise<Element> {
-    return this.waitForClass(`#${mapId}-appBar-${tabId}-panel-btn.active`, this.getGVRootElement(mapId));
+  static waitForTabSelected(mapId: string, tabId: string, containerType: TypeContainerBox): Promise<Element> {
+    const selector =
+      containerType === CONTAINER_TYPE.APP_BAR ? `#${mapId}-appBar-${tabId}-panel-btn.active` : `#${mapId}-tab-${tabId}.Mui-selected`;
+    return this.waitForClass(selector, this.getGVRootElement(mapId));
   }
 
   /**
-   * Waits for an app bar tab button to no longer have the active class.
+   * Waits for a tab to no longer have its container's selected class.
    *
    * @param mapId - The map container identifier
-   * @param tabId - The app bar tab identifier
-   * @returns A promise that resolves with the inactive app bar tab button element
+   * @param tabId - The tab identifier
+   * @param containerType - The app bar or footer bar containing the tab
+   * @returns A promise that resolves with the inactive tab button element
    * @throws {Error} When the root element is not found
    */
-  static waitForAppbarTabNotSelected(mapId: string, tabId: string): Promise<Element> {
-    return this.waitForClass(`#${mapId}-appBar-${tabId}-panel-btn:not(.active)`, this.getGVRootElement(mapId));
-  }
-
-  /**
-   * Waits for a footer tab to receive the selected class.
-   *
-   * @param mapId - The map container identifier
-   * @param tabId - The footer tab identifier
-   * @returns A promise that resolves with the selected footer tab element
-   * @throws {Error} When the root element is not found
-   */
-  static waitForFooterTabSelected(mapId: string, tabId: string): Promise<Element> {
-    return this.waitForClass(`#${mapId}-tab-${tabId}.Mui-selected`, this.getGVRootElement(mapId));
-  }
-
-  /**
-   * Waits for a footer tab to no longer have the selected class.
-   *
-   * @param mapId - The map container identifier
-   * @param tabId - The footer tab identifier
-   * @returns A promise that resolves with the inactive footer tab element
-   * @throws {Error} When the root element is not found
-   */
-  static waitForFooterTabNotSelected(mapId: string, tabId: string): Promise<Element> {
-    return this.waitForClass(`#${mapId}-tab-${tabId}:not(.Mui-selected)`, this.getGVRootElement(mapId));
+  static waitForTabNotSelected(mapId: string, tabId: string, containerType: TypeContainerBox): Promise<Element> {
+    const selector =
+      containerType === CONTAINER_TYPE.APP_BAR
+        ? `#${mapId}-appBar-${tabId}-panel-btn:not(.active)`
+        : `#${mapId}-tab-${tabId}:not(.Mui-selected)`;
+    return this.waitForClass(selector, this.getGVRootElement(mapId));
   }
 
   /**
@@ -1640,6 +1695,61 @@ export abstract class DomHelper {
      */
     static getLayerListItem(mapId: string, layerPath: string): HTMLElement | undefined {
       return DomHelper.getGVElementById(mapId, `details-${layerPath}`);
+    }
+
+    /**
+     * Waits for the Details zoom-to-results button, optionally in a specific disabled state.
+     *
+     * @param mapId - The map identifier
+     * @param disabled - Optional required aria-disabled state
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered zoom-to-results button
+     */
+    static async waitForZoomToResultsButton(mapId: string, disabled?: boolean, timeout?: number): Promise<HTMLButtonElement> {
+      const state = disabled === undefined ? '' : `[aria-disabled="${disabled}"]`;
+      const button = await whenThisThen(
+        () => DomHelper.queryGVSelector<HTMLButtonElement>(mapId, `button[aria-label="Zoom to all results for this layer"]${state}`),
+        timeout,
+        50
+      );
+      if (!button) throw new Error(`Details zoom-to-results button not found for map '${mapId}'`);
+      return button;
+    }
+
+    /**
+     * Waits for the Details zoom-to-feature button, optionally in a specific disabled state.
+     *
+     * @param mapId - The map identifier
+     * @param disabled - Optional required aria-disabled state
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered zoom-to-feature button
+     */
+    static async waitForZoomToFeatureButton(mapId: string, disabled?: boolean, timeout?: number): Promise<HTMLButtonElement> {
+      const state = disabled === undefined ? '' : `[aria-disabled="${disabled}"]`;
+      const button = await whenThisThen(
+        () => DomHelper.queryGVSelector<HTMLButtonElement>(mapId, `button[aria-label="Zoom to feature"]${state}`),
+        timeout,
+        50
+      );
+      if (!button) throw new Error(`Details zoom-to-feature button not found for map '${mapId}'`);
+      return button;
+    }
+
+    /**
+     * Waits for the Details next-feature navigation button.
+     *
+     * @param mapId - The map identifier
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered next-feature button
+     */
+    static async waitForNextFeatureButton(mapId: string, timeout?: number): Promise<HTMLButtonElement> {
+      const button = await whenThisThen(
+        () => DomHelper.queryGVSelector<HTMLButtonElement>(mapId, 'button[aria-label="Next feature"]'),
+        timeout,
+        50
+      );
+      if (!button) throw new Error(`Details next-feature button not found for map '${mapId}'`);
+      return button;
     }
 
     /**

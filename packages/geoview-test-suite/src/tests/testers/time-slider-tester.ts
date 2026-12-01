@@ -18,6 +18,10 @@ import type { AbstractBaseGVLayer } from 'geoview-core/geo/layer/gv-layers/abstr
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { TIMEOUT } from 'geoview-core/core/utils/constant';
 import type { GeoJSONLayerEntryConfig } from 'geoview-core/api/config/validation-classes/vector-validation-classes/geojson-layer-entry-config';
+import { DomHelper } from 'geoview-core/core/utils/dom-helper';
+import { whenThisThen } from 'geoview-core/core/utils/utilities';
+import { getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
+import { getStoreLayerSelectedLayerPath } from 'geoview-core/core/stores/states/layer-state';
 
 /** Main Time Slider testing class. */
 export class TimeSliderTester extends GVAbstractTester {
@@ -480,6 +484,65 @@ export class TimeSliderTester extends GVAbstractTester {
           // Clear the layer from the map and assert it was removed
           if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
         }
+      }
+    );
+  }
+
+  /**
+   * Tests the Layers shortcut opens Time Slider with the temporal layer selected.
+   *
+   * @returns A promise resolving with the shortcut's expected layer path
+   */
+  testLayersToTimeSliderShortcut(): Promise<Test<string>> {
+    const mapId = this.getMapId();
+
+    // Preserve panel and layer selections before the shortcut changes shared UI state.
+    const restorePanels = this.preserveShortcutPanelState();
+    const initialSliderLayer = getStoreTimeSliderSelectedLayerPath(mapId);
+    const initialLayersLayer = getStoreLayerSelectedLayerPath(mapId) ?? '';
+    let rootLayerPath: string | undefined;
+    return this.test(
+      'Test Layers to Time Slider panel shortcut...',
+      async (test): Promise<string> => {
+        const { layerController, timeSliderController } = this.getControllersRegistry();
+        if (!timeSliderController) throw new Error('The Time Slider controller is unavailable');
+
+        // Wait for temporal registration, since it controls whether the shortcut is rendered.
+        const layer = await this.addLayerEsriDynamicHistoFloodEvents(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+        await waitForStoreTimeSliderLayer(mapId, layerPath);
+
+        // Clear automatic selection so a shortcut that does nothing cannot pass the test.
+        timeSliderController.setSelectedLayerPathTimeSlider('');
+
+        // Open the source panel and select this fixture without selecting the destination.
+        const panel = await this.openShortcutPanel(test, 'layers');
+        layerController.setSelectedLayerPath(layerPath);
+        await DomHelper.waitForReactIdle();
+        await this.clickPanelShortcut(test, panel, 'layers.selectLayerAndScrollTimeSlider');
+
+        // Wait for both tab activation and the navigation hook's delayed layer selection.
+        await DomHelper.waitForTabSelected(mapId, 'time-slider', 'footerBar');
+        await whenThisThen(() => getStoreTimeSliderSelectedLayerPath(mapId) === layerPath);
+        return layerPath;
+      },
+      (test, layerPath): void => {
+        // An open Time Slider must also target the temporal fixture selected in Layers.
+        test.addStep('Verifying Time Slider opened and selected the temporal layer...');
+        Test.assertIsEqual(getStoreUIActiveFooterBarTab(mapId).tabId, 'time-slider');
+        Test.assertIsEqual(getStoreUIActiveFooterBarTab(mapId).isOpen, true);
+        Test.assertIsEqual(getStoreTimeSliderSelectedLayerPath(mapId), layerPath);
+      },
+      async (test): Promise<void> => {
+        // Remove the temporal fixture before restoring selections altered by its removal.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        this.getControllersRegistry().timeSliderController?.setSelectedLayerPathTimeSlider(initialSliderLayer);
+        this.getControllersRegistry().layerController.setSelectedLayerPath(initialLayersLayer);
+        await restorePanels();
       }
     );
   }

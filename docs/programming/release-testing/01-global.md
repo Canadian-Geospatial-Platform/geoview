@@ -20,11 +20,16 @@ Cross-cutting tests that apply to all panels and the viewer shell.
 
 | Test                 | Description                            | Steps                                                                                                       | Expected Result                                | Auto |
 | -------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---- |
-| Details → Chart      | Cross-panel shortcut to Geochart       | 1. On Map 1, open Details panel<br>2. Select a layer with geochart data<br>3. Click the chart shortcut icon | Geochart panel opens for that layer            | M    |
-| Legend → Layers      | Shortcut from legend to layer settings | 1. On Map 1, in Legend panel, click the layer settings shortcut                                             | Layers panel opens with correct layer selected | M    |
-| Layers → Time Slider | Shortcut to time slider                | 1. On Map 1, in Layers panel, click the time slider shortcut on a time-aware layer                          | Time Slider panel opens for that layer         | M    |
-| Layers → Data Table  | Shortcut to data table                 | 1. On Map 1, in Layers panel, click the data table shortcut                                                 | Data Table panel opens for that layer          | M    |
-| Disabled shortcuts   | Config-disabled shortcuts hidden       | 1. On Map 1, check a layer with data table disabled via config                                              | Table shortcut is disabled / not shown         | C    |
+| Details → Chart      | Cross-panel shortcut to Geochart       | 1. On Map 1, open Details panel<br>2. Select a layer with geochart data<br>3. Click the chart shortcut icon | Geochart panel opens for that layer            | A    |
+| Legend → Layers      | Shortcut from legend to layer settings | 1. On Map 1, in Legend panel, click the layer settings shortcut                                             | Layers panel opens with correct layer selected | A    |
+| Layers → Time Slider | Shortcut to time slider                | 1. On Map 1, in Layers panel, click the time slider shortcut on a time-aware layer                          | Time Slider panel opens for that layer         | A    |
+| Layers → Data Table  | Shortcut to data table                 | 1. On Map 1, in Layers panel, click the data table shortcut                                                 | Data Table panel opens for that layer          | A    |
+| Disabled shortcuts   | Config-disabled shortcuts unavailable  | 1. On Map 1, check a layer with data table disabled via config<br>2. If present, click the shortcut          | Table shortcut is disabled / not shown; activation leaves panels and table selection unchanged | A    |
+
+> Automated by `testDetailsToGeochartShortcut`, `testLegendToLayersShortcut`,
+> `testLayersToTimeSliderShortcut`, and `testLayersToDataTableShortcut` in their destination suites.
+> See the [test catalog](../../app/testing/test-catalog.md).
+> `testConfigDisabledDataTableShortcut` in `suite-data-table` also verifies the configuration-disabled shortcut.
 
 ## Navigation Focus Shortcuts
 

@@ -156,6 +156,15 @@ this.waitLayerAtLayerPath(test, layerPath); // Wait for loading and legend resol
 this.removeLayerConfigAndAssert(test, layerPath); // Cleanup
 ```
 
+For cross-panel shortcuts, `preserveShortcutPanelState()` returns asynchronous cleanup for panel visibility and keyboard mode.
+`openShortcutPanel(test, tabId)` opens the configured source panel, and
+`clickPanelShortcut(test, panel, translationKey)` waits for and clicks its enabled, localized shortcut.
+These helpers do not select the destination layer: wait for that selection and assert it separately, so a no-op shortcut cannot pass.
+Keep reusable DOM lookups in `DomHelper`: shortcut tests use `getEnabledButtonByAccessibleLabel`,
+`getLayersDataTableShortcutButton` (including disabled controls), and `getLayerBoxInLegendPanel` rather than duplicating selectors.
+Use `waitForLayerBoxInLayersPanel(mapId, layerPath, containerType, timeout)` or its Legend equivalent,
+`waitForLayerBoxInLegendPanel`, when an entry may not be mounted yet; synchronous getters remain suitable for assertions.
+
 For successful layer setup, use a fixture-specific `addLayer...` helper on `GVAbstractTester`,
 such as `addLayerEsriDynamicHistoFloodEvents(test)` or `addLayerEsriFeatureForestIndustry(test)`.
 Each helper returns one promise resolving to the selected layer after loading and legend resolution.

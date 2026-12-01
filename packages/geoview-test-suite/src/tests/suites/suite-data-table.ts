@@ -48,7 +48,9 @@ export class GVTestSuiteDataTable extends GVAbstractTestSuite {
       <b>Empty field name</b> — GeoPackage field renders without crashing<br/>
       <b>Cities filters</b> — Name and population range row counts<br/>
       <b>Extent filter</b> — Toggle unavailable for ESRI Dynamic and available for vector layers<br/>
-      <b>Style filter</b> — showUnsymbolizedFeatures true and false table summaries`;
+      <b>Style filter</b> — showUnsymbolizedFeatures true and false table summaries<br/>
+      <b>Layers shortcut</b> — Click the Layers data-table shortcut and verify Data Table opens with that layer selected<br/>
+      <b>Disabled shortcut</b> — Configuration-disabled Data Table shortcut rejects activation without changing panels or selection`;
   }
 
   /**
@@ -57,7 +59,7 @@ export class GVTestSuiteDataTable extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 8;
+    return 10;
   }
 
   /**
@@ -106,6 +108,8 @@ export class GVTestSuiteDataTable extends GVAbstractTestSuite {
     await this.#dataTableTester.testFilterByExtentAvailableForVector();
     await this.#dataTableTester.testShowUnsymbolizedFeaturesTrue();
     await this.#dataTableTester.testShowUnsymbolizedFeaturesFalse();
+    await this.#dataTableTester.testLayersToDataTableShortcut();
+    await this.#dataTableTester.testConfigDisabledDataTableShortcut();
 
     // Done
     return;

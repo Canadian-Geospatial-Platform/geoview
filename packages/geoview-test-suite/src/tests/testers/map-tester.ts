@@ -969,7 +969,7 @@ export class MapTester extends GVAbstractTester {
       async (test) => {
         test.addStep('Selecting details panel and wait for the UI to refresh...');
         this.getControllersRegistry().uiController.setActiveAppBarTab('details', true, false);
-        await DomHelper.waitForAppbarTabSelected(mapId, 'details');
+        await DomHelper.waitForTabSelected(mapId, 'details', 'appBar');
 
         test.addStep('Finding guide-container div...');
         const guideContainer = DomHelper.getGuideContainer(mapId);

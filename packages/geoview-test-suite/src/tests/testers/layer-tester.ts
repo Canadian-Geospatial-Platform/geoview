@@ -31,8 +31,9 @@ import {
   getStoreLayerInVisibleRangeLayerPaths,
   getStoreLayerOrderedLayerPaths,
   getStoreLayerVisible,
+  getStoreLayerSelectedLayerPath,
 } from 'geoview-core/core/stores/states/layer-state';
-import { getStoreUIActiveAppBarTab } from 'geoview-core/core/stores/states/ui-state';
+import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
 import { generateId, whenThisThen } from 'geoview-core/core/utils/utilities';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { CONTAINER_TYPE } from 'geoview-core/core/utils/constant';
@@ -2513,7 +2514,7 @@ export class LayerTester extends GVAbstractTester {
 
         test.addStep('Opening the Layers footer panel to observe the rendered layer name...');
         this.getControllersRegistry().uiController.setActiveFooterBarTab('layers');
-        await DomHelper.waitForFooterTabSelected(mapId, 'layers');
+        await DomHelper.waitForTabSelected(mapId, 'layers', 'footerBar');
         const snapshots: (string | undefined)[] = [];
 
         for (const name of [firstName, secondName]) {
@@ -2637,7 +2638,7 @@ export class LayerTester extends GVAbstractTester {
         this.getControllersRegistry().uiController.setActiveFooterBarTab('layers');
 
         // Wait for both tab activation and the layer's DOM entry before reading UI state.
-        await DomHelper.waitForFooterTabSelected(mapId, 'layers');
+        await DomHelper.waitForTabSelected(mapId, 'layers', 'footerBar');
 
         // Get the layer api
         const layerApi = this.getMapViewer().layer;
@@ -4150,6 +4151,55 @@ export class LayerTester extends GVAbstractTester {
           // Clear the layer from the map and assert it was removed
           if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
         }
+      }
+    );
+  }
+
+  /**
+   * Tests the Legend shortcut opens Layers with the corresponding layer selected.
+   *
+   * @returns A promise resolving with the shortcut's expected layer path
+   */
+  testLegendToLayersShortcut(): Promise<Test<string>> {
+    const mapId = this.getMapId();
+    const restorePanels = this.preserveShortcutPanelState();
+    const initialLayer = getStoreLayerSelectedLayerPath(mapId) ?? '';
+    let rootLayerPath: string | undefined;
+    return this.test(
+      'Test Legend to Layers panel shortcut...',
+      async (test): Promise<string> => {
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+
+        // Select nothing in Layers, then click the shortcut on this fixture's own legend row.
+        this.getControllersRegistry().layerController.setSelectedLayerPath('');
+        await this.openShortcutPanel(test, 'legend');
+        const containerType = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('legend') ? 'footerBar' : 'appBar';
+        const entry = await DomHelper.waitForLayerBoxInLegendPanel(mapId, layerPath, containerType, TestConstants.UI_STATE_TIMEOUT_MS);
+        await this.clickPanelShortcut(test, entry, 'legend.selectLayerAndScroll');
+
+        // Footer is preferred when Layers exists in both locations, matching the navigation hook.
+        const layersContainerType = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('layers') ? 'footerBar' : 'appBar';
+        await DomHelper.waitForTabSelected(mapId, 'layers', layersContainerType);
+        await whenThisThen(() => getStoreLayerSelectedLayerPath(mapId) === layerPath, TestConstants.UI_STATE_TIMEOUT_MS);
+        return layerPath;
+      },
+      (test, layerPath): void => {
+        test.addStep('Verifying Layers opened and selected the Legend fixture...');
+        const footerHostsLayers = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('layers');
+        const active = footerHostsLayers ? getStoreUIActiveFooterBarTab(mapId) : getStoreUIActiveAppBarTab(mapId);
+        Test.assertIsEqual(active.tabId, 'layers');
+        Test.assertIsEqual(active.isOpen, true);
+        Test.assertIsEqual(getStoreLayerSelectedLayerPath(mapId), layerPath);
+      },
+      async (test): Promise<void> => {
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        this.getControllersRegistry().layerController.setSelectedLayerPath(initialLayer);
+        await restorePanels();
       }
     );
   }

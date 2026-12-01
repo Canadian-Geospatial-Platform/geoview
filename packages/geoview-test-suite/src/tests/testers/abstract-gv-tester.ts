@@ -7,10 +7,16 @@ import type { API } from 'geoview-core/api/api';
 import type { TypeGeoviewLayerConfig } from 'geoview-core/api/types/layer-schema-types';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { NotImplementedError } from 'geoview-core/core/exceptions/core-exceptions';
-import { delay, generateId, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { delay, generateId, getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { getStoreAppDisplayLanguage } from 'geoview-core/core/stores/states/app-state';
+import {
+  getStoreUIActiveAppBarTab,
+  getStoreUIActiveFooterBarTab,
+  getStoreUIActiveTrapGeoView,
+} from 'geoview-core/core/stores/states/ui-state';
 import type { TypeFeatureInfoEntry } from 'geoview-core/api/types/map-schema-types';
 import { GeoPackageReader } from 'geoview-core/api/config/reader/geopackage-reader';
-import type { ConfigBaseClass } from 'geoview-core/api/config/validation-classes/config-base-class';
+import { ConfigBaseClass } from 'geoview-core/api/config/validation-classes/config-base-class';
 import type { GroupLayerEntryConfig } from 'geoview-core/api/config/validation-classes/group-layer-entry-config';
 import type { EsriDynamicLayerEntryConfig } from 'geoview-core/api/config/validation-classes/raster-validation-classes/esri-dynamic-layer-entry-config';
 import type { EsriImageLayerEntryConfig } from 'geoview-core/api/config/validation-classes/raster-validation-classes/esri-image-layer-entry-config';
@@ -653,9 +659,14 @@ export abstract class GVAbstractTester extends AbstractTester {
    *
    * @param test - The test instance used to log layer setup steps
    * @param callbacks - Optional selected-path and registered-configuration callbacks
+   * @param tableEnabled - Optional initial Data Table control flag; omitted to preserve fixture defaults
    * @returns A promise resolving with the loaded layer after its legend is queried
    */
-  async addLayerGeoJSONWithMetadataPolygons(test: Test, callbacks?: LayerAdditionCallbacks<GeoJSONLayerEntryConfig>): Promise<GVGeoJSON> {
+  async addLayerGeoJSONWithMetadataPolygons(
+    test: Test,
+    callbacks?: LayerAdditionCallbacks<GeoJSONLayerEntryConfig>,
+    tableEnabled?: boolean
+  ): Promise<GVGeoJSON> {
     const gvLayerId = generateId();
     const layerPath = `${gvLayerId}/${TestConstants.GEOJSON_POLYGONS}`;
     const layerUrl = TestConstants.GEOJSON_METADATA_META;
@@ -664,6 +675,11 @@ export abstract class GVAbstractTester extends AbstractTester {
     // Create the config
     test.addStep('Creating the GeoView Layer Configuration...');
     const gvConfig = GeoJSON.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [{ id: TestConstants.GEOJSON_POLYGONS }]);
+
+    // The factory currently copies only entry IDs and names, so apply settings to its returned configuration.
+    if (tableEnabled !== undefined) {
+      ConfigBaseClass.setClassOrTypeInitialSettings(gvConfig.listOfLayerEntryConfig[0], { controls: { table: tableEnabled } });
+    }
 
     // Set the service date format, because Polygons date have weirdly formatted dates
     gvConfig.serviceDateFormat = 'DD/MM/YYYYTHH:mm:ss';
@@ -1631,6 +1647,69 @@ export abstract class GVAbstractTester extends AbstractTester {
   // #region UI INTERACTION METHODS
 
   /**
+   * Captures panel visibility and keyboard mode for restoration after a shortcut test.
+   *
+   * @returns Cleanup that restores the original panels after fixture removal
+   */
+  protected preserveShortcutPanelState(): () => Promise<void> {
+    const mapId = this.getMapId();
+    const appBar = { ...getStoreUIActiveAppBarTab(mapId) };
+    const footer = { ...getStoreUIActiveFooterBarTab(mapId) };
+    const trapped = getStoreUIActiveTrapGeoView(mapId);
+    return async (): Promise<void> => {
+      const { uiController } = this.getControllersRegistry();
+      uiController.setActiveAppBarTab(appBar.tabId, appBar.isOpen, appBar.isFocusTrapped === true);
+      uiController.setActiveFooterBarTab(footer.tabId, false);
+      uiController.setFooterBarIsOpen(footer.isOpen);
+      uiController.setActiveTrapGeoView(trapped);
+      await DomHelper.waitForReactIdle();
+    };
+  }
+
+  /**
+   * Opens a shortcut's source panel, preferring its footer instance like cross-panel navigation.
+   *
+   * @param test - The test recording navigation steps
+   * @param tabId - The source panel identifier
+   * @returns The rendered source panel, scoped to this map and container
+   */
+  protected async openShortcutPanel(test: Test, tabId: 'layers' | 'legend' | 'details'): Promise<HTMLElement> {
+    const { uiController } = this.getControllersRegistry();
+    const config = this.getMapViewer().mapFeaturesConfig;
+    const mapId = this.getMapId();
+
+    // Shortcut icons are intentionally hidden in keyboard-trap mode.
+    uiController.setActiveTrapGeoView(false);
+    if (config.footerBar?.tabs.core.includes(tabId)) {
+      await this.toggleFooterbarTab(test, tabId, true);
+      await DomHelper.waitForReactIdle();
+      const panel = DomHelper.getGVElementById(mapId, `panel-${tabId}`);
+      if (panel) return panel;
+    } else if (config.appBar?.tabs.core.includes(tabId)) {
+      await this.toggleAppbarTab(test, tabId, true);
+      const panel = DomHelper.getAppBarPanel(mapId, tabId);
+      if (panel) return panel;
+    }
+    throw new Error(`The ${tabId} source panel is not available for the shortcut test`);
+  }
+
+  /**
+   * Clicks an enabled, localized shortcut inside the selected source panel.
+   *
+   * @param test - The test recording the interaction
+   * @param panel - The source panel or its specific layer entry
+   * @param translationKey - The shortcut's accessible-label translation key
+   * @returns Completion after the actual shortcut button has been clicked
+   */
+  protected async clickPanelShortcut(test: Test, panel: HTMLElement, translationKey: string): Promise<void> {
+    const label = getLocalizedMessage(getStoreAppDisplayLanguage(this.getMapId()), translationKey);
+    test.addStep(`Clicking the "${label}" shortcut...`);
+    const button = await whenThisThen(() => DomHelper.getEnabledButtonByAccessibleLabel(panel, label), TestConstants.UI_STATE_TIMEOUT_MS);
+    if (!button) throw new Error(`The "${label}" shortcut was not rendered or enabled`);
+    button.click();
+  }
+
+  /**
    * Retrieves a layer from the map, performs a feature info query at a specific coordinate,
    * and sets up the details UI with that layer. Steps are logged to the provided test instance.
    *
@@ -1711,7 +1790,7 @@ export abstract class GVAbstractTester extends AbstractTester {
 
       // Wait for the React UI to actually pick up on the store update
       test.addStep(`Waiting on the ${tabId} panel to open...`);
-      await DomHelper.waitForAppbarTabSelected(this.getMapId(), tabId);
+      await DomHelper.waitForTabSelected(this.getMapId(), tabId, 'appBar');
       await DomHelper.waitForReactIdle();
     } else {
       test.addStep(`Closing ${tabId} app bar panel...`);
@@ -1719,7 +1798,7 @@ export abstract class GVAbstractTester extends AbstractTester {
 
       // Wait for the React UI to actually pick up on the store update
       test.addStep(`Waiting on the ${tabId} panel to close...`);
-      await DomHelper.waitForAppbarTabNotSelected(this.getMapId(), tabId);
+      await DomHelper.waitForTabNotSelected(this.getMapId(), tabId, 'appBar');
     }
   }
 
@@ -1751,14 +1830,14 @@ export abstract class GVAbstractTester extends AbstractTester {
 
       // Wait for the React UI to actually pick up on the store update
       test.addStep(`Waiting on the ${tabId} panel to open...`);
-      await DomHelper.waitForFooterTabSelected(this.getMapId(), tabId);
+      await DomHelper.waitForTabSelected(this.getMapId(), tabId, 'footerBar');
     } else {
       test.addStep(`Closing ${tabId} footer bar panel...`);
       this.getControllersRegistry().uiController.setActiveFooterBarTab(undefined);
 
       // Wait for the React UI to actually pick up on the store update
       test.addStep(`Waiting on the ${tabId} panel to close...`);
-      await DomHelper.waitForFooterTabNotSelected(this.getMapId(), tabId);
+      await DomHelper.waitForTabNotSelected(this.getMapId(), tabId, 'footerBar');
     }
   }
 

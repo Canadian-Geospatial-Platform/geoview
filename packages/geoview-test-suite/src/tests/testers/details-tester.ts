@@ -528,7 +528,7 @@ export class DetailsTester extends GVAbstractTester {
 
         // Wait for the React UI to actually pick up on the store update
         test.addStep(`Waiting on UI to refresh and the details panel to open...`);
-        await DomHelper.waitForAppbarTabSelected(this.getMapId(), 'details');
+        await DomHelper.waitForTabSelected(this.getMapId(), 'details', 'appBar');
 
         // Keep track of the store state
         const clickMarkerBefore = getStoreMapClickMarker(this.getMapId());
@@ -553,7 +553,7 @@ export class DetailsTester extends GVAbstractTester {
 
         // Wait for the React UI to actually pick up on the store update
         test.addStep(`Waiting on UI to refresh and the details panel to open (should already be open in fact)...`);
-        await DomHelper.waitForAppbarTabSelected(this.getMapId(), 'details');
+        await DomHelper.waitForTabSelected(this.getMapId(), 'details', 'appBar');
 
         // Keep track of the store state
         const highlighted2Before = getStoreMapHighlightedFeatures(this.getMapId());
@@ -1112,20 +1112,22 @@ export class DetailsTester extends GVAbstractTester {
    * @returns A promise resolving when the test completes
    */
   testZoomToResultsButtonUnavailableUntilViewChanges(): Promise<Test<TestZoomButtonState>> {
-    const BUTTON_SELECTOR = 'button[aria-label="Zoom to all results for this layer"]';
+    const mapId = this.getMapId();
+
+    // Preserve the incoming view independently from the initial map extent used to prepare the query.
     const initialExtent = this.getMapViewer().getView().calculateExtent();
     let rootLayerPath: string | undefined;
 
     return this.test(
       'Test Zoom to all results button is unavailable until the map view changes on a polygon fixture layer...',
       async (test) => {
+        // Capture the root during registration so cleanup can remove the fixture even if loading fails.
         const fixtureLayer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
           onLayerPath: (rootPath): void => {
             rootLayerPath = rootPath;
           },
         });
         const layerPath = fixtureLayer.getLayerPath();
-        const root = DomHelper.getGVRootElement(this.getMapId());
 
         // Vector queries use a pixel hit tolerance, so the result count depends on the view: go back to the initial view
         // (previous tests zoomed in) where the click returns several results for the layer
@@ -1135,7 +1137,7 @@ export class DetailsTester extends GVAbstractTester {
         // Click the map and select the layer, so the Details panel shows its results
         await this.getControllersRegistry().layerController.waitForLayersLoaded();
         await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.ONTARIO_CENTER_LONLAT);
-        await DomHelper.waitForAppbarTabSelected(this.getMapId(), 'details');
+        await DomHelper.waitForTabSelected(this.getMapId(), 'details', 'appBar');
         this.getControllersRegistry().detailsController.setSelectedLayerPath(layerPath);
 
         // The button only shows for several results; return early so the assertion can report a missing prerequisite
@@ -1143,46 +1145,54 @@ export class DetailsTester extends GVAbstractTester {
         const resultCount = getStoreDetailsFeatures(this.getMapId(), layerPath)?.length ?? 0;
         if (resultCount <= 1) return { resultCount };
 
-        // Get the button
+        // Capture the initial availability before zooming changes the button's aria-disabled state.
         test.addStep('Waiting for the zoom to all results button...');
-        const waitForElement = async (selector: string): Promise<Element> => {
-          const element = await whenThisThen(() => root.querySelector(selector), TestConstants.UI_STATE_TIMEOUT_MS, 50);
-          if (!element) throw new Error(`Element not found: ${selector}`);
-          return element;
-        };
-        const button = await waitForElement(BUTTON_SELECTOR);
+        const button = await DomHelper.Details.waitForZoomToResultsButton(mapId, undefined, TestConstants.UI_STATE_TIMEOUT_MS);
         const disabledBefore = button.getAttribute('aria-disabled') ?? undefined;
 
         // Click it and wait for it to become unavailable once the zoom completed
         test.addStep('Clicking the zoom to all results button...');
-        (button as HTMLButtonElement).click();
+        button.click();
         const disabledAfterZoom =
-          (await waitForElement(`${BUTTON_SELECTOR}[aria-disabled="true"]`)).getAttribute('aria-disabled') ?? undefined;
+          (await DomHelper.Details.waitForZoomToResultsButton(mapId, true, TestConstants.UI_STATE_TIMEOUT_MS)).getAttribute(
+            'aria-disabled'
+          ) ?? undefined;
 
         // Change the map view and wait for the button to become available again
         test.addStep('Changing the map view...');
         const center = this.getMapViewer().getView().getCenter()!;
+
+        // Fit a nearby small extent to leave the results view and invalidate the completed group zoom.
         await this.getControllersRegistry().mapController.zoomToExtent(
           [center[0] + 1000, center[1] + 1000, center[0] + 2000, center[1] + 2000],
           TestConstants.USE_ZOOM_ANIMATION
         );
         const disabledAfterViewChange =
-          (await waitForElement(`${BUTTON_SELECTOR}[aria-disabled="false"]`)).getAttribute('aria-disabled') ?? undefined;
+          (await DomHelper.Details.waitForZoomToResultsButton(mapId, false, TestConstants.UI_STATE_TIMEOUT_MS)).getAttribute(
+            'aria-disabled'
+          ) ?? undefined;
 
         // Zoom to the feature, then leave the layer and come back: the next feature must not be followed anymore
         test.addStep('Zooming to a feature, then switching away and back to the layer...');
-        const featureButton = await waitForElement('button[aria-label="Zoom to feature"]');
-        (featureButton as HTMLButtonElement).click();
-        await waitForElement('button[aria-label="Zoom to feature"][aria-disabled="true"]');
+        const featureButton = await DomHelper.Details.waitForZoomToFeatureButton(mapId, undefined, TestConstants.UI_STATE_TIMEOUT_MS);
+        featureButton.click();
+        await DomHelper.Details.waitForZoomToFeatureButton(mapId, true, TestConstants.UI_STATE_TIMEOUT_MS);
+
+        // Let Details observe the cleared selection before reselecting the same layer.
         const { detailsController } = this.getControllersRegistry();
         detailsController.setSelectedLayerPath('');
         await DomHelper.waitForReactIdle();
+
         detailsController.setSelectedLayerPath(layerPath);
         await DomHelper.waitForReactIdle();
+
+        // Copy the center so later view updates cannot mutate the navigation baseline.
         const centerBeforeNavigation = [...this.getMapViewer().getView().getCenter()!];
-        const nextButton = await waitForElement('button[aria-label="Next feature"]');
-        (nextButton as HTMLButtonElement).click();
+        const nextButton = await DomHelper.Details.waitForNextFeatureButton(mapId, TestConstants.UI_STATE_TIMEOUT_MS);
+        nextButton.click();
         await DomHelper.waitForReactIdle();
+
+        // Detect both an in-progress follow animation and a view change that has already completed.
         const followsAfterLayerSwitch =
           this.getMapViewer().getView().getAnimating() ||
           JSON.stringify(centerBeforeNavigation) !== JSON.stringify(this.getMapViewer().getView().getCenter());
@@ -1190,9 +1200,11 @@ export class DetailsTester extends GVAbstractTester {
         return { resultCount, disabledBefore, disabledAfterZoom, disabledAfterViewChange, followsAfterLayerSwitch };
       },
       (test, result) => {
+        // Check the query prerequisite first so absent button observations have a clear cause.
         test.addStep('Verifying the layer returned several results...');
         Test.assertIsEqual(result.resultCount > 1, true);
 
+        // Verify the complete available -> unavailable -> available transition.
         test.addStep('Verifying the button is available before the zoom...');
         Test.assertIsEqual(result.disabledBefore, 'false');
 
@@ -1202,11 +1214,12 @@ export class DetailsTester extends GVAbstractTester {
         test.addStep('Verifying the button is available again after the map view changed...');
         Test.assertIsEqual(result.disabledAfterViewChange, 'false');
 
+        // Group-zoom availability and feature-follow reset are separate behaviors.
         test.addStep('Verifying returning to a layer does not restore feature-follow...');
         Test.assertIsEqual(result.followsAfterLayerSwitch, false);
       },
       async (test) => {
-        // Restore zoom extent
+        // Restore the incoming view even when a button wait or assertion fails.
         test.addStep('Restoring the pre-test map extent...');
         await this.getControllersRegistry().mapController.zoomToExtent(initialExtent, false);
 
