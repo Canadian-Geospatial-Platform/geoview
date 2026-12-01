@@ -42,6 +42,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests runtime LayerApi/controller operations, legend-store synchronization, and feature queries:<br/>
+      <b>Legend shortcut</b> — Click the Legend settings shortcut and verify Layers opens with that layer selected<br/>
       <b>WMS group paths</b> — Nested groups with duplicate names are loaded without ambiguous paths or recursion loops<br/>
       <b>Zoom to extent</b> — Single-feature layers, empty layers, and configured fallback extents<br/>
       <b>Feature geometry</b> — Details queries still retrieve geometry when configured outfields omit geometry fields<br/>
@@ -70,7 +71,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 29;
+    return 30;
   }
 
   /**
@@ -202,6 +203,9 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
 
     // Test the same class on the vector-rendered Esri Feature layer.
     await this.#layerTester.testAddEsriFeatureClassFilterCheck();
+
+    // Shortcut navigation changes shared panel state, so run it sequentially.
+    await this.#layerTester.testLegendToLayersShortcut();
 
     return;
   }

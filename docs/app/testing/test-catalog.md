@@ -571,6 +571,8 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 
 > **Note:** This suite runs on a single map with EPSG: 3857, testing layer controller functions and feature-query behavior.
 
+`testLegendToLayersShortcut` clicks the fixture's Legend settings shortcut and verifies that Layers opens with the correct layer selected. It restores the original panels and removes the fixture.
+
 #### 2.2.1 Layer Path Resolution
 
 [↑ Back to top](#table-of-contents)
@@ -945,6 +947,8 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testCitiesNameFilterCount`                        | test | Test Cities name filter for "mo" returns 30; population minimum 1,000,000 returns 6; maximum 1,750,000 returns 3...                                                                                                                      |
 | `testFilterByExtentUnavailableForEsriDynamic`      | test | Test filter-by-extent toggle absent for Esri Dynamic layer...                                                                                                                                                                            |
 | `testShowUnsymbolizedFeaturesFalsePrefiltersTable` | test | Test showUnsymbolizedFeatures false pre-filters data table...                                                                                                                                                                            |
+| `testLayersToDataTableShortcut` | test | Click the Layers shortcut and verify Data Table opens with the fixture layer selected; restore panels and remove the fixture. |
+| `testConfigDisabledDataTableShortcut` | test | Compare enabled and controls.table=false fixtures; clicking the disabled shortcut must leave both panels and table selection unchanged. |
 
 ---
 
@@ -964,6 +968,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testGeochartPolygonsClick`                  | test | Test Geochart on the polygon layer ... |
 | `testAddGeocoreLayerUUIDForGeochartAirborne` | test | Test Geochart (Geocore Airborne)       |
 | `testAddGeocoreLayerUUIDForGeochart`         | test | Test Geochart (Geocore UUID)           |
+| `testDetailsToGeochartShortcut` | test | Query a polygon fixture, click its Details chart shortcut, and verify GeoChart opens with that layer selected; restore panels and remove the fixture. |
 
 ---
 
@@ -1001,6 +1006,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testResetValues`                          | test | Test Time Slider reset restores registered default values...                                     |
 | `testConstrainValues`                      | test | Test Time Slider prevents dual-handle overlap for discrete and continuous ranges...              |
 | `testWMSLayerLandcoverGroupDimensionFlags` | test | Test WMS Landcover group dimension flags are set in the store on the group and its sub-layers... |
+| `testLayersToTimeSliderShortcut` | test | Click the temporal layer's Layers shortcut and verify Time Slider opens with that layer selected; restore panels and remove the fixture. |
 
 ---
 

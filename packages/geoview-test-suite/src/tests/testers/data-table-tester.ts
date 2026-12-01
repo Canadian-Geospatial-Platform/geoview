@@ -9,13 +9,18 @@ import {
   getStoreAppShowUnsymbolizedFeatures,
   setStoreAppShowUnsymbolizedFeatures,
 } from 'geoview-core/core/stores/states/app-state';
-import { getStoreLayerDisplayDateFormat } from 'geoview-core/core/stores/states/layer-state';
-import { getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
+import {
+  getStoreLayerDisplayDateFormat,
+  getStoreLayerSelectedLayerPath,
+  getStoreLayerLegendLayerByPath,
+} from 'geoview-core/core/stores/states/layer-state';
+import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
 import {
   getStoreDataTableFeaturesByPath,
   getStoreDataTableLayerSettings,
   getStoreDataTableMapFilteredRecord,
   getStoreDataTableRowsFilteredCount,
+  getStoreDataTableSelectedLayerPath,
 } from 'geoview-core/core/stores/states/data-table-state';
 import { getStoreMapHighlightedFeatures } from 'geoview-core/core/stores/states/map-state';
 import { TIMEOUT } from 'geoview-core/core/utils/constant';
@@ -503,6 +508,160 @@ export class DataTableTester extends GVAbstractTester {
   }
 
   /**
+   * Tests the Layers shortcut opens Data Table with the correct layer selected.
+   *
+   * @returns A promise resolving with the shortcut's expected layer path
+   */
+  testLayersToDataTableShortcut(): Promise<Test<string>> {
+    const mapId = this.getMapId();
+
+    // Preserve panel and layer selections so this navigation test does not affect the next test.
+    const restorePanels = this.preserveShortcutPanelState();
+    const initialTableLayer = getStoreDataTableSelectedLayerPath(mapId);
+    const initialLayersLayer = getStoreLayerSelectedLayerPath(mapId) ?? '';
+    let rootLayerPath: string | undefined;
+    return this.test(
+      'Test Layers to Data Table panel shortcut...',
+      async (test): Promise<string> => {
+        const { layerController, dataTableController } = this.getControllersRegistry();
+
+        // Track the fixture root as soon as it is registered, including when setup fails later.
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+
+        // Begin on Layers with no destination selection to detect a shortcut that does nothing.
+        dataTableController.setSelectedLayerPath('');
+        const panel = await this.openShortcutPanel(test, 'layers');
+        layerController.setSelectedLayerPath(layerPath);
+        await DomHelper.waitForReactIdle();
+        await this.clickPanelShortcut(test, panel, 'dataTable.accessAdvancedFunctions');
+
+        // Tab activation precedes the delayed layer selection and table rendering.
+        await DomHelper.waitForTabSelected(mapId, 'data-table', 'footerBar');
+        await whenThisThen(() => getStoreDataTableSelectedLayerPath(mapId) === layerPath, TestConstants.UI_STATE_TIMEOUT_MS);
+        await DomHelper.DataTable.waitForDataTable(mapId);
+        return layerPath;
+      },
+      (test, layerPath): void => {
+        // Verify both navigation and selection; opening the tab alone is not sufficient.
+        test.addStep('Verifying Data Table opened and selected the Layers fixture...');
+        Test.assertIsEqual(getStoreUIActiveFooterBarTab(mapId).tabId, 'data-table');
+        Test.assertIsEqual(getStoreUIActiveFooterBarTab(mapId).isOpen, true);
+        Test.assertIsEqual(getStoreDataTableSelectedLayerPath(mapId), layerPath);
+      },
+      async (test): Promise<void> => {
+        // Remove the temporary layer before restoring the original selections and panel state.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        this.getControllersRegistry().dataTableController.setSelectedLayerPath(initialTableLayer);
+        this.getControllersRegistry().layerController.setSelectedLayerPath(initialLayersLayer);
+        await restorePanels();
+      }
+    );
+  }
+
+  /**
+   * Tests that a configuration-disabled shortcut cannot navigate to Data Table.
+   *
+   * @returns Observations of the enabled control, disabled control, and navigation state
+   */
+  testConfigDisabledDataTableShortcut(): Promise<Test<DisabledDataTableShortcutResult>> {
+    const mapId = this.getMapId();
+
+    // Preserve both source and destination state before comparing the two fixture configurations.
+    const restorePanels = this.preserveShortcutPanelState();
+    const initialTableLayer = getStoreDataTableSelectedLayerPath(mapId);
+    const initialLayersLayer = getStoreLayerSelectedLayerPath(mapId) ?? '';
+    const roots: string[] = [];
+    return this.test(
+      'Test config-disabled Data Table shortcut cannot navigate...',
+      async (test): Promise<DisabledDataTableShortcutResult> => {
+        const { layerController, dataTableController } = this.getControllersRegistry();
+
+        // Set controls before addition, so metadata processing and the legend store receive the configuration.
+        const enabled = await this.addLayerGeoJSONWithMetadataPolygons(
+          test,
+          {
+            onLayerPath: (root): void => {
+              roots.push(root);
+            },
+          },
+          true
+        );
+        const disabled = await this.addLayerGeoJSONWithMetadataPolygons(
+          test,
+          {
+            onLayerPath: (root): void => {
+              roots.push(root);
+            },
+          },
+          false
+        );
+
+        // Keep the destination unselected and scope button lookups to the opened Layers panel.
+        dataTableController.setSelectedLayerPath('');
+        const panel = await this.openShortcutPanel(test, 'layers');
+        const getButton = (): HTMLButtonElement | undefined => DomHelper.getLayersDataTableShortcutButton(panel);
+
+        // The enabled sibling rules out a missing panel or keyboard-mode suppression.
+        test.addStep('Checking the enabled fixture exposes an available Data Table shortcut...');
+        layerController.setSelectedLayerPath(enabled.getLayerPath());
+        await DomHelper.waitForReactIdle();
+        const enabledButton = await whenThisThen(() => {
+          const button = getButton();
+          return button?.checkVisibility() && button.getAttribute('aria-disabled') === 'false' ? button : undefined;
+        }, TestConstants.UI_STATE_TIMEOUT_MS);
+        const enabledAvailable = !!enabledButton && !enabledButton.disabled;
+
+        // Disabled shortcuts remain discoverable for screen readers, but their handlers must reject clicks.
+        test.addStep('Selecting the controls.table=false fixture and clicking its disabled shortcut...');
+        layerController.setSelectedLayerPath(disabled.getLayerPath());
+        await DomHelper.waitForReactIdle();
+        const disabledButton = await whenThisThen(() => {
+          const button = getButton();
+          return button?.getAttribute('aria-disabled') === 'true' ? button : undefined;
+        }, TestConstants.UI_STATE_TIMEOUT_MS);
+        if (!disabledButton) throw new Error('The disabled Data Table shortcut was not rendered');
+
+        // Snapshot state immediately before activation to detect any navigation or selection side effect.
+        const footerBefore = { ...getStoreUIActiveFooterBarTab(mapId) };
+        const appBarBefore = { ...getStoreUIActiveAppBarTab(mapId) };
+        const selectedBefore = getStoreDataTableSelectedLayerPath(mapId);
+        disabledButton.click();
+
+        // An immediate assertion could miss navigation scheduled by the shortcut's delayed callback.
+        await delay(TestConstants.UI_SCROLL_SETTLE_MS);
+        await DomHelper.waitForReactIdle();
+        return {
+          enabledAvailable,
+          configuredDisabled: getStoreLayerLegendLayerByPath(mapId, disabled.getLayerPath())?.controls?.table === false,
+          disabled: disabledButton.getAttribute('aria-disabled') === 'true',
+          footerUnchanged: JSON.stringify(getStoreUIActiveFooterBarTab(mapId)) === JSON.stringify(footerBefore),
+          appBarUnchanged: JSON.stringify(getStoreUIActiveAppBarTab(mapId)) === JSON.stringify(appBarBefore),
+          selectionUnchanged: getStoreDataTableSelectedLayerPath(mapId) === selectedBefore,
+        };
+      },
+      (test, result): void => {
+        // Require the configured disabled state and every no-navigation observation to hold.
+        Object.entries(result).forEach(([name, value]): void => {
+          test.addStep(`Verifying ${name}...`);
+          Test.assertIsEqual(value, true);
+        });
+      },
+      async (test): Promise<void> => {
+        // Clean up both fixtures even if setup or one of the UI waits fails.
+        roots.forEach((root): void => this.removeLayerConfigAndAssert(test, root));
+        this.getControllersRegistry().dataTableController.setSelectedLayerPath(initialTableLayer);
+        this.getControllersRegistry().layerController.setSelectedLayerPath(initialLayersLayer);
+        await restorePanels();
+      }
+    );
+  }
+
+  /**
    * Opens the data-table footer tab and waits for layer settings to initialize.
    *
    * @param test - The test instance for step logging
@@ -917,6 +1076,16 @@ export class DataTableTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Observations proving configuration-disabled shortcuts cannot change panel navigation. */
+type DisabledDataTableShortcutResult = {
+  enabledAvailable: boolean;
+  configuredDisabled: boolean;
+  disabled: boolean;
+  footerUnchanged: boolean;
+  appBarUnchanged: boolean;
+  selectionUnchanged: boolean;
+};
 
 /** Queried features and the rendered empty-field data table. */
 type EmptyFieldNameDataTableResult = {

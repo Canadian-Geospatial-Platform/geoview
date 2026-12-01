@@ -60,6 +60,14 @@ Read only the linked section of each doc: search for its heading and read to the
 
 ### Gotchas & Pitfalls
 
+- `GeoJSON.createGeoviewLayerConfig` currently copies only entry IDs and names from shell entries.
+  Fixture-specific initial settings must be assigned to the returned configuration before layer addition.
+
+- GeoChart auto-selects a queried layer when its selection is empty. Shortcut selection tests need a
+  different real chart selected beforehand; clearing selection alone can hide a broken shortcut callback.
+- Details feature actions may remain in the hidden right pane after a query-only setup. Use the existing
+  map-click helper when the test needs the rendered Details shortcut, then select the fixture layer.
+
 - Layer-add panel checks for configuration-based fixtures can await
   `LayerTester.#waitForLayerBoxInPanels` in `onConfig` before awaiting the helper's layer promise.
   Preserve the fixture's empty-legend option and any preceding sibling waits. The panel wait does not expand

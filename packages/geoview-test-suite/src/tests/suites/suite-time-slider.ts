@@ -43,7 +43,8 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
       <b>Footer lifecycle (Map 2)</b> — Hide after final temporal removal, retain through other removals and undo, and show after re-addition<br/>
       <b>Reset</b> — Restore registered defaults without changing the saved default values<br/>
       <b>Overlap constraints</b> — Discrete timestamps and stepped continuous values are constrained for both active-thumb directions<br/>
-      <b>Group dimension</b> — Verify WMS group/sub-layer flags and time-slider store entries, with VPN-aware execution`;
+      <b>Group dimension</b> — Verify WMS group/sub-layer flags and time-slider store entries, with VPN-aware execution<br/>
+      <b>Layers shortcut</b> — Click the temporal layer shortcut and verify Time Slider opens with that layer selected`;
   }
 
   /**
@@ -52,7 +53,7 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 5;
+    return 6;
   }
 
   /**
@@ -98,6 +99,7 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
     await this.#timeSliderTester.testResetValues();
     await this.#timeSliderTester.testConstrainValues();
     await this.#timeSliderTester.testWMSLayerLandcoverGroupDimensionFlags(this.getIsRunningOnVPN());
+    await this.#timeSliderTester.testLayersToTimeSliderShortcut();
 
     return;
   }
