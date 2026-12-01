@@ -10,6 +10,7 @@ import { getSxClasses } from './crosshair-style';
 import { CrosshairIcon } from './crosshair-icon';
 import { useStoreAppDrawingHint, useStoreAppIsCrosshairsActive } from '@/core/stores/states/app-state';
 import { useStoreMapZoom } from '@/core/stores/states/map-state';
+import type { TypeMapClickOrigin } from '@/core/stores/states/map-state';
 import { getStoreDrawerIsEditing, getStoreDrawerIsDrawing, getStoreDrawerSelectedDrawingType } from '@/core/stores/states/drawer-state';
 import { logger } from '@/core/utils/logger';
 import { DomHelper } from '@/core/utils/dom-helper';
@@ -132,7 +133,7 @@ export const Crosshair = memo(({ mapTargetElement }: CrosshairProps): JSX.Elemen
    * Handles the default interaction when no drawer is present.
    */
   const handleDefaultInteraction = useCallback(
-    (event: KeyboardEvent, currentPointerPosition: TypeMapMouseInfo): void => {
+    (event: KeyboardEvent, currentPointerPosition: TypeMapMouseInfo, clickOrigin: TypeMapClickOrigin): void => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         event.stopPropagation();
@@ -151,7 +152,7 @@ export const Crosshair = memo(({ mapTargetElement }: CrosshairProps): JSX.Elemen
         abortControllerRef.current?.abort();
         const controller = new AbortController();
         abortControllerRef.current = controller;
-        mapController.performMapClickAction(currentPointerPosition, controller.signal).catch((error: unknown) => {
+        mapController.performMapClickAction(currentPointerPosition, controller.signal, clickOrigin).catch((error: unknown) => {
           // Log
           logger.logPromiseFailed('performMapClickAction in Crosshair.handleDefaultInteraction', error);
         });
@@ -236,7 +237,7 @@ export const Crosshair = memo(({ mapTargetElement }: CrosshairProps): JSX.Elemen
    * Handles drawer-specific interactions (drawing, editing, etc.).
    */
   const handleDrawerInteraction = useCallback(
-    (event: KeyboardEvent, currentPointerPosition: TypeMapMouseInfo): void => {
+    (event: KeyboardEvent, currentPointerPosition: TypeMapMouseInfo, clickOrigin: TypeMapClickOrigin): void => {
       const isDrawerDrawing = getStoreDrawerIsDrawing(mapId);
       const isDrawerEditing = getStoreDrawerIsEditing(mapId);
 
@@ -245,7 +246,7 @@ export const Crosshair = memo(({ mapTargetElement }: CrosshairProps): JSX.Elemen
       } else if (isDrawerEditing) {
         handleEditingMode(event, currentPointerPosition);
       } else {
-        handleDefaultInteraction(event, currentPointerPosition);
+        handleDefaultInteraction(event, currentPointerPosition, clickOrigin);
       }
     },
     [mapId, handleDrawingMode, handleEditingMode, handleDefaultInteraction]
@@ -269,9 +270,11 @@ export const Crosshair = memo(({ mapTargetElement }: CrosshairProps): JSX.Elemen
 
       // Resolve from the rendered pixel on every interaction; mouse and move-end positions may be stale.
       const pointer = pointerClientPosition.current;
-      const currentPointerPosition = isCrosshairsActive
-        ? mapController.getViewportCenterPosition()
-        : pointer && mapController.getMapPositionFromClientPoint(pointer.x, pointer.y);
+      const clickOrigin: TypeMapClickOrigin = isCrosshairsActive ? 'crosshair' : 'other';
+      const currentPointerPosition =
+        clickOrigin === 'crosshair'
+          ? mapController.getViewportCenterPosition()
+          : pointer && mapController.getMapPositionFromClientPoint(pointer.x, pointer.y);
       if (!currentPointerPosition) return;
 
       // Handle Shift+Click logic first
@@ -281,9 +284,9 @@ export const Crosshair = memo(({ mapTargetElement }: CrosshairProps): JSX.Elemen
 
       // If Shift+Click is not handled, proceed to other logic
       if (!drawerController) {
-        handleDefaultInteraction(event, currentPointerPosition);
+        handleDefaultInteraction(event, currentPointerPosition, clickOrigin);
       } else {
-        handleDrawerInteraction(event, currentPointerPosition);
+        handleDrawerInteraction(event, currentPointerPosition, clickOrigin);
       }
     },
     [

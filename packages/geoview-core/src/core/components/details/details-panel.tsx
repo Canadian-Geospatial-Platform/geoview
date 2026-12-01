@@ -30,7 +30,7 @@ import {
   useStoreLayerOrderedLayerPaths,
 } from '@/core/stores/states/layer-state';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
-import { useStoreMapClickCoordinates } from '@/core/stores/states/map-state';
+import { useStoreMapClickCoordinates, useStoreMapClickOrigin } from '@/core/stores/states/map-state';
 import type { TypeFeatureInfoEntry, TypeMapMouseInfo, TypeQueryStatus } from '@/api/types/map-schema-types';
 
 import type { LayerListEntry } from '@/core/components/common/layer-list';
@@ -120,6 +120,7 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
   const visibleInRangeLayers = useStoreLayerAllVisibleAndInRangeLayers();
   const orderedLayers = useStoreLayerOrderedLayerPaths();
   const mapClickCoordinates = useStoreMapClickCoordinates();
+  const clickOrigin = useStoreMapClickOrigin();
   const { tabId: appBarTabId, isOpen: appBarIsOpen } = useStoreUIActiveAppBarTab();
   const { tabId: footerBarTabId, isOpen: footerBarIsOpen } = useStoreUIActiveFooterBarTab();
   const focusItem = useStoreUIActiveFocusItem();
@@ -801,8 +802,10 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       appBarIsOpen
     );
 
+    // Escape returns to the map only for a crosshair query while the keyboard cursor remains active.
     if (
       mapClickCoordinates &&
+      clickOrigin === 'crosshair' &&
       isCrosshairsActive &&
       containerType === CONTAINER_TYPE.APP_BAR &&
       appBarIsOpen &&
@@ -815,7 +818,7 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       layoutRef.current?.showRightPanel(true);
       DomHelper.getAppBarPanelCloseButton(mapId, appBarTabId)?.focus({ focusVisible: true });
     }
-  }, [mapClickCoordinates, isCrosshairsActive, containerType, appBarIsOpen, appBarTabId, mapId, uiController]);
+  }, [mapClickCoordinates, clickOrigin, isCrosshairsActive, containerType, appBarIsOpen, appBarTabId, mapId, uiController]);
 
   /**
    * Selects a layer after a map click.
