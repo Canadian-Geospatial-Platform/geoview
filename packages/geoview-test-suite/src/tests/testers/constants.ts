@@ -35,6 +35,24 @@ export class TestConstants {
   /** Web Mercator easting at ten degrees longitude, in metres. */
   static readonly PROJECTION_POINT_MERCATOR_X = 1113194.9079327357;
 
+  /** Ottawa, Montreal and Quebec City path, in longitude/latitude, for geodesic length checks. */
+  static readonly MEASURE_LINE_LONLAT: Coordinate[] = [
+    [-75.7, 45.4],
+    [-73.6, 45.5],
+    [-71.2, 46.8],
+  ];
+
+  /** Closed one-degree ring near Ottawa, in longitude/latitude, for geodesic area checks. */
+  static readonly MEASURE_POLYGON_LONLAT: Coordinate[][] = [
+    [
+      [-76, 45],
+      [-75, 45],
+      [-75, 46],
+      [-76, 46],
+      [-76, 45],
+    ],
+  ];
+
   /** Some long lat coordinates for map investigations */
   static readonly QUEBEC_LONLAT: Coordinate = [-71.356054449131, 46.78077550041052];
   static readonly OTTAWA_LONLAT: Coordinate = [-75.8, 45.24];

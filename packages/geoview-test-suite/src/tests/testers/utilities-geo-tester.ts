@@ -1,4 +1,6 @@
+import LineString from 'ol/geom/LineString';
 import Point from 'ol/geom/Point';
+import Polygon from 'ol/geom/Polygon';
 import type { Extent } from 'ol/extent';
 
 import { TestConstants } from './constants';
@@ -496,4 +498,80 @@ export class UtilitiesGeoTester extends GVAbstractTester {
   }
 
   // #endregion
+
+  // #region getLength() / getArea() / calculateDistance()
+
+  /**
+   * Tests GeoUtilities geodesic measures return the same value whatever the projection of the coordinates.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testGeodesicMeasuresAcrossProjections(): Promise<Test<TypeGeodesicMeasuresResult>> {
+    return this.test(
+      'Test GeoUtilities.getLength(), getArea() and calculateDistance() are projection independent...',
+      (test) => {
+        test.addStep('Measuring the same line and polygon in EPSG:4326, EPSG:3978 and EPSG:3857...');
+        const { LONLAT, LCC, WM } = Projection.PROJECTION_NAMES;
+        const line = new LineString(TestConstants.MEASURE_LINE_LONLAT);
+        const polygon = new Polygon(TestConstants.MEASURE_POLYGON_LONLAT);
+        const measure = (projection: string): TypeGeodesicMeasures => ({
+          length: GeoUtilities.getLength(line.clone().transform(LONLAT, projection), projection),
+          area: GeoUtilities.getArea(polygon.clone().transform(LONLAT, projection), projection),
+          distanceKm: GeoUtilities.calculateDistance(TestConstants.MEASURE_LINE_LONLAT, LONLAT, projection).total,
+        });
+
+        return {
+          lonLat: measure(LONLAT),
+          lcc: measure(LCC),
+          webMercator: measure(WM),
+          lccLengthReadAsWebMercator: GeoUtilities.getLength(line.clone().transform(LONLAT, LCC), WM),
+        };
+      },
+      (test, result) => {
+        test.addStep('Verifying EPSG:3978 measures match the longitude/latitude reference...');
+        Test.assertIsEqualWithinTolerance(result.lcc.length, result.lonLat.length, 0.01);
+        Test.assertIsEqualWithinTolerance(result.lcc.area, result.lonLat.area, 10);
+        Test.assertIsEqualWithinTolerance(result.lcc.distanceKm, result.lonLat.distanceKm, 0.01);
+
+        test.addStep('Verifying EPSG:3857 measures match the longitude/latitude reference...');
+        Test.assertIsEqualWithinTolerance(result.webMercator.length, result.lonLat.length, 0.01);
+        Test.assertIsEqualWithinTolerance(result.webMercator.area, result.lonLat.area, 10);
+        Test.assertIsEqualWithinTolerance(result.webMercator.distanceKm, result.lonLat.distanceKm, 0.01);
+
+        test.addStep('Verifying calculateDistance() total matches the geodesic length in kilometers...');
+        Test.assertIsEqualWithinTolerance(result.lcc.distanceKm, result.lonLat.length / 1000, 0.01);
+
+        test.addStep('Verifying EPSG:3978 coordinates measured as EPSG:3857 give a wrong length...');
+        Test.assertIsNotEqual(Math.round(result.lccLengthReadAsWebMercator), Math.round(result.lonLat.length));
+      }
+    );
+  }
+
+  // #endregion
 }
+
+// #region TYPES AND INTERFACES
+
+/** Geodesic measures of the shared line and polygon fixtures in one projection. */
+type TypeGeodesicMeasures = {
+  /** Geodesic length of the line, in meters. */
+  length: number;
+  /** Geodesic area of the polygon, in square meters. */
+  area: number;
+  /** Total of calculateDistance() for the line, in kilometers. */
+  distanceKm: number;
+};
+
+/** Geodesic measures compared across projections. */
+type TypeGeodesicMeasuresResult = {
+  /** Reference measures from longitude/latitude coordinates. */
+  lonLat: TypeGeodesicMeasures;
+  /** Measures from EPSG:3978 coordinates. */
+  lcc: TypeGeodesicMeasures;
+  /** Measures from EPSG:3857 coordinates. */
+  webMercator: TypeGeodesicMeasures;
+  /** Length of EPSG:3978 coordinates wrongly measured as EPSG:3857, in meters. */
+  lccLengthReadAsWebMercator: number;
+};
+
+// #endregion TYPES AND INTERFACES

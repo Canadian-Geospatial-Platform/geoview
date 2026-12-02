@@ -1,4 +1,5 @@
 import type { Coordinate } from 'ol/coordinate';
+import Polygon from 'ol/geom/Polygon';
 import type { Size } from 'ol/size';
 import { Draw } from 'geoview-core/geo/interaction/draw';
 
@@ -14,7 +15,8 @@ import type {
   TypeMapMouseInfo,
   TypeValidMapProjectionCodes,
 } from 'geoview-core/api/types/map-schema-types';
-import { PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
+import { MEASURE_GROUP_KEY, PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
+import { GeoUtilities } from 'geoview-core/geo/utils/utilities';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab, getStoreUIFooterTabs } from 'geoview-core/core/stores/states/ui-state';
 import {
@@ -537,6 +539,94 @@ export class MapTester extends GVAbstractTester {
         // Perform assertions
         test.addStep('Verifying expected map extent in the store...');
         Test.assertIsArrayEqual<number>(mapExtent, result, 0);
+      }
+    );
+  }
+
+  /**
+   * Tests that completed measurements follow a projection switch and keep their geodesic values.
+   *
+   * This test performs the following operations:
+   * 1. Adds a polygon to the navbar measurement group and starts a measurement sketch
+   * 2. Switches projection to the second projection
+   * 3. Switches back to the initial projection
+   * 4. Verifies the sketch stopped and the polygon kept its geographic position and geodesic area
+   *
+   * @param initialProjection - The initial projection code
+   * @param secondProjection - The target projection code to switch to
+   * @returns A promise that resolves with the Test containing the measurement snapshots
+   */
+  testMeasurementReprojection(
+    initialProjection: TypeValidMapProjectionCodes,
+    secondProjection: TypeValidMapProjectionCodes
+  ): Promise<Test<TypeMeasurementReprojectionResult>> {
+    const featureId = 'testMeasurementPolygon';
+    let isGroupCreatedByTest = false;
+
+    return this.test(
+      'Test measurements follow a projection switch with the same geodesic values',
+      async (test) => {
+        const { mapController } = this.getControllersRegistry();
+        const geometryApi = this.getGeometryApi();
+
+        // Test the projection value
+        const currentProjection = this.getMapViewer().getProjection().getCode();
+        if (currentProjection !== Projection.getProjectionFromStringOrNumber(initialProjection).getCode())
+          throw new TestError(`False precondition, map projection ${currentProjection} is not the initial projection ${initialProjection}`);
+
+        test.addStep('Adding a polygon to the measurement group and starting a measurement sketch...');
+        isGroupCreatedByTest = !geometryApi.hasGeometryGroup(MEASURE_GROUP_KEY);
+        mapController.createGeometryGroup(MEASURE_GROUP_KEY);
+        geometryApi.addPolygon(TestConstants.MEASURE_POLYGON_LONLAT, { projection: 4326 }, featureId, MEASURE_GROUP_KEY);
+        mapController.setActiveMeasurementDraw(mapController.initDrawInteractions(MEASURE_GROUP_KEY, 'Polygon', {}));
+        const initial = this.#getMeasurementSnapshot(featureId);
+
+        test.addStep(`Performing projection switch to ${secondProjection}...`);
+        await mapController.setProjection(secondProjection);
+        const switched = this.#getMeasurementSnapshot(featureId);
+        const isSketchStopped = mapController.getActiveMeasurementDraw() === undefined;
+
+        test.addStep('Performing projection switch to original...');
+        await mapController.setProjection(initialProjection);
+        const restored = this.#getMeasurementSnapshot(featureId);
+
+        return { initial, switched, restored, isSketchStopped };
+      },
+      (test, result) => {
+        const expectedArea = GeoUtilities.getArea(new Polygon(TestConstants.MEASURE_POLYGON_LONLAT), Projection.PROJECTION_NAMES.LONLAT);
+        const expectedRing = TestConstants.MEASURE_POLYGON_LONLAT[0].flat();
+
+        test.addStep('Verifying the active measurement sketch stopped on projection switch...');
+        Test.assertIsEqual(result.isSketchStopped, true);
+
+        test.addStep('Verifying the measurement geometry is in each map projection...');
+        Test.assertIsEqual(result.switched.projection, Projection.getProjectionFromStringOrNumber(secondProjection).getCode());
+        Test.assertIsEqual(result.restored.projection, Projection.getProjectionFromStringOrNumber(initialProjection).getCode());
+
+        test.addStep('Verifying the measurement kept its geographic position...');
+        Test.assertIsArrayEqualWithinTolerance(result.initial.lonLatRing, expectedRing, 1e-6);
+        Test.assertIsArrayEqualWithinTolerance(result.switched.lonLatRing, expectedRing, 1e-6);
+        Test.assertIsArrayEqualWithinTolerance(result.restored.lonLatRing, expectedRing, 1e-6);
+
+        test.addStep('Verifying the geodesic area is the same in every projection...');
+        Test.assertIsEqualWithinTolerance(result.initial.area, expectedArea, 10);
+        Test.assertIsEqualWithinTolerance(result.switched.area, expectedArea, 10);
+        Test.assertIsEqualWithinTolerance(result.restored.area, expectedArea, 10);
+      },
+      async (test) => {
+        const { mapController } = this.getControllersRegistry();
+
+        test.addStep('Cleaning up the measurement sketch and polygon...');
+        mapController.stopActiveMeasurement();
+        this.getGeometryApi().deleteGeometry(featureId);
+        if (isGroupCreatedByTest) this.getGeometryApi().deleteGeometryGroup(MEASURE_GROUP_KEY);
+
+        // Restore the initial projection if the test failed between the switches
+        const initialProjectionCode = Projection.getProjectionFromStringOrNumber(initialProjection).getCode();
+        if (this.getMapViewer().getProjection().getCode() !== initialProjectionCode) {
+          test.addStep('Restoring the initial projection...');
+          await mapController.setProjection(initialProjection);
+        }
       }
     );
   }
@@ -1097,6 +1187,29 @@ export class MapTester extends GVAbstractTester {
 
   // #endregion PUBLIC METHODS - MAP FUNCTIONS
 
+  // #region PRIVATE METHODS - MEASUREMENT
+
+  /**
+   * Gets the projection, longitude/latitude ring and geodesic area of a measurement polygon.
+   *
+   * @param featureId - The measurement polygon feature id
+   * @returns The measurement snapshot in the current map projection
+   * @throws {TestError} When the feature is not a polygon
+   */
+  #getMeasurementSnapshot(featureId: string): TypeMeasurementSnapshot {
+    const projection = this.getMapViewer().getProjection().getCode();
+    const geometry = this.getGeometryApi().getGeometry(featureId).getGeometry();
+    if (!(geometry instanceof Polygon)) throw new TestError(`Measurement feature ${featureId} is not a polygon`);
+
+    return {
+      projection,
+      lonLatRing: geometry.clone().transform(projection, Projection.PROJECTION_NAMES.LONLAT).getCoordinates()[0].flat(),
+      area: GeoUtilities.getArea(geometry, projection),
+    };
+  }
+
+  // #endregion PRIVATE METHODS - MEASUREMENT
+
   // #region PRIVATE METHODS - MAP SECTION SCROLL
 
   /**
@@ -1544,6 +1657,28 @@ export class MapTester extends GVAbstractTester {
 // #endregion STATIC PRIVATE METHODS - MAP SECTION SCROLL
 
 // #region TYPES AND INTERFACES
+
+/** Measurement polygon state in one map projection. */
+type TypeMeasurementSnapshot = {
+  /** The map projection code when the snapshot was taken. */
+  projection: string;
+  /** The flattened exterior ring, transformed to longitude/latitude. */
+  lonLatRing: number[];
+  /** The geodesic area, in square meters. */
+  area: number;
+};
+
+/** Measurement snapshots around a projection switch. */
+type TypeMeasurementReprojectionResult = {
+  /** Snapshot in the initial projection. */
+  initial: TypeMeasurementSnapshot;
+  /** Snapshot after switching to the second projection. */
+  switched: TypeMeasurementSnapshot;
+  /** Snapshot after switching back to the initial projection. */
+  restored: TypeMeasurementSnapshot;
+  /** Whether the active measurement sketch stopped on the first switch. */
+  isSketchStopped: boolean;
+};
 
 /** Crosshair activation and drawing observations from a rendered view. */
 interface TypeCrosshairCoordinateResult {
