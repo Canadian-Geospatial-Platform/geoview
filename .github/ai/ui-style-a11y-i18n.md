@@ -159,6 +159,16 @@ and [Accessing GeoViewColors](../../docs/app/ui/theming.md#accessing-geoviewcolo
 
 ## Accessibility implementation
 
+Panel zoom behavior is defined in [Feature and result-group zoom](../../docs/programming/controller-architecture.md#feature-and-result-group-zoom).
+Use the actual `containerType`, not the configured tab list, to close only app-bar Layers/Data Table instances.
+Do not measure the closing panel for a data-table feature fit: its DOM and the fit hook's captured state can
+still describe the open panel before React commits. AOI uses `DomHelper.Map.getAppBarPanelFitPadding` like STAC;
+geolocator passes the core fit hook's options through `MapController` for both bounding-box and point results.
+Legend zoom is intentionally unchanged.
+
+App-bar Panel's delayed Close-button focus uses `preventScroll` so it cannot undo the requested footer scroll
+after its opening transition; explicit shell scroll actions remain responsible for viewport alignment.
+
 Public behavior and shared developer guidance remain in the [accessibility guide](../../docs/app/accessibility.md).
 The following sections own source-specific maintenance details, not additional user instructions.
 When changing a behavior described there, update the public explanation and these notes together.

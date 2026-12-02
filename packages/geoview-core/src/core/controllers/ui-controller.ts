@@ -270,6 +270,13 @@ export class UIController extends AbstractMapViewerController {
   }
 
   /**
+   * Reveals the footer without moving focus, unless crosshair navigation must preserve the map interaction.
+   */
+  scrollFooterIntoView(): void {
+    if (!getStoreAppIsCrosshairsActive(this.getMapId())) DomHelper.scrollFooterIntoView(this.getMapId());
+  }
+
+  /**
    * Adds an app-bar panel id to the store, which will make the app-bar show the corresponding panel.
    *
    * @param id - The id of the panel to be added and shown in the app-bar

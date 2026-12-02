@@ -6,6 +6,8 @@ import { logger } from 'geoview-core/core/utils/logger';
 import { getSxClasses } from './area-of-interest-style';
 import { useMapController } from 'geoview-core/core/controllers/use-controllers';
 import { useTranslation } from 'geoview-core/core/translation/i18n';
+import { useStoreGeoViewMapId } from 'geoview-core/core/stores/geoview-store';
+import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 
 /** Props for the AoiPanel component. */
 interface AoiPanelProps {
@@ -54,6 +56,7 @@ export function AoiPanel(props: AoiPanelProps): JSX.Element {
   const { t } = useTranslation<string>();
 
   // Store
+  const mapId = useStoreGeoViewMapId();
   const mapProjectionEPSG = useStoreMapCurrentProjectionEPSG();
   const mapController = useMapController();
 
@@ -74,9 +77,12 @@ export function AoiPanel(props: AoiPanelProps): JSX.Element {
         Projection.getProjectionFromStringOrNumber(mapProjectionEPSG)
       );
 
+      // Keep the AOI panel open and fit the target into the uncovered map area.
+      const padding = DomHelper.Map.getAppBarPanelFitPadding(mapId, 'aoi-panel', mapController.getMapSize());
+
       // Zoom to extent and highlight
       mapController
-        .zoomToExtent(extentInMapProjection, true, { maxZoom: 14 })
+        .zoomToExtent(extentInMapProjection, true, { maxZoom: 14, padding })
         .then(() => {
           // Highlight
           mapController.highlightBBox(extentInMapProjection, false);
@@ -86,7 +92,7 @@ export function AoiPanel(props: AoiPanelProps): JSX.Element {
           logger.logPromiseFailed('in zoomToLonLatExtentOrCoordinate', error);
         });
     },
-    [aoiList, mapProjectionEPSG, mapController]
+    [aoiList, mapProjectionEPSG, mapId, mapController]
   );
 
   // #endregion
