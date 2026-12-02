@@ -2,7 +2,7 @@
 
 import type { Extent } from 'ol/extent';
 
-import { getGeoViewStore, useGeoViewStore } from '@/core/stores/stores-managers';
+import { getGeoViewStore, helperWaitForValueWithSubscription, useGeoViewStore } from '@/core/stores/stores-managers';
 import type { TypeLayersViewDisplayState, TypeLegendItem, TypeLegendLayer, TypeLegendLayerItem } from '@/core/components/layers/types';
 import type { TypeMapFeaturesConfig } from '@/core/types/global-types';
 import type { TypeGetStore, TypeSetStore } from '@/core/stores/geoview-store';
@@ -583,6 +583,23 @@ export const getStoreLayerLegendLayers = (mapId: string): TypeLegendLayer[] => {
 export const getStoreLayerLegendLayerByPath = (mapId: string, layerPath: string): TypeLegendLayer | undefined => {
   return utilLegendLayerByPathRec(getStoreLayerLegendLayers(mapId), layerPath);
 };
+
+/**
+ * Waits for every specified layer path to have a legend-store entry.
+ *
+ * @param mapId - The map identifier
+ * @param layerPaths - The full layer paths whose entries must be present
+ * @returns The matching legend entries in the same order as the requested paths
+ */
+export function waitForStoreLayerLegendEntries(mapId: string, layerPaths: readonly string[]): Promise<TypeLegendLayer[]> {
+  const store = getGeoViewStore(mapId);
+  const getEntries = (): TypeLegendLayer[] | undefined => {
+    const entries = layerPaths.map((layerPath) => getStoreLayerLegendLayerByPath(mapId, layerPath));
+    if (entries.some((entry) => entry === undefined)) return;
+    return entries.filter((entry): entry is TypeLegendLayer => entry !== undefined);
+  };
+  return helperWaitForValueWithSubscription(getEntries, (listener) => store.subscribe(listener));
+}
 
 /**
  * Returns all layer paths from the ordered layers.

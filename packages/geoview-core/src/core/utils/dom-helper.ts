@@ -249,6 +249,95 @@ export abstract class DomHelper {
   }
 
   /**
+   * Reads whether a Legend layer header has the greyed-out presentation.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param containerType - The container hosting Legend
+   * @returns The greyed-out state, or undefined when the header is not rendered
+   */
+  static getLegendLayerGreyedOut(mapId: string, layerPath: string, containerType: TypeContainerBox): boolean | undefined {
+    return this.getLayerBoxInLegendPanel(mapId, layerPath, containerType)
+      ?.querySelector('.legendListItemHeader')
+      ?.classList.contains('outOfRange');
+  }
+
+  /**
+   * Gets a layer selection button in Details or Data Table, scoped to its panel.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param tabId - The panel identifier
+   * @param containerType - The container hosting the panel
+   * @returns The layer button, or undefined when it is not rendered
+   */
+  static getPanelLayerListButton(
+    mapId: string,
+    layerPath: string,
+    tabId: 'details' | 'data-table',
+    containerType: TypeContainerBox
+  ): HTMLButtonElement | undefined {
+    const panel = containerType === 'footerBar' ? this.getGVElementById(mapId, `panel-${tabId}`) : this.getAppBarPanel(mapId, tabId);
+    const suffix = tabId === 'details' ? `${tabId}-${layerPath}` : `${containerType}-${tabId}-${layerPath}`;
+    return panel?.querySelector<HTMLButtonElement>(`#${CSS.escape(this.buildGVElementId(mapId, suffix))}`) ?? undefined;
+  }
+
+  /**
+   * Waits for a panel's layer button to move to the available or hidden list.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param tabId - The panel identifier
+   * @param containerType - The container hosting the panel
+   * @param hidden - Whether the non-interactive hidden row is expected
+   * @param timeout - Optional maximum wait in milliseconds
+   * @param selected - Whether the layer is expected to be selected (optional)
+   * @returns The mounted layer selection button
+   */
+  static async waitForPanelLayerListButton(
+    mapId: string,
+    layerPath: string,
+    tabId: 'details' | 'data-table',
+    containerType: TypeContainerBox,
+    hidden: boolean,
+    timeout?: number,
+    selected?: boolean
+  ): Promise<HTMLButtonElement> {
+    const button = await whenThisThen(
+      () => {
+        const candidate = this.getPanelLayerListButton(mapId, layerPath, tabId, containerType);
+        if (!candidate || (candidate.tabIndex === -1) !== hidden) return undefined;
+        if (selected !== undefined && (candidate.getAttribute('aria-current') === 'true') !== selected) return undefined;
+        return candidate;
+      },
+      timeout,
+      50
+    );
+    if (!button) throw new Error(`Layer '${layerPath}' was not rendered in the ${tabId} ${hidden ? 'hidden' : 'available'} list`);
+    return button;
+  }
+
+  /**
+   * Waits for the Legend header to reach its greyed-out state.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param containerType - The container hosting Legend
+   * @param greyedOut - Whether the greyed-out state is expected
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns Completion when the Legend presentation matches
+   */
+  static async waitForLegendLayerGreyedOut(
+    mapId: string,
+    layerPath: string,
+    containerType: TypeContainerBox,
+    greyedOut: boolean,
+    timeout?: number
+  ): Promise<void> {
+    await whenThisThen(() => this.getLegendLayerGreyedOut(mapId, layerPath, containerType) === greyedOut, timeout, 50);
+  }
+
+  /**
    * Waits for a layer's entry to mount in the specified Layers panel.
    *
    * @param mapId - The map identifier
@@ -349,21 +438,27 @@ export abstract class DomHelper {
    * @param layerPath - The full layer path
    * @param containerType - The app bar or footer bar containing the Layers panel
    * @param visibility - True to wait for the visible eye icon, or false to wait for the hidden eye icon
+   * @param timeout - The maximum time to wait in milliseconds (optional)
    * @returns A promise that resolves when the button displays the requested visibility state
    */
-  static async waitVisibleButtonVisibility(
+  static async waitForVisibleButtonVisibility(
     mapId: string,
     layerPath: string,
     containerType: TypeContainerBox,
-    visibility: boolean
+    visibility: boolean,
+    timeout?: number
   ): Promise<void> {
-    await whenThisThen(() => {
-      try {
-        return this.getVisibleButtonVisibility(mapId, layerPath, containerType) === visibility;
-      } catch {
-        return false;
-      }
-    });
+    await whenThisThen(
+      () => {
+        try {
+          return this.getVisibleButtonVisibility(mapId, layerPath, containerType) === visibility;
+        } catch {
+          return false;
+        }
+      },
+      timeout,
+      50
+    );
     return;
   }
 
@@ -1847,6 +1942,37 @@ export abstract class DomHelper {
     }
 
     /**
+     * Gets the feature information table in the specified Details panel.
+     *
+     * @param mapId - The map identifier
+     * @param containerType - The container hosting Details
+     * @returns The rendered feature table, or undefined when no feature is displayed
+     */
+    static getFeatureInfoTable(mapId: string, containerType: TypeContainerBox): HTMLTableElement | undefined {
+      const panel =
+        containerType === 'footerBar' ? DomHelper.getGVElementById(mapId, 'panel-details') : DomHelper.getAppBarPanelDetails(mapId);
+      return panel?.querySelector<HTMLTableElement>('.details-feature-info-table table') ?? undefined;
+    }
+
+    /**
+     * Waits for Details feature content to appear or clear.
+     *
+     * @param mapId - The map identifier
+     * @param containerType - The container hosting Details
+     * @param hasFeatureInfo - Whether feature information is expected
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns Completion when the table matches the expected state
+     */
+    static async waitForFeatureInfoTableState(
+      mapId: string,
+      containerType: TypeContainerBox,
+      hasFeatureInfo: boolean,
+      timeout?: number
+    ): Promise<void> {
+      await whenThisThen(() => Boolean(this.getFeatureInfoTable(mapId, containerType)) === hasFeatureInfo, timeout, 50);
+    }
+
+    /**
      * Waits for the feature information table in this map's Details app bar panel.
      *
      * @param mapId - The map identifier
@@ -1926,6 +2052,19 @@ export abstract class DomHelper {
       return Array.from(this.getDataTableContainer(mapId)?.querySelectorAll<HTMLTableRowElement>('tbody tr') ?? []).filter((row) =>
         row.querySelector('td[data-cell-id]')
       );
+    }
+
+    /**
+     * Waits for rendered data rows to appear or clear in the Data Table.
+     *
+     * @param mapId - The map identifier
+     * @param hasRows - Whether at least one data row is expected
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered data rows when they match the expected state
+     */
+    static async waitForRenderedDataRows(mapId: string, hasRows: boolean, timeout?: number): Promise<HTMLTableRowElement[]> {
+      await whenThisThen(() => this.getRenderedDataRows(mapId).length > 0 === hasRows, timeout, 50);
+      return this.getRenderedDataRows(mapId);
     }
 
     /**

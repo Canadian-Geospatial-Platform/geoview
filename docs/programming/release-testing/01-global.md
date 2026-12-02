@@ -62,8 +62,10 @@ Cross-cutting tests that apply to all panels and the viewer shell.
 
 | Test            | Description                            | Steps                                                                                                            | Expected Result                                                                   | Auto |
 | --------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---- |
-| Visibility sync | Hiding layer propagates to all panels  | 1. On Map 1, turn off visibility of a layer in the Layers panel<br>2. Check Legend, Data Table, Details, and Map | Legend icon greyed out; Data Table empty; Details not queryable; Map layer hidden | C    |
-| Visibility on   | Showing layer propagates to all panels | 1. Turn the layer back on<br>2. Check all panels                                                                 | Layer reappears in Legend, Data Table, Details, and Map                           | C    |
+| Visibility sync | Hiding layer propagates to all panels  | 1. On Map 1, turn off visibility of a layer in the Layers panel<br>2. Check Legend, Data Table, Details, and Map | Legend greyed out; selected Data Table and Details content cleared; Details query returns no features; Map layer hidden | A    |
+| Visibility on   | Showing layer propagates to all panels | 1. Turn the layer back on<br>2. Check all panels<br>3. Select the layer in Data Table and query it in Details | Legend styling restored; Data Table and Details content available again; Map layer visible | A    |
+
+> Both transitions are automated by `LayerTester.testCrossPanelLayerVisibility()` in `suite-layer-functions`. Hidden layers remain in the panels' Hidden layers lists; cached feature data is retained.
 
 ## All Global Settings
 

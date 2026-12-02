@@ -631,6 +631,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | -------------------------------- | ---- | ----------------------------------------------------------------------------------------------------- |
 | `testSetOrToggleLayerVisibility` | test | Test explicit visibility values and no-argument toggles through `LayerApi.setOrToggleLayerVisibility` |
 | `testToggleEsriDynamicAnnotationVisibility` | test | Test toggling an Esri Dynamic annotation group off and on in runtime and store |
+| `testCrossPanelLayerVisibility` | test | Test hiding and showing through the Layers eye button updates Legend styling, Data Table and Details availability/content, query results, cached features, and rendered map features |
 
 #### 2.2.6 Layer Naming (sequential)
 

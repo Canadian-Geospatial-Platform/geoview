@@ -10,7 +10,8 @@ import { GVGeoJSON } from 'geoview-core/geo/layer/gv-layers/vector/gv-geojson';
 import { AbstractGVVector } from 'geoview-core/geo/layer/gv-layers/vector/abstract-gv-vector';
 import { GVVectorSource } from 'geoview-core/geo/layer/source/vector-source';
 import { getStoreMapHoverFeatureInfo, getStoreMapStateJson } from 'geoview-core/core/stores/states/map-state';
-import { getStoreDataTableFeaturesByPath } from 'geoview-core/core/stores/states/data-table-state';
+import { getStoreDataTableFeaturesByPath, getStoreDataTableSelectedLayerPath } from 'geoview-core/core/stores/states/data-table-state';
+import { getStoreDetailsSelectedLayerPath } from 'geoview-core/core/stores/states/feature-info-state';
 import type { TypeHoverFeatureInfo } from 'geoview-core/core/stores/states/feature-info-state';
 import type {
   TypeFeatureInfoResult,
@@ -27,6 +28,7 @@ import {
 } from 'geoview-core/core/components/layers/types';
 import {
   getStoreLayerLegendLayerByPath,
+  waitForStoreLayerLegendEntries,
   getStoreLayerIsHiddenOnMap,
   getStoreLayerInVisibleRangeLayerPaths,
   getStoreLayerOrderedLayerPaths,
@@ -2650,7 +2652,7 @@ export class LayerTester extends GVAbstractTester {
         layerApi.setOrToggleLayerVisibility(layerPathPoints, false);
 
         // Wait until the UI visibility updates
-        await DomHelper.waitVisibleButtonVisibility(mapId, layerPathPoints, CONTAINER_TYPE.FOOTER_BAR, false);
+        await DomHelper.waitForVisibleButtonVisibility(mapId, layerPathPoints, CONTAINER_TYPE.FOOTER_BAR, false);
         const visibilityState1 = getStoreLayerVisible(mapId, layerPathPoints);
 
         // Explicit true must restore visibility after the preceding hide operation.
@@ -2658,7 +2660,7 @@ export class LayerTester extends GVAbstractTester {
         layerApi.setOrToggleLayerVisibility(layerPathPoints, true);
 
         // Wait until the UI visibility updates
-        await DomHelper.waitVisibleButtonVisibility(mapId, layerPathPoints, CONTAINER_TYPE.FOOTER_BAR, true);
+        await DomHelper.waitForVisibleButtonVisibility(mapId, layerPathPoints, CONTAINER_TYPE.FOOTER_BAR, true);
         const visibilityState2 = getStoreLayerVisible(mapId, layerPathPoints);
 
         // Omitting the visibility argument exercises the toggle branch from visible to hidden.
@@ -2666,7 +2668,7 @@ export class LayerTester extends GVAbstractTester {
         layerApi.setOrToggleLayerVisibility(layerPathPoints);
 
         // Wait until the UI visibility updates
-        await DomHelper.waitVisibleButtonVisibility(mapId, layerPathPoints, CONTAINER_TYPE.FOOTER_BAR, false);
+        await DomHelper.waitForVisibleButtonVisibility(mapId, layerPathPoints, CONTAINER_TYPE.FOOTER_BAR, false);
         const visibilityState3 = getStoreLayerVisible(mapId, layerPathPoints);
 
         // Repeat the implicit toggle from the opposite state to cover both transition directions.
@@ -2674,7 +2676,7 @@ export class LayerTester extends GVAbstractTester {
         layerApi.setOrToggleLayerVisibility(layerPathPoints);
 
         // Wait until the UI visibility updates
-        await DomHelper.waitVisibleButtonVisibility(mapId, layerPathPoints, CONTAINER_TYPE.FOOTER_BAR, true);
+        await DomHelper.waitForVisibleButtonVisibility(mapId, layerPathPoints, CONTAINER_TYPE.FOOTER_BAR, true);
         const visibilityState4 = getStoreLayerVisible(mapId, layerPathPoints);
 
         // Keep snapshots in operation order so assertions consume observations without repeating API calls.
@@ -2727,13 +2729,13 @@ export class LayerTester extends GVAbstractTester {
 
         test.addStep('Toggling the annotation layer off...');
         this.getMapViewer().layer.setOrToggleLayerVisibility(layerPath);
-        await whenThisThen(() => getStoreLayerVisible(mapId, layerPath) === false);
+        await DomHelper.waitForVisibleButtonVisibility(mapId, layerPath, this.#getVisibilityPanelContainer('layers'), false);
         const hiddenRuntime = gvLayer.getVisible();
         const hiddenStore = getStoreLayerVisible(mapId, layerPath);
 
         test.addStep('Toggling the annotation layer on...');
         this.getMapViewer().layer.setOrToggleLayerVisibility(layerPath);
-        await whenThisThen(() => getStoreLayerVisible(mapId, layerPath) === true);
+        await DomHelper.waitForVisibleButtonVisibility(mapId, layerPath, this.#getVisibilityPanelContainer('layers'), true);
         const visibleRuntime = gvLayer.getVisible();
         const visibleStore = getStoreLayerVisible(mapId, layerPath);
 
@@ -2833,6 +2835,82 @@ export class LayerTester extends GVAbstractTester {
       (test) => {
         // Clear the layer from the map and assert it was removed
         if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+      }
+    );
+  }
+
+  /**
+   * Tests hiding and showing through the Layers eye button across Legend, Data Table, Details, and the rendered map.
+   *
+   * @returns Visibility observations before hiding, after hiding, and after showing
+   */
+  testCrossPanelLayerVisibility(): Promise<Test<CrossPanelVisibilitySnapshot[]>> {
+    const mapId = this.getMapId();
+    const mapViewer = this.getMapViewer();
+    const view = mapViewer.map.getView();
+    const originalCenter = view.getCenter()?.slice();
+    const originalResolution = view.getResolution();
+    const restorePanels = this.preserveShortcutPanelState();
+    const originalDetailsSelection = getStoreDetailsSelectedLayerPath(mapId);
+    const originalTableSelection = getStoreDataTableSelectedLayerPath(mapId);
+    let rootLayerPath: string | undefined;
+
+    return this.test(
+      'Test cross-panel layer visibility hiding and restoration through the Layers eye button...',
+      async (test): Promise<CrossPanelVisibilitySnapshot[]> => {
+        // Use a queryable polygon with known content in both Details and Data Table.
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        await this.getControllersRegistry().mapController.zoomToLonLatExtentOrCoordinate(TestConstants.ONTARIO_EXTENT, false);
+
+        // A positive baseline prevents missing features or unmounted panels from passing the hide test.
+        const snapshots = [await this.#captureCrossPanelVisibility(test, layer, true)];
+        await this.#clickLayerVisibility(test, layer.getLayerPath(), false);
+        snapshots.push(await this.#captureCrossPanelVisibility(test, layer, false));
+
+        // Restore through the same UI control, then explicitly select the reavailable panel entries.
+        await this.#clickLayerVisibility(test, layer.getLayerPath(), true);
+        snapshots.push(await this.#captureCrossPanelVisibility(test, layer, true));
+        return snapshots;
+      },
+      (test, snapshots): void => {
+        Test.assertIsArrayLengthEqual(snapshots, 3);
+        Test.assertIsEqual(snapshots[0].cachedFeatureCount > 0, true);
+        snapshots.forEach((snapshot, index): void => {
+          const visible = index !== 1;
+          test.addStep(`Verifying ${visible ? 'visible' : 'hidden'} state across all panels and the map...`);
+          Test.assertIsEqual(snapshot.runtimeVisible, visible);
+          Test.assertIsEqual(snapshot.storeVisible, visible);
+          Test.assertIsEqual(snapshot.legendGreyedOut, !visible);
+          Test.assertIsEqual(snapshot.tableHidden, !visible);
+          Test.assertIsEqual(snapshot.tableHasRows, visible);
+          Test.assertIsEqual(snapshot.tableSelected, visible);
+          Test.assertIsEqual(snapshot.cachedFeatureCount, snapshots[0].cachedFeatureCount);
+          Test.assertIsEqual(snapshot.detailsHidden, !visible);
+          Test.assertIsEqual(snapshot.detailsSelected, visible);
+          Test.assertIsEqual(snapshot.detailsHasResults, visible);
+          Test.assertIsEqual(snapshot.detailsHasTable, visible);
+          Test.assertIsEqual(snapshot.mapHasFeatures, visible);
+        });
+      },
+      async (test): Promise<void> => {
+        try {
+          // Remove even a partially added fixture before restoring shared viewer state.
+          if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        } finally {
+          if (originalCenter && originalResolution !== undefined) {
+            view.setCenter(originalCenter);
+            view.setResolution(originalResolution);
+          }
+          await restorePanels();
+          this.getControllersRegistry().detailsController.setSelectedLayerPath(originalDetailsSelection);
+          this.getControllersRegistry().dataTableController.setSelectedLayerPath(originalTableSelection);
+          await DomHelper.waitForReactIdle();
+          await mapViewer.waitForRender();
+        }
       }
     );
   }
@@ -3553,10 +3631,7 @@ export class LayerTester extends GVAbstractTester {
         const layerWaterQualityGroup = layerWaterQuality.getParent()!;
 
         test.addStep('Waiting for the quality group to apply its initial visibility...');
-        await whenThisThen(() => {
-          if (layerWaterQualityGroup.getLayerStatus() === 'error') throw new TestError('CESI quality group failed to load');
-          return layerWaterQualityGroup.loadedOnce;
-        }, TestConstants.UI_STATE_TIMEOUT_MS);
+        await layerWaterQualityGroup.waitForLoadedOnce();
 
         const layerPathQuantity = layerWaterQuantity.getLayerPath();
         const layerPathQuantityGroup = layerWaterQuantityGroup.getLayerPath();
@@ -3564,13 +3639,12 @@ export class LayerTester extends GVAbstractTester {
         const layerPathQualityGroup = layerWaterQualityGroup.getLayerPath();
 
         // Inspect the store without changing the configured collapsed state.
-        await whenThisThen(
-          () =>
-            [layerPathQuantity, layerPathQuantityGroup, layerPathQuality, layerPathQualityGroup].every(
-              (path) => getStoreLayerLegendLayerByPath(this.getMapId(), path) !== undefined
-            ),
-          TestConstants.UI_STATE_TIMEOUT_MS
-        );
+        await waitForStoreLayerLegendEntries(this.getMapId(), [
+          layerPathQuantity,
+          layerPathQuantityGroup,
+          layerPathQuality,
+          layerPathQualityGroup,
+        ]);
         const storeWaterQuantity = getStoreLayerLegendLayerByPath(this.getMapId(), layerPathQuantity);
         const storeWaterQuantityGroup = getStoreLayerLegendLayerByPath(this.getMapId(), layerPathQuantityGroup);
         const storeWaterQuality = getStoreLayerLegendLayerByPath(this.getMapId(), layerPathQuality);
@@ -3656,10 +3730,7 @@ export class LayerTester extends GVAbstractTester {
 
         // Inspect the store directly without changing the requested collapsed states.
         test.addStep('Waiting for the group and child legend entries...');
-        await whenThisThen(
-          () => [group.getLayerPath(), ...childPaths].every((path) => getStoreLayerLegendLayerByPath(this.getMapId(), path) !== undefined),
-          TestConstants.UI_STATE_TIMEOUT_MS
-        );
+        await waitForStoreLayerLegendEntries(this.getMapId(), [group.getLayerPath(), ...childPaths]);
 
         return {
           groupId: group.getLayerConfig().layerId,
@@ -4299,6 +4370,123 @@ export class LayerTester extends GVAbstractTester {
   // #region PRIVATE METHODS
 
   /**
+   * Opens Layers and clicks the fixture's actual visibility control.
+   *
+   * @param test - The test recording the interaction
+   * @param layerPath - The fixture layer path
+   * @param visible - The expected state after clicking
+   */
+  async #clickLayerVisibility(test: Test, layerPath: string, visible: boolean): Promise<void> {
+    await this.openShortcutPanel(test, 'layers');
+    const containerType = this.#getVisibilityPanelContainer('layers');
+    await DomHelper.waitForLayerBoxInLayersPanel(this.getMapId(), layerPath, containerType, TestConstants.UI_STATE_TIMEOUT_MS);
+    const button = DomHelper.getVisibleButton(this.getMapId(), layerPath, containerType);
+    if (!button) throw new TestError(`The Layers visibility control is missing for '${layerPath}'`);
+    test.addStep(`Clicking the Layers eye button to ${visible ? 'show' : 'hide'} '${layerPath}'...`);
+    button.click();
+    await DomHelper.waitForVisibleButtonVisibility(this.getMapId(), layerPath, containerType, visible);
+  }
+
+  /**
+   * Resolves the configured panel location, preferring the footer.
+   *
+   * @param tabId - The panel identifier
+   * @returns The container hosting the panel
+   */
+  #getVisibilityPanelContainer(tabId: 'layers' | 'legend' | 'details' | 'data-table'): TypeContainerBox {
+    const config = this.getMapViewer().mapFeaturesConfig;
+    if (config.footerBar?.tabs.core.includes(tabId)) return 'footerBar';
+    if (config.appBar?.tabs.core.includes(tabId)) return 'appBar';
+    throw new TestError(`The '${tabId}' panel is required for cross-panel visibility testing`);
+  }
+
+  /**
+   * Captures UI, query, store, and rendered map observations for one visibility state.
+   *
+   * @param test - The test recording panel navigation
+   * @param layer - The queryable polygon fixture
+   * @param visible - The expected visibility used to synchronize observations
+   * @returns The observed state of every affected surface
+   */
+  async #captureCrossPanelVisibility(test: Test, layer: GVGeoJSON, visible: boolean): Promise<CrossPanelVisibilitySnapshot> {
+    const mapId = this.getMapId();
+    const layerPath = layer.getLayerPath();
+    const { layerSetController } = this.getControllersRegistry();
+
+    // Legend remains present when hidden, but its header changes to the greyed-out style.
+    await this.openShortcutPanel(test, 'legend');
+    const legendContainer = this.#getVisibilityPanelContainer('legend');
+    await DomHelper.waitForLayerBoxInLegendPanel(mapId, layerPath, legendContainer);
+    await DomHelper.waitForLegendLayerGreyedOut(mapId, layerPath, legendContainer, !visible);
+    const legendGreyedOut = DomHelper.getLegendLayerGreyedOut(mapId, layerPath, legendContainer);
+
+    // Cached feature data survives hiding; the rendered table and its selection must not.
+    const tableContainer = this.#getVisibilityPanelContainer('data-table');
+    if (tableContainer === 'footerBar') await this.toggleFooterbarTab(test, 'data-table', true);
+    else await this.toggleAppbarTab(test, 'data-table', true);
+    const tableButton = await DomHelper.waitForPanelLayerListButton(
+      mapId,
+      layerPath,
+      'data-table',
+      tableContainer,
+      !visible,
+      undefined,
+      !visible ? false : undefined
+    );
+    if (visible) {
+      tableButton.click();
+      await DomHelper.waitForPanelLayerListButton(mapId, layerPath, 'data-table', tableContainer, false, undefined, true);
+      await layerSetController.allFeatureInfoLayerSet.waitForLayerQueryToFinish(layerPath);
+      await DomHelper.DataTable.waitForDataTable(mapId);
+    }
+    const tableRows = await DomHelper.DataTable.waitForRenderedDataRows(mapId, visible);
+    const tableHasRows = tableRows.length > 0;
+    const tableSelected = getStoreDataTableSelectedLayerPath(mapId) === layerPath;
+
+    // Requery the same coordinate: a hidden layer must contribute no Details results.
+    await this.openShortcutPanel(test, 'details');
+    const features = await this.queryAtCoordinateRetrieveResultsForLayer(test, layer, TestConstants.ONTARIO_CENTER_LONLAT);
+    const detailsContainer = this.#getVisibilityPanelContainer('details');
+    const detailsButton = await DomHelper.waitForPanelLayerListButton(
+      mapId,
+      layerPath,
+      'details',
+      detailsContainer,
+      !visible,
+      undefined,
+      visible
+    );
+    if (visible) {
+      detailsButton.click();
+      await DomHelper.waitForPanelLayerListButton(mapId, layerPath, 'details', detailsContainer, false, undefined, true);
+    }
+    await DomHelper.Details.waitForFeatureInfoTableState(mapId, detailsContainer, visible);
+
+    // Hit-test only the fixture's OpenLayers layer, excluding highlights and unrelated map content.
+    const mapViewer = this.getMapViewer();
+    await mapViewer.waitForRender();
+    const pixel = mapViewer.map.getPixelFromCoordinate(mapViewer.convertCoordinateLonLatToMapProj(TestConstants.ONTARIO_CENTER_LONLAT));
+    const mapHasFeatures =
+      mapViewer.map.getFeaturesAtPixel(pixel, {
+        layerFilter: (candidate): boolean => candidate === layer.getOLLayer(),
+      }).length > 0;
+    return {
+      runtimeVisible: layer.getVisibleIncludingParents(),
+      storeVisible: getStoreLayerVisible(mapId, layerPath),
+      legendGreyedOut,
+      tableHidden: tableButton.tabIndex === -1,
+      tableHasRows,
+      tableSelected,
+      cachedFeatureCount: getStoreDataTableFeaturesByPath(mapId, layerPath)?.length ?? 0,
+      detailsHidden: detailsButton.tabIndex === -1,
+      detailsSelected: getStoreDetailsSelectedLayerPath(mapId) === layerPath,
+      detailsHasResults: (features?.length ?? 0) > 0,
+      detailsHasTable: Boolean(DomHelper.Details.getFeatureInfoTable(mapId, detailsContainer)),
+      mapHasFeatures,
+    };
+  }
+
+  /**
    * Reads the runtime, legend-store, and rendered names of a language-switch fixture.
    *
    * @param layerPath - The fixture's layer path
@@ -4772,6 +4960,22 @@ export class LayerTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Observations of one layer's visibility across the four panels and rendered map. */
+type CrossPanelVisibilitySnapshot = {
+  runtimeVisible: boolean;
+  storeVisible: boolean;
+  legendGreyedOut: boolean | undefined;
+  tableHidden: boolean;
+  tableHasRows: boolean;
+  tableSelected: boolean;
+  cachedFeatureCount: number;
+  detailsHidden: boolean;
+  detailsSelected: boolean;
+  detailsHasResults: boolean;
+  detailsHasTable: boolean;
+  mapHasFeatures: boolean;
+};
 
 /** IAAC group hierarchy and child initial-state snapshots. */
 type IaacGroupOverrideResult = {
