@@ -54,6 +54,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       <b>Language</b> — Runtime language flag and English/French navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
       <b>UI tabs</b> — Footer bar selection, app bar selection, then footer bar tab creation<br/>
       <b>Fullscreen</b> — Restore the original view without interaction; preserve the current view after interaction<br/>
+      <b>Guide access</b> — Open Guide from Legend, Layers, Data Table, and Details; verify it persists across panel switches<br/>
       <b>UI</b> — Details panel guide Top anchor; footer-height getter for non-React consumers<br/>
       <b>Page scrolling</b> — Partially visible, transitioning, already visible, and oversized map sections, run with exclusive page access`;
   }
@@ -64,7 +65,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 23;
+    return 24;
   }
 
   /**
@@ -144,6 +145,9 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
 
     // Test details panel guide and Top anchor
     await this.#mapTester.testGuideDetailsPanelTopAnchor();
+
+    // Test Guide entry points across panels and persistence when switching away and back
+    await this.#mapTester.testGuideAccessAcrossPanels();
 
     // Test UIController.getFooterHeight from a non-React consumer
     await this.#mapTester.testControllerGetFooterHeight();

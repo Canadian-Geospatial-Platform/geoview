@@ -1157,6 +1157,88 @@ export abstract class DomHelper {
   }
 
   /**
+   * Finds the Guide toggle inside a panel.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The panel tab identifier
+   * @param containerType - The app bar or footer bar containing the panel
+   * @returns The panel's Guide toggle button, if it is rendered
+   */
+  static getPanelGuideToggleButton(mapId: string, tabId: string, containerType: TypeContainerBox): HTMLButtonElement | undefined {
+    const panel =
+      containerType === CONTAINER_TYPE.APP_BAR ? this.getAppBarPanel(mapId, tabId) : this.getGVElementById(mapId, `panel-${tabId}`);
+    return panel?.querySelector<HTMLButtonElement>('.guideButton') ?? undefined;
+  }
+
+  /**
+   * Waits for a panel's Guide toggle button to render.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The panel tab identifier
+   * @param containerType - The app bar or footer bar containing the panel
+   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+   * @returns A promise that resolves with the panel's Guide toggle button
+   * @throws {Error} When the Guide toggle does not render before the timeout
+   */
+  static waitForPanelGuideToggleButton(
+    mapId: string,
+    tabId: string,
+    containerType: TypeContainerBox,
+    timeout?: number
+  ): Promise<HTMLButtonElement> {
+    return whenThisThen(
+      (): HTMLButtonElement | undefined => this.getPanelGuideToggleButton(mapId, tabId, containerType),
+      timeout
+    ) as Promise<HTMLButtonElement>;
+  }
+
+  /**
+   * Finds the open Guide content inside a panel.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The panel tab identifier
+   * @param containerType - The app bar or footer bar containing the panel
+   * @returns The panel's Guide content container, if it is open
+   */
+  static getPanelGuideContainer(mapId: string, tabId: string, containerType: TypeContainerBox): HTMLElement | undefined {
+    const panel =
+      containerType === CONTAINER_TYPE.APP_BAR ? this.getAppBarPanel(mapId, tabId) : this.getGVElementById(mapId, `panel-${tabId}`);
+    return panel?.querySelector<HTMLElement>('.guide-container .panel-content-container') ?? undefined;
+  }
+
+  /**
+   * Waits for the Guide content in a panel to render.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The panel tab identifier
+   * @param containerType - The app bar or footer bar containing the panel
+   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+   * @returns A promise that resolves with the panel's Guide content container
+   * @throws {Error} When Guide content does not render before the timeout
+   */
+  static waitForPanelGuideContent(mapId: string, tabId: string, containerType: TypeContainerBox, timeout?: number): Promise<HTMLElement> {
+    return whenThisThen((): HTMLElement | undefined => {
+      const guide = this.getPanelGuideContainer(mapId, tabId, containerType);
+      return guide?.textContent?.trim() ? guide : undefined;
+    }, timeout) as Promise<HTMLElement>;
+  }
+
+  /**
+   * Waits for visible Guide tab content to render.
+   *
+   * @param mapId - The map identifier
+   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+   * @returns A promise that resolves with the visible Guide box
+   * @throws {Error} When visible Guide content does not render before the timeout
+   */
+  static waitForGuideContent(mapId: string, timeout?: number): Promise<HTMLElement> {
+    return whenThisThen((): HTMLElement | undefined => {
+      const guide = this.getGuidebox(mapId);
+      return guide?.getClientRects().length && guide.textContent?.trim() ? guide : undefined;
+    }, timeout) as Promise<HTMLElement>;
+  }
+
+  /**
    * Builds the DOM id for the map's north pole marker.
    *
    * @param mapId - The map identifier

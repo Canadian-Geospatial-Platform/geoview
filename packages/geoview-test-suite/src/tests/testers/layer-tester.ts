@@ -4424,6 +4424,8 @@ export class LayerTester extends GVAbstractTester {
     const tableContainer = this.#getVisibilityPanelContainer('data-table');
     if (tableContainer === 'footerBar') await this.toggleFooterbarTab(test, 'data-table', true);
     else await this.toggleAppbarTab(test, 'data-table', true);
+
+    // Hidden entries must be non-interactive and deselected; available entries may not yet be selected.
     const tableButton = await DomHelper.waitForPanelLayerListButton(
       mapId,
       layerPath,
@@ -4433,12 +4435,16 @@ export class LayerTester extends GVAbstractTester {
       undefined,
       !visible ? false : undefined
     );
+
     if (visible) {
+      // Showing restores availability, so explicitly select the fixture and await its feature query.
       tableButton.click();
       await DomHelper.waitForPanelLayerListButton(mapId, layerPath, 'data-table', tableContainer, false, undefined, true);
       await layerSetController.allFeatureInfoLayerSet.waitForLayerQueryToFinish(layerPath);
       await DomHelper.DataTable.waitForDataTable(mapId);
     }
+
+    // Observe rendered rows separately from cached features, which remain available while hidden.
     const tableRows = await DomHelper.DataTable.waitForRenderedDataRows(mapId, visible);
     const tableHasRows = tableRows.length > 0;
     const tableSelected = getStoreDataTableSelectedLayerPath(mapId) === layerPath;
@@ -4447,29 +4453,46 @@ export class LayerTester extends GVAbstractTester {
     await this.openShortcutPanel(test, 'details');
     const features = await this.queryAtCoordinateRetrieveResultsForLayer(test, layer, TestConstants.ONTARIO_CENTER_LONLAT);
     const detailsContainer = this.#getVisibilityPanelContainer('details');
-    const detailsButton = await DomHelper.waitForPanelLayerListButton(
-      mapId,
-      layerPath,
-      'details',
-      detailsContainer,
-      !visible,
-      undefined,
-      visible
-    );
+
+    // Compact app-bar Details omits hidden rows while its right pane is open.
+    const suppressHiddenDetailsRow = !visible && detailsContainer === 'appBar';
+    test.addStep(`Waiting for '${layerPath}' Details ${visible ? 'availability' : 'content to clear'}...`);
+    const detailsButton = suppressHiddenDetailsRow
+      ? undefined
+      : await DomHelper.waitForPanelLayerListButton(
+          mapId,
+          layerPath,
+          'details',
+          detailsContainer,
+          !visible,
+          undefined,
+          visible ? undefined : false
+        );
+
     if (visible) {
+      // A direct query does not select the layer; selection must follow the actual row click.
+      if (!detailsButton) throw new TestError(`The Details selection control is missing for '${layerPath}'`);
+      test.addStep(`Selecting '${layerPath}' in Details and waiting for its feature table...`);
       detailsButton.click();
       await DomHelper.waitForPanelLayerListButton(mapId, layerPath, 'details', detailsContainer, false, undefined, true);
     }
+
+    // Settle feature content and React updates before checking compact-row absence and store selection.
     await DomHelper.Details.waitForFeatureInfoTableState(mapId, detailsContainer, visible);
+    await DomHelper.waitForReactIdle();
 
     // Hit-test only the fixture's OpenLayers layer, excluding highlights and unrelated map content.
     const mapViewer = this.getMapViewer();
+
+    // Synchronize the rendered map before testing the same coordinate used by the Details query.
     await mapViewer.waitForRender();
     const pixel = mapViewer.map.getPixelFromCoordinate(mapViewer.convertCoordinateLonLatToMapProj(TestConstants.ONTARIO_CENTER_LONLAT));
     const mapHasFeatures =
       mapViewer.map.getFeaturesAtPixel(pixel, {
         layerFilter: (candidate): boolean => candidate === layer.getOLLayer(),
       }).length > 0;
+
+    // Return observations only; the test's assertion callback verifies each visibility transition.
     return {
       runtimeVisible: layer.getVisibleIncludingParents(),
       storeVisible: getStoreLayerVisible(mapId, layerPath),
@@ -4478,7 +4501,9 @@ export class LayerTester extends GVAbstractTester {
       tableHasRows,
       tableSelected,
       cachedFeatureCount: getStoreDataTableFeaturesByPath(mapId, layerPath)?.length ?? 0,
-      detailsHidden: detailsButton.tabIndex === -1,
+      detailsHidden: suppressHiddenDetailsRow
+        ? !DomHelper.getPanelLayerListButton(mapId, layerPath, 'details', detailsContainer)
+        : detailsButton?.tabIndex === -1,
       detailsSelected: getStoreDetailsSelectedLayerPath(mapId) === layerPath,
       detailsHasResults: (features?.length ?? 0) > 0,
       detailsHasTable: Boolean(DomHelper.Details.getFeatureInfoTable(mapId, detailsContainer)),

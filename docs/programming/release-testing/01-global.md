@@ -52,11 +52,13 @@ Cross-cutting tests that apply to all panels and the viewer shell.
 
 | Test                  | Description                            | Steps                                                                      | Expected Result                            | Auto |
 | --------------------- | -------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------ | ---- |
-| Guide from Legend     | Guide opens from Legend panel          | 1. On Map 1, open the Guide from the Legend panel                          | Guide opens and content loads              | M    |
-| Guide from Layers     | Guide opens from Layers panel          | 1. On Map 1, open the Guide from the Layers panel                          | Guide opens and content loads              | M    |
-| Guide from Data Table | Guide opens from Data Table panel      | 1. On Map 1, open the Guide from the Data Table panel                      | Guide opens and content loads              | M    |
-| Guide from Details    | Guide opens from Details panel         | 1. On Map 1, open the Guide from the Details panel                         | Guide opens and content loads              | M    |
-| Guide persistence     | Guide stays open across panel switches | 1. On Map 1, open any panel<br>2. Open Guide<br>3. Switch to another panel | Guide stays open (or reopens consistently) | M    |
+| Guide from Legend     | Guide opens from Legend panel          | 1. On Map 1, open the Guide from the Legend panel                          | Guide opens and content loads              | A    |
+| Guide from Layers     | Guide opens from Layers panel          | 1. On Map 1, open the Guide from the Layers panel                          | Guide opens and content loads              | A    |
+| Guide from Data Table | Guide opens from Data Table panel      | 1. On Map 1, open the Guide from the Data Table panel                      | Guide opens and content loads              | A    |
+| Guide from Details    | Guide opens from Details panel         | 1. On Map 1, open the Guide from the Details panel                         | Guide opens and content loads              | A    |
+| Guide persistence     | Guide stays open across panel switches | 1. On Map 1, open any panel<br>2. Open Guide<br>3. Switch to another panel | Guide stays open (or reopens consistently) | A    |
+
+> These Guide Access scenarios are automated by `MapTester.testGuideAccessAcrossPanels()` in `suite-map-functions`.
 
 ## Cross-Panel Layer Visibility
 
