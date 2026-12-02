@@ -675,7 +675,7 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 | `testInitialMapState`               | test | Test projection                                                                                                     |
 | `testMapZoom`                       | test | Test zoom                                                                                                           |
 | `testSwitchProjectionAndExtent`     | test | Test switch projection back and forth, zoom and zoom to initial extent                                              |
-| `testMeasurementReprojection`       | test | Test measurements follow a projection switch with the same geodesic values; the active sketch stops                 |
+| `testMeasurementReprojection`       | test | Test line length and polygon perimeter/area across projection switches; preserve geographic coordinates and stop the active sketch |
 | `testGeometryGroupZIndex`           | test | Test geometry group z-index get/set operations                                                                      |
 | `testZoomToExtent`                  | test | Test zoom to lon/lat extent                                                                                         |
 | `testZoomToCoordinate`              | test | Test zoom to lon/lat coordinate                                                                                     |
