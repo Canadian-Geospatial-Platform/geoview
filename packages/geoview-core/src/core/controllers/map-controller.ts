@@ -1094,10 +1094,11 @@ export class MapController extends AbstractMapViewerController {
    * Toggles the coordinate info display on or off.
    *
    * When toggled on, clicking the map will display coordinate information such as UTM zone, NTS sheet, and altitude.
+   * Enabling before the first map click adds a placeholder entry to the Details panel.
    * When toggled off, any existing details coordinate info is removed from the details store.
    * The clicked coordinates themselves remain in the map store.
    *
-   * @param abortSignal - Optional AbortSignal to cancel the fetch requests if needed
+   * @param abortSignal - Signal to cancel any in-flight coordinate info fetch
    */
   toggleCoordinateInfoEnabled(abortSignal: AbortSignal): void {
     // Get the state value

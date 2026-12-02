@@ -32,7 +32,8 @@ Read only the linked section of each doc: search for its heading and read to the
 - WMS: `ogc-wms.ts` metadata-path helpers; `add-layer-utils.ts` path lookup; tree walkers and ordered paths.
 - Opacity: `abstract-base-layer.ts` cap, `GVGroupLayer` cascade/addLayer reapplication, LayerController snapshot.
 - [No-geometry basemaps](../../docs/app/config/configuration-reference.md#basemapoptions-required): labels can be the only layer;
-  `createCoreBasemap` uses their tile metadata when no geometry layer supplies it.
+  `createCoreBasemap` uses their tile metadata (origin, extent, resolutions, zoom) and copyright when no geometry layer
+  supplies it (#3788).
 - Panel presentation of hidden layers belongs to controller/store and UI logic, not the layer domain:
   see [controller/store routing](controllers-store.md#source-navigation) and [UI routing](ui-style-a11y-i18n.md#source-navigation-and-translation-workflow). Runtime visibility rules remain in the linked runtime invariants.
 - Scale: `MapViewer.computeEffectiveLayerScales` → `LayerController.updateLayerInVisibleRange` →

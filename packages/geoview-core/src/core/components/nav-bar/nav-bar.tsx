@@ -118,7 +118,7 @@ export function NavBar(props: NavBarProps): JSX.Element {
    */
   const memoButtonPanelGroups = useMemo<NavButtonGroups>((): NavButtonGroups => {
     // Log
-    logger.logTraceUseMemo('NAV-BAR - memoButtonPanelGroups', navBarComponents, navBarButtonPanelVersion);
+    logger.logTraceUseMemo('NAV-BAR - memoButtonPanelGroups', navBarComponents, navBarButtonPanelVersion, enableRotation);
 
     // Build built-in button groups from config
     let zoomRotateButtons: NavbarButtonGroup = {};

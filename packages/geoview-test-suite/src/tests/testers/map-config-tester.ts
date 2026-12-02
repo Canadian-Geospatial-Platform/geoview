@@ -905,34 +905,6 @@ export class MapConfigTester extends GVAbstractTester {
         const initialEnabled = getStoreDetailsCoordinateInfoEnabled(mapId);
         const toggleChecked = toggle?.checked;
         let featurePresent = false;
-        let manuallyEnabled: boolean | undefined;
-        let toggleDisabledBeforeClick: boolean | undefined;
-        let coordinateInfoBeforeClick: string | undefined;
-        let queryStatusBeforeClick: string | undefined;
-
-        // Verify the default switch can be enabled before a click and shows placeholders instead of a fake zero location.
-        if (enabled === undefined && hidden === undefined) {
-          toggleDisabledBeforeClick = toggle?.disabled;
-          toggle?.click();
-          await DomHelper.waitForReactIdle();
-          manuallyEnabled = getStoreDetailsCoordinateInfoEnabled(mapId);
-          // Enabling before a click must create the synthetic layer entry so it is listed in Details
-          queryStatusBeforeClick = getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO);
-          this.getControllersRegistry().detailsController.setSelectedLayerPath(LAYER_PATH_COORDINATE_INFO);
-          await DomHelper.waitForReactIdle();
-          coordinateInfoBeforeClick = DomHelper.Details.getCoordinateInfoContent(mapId)?.textContent ?? '';
-
-          await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.OTTAWA_LONLAT);
-          await DomHelper.waitForReactIdle();
-          if (manuallyEnabled) {
-            await whenThisThen(
-              () => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed',
-              TestConstants.UI_STATE_TIMEOUT_MS,
-              50
-            );
-            featurePresent = !!getStoreDetailsLayerDataArrayFeature(mapId);
-          }
-        }
 
         if (expectedEnabled && expectedHidden) {
           // With no switch available, a click verifies the enabled setting still produces coordinate information.
@@ -949,11 +921,7 @@ export class MapConfigTester extends GVAbstractTester {
           initialized,
           togglePresent: !!toggle,
           toggleChecked,
-          toggleDisabledBeforeClick,
-          coordinateInfoBeforeClick,
-          queryStatusBeforeClick,
           featurePresent,
-          manuallyEnabled,
         };
       },
       (test, result): void => {
@@ -963,14 +931,58 @@ export class MapConfigTester extends GVAbstractTester {
         Test.assertIsEqual(result.togglePresent, !expectedHidden);
         if (!expectedHidden) Test.assertIsEqual(result.toggleChecked, expectedEnabled);
         if (expectedEnabled && expectedHidden) Test.assertIsEqual(result.featurePresent, true);
-        if (enabled === undefined && hidden === undefined) {
-          Test.assertIsEqual(result.toggleDisabledBeforeClick, false);
-          Test.assertIsEqual(result.queryStatusBeforeClick, 'init');
-          Test.assertIsEqual((result.coordinateInfoBeforeClick?.match(/-/g) ?? []).length, 4);
-          Test.assertIsEqual(result.coordinateInfoBeforeClick?.includes('0.000000'), false);
-          Test.assertIsEqual(result.manuallyEnabled, true);
-          Test.assertIsEqual(result.featurePresent, true);
-        }
+      }
+    );
+  }
+
+  /**
+   * Tests enabling coordinate info before a map click.
+   *
+   * @returns The observed toggle, placeholder, and feature state
+   */
+  testCoordinateInfoManualActivationBeforeClick(): Promise<Test<CoordinateInfoManualActivationResult>> {
+    const mapId = this.getMapId();
+    return this.test(
+      'Test coordinate info can be enabled before a map click',
+      async (test): Promise<CoordinateInfoManualActivationResult> => {
+        await this.#helperCreateMapConfig(test, mapId, {});
+        await this.toggleAppbarTabDetails(test, true);
+        await DomHelper.waitForReactIdle();
+        const toggle = DomHelper.Details.getCoordinateInfoToggle(mapId);
+        if (!toggle) throw new Error('Coordinate information toggle was not rendered');
+
+        const toggleAvailableBeforeClick = !toggle.disabled;
+        toggle.click();
+        await DomHelper.waitForReactIdle();
+        const enabled = getStoreDetailsCoordinateInfoEnabled(mapId);
+        const queryStatusBeforeClick = getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO);
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(LAYER_PATH_COORDINATE_INFO);
+        await DomHelper.waitForReactIdle();
+        const coordinateInfoBeforeClick = DomHelper.Details.getCoordinateInfoContent(mapId)?.textContent ?? '';
+
+        await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.OTTAWA_LONLAT);
+        await whenThisThen(
+          () => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed',
+          TestConstants.UI_STATE_TIMEOUT_MS,
+          50
+        );
+        return {
+          toggleAvailableBeforeClick,
+          enabled,
+          queryStatusBeforeClick,
+          placeholdersVisible: (coordinateInfoBeforeClick.match(/: -/g) ?? []).length === 4,
+          containsZeroCoordinates: coordinateInfoBeforeClick.includes('0.000000'),
+          featurePresent: !!getStoreDetailsLayerDataArrayFeature(mapId),
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying coordinate info can be enabled before a click and shows placeholders...');
+        Test.assertIsEqual(result.toggleAvailableBeforeClick, true);
+        Test.assertIsEqual(result.enabled, true);
+        Test.assertIsEqual(result.queryStatusBeforeClick, 'init');
+        Test.assertIsEqual(result.placeholdersVisible, true);
+        Test.assertIsEqual(result.containsZeroCoordinates, false);
+        Test.assertIsEqual(result.featurePresent, true);
       }
     );
   }
@@ -3270,26 +3282,50 @@ export class MapConfigTester extends GVAbstractTester {
 
 /** Rotation configuration observations before and after reprojection. */
 type RotationConfigResult = {
+  /** Initial view rotation in radians. */
   initialRotation: number;
+  /** Initial rotation copied into map state. */
   storedRotation: number;
+  /** Whether the rotation navbar control is rendered. */
   buttonPresent: boolean;
+  /** Whether the drag-rotate interaction is installed. */
   dragRotate: boolean;
+  /** Whether the pinch-rotate interaction is installed. */
   pinchRotate: boolean;
+  /** Rotation accepted by the view before reprojection. */
   rotationBeforeProjection: number;
+  /** Rotation accepted by the view after reprojection. */
   rotationAfterProjection: number;
 };
 
 /** Coordinate info state and switch observations. */
 type CoordinateInfoConfigResult = {
+  /** Whether coordinate info is enabled initially. */
   enabled: boolean;
+  /** Whether the synthetic coordinate-info entry was initialized. */
   initialized: boolean;
+  /** Whether the coordinate-info switch is present. */
   togglePresent: boolean;
+  /** Initial checked state of the switch, when present. */
   toggleChecked: boolean | undefined;
-  toggleDisabledBeforeClick: boolean | undefined;
-  coordinateInfoBeforeClick: string | undefined;
-  queryStatusBeforeClick: string | undefined;
+  /** Whether the coordinate-info feature is present after a click. */
   featurePresent: boolean;
-  manuallyEnabled: boolean | undefined;
+};
+
+/** Coordinate info observations when manually enabled before a click. */
+type CoordinateInfoManualActivationResult = {
+  /** Whether the switch is available before any map click. */
+  toggleAvailableBeforeClick: boolean;
+  /** Whether coordinate info became enabled after toggling. */
+  enabled: boolean;
+  /** Synthetic coordinate-info layer status before a click. */
+  queryStatusBeforeClick: string | undefined;
+  /** Whether all four coordinate values display placeholders. */
+  placeholdersVisible: boolean;
+  /** Whether placeholder content contains a fabricated zero coordinate. */
+  containsZeroCoordinates: boolean;
+  /** Whether a coordinate feature appears after clicking the map. */
+  featurePresent: boolean;
 };
 
 /** Query and zoom results from the Ontario/Alberta visibility scenarios. */

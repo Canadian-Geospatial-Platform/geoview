@@ -8,7 +8,7 @@ import { TestConstants } from './constants';
 import { TestError } from '../core/exceptions';
 import { Test } from '../core/test';
 import { GVAbstractTester } from './abstract-gv-tester';
-import { delay, generateId, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { delay, generateId, getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
 import type {
   Extent,
   TypeBasemapId,
@@ -1176,10 +1176,11 @@ export class MapTester extends GVAbstractTester {
         test.addStep('Verifying warning notification was emitted about vector tiles...');
         const notificationsAfter = getStoreAppNotifications(this.getMapId());
 
-        const expectedMessage =
-          getStoreAppDisplayLanguage(this.getMapId()) === 'fr'
-            ? `La tuile vectorielle '${layerName}' est affichée dans une projection différente de celle de sa source ; son rendu peut être dégradé.`
-            : `The vector tile '${layerName}' is displayed in a projection different from its source; rendering may be degraded.`;
+        const expectedMessage = getLocalizedMessage(
+          getStoreAppDisplayLanguage(this.getMapId()),
+          'warning.layer.vectorTileUnsupportedProjection',
+          { layerName }
+        );
         const vtWarning = notificationsAfter.find(
           (notification) => notification.notificationType === 'warning' && notification.message === expectedMessage
         );

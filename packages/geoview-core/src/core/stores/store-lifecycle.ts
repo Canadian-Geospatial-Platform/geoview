@@ -47,6 +47,7 @@ const mountZustandDevTools = (instanceName: string, store: GeoviewStoreType, con
  * Does nothing when the configuration has no map id.
  *
  * @param config - The map features configuration used to initialize the store
+ * @param mapElement - The map element associated with the store
  */
 export const addGeoViewStore = (config: TypeMapFeaturesConfig, mapElement: HTMLElement): void => {
   if (!config.mapId) {
@@ -70,7 +71,6 @@ export const addGeoViewStore = (config: TypeMapFeaturesConfig, mapElement: HTMLE
   }));
 
   // GV Initialize after registration and subscriptions so the coordinate layer is propagated to the batched store.
-  // GV There may be a better way to do this, but it's what we were doing at the time of this refactor
   if (geoviewStore.getState().detailsState.coordinateInfoEnabled) {
     geoviewStore.getState().detailsState.actions.updateCoordinateInfoLayer([], 'init');
   }

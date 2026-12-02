@@ -51,6 +51,8 @@ Source: [`MapViewer.createMap`](../../packages/geoview-core/src/geo/map/map-view
 - MapViewer/OL access stays in controllers/plugin lifecycle, never rendered React components.
 - [Rotation configuration](../../docs/app/config/configuration-reference.md#viewsettings-required) must reach both `View` constructors,
   rotation interactions and the navbar selector; preserve it when replacing the view for projection changes.
+  Clamp the initial store `rotation` to 0 when disabled (`map-state.ts`). OL defaults have no keyboard rotation; only
+  `altShiftDragRotate`/`pinchRotate` need disabling, and the `View` constraint blocks API rotation (#3788).
 - Crosshair pixel/coordinate alignment (#3712): follow the [keyboard contract](../../docs/app/accessibility.md#keyboard-navigation-mode).
   `Crosshair` samples the viewport midpoint through `MapController.getViewportCenterPosition`; the controller forwards position queries to `MapViewer`, which owns pixel/client-coordinate conversion. Keep its CSS center and sampled pixel aligned.
 

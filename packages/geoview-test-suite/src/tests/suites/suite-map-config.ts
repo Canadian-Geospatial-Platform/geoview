@@ -67,7 +67,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 69;
+    return 70;
   }
 
   /**
@@ -149,6 +149,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
 
     // Test the default and all explicit coordinate info and switch visibility combinations
     await this.#mapConfigTester.testCoordinateInfoConfig();
+    await this.#mapConfigTester.testCoordinateInfoManualActivationBeforeClick();
     await this.#mapConfigTester.testCoordinateInfoConfig(false, false);
     await this.#mapConfigTester.testCoordinateInfoConfig(false, true);
     await this.#mapConfigTester.testCoordinateInfoConfig(true, false);
