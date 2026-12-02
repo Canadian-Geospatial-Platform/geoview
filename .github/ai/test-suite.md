@@ -31,6 +31,9 @@ Read only the linked section of each doc: search for its heading and read to the
   block and every group of assertions needs a `//` comment saying what it proves and why the expected value is
   correct ([Comment the Test Logic](../../docs/app/testing/creating-tests.md#comment-the-test-logic)).
   Before finishing, reread each new or changed test and fill gaps; reviewers have repeatedly flagged this.
+- Tester-class test functions need generous explanatory line comments across setup, execution, assertions and cleanup,
+  not just JSDoc or `test.addStep()` messages. Explain meaningful blocks, synchronization, synthetic-input limitations
+  and restoration rationale without narrating trivial statements; see the [scoped authoring rules](../instructions/test-suite.instructions.md).
 - Shared readonly test constants live in `TestConstants` in `testers/constants.ts`; tester-specific constants stay with their tester.
 - Map-state-changing tests run sequentially after independent parallel tests.
 - Registration lifecycle regressions use the map's existing layer controllers and shared domain, not a separate
@@ -97,6 +100,9 @@ Source boundaries most likely to produce misleading tests:
 - `setMapZoomLevel` returns void; await controller zoom when completion matters.
 - Fullscreen view-restoration tests use `map.renderSync()` to process view changes and `moveend`; do not await
   `waitForRender()` there, since its `rendercomplete` event also depends on map sources finishing loading.
+  Simulated resizes and cleanup must pair `View.setViewportSize()` with `Map.setSize()`: the latter alone
+  does not update the View's fit viewport. A stale fullscreen viewport can make later Geolocator fits zoom
+  too tightly even when `map.getSize()` reports the restored size.
 - Before testing focus/blur behavior, verify `document.hasFocus()`; if false, bring the browser document to the foreground.
   A background document can update `activeElement` without firing the focus/blur events being tested.
 - Keep the real pointer off the test maps during multi-viewer focus runs: when a viewer is not in keyboard mode,
@@ -123,6 +129,20 @@ Source boundaries most likely to produce misleading tests:
 - MUI's automatic icon `data-testid` attributes are development-only. The Layers visibility toggle explicitly supplies
   its icon IDs so `getVisibleButtonVisibility` also works in production; keep those props when changing the icons.
 - Prefer `waitForLayerToGetRegistered`; polling is fallback only when no event exists.
+- Geolocator live tests must finish the hook's mount/language-driven request before starting a debounced
+  input request; a loading indicator by itself does not identify which request completed. Clear and restore
+  the incoming input, filters, language and panel state. See [the release scenarios](../../docs/programming/release-testing/01-global.md#geolocator--search).
+  For language refreshes, wait for changed result labels: a cached response can finish its progress-bar
+  transition before `setLanguage()` returns. Restore language while results remain displayed, then restore input.
+  Result Tab-order tests must enable keyboard mode first, then restore it: the initial viewer entry guard
+  otherwise redirects Tab to skip links. Synthetic Tab does not execute native focus movement; validate
+  tab-stop ordering and allowed events in the suite, and use real browser Tab/Shift+Tab for integration checks.
+- MUI Select menus remain mounted during their exit transition. Resolve the requested Geolocator filter
+  through its combobox's `aria-controls`, and wait for menu removal after selecting an option before
+  opening the next filter; otherwise the exiting province menu can be mistaken for the type menu.
+- Live postal searches can return nearby place labels without repeating the postal code, and service coverage
+  varies. Check shared `cleanPostalCode` normalization separately from location labels; use a verified service
+  query and reject service errors instead of accepting them as empty results.
 - Map recreation must reassign both viewer and controllers. GeoView suites bind the API's current map to themselves
   and their testers at launch, before eligibility checks. `replaceMap()` emits a replacement event that synchronizes
   the owning suite and its testers immediately. Do not retain controller locals across replacement.

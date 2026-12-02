@@ -77,19 +77,27 @@ Cross-cutting tests that apply to all panels and the viewer shell.
 
 The geolocator is an app bar tab providing place-name search with geocoding.
 
+The Map Functions suite exercises these scenarios against the configured live service. Postal coverage uses
+lowercase/spaced `H2X 1Y4`, checks the shared normalization output, and verifies Montréal results; the service
+currently returns no matches for the example `K1A 0B1`. Empty-result coverage remains a strict assertion:
+the live service returned unrelated matches for the gibberish query during validation, so that test failed
+and its suite call is temporarily disabled.
+Result tab order, Tab/Shift+Tab handling, and Enter activation are automated. Proving that no request
+occurs below three characters remains outside this coverage.
+
 | Test                  | Description                     | Steps                                                                         | Expected Result                                                                  | Auto |
 | --------------------- | ------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| Search by name        | Geocoding by city name          | 1. On Map 1, open the Geolocator tab<br>2. Type a city name (e.g., "Toronto") | Results appear in dropdown with province/country labels                          | M    |
-| Search by postal code | Geocoding by postal code        | 1. Type a Canadian postal code (e.g., "K1A 0B1")                              | Normalizes input and returns a result                                            | M    |
-| Search by coordinates | Geocoding by lat/lon            | 1. Type decimal coordinates (e.g., "45.5,-73.5")                              | Coordinate result is added to the list                                           | M    |
-| Click result zooms    | Result selection zooms map      | 1. Click a search result                                                      | Map pans and zooms to the location's bounding box                                | M    |
+| Search by name        | Geocoding by city name          | 1. On Map 1, open the Geolocator tab<br>2. Type a city name (e.g., "Toronto") | Results appear in dropdown with province/country labels                          | A    |
+| Search by postal code | Geocoding by postal code        | 1. Type a Canadian postal code (e.g., "H2X 1Y4")                              | Normalizes input and returns a result                                            | A    |
+| Search by coordinates | Geocoding by lat/lon            | 1. Type decimal coordinates (e.g., "45.5,-73.5")                              | Coordinate result is added to the list                                           | A    |
+| Click result zooms    | Result selection zooms map      | 1. Click a search result                                                      | Map pans and zooms to the location's bounding box                                | A    |
 | Minimum characters    | No search under 3 chars         | 1. Type fewer than 3 characters                                               | No search is triggered                                                           | C    |
-| Loading indicator     | Spinner during search           | 1. Trigger a search and observe                                               | Loading spinner appears while searching                                          | M    |
-| No results            | Graceful empty state            | 1. Search for gibberish text                                                  | "No results" message is displayed                                                | M    |
-| Keyboard navigation   | Arrow keys navigate results     | 1. Use arrow keys to navigate result list<br>2. Press Enter to select         | Selection zooms map                                                              | M    |
-| Filter by province    | Province filter narrows results | 1. Type a search term<br>2. Select a province filter from the dropdown        | Results are filtered to only show matches within the selected province           | M    |
-| Filter by type        | Type filter narrows results     | 1. Type a search term<br>2. Select a type filter (e.g., city, lake, river)    | Results are filtered to only show matches of the selected type                   | M    |
-| Language switch       | Results update on lang change   | 1. Switch language while results are displayed                                | Results update to the new language; filter values (provinces, types) also update | M    |
+| Loading indicator     | Progress bar during search      | 1. Trigger a search and observe                                               | Loading progress bar appears while searching                                    | A    |
+| No results            | Graceful empty state            | 1. Search for gibberish text                                                  | "No results" message is displayed                                                | A    |
+| Keyboard navigation | Tab navigates results | 1. Use Tab and Shift+Tab to navigate the controls and result list<br>2. Press Enter to select a focused result | Selection zooms map | A |
+| Filter by province    | Province filter narrows results | 1. Type a search term<br>2. Select a province filter from the dropdown        | Results are filtered to only show matches within the selected province           | A    |
+| Filter by type        | Type filter narrows results     | 1. Type a search term<br>2. Select a type filter (e.g., city, lake, river)    | Results are filtered to only show matches of the selected type                   | A    |
+| Language switch       | Results update on lang change   | 1. Switch language while results are displayed                                | Results update to the new language; filter values (provinces, types) also update | A    |
 
 ## Share URL
 

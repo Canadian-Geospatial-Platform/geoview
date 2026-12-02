@@ -51,11 +51,14 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       <b>North arrow</b> — Rotation computation under LCC projection<br/>
       <b>Vector tiles</b> — Projection warning<br/>
       <b>Geometry</b> — Geometry group z-index updates<br/>
-      <b>Language</b> — Runtime language flag and English/French navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
+      <b>Language</b> — Runtime language flag<br/>
       <b>UI tabs</b> — Footer bar selection, app bar selection, then footer bar tab creation<br/>
       <b>Fullscreen</b> — Restore the original view without interaction; preserve the current view after interaction<br/>
+      <b>UI</b> — Details panel guide Top anchor<br/>
       <b>Guide access</b> — Open Guide from Legend, Layers, Data Table, and Details; verify it persists across panel switches<br/>
-      <b>UI</b> — Details panel guide Top anchor; footer-height getter for non-React consumers<br/>
+      <b>UI</b> — Footer-height getter for non-React consumers<br/>
+      <b>Geolocator</b> — Live searches and loading; province/type filters and French results; Tab navigation; click and Enter result zooms<br/>
+      <b>Language inventory</b> — French then English navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
       <b>Page scrolling</b> — Partially visible, transitioning, already visible, and oversized map sections, run with exclusive page access`;
   }
 
@@ -65,7 +68,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 24;
+    return 31;
   }
 
   /**
@@ -140,9 +143,6 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     // Make sure the map is reset in its initial extent after the zooms
     await this.zoomToInitialExtent();
 
-    // Test fullscreen view restoration and interaction preservation
-    await this.#mapTester.testFullscreenViewRestoration();
-
     // Test details panel guide and Top anchor
     await this.#mapTester.testGuideDetailsPanelTopAnchor();
 
@@ -152,6 +152,21 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     // Test UIController.getFooterHeight from a non-React consumer
     await this.#mapTester.testControllerGetFooterHeight();
 
+    // Keep these tests sequential within this viewer: they reuse its Geolocator input and change its map view.
+    await this.#mapTester.testGeolocatorSearch('name');
+    await this.#mapTester.testGeolocatorSearch('postal');
+    await this.#mapTester.testGeolocatorSearch('coordinates');
+    await this.#mapTester.testGeolocatorFiltersAndLanguage();
+
+    // Test Geolocator empty results message
+    await this.#mapTester.testGeolocatorNoResults();
+
+    await this.#mapTester.testGeolocatorResultZoom(false);
+    await this.#mapTester.testGeolocatorResultZoom(true);
+
+    // Test fullscreen view restoration and interaction preservation
+    await this.#mapTester.testFullscreenViewRestoration();
+
     // Page-scrolling fixtures must not run alongside other UI/map mutations, including other maps under "Run all".
     // The language inventory already acquired page exclusivity; keep it for the scrolling fixtures.
     // Tooltip portals are page-level; other maps must not interact while checking the language inventory.
@@ -160,6 +175,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     // Language changes affect every rendered panel; do not overlap other UI tests.
     await this.#mapTester.testLanguageSwitchUI('fr');
     await this.#mapTester.testLanguageSwitchUI('en');
+
     await this.#mapTester.testMapSectionScroll('partial');
     await this.#mapTester.testMapSectionScroll('transitions');
     await this.#mapTester.testMapSectionScroll('visible');

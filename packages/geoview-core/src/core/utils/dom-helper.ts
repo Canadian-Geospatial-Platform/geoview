@@ -1157,6 +1157,132 @@ export abstract class DomHelper {
   }
 
   /**
+   * Gets the Geolocator search input.
+   *
+   * @param mapId - The map identifier
+   * @returns The search input, if rendered
+   */
+  static getGeolocatorInput(mapId: string): HTMLInputElement | undefined {
+    return this.getAppBarPanel(mapId, 'geolocator')?.querySelector<HTMLInputElement>('input[type="search"]') ?? undefined;
+  }
+
+  /**
+   * Gets the rendered Geolocator result controls.
+   *
+   * @param mapId - The map identifier
+   * @returns The result controls in display order
+   */
+  static getGeolocatorResults(mapId: string): HTMLElement[] {
+    return Array.from(
+      this.getAppBarPanel(mapId, 'geolocator')?.querySelectorAll<HTMLElement>('.geolocator-results-region [role="button"]') ?? []
+    );
+  }
+
+  /**
+   * Waits for the Geolocator loading indicator to appear or disappear.
+   *
+   * @param mapId - The map identifier
+   * @param loading - The expected loading state
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns Completion when the indicator matches the requested state
+   */
+  static async waitForGeolocatorLoading(mapId: string, loading: boolean, timeout?: number): Promise<void> {
+    const panel = this.getAppBarPanel(mapId, 'geolocator');
+    if (!panel) throw new Error(`Geolocator panel is not rendered for map '${mapId}'`);
+    if (loading) {
+      // Observe DOM insertion so a cached response's brief loading transition is not missed between polling ticks.
+      await this.waitForDomElement('[role="progressbar"]', panel, timeout);
+    } else {
+      await whenThisThen((): boolean => !panel.querySelector('[role="progressbar"]'), timeout, 50);
+    }
+  }
+
+  /**
+   * Waits for nonempty Geolocator results to change after a language refresh.
+   *
+   * @param mapId - The map identifier
+   * @param previousLabels - Accessible labels before the refresh
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns Completion once changed results are rendered and loading has finished
+   */
+  static async waitForGeolocatorResultsChanged(mapId: string, previousLabels: string[], timeout?: number): Promise<void> {
+    await whenThisThen(
+      (): boolean => {
+        const labels = this.getGeolocatorResults(mapId).map((result): string => result.getAttribute('aria-label') ?? '');
+        return (
+          labels.length > 0 &&
+          JSON.stringify(labels) !== JSON.stringify(previousLabels) &&
+          !this.getAppBarPanel(mapId, 'geolocator')?.querySelector('[role="progressbar"]')
+        );
+      },
+      timeout,
+      50
+    );
+  }
+
+  /**
+   * Gets the Geolocator results region, including empty and service-error messages.
+   *
+   * @param mapId - The map identifier
+   * @returns The results region, if rendered
+   */
+  static getGeolocatorResultsRegion(mapId: string): HTMLElement | undefined {
+    return this.getAppBarPanel(mapId, 'geolocator')?.querySelector<HTMLElement>('.geolocator-results-region') ?? undefined;
+  }
+
+  /**
+   * Reads the selected province and type values in filter order.
+   *
+   * @param mapId - The map identifier
+   * @returns Selected filter values, or an empty array when filters are not rendered
+   */
+  static getGeolocatorFilterValues(mapId: string): string[] {
+    return Array.from(this.getAppBarPanel(mapId, 'geolocator')?.querySelectorAll<HTMLInputElement>('.geolocator-filters input') ?? []).map(
+      (input): string => input.value
+    );
+  }
+
+  /**
+   * Opens a Geolocator filter and reads its available values.
+   *
+   * @param mapId - The map identifier
+   * @param index - The filter index (province first, type second)
+   * @returns The available filter values, including the empty no-filter value
+   * @throws {Error} When the filter or its menu is missing
+   */
+  static async openGeolocatorFilter(mapId: string, index: number): Promise<string[]> {
+    const control = this.getAppBarPanel(mapId, 'geolocator')?.querySelectorAll<HTMLElement>('.geolocator-filters [role="combobox"]')[index];
+    if (!control) throw new Error(`Geolocator filter ${index} is not rendered`);
+    control.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    await whenThisThen((): boolean => control.getAttribute('aria-expanded') === 'true', 10000, 50);
+    const menuId = control.getAttribute('aria-controls');
+    if (!menuId) throw new Error(`Geolocator filter ${index} has no associated menu`);
+    const menu = await this.waitForDomElement(`#${CSS.escape(menuId)}`, this.getGVRootElement(mapId), 10000);
+    return Array.from(menu.querySelectorAll<HTMLElement>('[role="option"]')).map(
+      (option): string => option.getAttribute('data-value') ?? ''
+    );
+  }
+
+  /**
+   * Selects a value from an open Geolocator filter menu.
+   *
+   * @param mapId - The map identifier
+   * @param value - The option value to select
+   * @returns Completion after the menu exits and React processes the option click
+   * @throws {Error} When the requested option is missing
+   */
+  static async selectGeolocatorFilterOption(mapId: string, value: string): Promise<void> {
+    const options = this.queryGVSelector(mapId, '[role="listbox"]')?.querySelectorAll<HTMLElement>('[role="option"]');
+    const option = Array.from(options ?? []).find((candidate): boolean => candidate.getAttribute('data-value') === value);
+    if (!option) throw new Error(`Geolocator filter option '${value}' is not rendered`);
+    option.click();
+
+    // MUI keeps the closing menu mounted during its exit transition; do not read it as the next filter's menu.
+    await whenThisThen((): boolean => !this.queryGVSelector(mapId, '[role="listbox"]'), 10000, 50);
+    await this.waitForReactIdle();
+  }
+
+  /**
    * Finds the Guide toggle inside a panel.
    *
    * @param mapId - The map identifier

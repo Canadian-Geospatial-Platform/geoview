@@ -5,7 +5,7 @@ import type { Size } from 'ol/size';
 import { Draw } from 'geoview-core/geo/interaction/draw';
 
 import { TestConstants } from './constants';
-import { TestError } from '../core/exceptions';
+import { TestError, TestSkippedError } from '../core/exceptions';
 import { Test } from '../core/test';
 import { GVAbstractTester } from './abstract-gv-tester';
 import { delay, generateId, whenThisThen, getLocalizedMessage } from 'geoview-core/core/utils/utilities';
@@ -35,6 +35,10 @@ import {
   setStoreMapPointerPosition,
 } from 'geoview-core/core/stores/states/map-state';
 import { getStoreLayerOrderedLayerPaths } from 'geoview-core/core/stores/states/layer-state';
+import type { GeolocatorSearchDelegate, GeolocatorSearchEvent } from 'geoview-core/core/controllers/map-controller';
+import { cleanPostalCode } from 'geoview-core/core/components/geolocator/utilities';
+import { getGeoViewStore } from 'geoview-core/core/stores/stores-managers';
+import type { TypeGetStore } from 'geoview-core/core/stores/geoview-store';
 import { Projection } from 'geoview-core/geo/utils/projection';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
 
@@ -272,9 +276,8 @@ export class MapTester extends GVAbstractTester {
    * @returns A promise that resolves with the view states observed for each exit scenario
    */
   testFullscreenViewRestoration(): Promise<Test<TypeFullscreenViewRestorationResult>> {
-    const mapViewer = this.getMapViewer();
-    const { map } = mapViewer;
-    const view = mapViewer.getView();
+    const { map } = this.getMapViewer();
+    const view = this.getMapViewer().getView();
     const shellElement = DomHelper.getShellElement(this.getMapId());
     const originalSize = map.getSize();
     const originalCenter = view.getCenter();
@@ -284,20 +287,8 @@ export class MapTester extends GVAbstractTester {
     let originalFullscreenElementDescriptor: PropertyDescriptor | undefined;
     let originalExitFullscreenDescriptor: PropertyDescriptor | undefined;
     let originalRequestFullscreenDescriptor: PropertyDescriptor | undefined;
-    let mockedFullscreenElement: Element | null = null;
+    const fullscreenState: { element: Element | null } = { element: null };
     let shouldRejectFullscreenRequest = false;
-
-    const getViewState = (): TypeFullscreenViewState => {
-      const center = view.getCenter();
-      const resolution = view.getResolution();
-      if (!center || resolution === undefined) throw new TestError('The map view center and resolution must be defined.');
-      return { center: [...center], resolution, rotation: view.getRotation() };
-    };
-
-    const dispatchFullscreenChange = (fullscreenElement: Element | null): void => {
-      mockedFullscreenElement = fullscreenElement;
-      document.dispatchEvent(new Event('fullscreenchange'));
-    };
 
     return this.test(
       'Test fullscreen view restoration and interaction preservation',
@@ -313,12 +304,12 @@ export class MapTester extends GVAbstractTester {
 
         Object.defineProperty(document, 'fullscreenElement', {
           configurable: true,
-          get: () => mockedFullscreenElement,
+          get: () => fullscreenState.element,
         });
         Object.defineProperty(document, 'exitFullscreen', {
           configurable: true,
           value: (): Promise<void> => {
-            dispatchFullscreenChange(null);
+            MapTester.#dispatchFullscreenChange(fullscreenState, null);
             return Promise.resolve();
           },
         });
@@ -326,36 +317,36 @@ export class MapTester extends GVAbstractTester {
           configurable: true,
           value: (): Promise<void> => {
             if (shouldRejectFullscreenRequest) return Promise.reject(new Error('Fullscreen request rejected.'));
-            dispatchFullscreenChange(shellElement);
+            MapTester.#dispatchFullscreenChange(fullscreenState, shellElement);
             return Promise.resolve();
           },
         });
 
-        const initial = getViewState();
+        const initial = this.#getViewState();
         const fullscreenSize: Size = [Math.max(originalSize[0] * 2, 1200), Math.max(originalSize[1] * 0.75, 500)];
 
         test.addStep('Entering fullscreen, changing map size, and exiting through the fullscreen API...');
         this.getControllersRegistry().uiController.setFullScreen(true, shellElement);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
-        map.setSize([...fullscreenSize]);
+        this.#setMapSize(fullscreenSize);
         this.getControllersRegistry().uiController.setFullScreen(false);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
         map.renderSync();
-        const afterButtonExit = getViewState();
+        const afterButtonExit = this.#getViewState();
 
         test.addStep('Repeating fullscreen with an Esc-style fullscreenchange exit...');
         this.getControllersRegistry().uiController.setFullScreen(true, shellElement);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
-        map.setSize([...fullscreenSize]);
-        dispatchFullscreenChange(null);
+        this.#setMapSize(fullscreenSize);
+        MapTester.#dispatchFullscreenChange(fullscreenState, null);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
         map.renderSync();
-        const afterEscExit = getViewState();
+        const afterEscExit = this.#getViewState();
 
         test.addStep('Changing the view while fullscreen, then exiting...');
         this.getControllersRegistry().uiController.setFullScreen(true, shellElement);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
-        map.setSize([...fullscreenSize]);
+        this.#setMapSize(fullscreenSize);
         const centerBeforeInteraction = view.getCenter();
         const resolutionBeforeInteraction = view.getResolution();
         if (!centerBeforeInteraction || resolutionBeforeInteraction === undefined) {
@@ -366,16 +357,16 @@ export class MapTester extends GVAbstractTester {
           centerBeforeInteraction[1] + resolutionBeforeInteraction * 3,
         ]);
         view.setResolution(resolutionBeforeInteraction / 2);
-        const expectedInteractiveView = getViewState();
-        dispatchFullscreenChange(null);
+        const expectedInteractiveView = this.#getViewState();
+        MapTester.#dispatchFullscreenChange(fullscreenState, null);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
         map.renderSync();
-        const afterInteractiveExit = getViewState();
+        const afterInteractiveExit = this.#getViewState();
 
         test.addStep('Changing the view while fullscreen, resizing again (e.g. footer resize), then exiting...');
         this.getControllersRegistry().uiController.setFullScreen(true, shellElement);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
-        map.setSize([...fullscreenSize]);
+        this.#setMapSize(fullscreenSize);
         map.renderSync();
         const centerBeforeResizeInteraction = view.getCenter();
         const resolutionBeforeResizeInteraction = view.getResolution();
@@ -390,12 +381,12 @@ export class MapTester extends GVAbstractTester {
         // Let the 'moveend' for the interaction fire before the next size change
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
         map.renderSync();
-        map.setSize([fullscreenSize[0], fullscreenSize[1] - 100]);
-        const expectedInteractiveResizeView = getViewState();
-        dispatchFullscreenChange(null);
+        this.#setMapSize([fullscreenSize[0], fullscreenSize[1] - 100]);
+        const expectedInteractiveResizeView = this.#getViewState();
+        MapTester.#dispatchFullscreenChange(fullscreenState, null);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
         map.renderSync();
-        const afterInteractiveResizeExit = getViewState();
+        const afterInteractiveResizeExit = this.#getViewState();
 
         test.addStep('Rejecting a fullscreen request and verifying fullscreen state cleanup...');
         shouldRejectFullscreenRequest = true;
@@ -445,7 +436,7 @@ export class MapTester extends GVAbstractTester {
       (test) => {
         test.addStep('Restoring fullscreen APIs, map size and view...');
         shouldRejectFullscreenRequest = false;
-        if (mockedFullscreenElement) dispatchFullscreenChange(null);
+        if (fullscreenState.element) MapTester.#dispatchFullscreenChange(fullscreenState, null);
         if (getStoreAppIsFullscreenActive(this.getMapId())) this.getControllersRegistry().uiController.setFullScreen(false);
         if (originalFullscreenElementDescriptor) {
           Object.defineProperty(document, 'fullscreenElement', originalFullscreenElementDescriptor);
@@ -464,7 +455,7 @@ export class MapTester extends GVAbstractTester {
             Reflect.deleteProperty(shellElement, 'requestFullscreen');
           }
         }
-        if (originalSize) map.setSize(originalSize);
+        if (originalSize) this.#setMapSize(originalSize);
         if (originalCenter && originalResolution !== undefined) {
           view.setRotation(originalRotation);
           view.setResolution(originalResolution);
@@ -882,6 +873,327 @@ export class MapTester extends GVAbstractTester {
       }
     );
   }
+
+  // #region GEOLOCATOR TESTS
+
+  /**
+   * Tests a live Geolocator search and its loading indicator.
+   *
+   * @param scenario - The search input variant to exercise
+   * @returns Rendered result labels and input observations
+   */
+  testGeolocatorSearch(scenario: GeolocatorSearchScenario): Promise<Test<GeolocatorSearchResult>> {
+    const restore = this.#preserveGeolocatorState();
+    const terms: Record<GeolocatorSearchScenario, string> = { name: 'Toronto', postal: 'h2x 1y4', coordinates: '45.5,-73.5' };
+    const term = terms[scenario];
+    return this.test(
+      `Test live Geolocator ${scenario} search and loading indicator...`,
+      async (test): Promise<GeolocatorSearchResult> => {
+        // Use real input events so debounce, postal normalization, and coordinate injection run in the UI.
+        return { labels: await this.#searchGeolocator(test, term), normalizedTerm: cleanPostalCode(term) };
+      },
+      (test, { labels, normalizedTerm }): void => {
+        test.addStep('Verifying the live search returned the expected location...');
+        Test.assertIsEqual(labels.length > 0, true);
+        if (scenario === 'name') {
+          Test.assertIsEqual(
+            labels.some((label): boolean => /Toronto/i.test(label) && /Ontario/i.test(label)),
+            true
+          );
+        } else if (scenario === 'coordinates') {
+          Test.assertIsEqual(labels[0], '45.5,-73.5, Latitude/Longitude');
+        } else {
+          // Postal searches can return nearby places without repeating the postal code in their labels.
+          Test.assertIsEqual(normalizedTerm, 'H2X1Y4');
+          Test.assertIsEqual(
+            labels.some((label): boolean => /Montr[eé]al/i.test(label) && /Qu[eé]bec/i.test(label)),
+            true
+          );
+        }
+      },
+      restore
+    );
+  }
+
+  /**
+   * Tests live province/type filtering and translated results after a language switch.
+   *
+   * @returns Rendered filter and language observations
+   */
+  testGeolocatorFiltersAndLanguage(): Promise<Test<GeolocatorFiltersResult>> {
+    const mapId = this.getMapId();
+    const restore = this.#preserveGeolocatorState();
+    return this.test(
+      'Test live Geolocator province/type filters and language switching...',
+      async (test): Promise<GeolocatorFiltersResult> => {
+        // A broad place-name query supplies multiple provinces and feature categories.
+        await this.getMapViewer().setLanguage('en');
+        const baseline = await this.#searchGeolocator(test, 'Victoria');
+        const provinces = await DomHelper.openGeolocatorFilter(mapId, 0);
+        const province = provinces.find((value): boolean => value.length > 0);
+        if (!province || provinces.length < 3) throw new TestError('The live Victoria results must contain multiple provinces');
+        await DomHelper.selectGeolocatorFilterOption(mapId, province);
+        const provinceLabels = this.#readGeolocatorLabels();
+
+        // Clear province before testing type so each filter is verified independently.
+        await DomHelper.openGeolocatorFilter(mapId, 0);
+        await DomHelper.selectGeolocatorFilterOption(mapId, '');
+        const categories = await DomHelper.openGeolocatorFilter(mapId, 1);
+        const category = categories.find((value): boolean => value.length > 0);
+        if (!category || categories.length < 3) throw new TestError('The live Victoria results must contain multiple types');
+        await DomHelper.selectGeolocatorFilterOption(mapId, category);
+        const categoryLabels = this.#readGeolocatorLabels();
+        await DomHelper.openGeolocatorFilter(mapId, 1);
+        await DomHelper.selectGeolocatorFilterOption(mapId, '');
+
+        // Language changes must re-fetch the displayed query, not merely translate the control labels.
+        test.addStep('Switching the displayed search results to French...');
+        await this.getMapViewer().setLanguage('fr');
+        await DomHelper.waitForGeolocatorResultsChanged(mapId, baseline);
+        const frenchLabels = this.#readGeolocatorLabels();
+        this.#checkGeolocatorService();
+        const frenchProvinces = await DomHelper.openGeolocatorFilter(mapId, 0);
+        await DomHelper.selectGeolocatorFilterOption(mapId, '');
+        const frenchCategories = await DomHelper.openGeolocatorFilter(mapId, 1);
+        await DomHelper.selectGeolocatorFilterOption(mapId, '');
+        const panel = DomHelper.getAppBarPanel(mapId, 'geolocator');
+        return {
+          baseline,
+          province,
+          provinceLabels,
+          category,
+          categoryLabels,
+          frenchLabels,
+          provinces,
+          categories,
+          frenchProvinces,
+          frenchCategories,
+          frenchControls: panel?.querySelector('.geolocator-filters')?.textContent ?? '',
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying filters reduce the displayed results without changing their source data...');
+        Test.assertIsEqual(result.provinceLabels.length > 0 && result.provinceLabels.length < result.baseline.length, true);
+        Test.assertIsEqual(
+          result.provinceLabels.every((label): boolean => label.includes(result.province)),
+          true
+        );
+        Test.assertIsEqual(result.categoryLabels.length > 0 && result.categoryLabels.length < result.baseline.length, true);
+        Test.assertIsEqual(
+          result.categoryLabels.every((label): boolean => label.endsWith(result.category)),
+          true
+        );
+        test.addStep('Verifying translated results, province/type options, and filter labels...');
+        Test.assertIsEqual(result.frenchLabels.length > 0, true);
+        Test.assertIsEqual(JSON.stringify(result.frenchLabels) !== JSON.stringify(result.baseline), true);
+        Test.assertIsEqual(JSON.stringify(result.frenchProvinces) !== JSON.stringify(result.provinces), true);
+        Test.assertIsEqual(JSON.stringify(result.frenchCategories) !== JSON.stringify(result.categories), true);
+        Test.assertIsEqual(result.frenchControls.includes(getLocalizedMessage('fr', 'geolocator.province')), true);
+        Test.assertIsEqual(result.frenchControls.includes(getLocalizedMessage('fr', 'geolocator.category')), true);
+      },
+      restore
+    );
+  }
+
+  /**
+   * Tests the live service's empty-result message.
+   *
+   * @returns The rendered empty-result message and result count
+   */
+  testGeolocatorNoResults(): Promise<Test<GeolocatorEmptyResult>> {
+    const restore = this.#preserveGeolocatorState();
+    return this.test(
+      'Test live Geolocator empty results...',
+      (_test): Promise<GeolocatorEmptyResult> => {
+        // Untrue that it's returning empty results right now, skip it until the API is fixed, 2026-12-02
+        throw new TestSkippedError('API not ready for this test. It still returns records right now instead of nothing.');
+
+        // await this.#searchGeolocator(test, 'asdfghjklqwertyuiop');
+        // return {
+        //   text: DomHelper.getGeolocatorResultsRegion(this.getMapId())?.textContent ?? '',
+        //   count: DomHelper.getGeolocatorResults(this.getMapId()).length,
+        //   expected: getLocalizedMessage(getStoreAppDisplayLanguage(this.getMapId()), 'geolocator.noResult'),
+        // };
+      },
+      (test, result): void => {
+        test.addStep('Verifying an empty response shows No results rather than a service error...');
+        Test.assertIsEqual(result.count, 0);
+        Test.assertIsEqual(result.text.includes(result.expected), true);
+      },
+      restore
+    );
+  }
+
+  /**
+   * Tests result activation and the completed bounding-box zoom through the real UI.
+   *
+   * @param keyboard - Whether to check result tab order and activate with Enter instead of clicking
+   * @returns The completed search event and rendered view geometry
+   */
+  testGeolocatorResultZoom(keyboard: boolean): Promise<Test<GeolocatorZoomResult>> {
+    // Keep all UI lookups and controller operations scoped to this viewer, not other maps running tests on the page.
+    const mapId = this.getMapId();
+    const { mapController } = this.getControllersRegistry();
+    const view = this.getMapViewer().map.getView();
+
+    // Copy the incoming center so zooming cannot change the position that cleanup must restore.
+    const center = view.getCenter()?.slice();
+    const resolution = view.getResolution();
+
+    // Result activation changes both the stored search area and the marker; preserve them independently of the search input.
+    const store: { getState: TypeGetStore } = getGeoViewStore(mapId);
+    const { geolocatorSearchArea, clickMarker } = store.getState().mapState;
+
+    // The shared restoration helper also preserves filters, language, panel selection and keyboard mode.
+    const restore = this.#preserveGeolocatorState();
+
+    // Retain the subscription outside execution so cleanup can detach it even when activation or assertions fail.
+    let delegate: GeolocatorSearchDelegate | undefined;
+    return this.test(
+      `Test live Geolocator result ${keyboard ? 'Tab navigation and Enter activation' : 'click'} and bounding-box zoom...`,
+      async (test): Promise<GeolocatorZoomResult> => {
+        // Use multiple live results to verify their consecutive positions in the native tab order.
+        let navigation: boolean[] = [];
+        if (keyboard) {
+          // Keyboard mode bypasses the viewer's initial Tab-to-entry guard; cleanup restores the incoming mode.
+          this.getControllersRegistry().uiController.setActiveTrapGeoView(true);
+          await DomHelper.waitForReactIdle();
+          await this.#searchGeolocator(test, 'Toronto');
+
+          // Traversing results must only move focus; record the resolution to detect an accidental selection during Tab navigation.
+          const navigationResolution = view.getResolution();
+          navigation = this.#checkGeolocatorResultTabOrder();
+          navigation.push(view.getResolution() === navigationResolution);
+        }
+
+        // Both activation variants use the same coordinate result, whose known bounds do not depend on live place geometry.
+        await this.#searchGeolocator(test, '45.5,-73.5');
+
+        // Coordinate searches inject the deterministic coordinate entry first; exercise that rendered button, not the controller directly.
+        const result = DomHelper.getGeolocatorResults(mapId)[0];
+        if (!result) throw new TestError('The coordinate result is not rendered');
+        let event: GeolocatorSearchEvent | undefined;
+
+        // The controller event fires after the zoom completes; register before activating the result.
+        delegate = mapController.onGeolocatorSearch((_sender, payload): void => {
+          event = payload;
+        });
+
+        // Capture layout at activation to diagnose a bad fit without relaxing the eventual viewport-containment assertion.
+        const activationSize = this.getMapViewer().map.getSize()?.slice() ?? [];
+        const activationPadding = view.padding?.slice() ?? [0, 0, 0, 0];
+        const activationFitPadding = DomHelper.Map.getAppBarPanelFitPadding(mapId, 'geolocator', activationSize);
+        test.addStep(
+          `Before activation: map size ${JSON.stringify(activationSize)}, view padding ${JSON.stringify(activationPadding)}, ` +
+            `panel fit padding ${JSON.stringify(activationFitPadding)}, rotation ${view.getRotation()}...`
+        );
+
+        test.addStep(`Activating the coordinate result with ${keyboard ? 'Enter' : 'a click'}...`);
+        if (keyboard) {
+          // Start at the preceding panel tab stop so the test checks entry into the coordinate result as well as Enter activation.
+          const panel = DomHelper.getAppBarPanel(mapId, 'geolocator');
+          if (!panel) throw new TestError('The Geolocator panel is not rendered');
+          const tabOrder = DomHelper.getGVVisibleTabbable(mapId, panel);
+          const previous = tabOrder[tabOrder.indexOf(result) - 1];
+          if (!previous) throw new TestError('The coordinate result has no preceding tab stop');
+          previous.focus();
+
+          // Synthetic Tab has no browser default; reproduce its normal focus step only when handlers allow it.
+          const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+          if (previous.dispatchEvent(tab)) result.focus();
+
+          // Focus must land on the result without selecting it; defer verification of both observations to the assertion callback.
+          navigation.push(DomHelper.getActiveElementWithinMap(mapId) === result, event === undefined);
+
+          // Send both key phases through the real button handlers, which implement its native-style Enter activation.
+          result.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+          result.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+        } else result.click();
+
+        // A click or key event alone does not prove the asynchronous controller zoom completed.
+        await whenThisThen((): GeolocatorSearchEvent | undefined => event);
+        if (!event?.bbox) throw new TestError('Result activation did not complete a bounding-box zoom');
+
+        // Measure pixels only after rendering has caught up with the completed view change.
+        await this.getMapViewer().waitForRender();
+        test.addStep(
+          `After zoom: map size ${JSON.stringify(this.getMapViewer().map.getSize())}, ` +
+            `view padding ${JSON.stringify(view.padding)}, rotation ${view.getRotation()}...`
+        );
+
+        // The event bounds are longitude/latitude, but pixel conversion requires coordinates in the viewer's active projection.
+        const extent = Projection.transformExtentFromProj(
+          event.bbox,
+          Projection.getProjectionLonLat(),
+          this.getMapViewer().getProjection()
+        );
+
+        // Opposite corners of the projected extent expose a too-tight fit that checking only the selected center would miss.
+        const pixels = [
+          [extent[0], extent[1]],
+          [extent[2], extent[3]],
+        ].map((coordinate): Coordinate => this.getMapViewer().map.getPixelFromCoordinate(coordinate));
+
+        // Return captured evidence rather than asserting during execution, keeping failures in the framework's verification phase.
+        return {
+          event,
+          pixels,
+          size: this.getMapViewer().map.getSize() ?? [],
+          resolution: view.getResolution(),
+          originalResolution: resolution,
+          navigation,
+        };
+      },
+      (test, result): void => {
+        // Confirm the activated entry is the known coordinate result before interpreting its zoom geometry.
+        test.addStep('Verifying the selected coordinates, bounding box, and rendered zoom...');
+        Test.assertIsArrayEqual(result.event.coords, [-73.5, 45.5]);
+        Test.assertIsArrayEqual(result.event.bbox ?? [], [-73.515, 45.485, -73.485, 45.515], 6);
+
+        if (keyboard) {
+          // Every recorded check must pass, including focus movement, absence of premature selection and unchanged navigation resolution.
+          test.addStep('Verifying result tab order and keyboard focus...');
+          Test.assertIsEqual(result.navigation.length > 0 && result.navigation.every((focused): boolean => focused), true);
+        }
+
+        // A completion event with an unchanged resolution would not demonstrate the expected zoom from the incoming view.
+        test.addStep(`Verifying zoom resolution changed from ${result.originalResolution} to ${result.resolution}...`);
+        Test.assertIsEqual(result.resolution !== result.originalResolution, true);
+
+        // Allow only one pixel for rendering precision; an actual offscreen corner must still fail.
+        test.addStep(`Verifying bounding-box corner pixels ${JSON.stringify(result.pixels)} fit within ${JSON.stringify(result.size)}...`);
+        Test.assertIsEqual(
+          result.pixels.every(
+            (pixel): boolean => pixel[0] >= -1 && pixel[0] <= result.size[0] + 1 && pixel[1] >= -1 && pixel[1] <= result.size[1] + 1
+          ),
+          true
+        );
+      },
+      async (): Promise<void> => {
+        // Detach first so restoring the user's state cannot be observed as another result activation by this test.
+        if (delegate) mapController.offGeolocatorSearch(delegate);
+
+        // Remove the test's visual bounds and restore the stored selection; the prior bounds highlight itself is not recreated.
+        this.getMapViewer().featureHighlight.removeBBoxHighlight();
+        store.getState().mapState.actions.setGeolocatorSearchArea(geolocatorSearchArea);
+
+        // Preserve whether a marker existed before the test, not just its coordinates when one was present.
+        if (clickMarker) mapController.clickMarkerIconShow(clickMarker);
+        else mapController.clickMarkerIconHide();
+
+        // Return the map to its incoming view before restoring the search UI, keeping later tests independent of this zoom.
+        if (center && resolution !== undefined) {
+          view.setCenter(center);
+          view.setResolution(resolution);
+        }
+
+        // Restore the input, filters, language, panels and keyboard mode even when the verification callback failed.
+        await restore();
+      }
+    );
+  }
+
+  // #endregion GEOLOCATOR TESTS
 
   /**
    * Tests creating a custom footer bar tab.
@@ -1471,6 +1783,36 @@ export class MapTester extends GVAbstractTester {
 
   // #endregion PRIVATE METHODS - MEASUREMENT
 
+  // #region PRIVATE METHODS - FULLSCREEN VIEW
+
+  /**
+   * Captures the current view for fullscreen restoration checks.
+   *
+   * @returns The view center, resolution and rotation
+   */
+  #getViewState(): TypeFullscreenViewState {
+    const view = this.getMapViewer().getView();
+    const center = view.getCenter();
+    const resolution = view.getResolution();
+    if (!center || resolution === undefined) throw new TestError('The map view center and resolution must be defined.');
+    return { center: [...center], resolution, rotation: view.getRotation() };
+  }
+
+  /**
+   * Simulates a resize without leaving the View's fit viewport at the last DOM-measured size.
+   *
+   * @param size - The simulated map and view viewport size
+   */
+  #setMapSize(size: Size): void {
+    const { map } = this.getMapViewer();
+
+    // Map.setSize does not update the View viewport; real Map.updateSize updates both.
+    map.getView().setViewportSize([...size]);
+    map.setSize([...size]);
+  }
+
+  // #endregion PRIVATE METHODS - FULLSCREEN VIEW
+
   // #region PRIVATE METHODS - LANGUAGE
 
   /**
@@ -1609,6 +1951,132 @@ export class MapTester extends GVAbstractTester {
   }
 
   // #endregion PRIVATE METHODS - MAP SECTION SCROLL
+
+  // #region PRIVATE METHODS - GEOLOCATOR SEARCH
+
+  /**
+   * Checks consecutive result tab stops and forward/reverse Tab handling without selecting a location.
+   *
+   * @returns Tab-order and focus observations
+   */
+  #checkGeolocatorResultTabOrder(): boolean[] {
+    const mapId = this.getMapId();
+    const panel = DomHelper.getAppBarPanel(mapId, 'geolocator');
+    const results = DomHelper.getGeolocatorResults(mapId);
+    if (!panel || results.length < 2) throw new TestError('Keyboard navigation requires a panel and at least two live results');
+    const tabOrder = DomHelper.getGVVisibleTabbable(mapId, panel);
+    const firstIndex = tabOrder.indexOf(results[0]);
+    const observations = results.map((result, index): boolean => firstIndex >= 0 && tabOrder[firstIndex + index] === result);
+    results[0].focus();
+
+    // Native Tab movement cannot be triggered by dispatchEvent; check handlers and emulate the browser's default step.
+    [false, true].forEach((shiftKey): void => {
+      const active = DomHelper.getActiveElementWithinMap(mapId);
+      const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+      const next = tabOrder[firstIndex + (shiftKey ? 0 : 1)];
+      if (active?.dispatchEvent(event)) next?.focus();
+      observations.push(!event.defaultPrevented, DomHelper.getActiveElementWithinMap(mapId) === results[shiftKey ? 0 : 1]);
+    });
+    return observations;
+  }
+
+  /**
+   * Reads accessible result labels without depending on responsive text truncation.
+   *
+   * @returns The rendered location, province, and category labels
+   */
+  #readGeolocatorLabels(): string[] {
+    return DomHelper.getGeolocatorResults(this.getMapId()).map((result): string => result.getAttribute('aria-label') ?? '');
+  }
+
+  /**
+   * Rejects service failures rather than accepting them as empty search results.
+   */
+  #checkGeolocatorService(): void {
+    const message = getLocalizedMessage(getStoreAppDisplayLanguage(this.getMapId()), 'error.geolocator.noService');
+    if (DomHelper.getGeolocatorResultsRegion(this.getMapId())?.textContent?.includes(message)) {
+      throw new TestError(`The live Geolocator service failed: ${message}`);
+    }
+  }
+
+  /**
+   * Searches through the real input and waits for loading to start and finish.
+   *
+   * @param test - The test recording the request
+   * @param term - The search input
+   * @returns Rendered result labels after the request finishes
+   */
+  async #searchGeolocator(test: Test, term: string): Promise<string[]> {
+    await this.getMapViewer().waitForMapReady();
+    await this.toggleAppbarTab(test, 'geolocator', true);
+    const input = DomHelper.getGeolocatorInput(this.getMapId());
+    if (!input) throw new TestError('The Geolocator input is not rendered');
+
+    // The hook also requests data on mount and language changes; finish that request before starting this one.
+    await DomHelper.waitForReactIdle();
+    await DomHelper.waitForGeolocatorLoading(this.getMapId(), false);
+
+    // Clear previous filters/results before observing a new debounced request.
+    DomHelper.setInputValue(input, '');
+    await DomHelper.waitForReactIdle();
+    test.addStep(`Searching the live Geolocator for '${term}' and observing its loading indicator...`);
+    DomHelper.setInputValue(input, term);
+    await DomHelper.waitForGeolocatorLoading(this.getMapId(), true);
+    await DomHelper.waitForGeolocatorLoading(this.getMapId(), false);
+    await DomHelper.waitForReactIdle();
+    this.#checkGeolocatorService();
+    return this.#readGeolocatorLabels();
+  }
+
+  /**
+   * Preserves search input, filters, display language, and panel navigation for cleanup.
+   *
+   * @returns Cleanup that restores the incoming search and navigation state
+   */
+  #preserveGeolocatorState(): () => Promise<void> {
+    const mapId = this.getMapId();
+    const language = getStoreAppDisplayLanguage(mapId);
+    const search = DomHelper.getGeolocatorInput(mapId)?.value ?? '';
+    const filters = DomHelper.getGeolocatorFilterValues(mapId);
+    const restorePanels = this.preserveShortcutPanelState();
+    return async (): Promise<void> => {
+      try {
+        const languageChanged = getStoreAppDisplayLanguage(mapId) !== language;
+        const previousLabels = this.#readGeolocatorLabels();
+        await this.getMapViewer().setLanguage(language);
+
+        // Observe the refreshed data rather than a progress bar that a cached response can finish before we inspect it.
+        if (languageChanged && previousLabels.length > 0) {
+          await DomHelper.waitForGeolocatorResultsChanged(mapId, previousLabels);
+        }
+        await DomHelper.waitForReactIdle();
+        await DomHelper.waitForGeolocatorLoading(mapId, false);
+        const restoredInput = DomHelper.getGeolocatorInput(mapId);
+        if (!restoredInput) throw new TestError('The Geolocator input is missing during cleanup');
+        DomHelper.setInputValue(restoredInput, '');
+        await DomHelper.waitForReactIdle();
+        DomHelper.setInputValue(restoredInput, search);
+        if (search.length >= 3) {
+          await DomHelper.waitForGeolocatorLoading(mapId, true);
+          await DomHelper.waitForGeolocatorLoading(mapId, false);
+          await DomHelper.waitForReactIdle();
+          this.#checkGeolocatorService();
+          if (filters[0]) {
+            await DomHelper.openGeolocatorFilter(mapId, 0);
+            await DomHelper.selectGeolocatorFilterOption(mapId, filters[0]);
+          }
+          if (filters[1]) {
+            await DomHelper.openGeolocatorFilter(mapId, 1);
+            await DomHelper.selectGeolocatorFilterOption(mapId, filters[1]);
+          }
+        }
+      } finally {
+        await restorePanels();
+      }
+    };
+  }
+
+  // #endregion PRIVATE METHODS - GEOLOCATOR SEARCH
 
   // #region STATIC PRIVATE METHODS - MAP SECTION SCROLL
 
@@ -1999,6 +2467,18 @@ export class MapTester extends GVAbstractTester {
     const infoRect = info.getBoundingClientRect();
     return { top: rect.top, bottom: rect.bottom, infoTop: infoRect.top, infoBottom: infoRect.bottom, scrollY: window.scrollY };
   }
+
+  /**
+   * Updates the test-local fullscreen element before notifying fullscreen listeners.
+   *
+   * @param state - The state read by the mocked fullscreen API
+   * @param fullscreenElement - The element entering fullscreen, or null when exiting
+   */
+  static #dispatchFullscreenChange(state: { element: Element | null }, fullscreenElement: Element | null): void {
+    const fullscreenState = state;
+    fullscreenState.element = fullscreenElement;
+    document.dispatchEvent(new Event('fullscreenchange'));
+  }
 }
 
 // #endregion STATIC PRIVATE METHODS - MAP SECTION SCROLL
@@ -2043,6 +2523,40 @@ type TypeMeasurementReprojectionResult = {
   restored: TypeMeasurementSnapshot;
   /** Whether the active measurement sketch stopped on the first switch. */
   isSketchStopped: boolean;
+};
+
+/** Supported live Geolocator search input variants. */
+type GeolocatorSearchScenario = 'name' | 'postal' | 'coordinates';
+
+/** Live result labels and the shared search-term normalization output. */
+type GeolocatorSearchResult = { labels: string[]; normalizedTerm: string };
+
+/** Rendered empty-result message and its localized expectation. */
+type GeolocatorEmptyResult = { text: string; count: number; expected: string };
+
+/** Live filter and translated result observations. */
+type GeolocatorFiltersResult = {
+  baseline: string[];
+  province: string;
+  provinceLabels: string[];
+  category: string;
+  categoryLabels: string[];
+  frenchLabels: string[];
+  provinces: string[];
+  categories: string[];
+  frenchProvinces: string[];
+  frenchCategories: string[];
+  frenchControls: string;
+};
+
+/** Completed Geolocator selection and map-fit observations. */
+type GeolocatorZoomResult = {
+  navigation: boolean[];
+  event: GeolocatorSearchEvent;
+  pixels: Coordinate[];
+  size: Size;
+  resolution: number | undefined;
+  originalResolution: number | undefined;
 };
 
 /** Rendered UI observations for a directional language switch. */
