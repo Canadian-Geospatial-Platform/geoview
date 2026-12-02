@@ -1,4 +1,6 @@
 import type { Coordinate } from 'ol/coordinate';
+import LineString from 'ol/geom/LineString';
+import Polygon from 'ol/geom/Polygon';
 import type { Size } from 'ol/size';
 import { Draw } from 'geoview-core/geo/interaction/draw';
 
@@ -14,7 +16,8 @@ import type {
   TypeMapMouseInfo,
   TypeValidMapProjectionCodes,
 } from 'geoview-core/api/types/map-schema-types';
-import { PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
+import { MEASURE_GROUP_KEY, PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
+import { GeoUtilities } from 'geoview-core/geo/utils/utilities';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab, getStoreUIFooterTabs } from 'geoview-core/core/stores/states/ui-state';
 import {
@@ -537,6 +540,137 @@ export class MapTester extends GVAbstractTester {
         // Perform assertions
         test.addStep('Verifying expected map extent in the store...');
         Test.assertIsArrayEqual<number>(mapExtent, result, 0);
+      }
+    );
+  }
+
+  /**
+   * Tests that line or polygon measurements follow a projection switch and keep their geodesic values.
+   *
+   * This test performs the following operations:
+   * 1. Adds a line or polygon to the navbar measurement group and starts a matching measurement sketch
+   * 2. Switches projection to the second projection
+   * 3. Switches back to the initial projection
+   * 4. Verifies the sketch stopped and the geometry kept its geographic position and geodesic measures
+   *
+   * @param geometryType - The geometry type to measure
+   * @param initialProjection - The initial projection code
+   * @param secondProjection - The target projection code to switch to
+   * @returns A promise that resolves with the Test containing the measurement snapshots
+   */
+  testMeasurementReprojection(
+    geometryType: TypeMeasurementGeometry,
+    initialProjection: TypeValidMapProjectionCodes,
+    secondProjection: TypeValidMapProjectionCodes
+  ): Promise<Test<TypeMeasurementReprojectionResult>> {
+    const featureId = `testMeasurement${geometryType}`;
+    let isGroupCreatedByTest = false;
+
+    return this.test(
+      `Test ${geometryType} measurements follow a projection switch with the same geodesic values`,
+      async (test) => {
+        const { mapController } = this.getControllersRegistry();
+        const geometryApi = this.getGeometryApi();
+
+        // Test the projection value
+        const currentProjection = this.getMapViewer().getProjection().getCode();
+        if (currentProjection !== Projection.getProjectionFromStringOrNumber(initialProjection).getCode())
+          throw new TestError(`False precondition, map projection ${currentProjection} is not the initial projection ${initialProjection}`);
+
+        test.addStep(`Adding a ${geometryType} to the measurement group and starting a measurement sketch...`);
+
+        // The measurement group can be shared with other map tests, so cleanup must only remove it when this test created it.
+        isGroupCreatedByTest = !geometryApi.hasGeometryGroup(MEASURE_GROUP_KEY);
+        mapController.createGeometryGroup(MEASURE_GROUP_KEY);
+
+        // Add each fixture in longitude/latitude so its geographic coordinates are independent of the map projection.
+        if (geometryType === 'LineString')
+          geometryApi.addPolyline(TestConstants.MEASURE_LINE_LONLAT, { projection: 4326 }, featureId, MEASURE_GROUP_KEY);
+        else geometryApi.addPolygon(TestConstants.MEASURE_POLYGON_LONLAT, { projection: 4326 }, featureId, MEASURE_GROUP_KEY);
+
+        // Keep the matching draw interaction active while capturing the feature; changing projection should stop it.
+        mapController.setActiveMeasurementDraw(mapController.initDrawInteractions(MEASURE_GROUP_KEY, geometryType, {}));
+        const initial = this.#getMeasurementSnapshot(featureId);
+
+        test.addStep(`Performing projection switch to ${secondProjection}...`);
+        await mapController.setProjection(secondProjection);
+        const switched = this.#getMeasurementSnapshot(featureId);
+
+        // Record this before switching back, so the test observes the effect of the first projection change itself.
+        const isSketchStopped = mapController.getActiveMeasurementDraw() === undefined;
+
+        test.addStep('Performing projection switch to original...');
+        await mapController.setProjection(initialProjection);
+        const restored = this.#getMeasurementSnapshot(featureId);
+
+        return { initial, switched, restored, isSketchStopped };
+      },
+      (test, result) => {
+        // Use the EPSG:4326 fixture as a projection-independent reference for its coordinates and geodesic measures.
+        const expectedCoordinates =
+          geometryType === 'LineString' ? TestConstants.MEASURE_LINE_LONLAT.flat() : TestConstants.MEASURE_POLYGON_LONLAT[0].flat();
+        const expectedLength =
+          geometryType === 'LineString'
+            ? GeoUtilities.getLength(new LineString(TestConstants.MEASURE_LINE_LONLAT), Projection.PROJECTION_NAMES.LONLAT)
+            : GeoUtilities.getLength(new Polygon(TestConstants.MEASURE_POLYGON_LONLAT), Projection.PROJECTION_NAMES.LONLAT);
+
+        test.addStep('Verifying the active measurement sketch stopped on projection switch...');
+        Test.assertIsEqual(result.isSketchStopped, true);
+
+        test.addStep('Verifying the measurement geometry is in each map projection...');
+        Test.assertIsEqual(result.switched.projection, Projection.getProjectionFromStringOrNumber(secondProjection).getCode());
+        Test.assertIsEqual(result.restored.projection, Projection.getProjectionFromStringOrNumber(initialProjection).getCode());
+
+        test.addStep('Verifying the measurement kept its geographic position...');
+        // Snapshots convert coordinates back to longitude/latitude; matching them proves reprojection preserved the geometry.
+        Test.assertIsArrayEqualWithinTolerance(result.initial.lonLatCoordinates, expectedCoordinates, 1e-6);
+        Test.assertIsArrayEqualWithinTolerance(result.switched.lonLatCoordinates, expectedCoordinates, 1e-6);
+        Test.assertIsArrayEqualWithinTolerance(result.restored.lonLatCoordinates, expectedCoordinates, 1e-6);
+
+        test.addStep(
+          geometryType === 'LineString'
+            ? 'Verifying the geodesic length is the same in every projection...'
+            : 'Verifying the geodesic length and area are the same in every projection...'
+        );
+        Test.assertIsEqualWithinTolerance(result.initial.length, expectedLength, 0.01);
+        Test.assertIsEqualWithinTolerance(result.switched.length, expectedLength, 0.01);
+        Test.assertIsEqualWithinTolerance(result.restored.length, expectedLength, 0.01);
+
+        if (geometryType === 'Polygon') {
+          if (
+            result.initial.geometryType !== 'Polygon' ||
+            result.switched.geometryType !== 'Polygon' ||
+            result.restored.geometryType !== 'Polygon'
+          )
+            throw new TestError('False result, polygon measurement snapshots did not contain polygon measurements');
+
+          const expectedArea = GeoUtilities.getArea(new Polygon(TestConstants.MEASURE_POLYGON_LONLAT), Projection.PROJECTION_NAMES.LONLAT);
+          Test.assertIsEqualWithinTolerance(result.initial.area, expectedArea, 10);
+          Test.assertIsEqualWithinTolerance(result.switched.area, expectedArea, 10);
+          Test.assertIsEqualWithinTolerance(result.restored.area, expectedArea, 10);
+        } else if (
+          result.initial.geometryType !== 'LineString' ||
+          result.switched.geometryType !== 'LineString' ||
+          result.restored.geometryType !== 'LineString'
+        ) {
+          throw new TestError('False result, line measurement snapshots did not contain line measurements');
+        }
+      },
+      async (test) => {
+        const { mapController } = this.getControllersRegistry();
+
+        test.addStep('Cleaning up the measurement sketch and geometry...');
+        // Stop the draw interaction before deleting its feature and remove only the group owned by this test.
+        mapController.stopActiveMeasurement();
+        this.getGeometryApi().deleteGeometry(featureId);
+        if (isGroupCreatedByTest) this.getGeometryApi().deleteGeometryGroup(MEASURE_GROUP_KEY);
+
+        // Restore the initial projection if the test failed between the switches
+        const initialProjectionCode = Projection.getProjectionFromStringOrNumber(initialProjection).getCode();
+        if (this.getMapViewer().getProjection().getCode() !== initialProjectionCode) {
+          test.addStep('Restoring the initial projection...');
+          await mapController.setProjection(initialProjection);
+        }
       }
     );
   }
@@ -1097,6 +1231,43 @@ export class MapTester extends GVAbstractTester {
 
   // #endregion PUBLIC METHODS - MAP FUNCTIONS
 
+  // #region PRIVATE METHODS - MEASUREMENT
+
+  /**
+   * Gets the projection, longitude/latitude coordinates and geodesic measures of a line or polygon measurement.
+   *
+   * @param featureId - The measurement feature id
+   * @returns The measurement snapshot in the current map projection
+   * @throws {TestError} When the feature is neither a line nor a polygon
+   */
+  #getMeasurementSnapshot(featureId: string): TypeMeasurementSnapshot {
+    const projection = this.getMapViewer().getProjection().getCode();
+    const geometry = this.getGeometryApi().getGeometry(featureId).getGeometry();
+
+    if (geometry instanceof LineString) {
+      return {
+        geometryType: 'LineString',
+        projection,
+        lonLatCoordinates: geometry.clone().transform(projection, Projection.PROJECTION_NAMES.LONLAT).getCoordinates().flat(),
+        length: GeoUtilities.getLength(geometry, projection),
+      };
+    }
+
+    if (geometry instanceof Polygon) {
+      return {
+        geometryType: 'Polygon',
+        projection,
+        lonLatCoordinates: geometry.clone().transform(projection, Projection.PROJECTION_NAMES.LONLAT).getCoordinates()[0].flat(),
+        length: GeoUtilities.getLength(geometry, projection),
+        area: GeoUtilities.getArea(geometry, projection),
+      };
+    }
+
+    throw new TestError(`Measurement feature ${featureId} is not a line or polygon`);
+  }
+
+  // #endregion PRIVATE METHODS - MEASUREMENT
+
   // #region PRIVATE METHODS - MAP SECTION SCROLL
 
   /**
@@ -1544,6 +1715,46 @@ export class MapTester extends GVAbstractTester {
 // #endregion STATIC PRIVATE METHODS - MAP SECTION SCROLL
 
 // #region TYPES AND INTERFACES
+
+/** Geometry types supported by the reprojection measurement test. */
+type TypeMeasurementGeometry = 'LineString' | 'Polygon';
+
+/** Common measurement data captured in one map projection. */
+type TypeMeasurementSnapshotBase = {
+  /** The map projection code when the snapshot was taken. */
+  projection: string;
+  /** The flattened geometry coordinates, transformed to longitude/latitude. */
+  lonLatCoordinates: number[];
+  /** The geodesic length, in meters (the polygon perimeter for polygons). */
+  length: number;
+};
+
+/** Geodesic measurements for a line snapshot. */
+type TypeLineMeasurementSnapshot = TypeMeasurementSnapshotBase & {
+  geometryType: 'LineString';
+};
+
+/** Geodesic measurements for a polygon snapshot. */
+type TypePolygonMeasurementSnapshot = TypeMeasurementSnapshotBase & {
+  geometryType: 'Polygon';
+  /** The geodesic area, in square meters. */
+  area: number;
+};
+
+/** Discriminated measurement snapshot: area is available only for polygons. */
+type TypeMeasurementSnapshot = TypeLineMeasurementSnapshot | TypePolygonMeasurementSnapshot;
+
+/** Measurement snapshots around a projection switch. */
+type TypeMeasurementReprojectionResult = {
+  /** Snapshot in the initial projection. */
+  initial: TypeMeasurementSnapshot;
+  /** Snapshot after switching to the second projection. */
+  switched: TypeMeasurementSnapshot;
+  /** Snapshot after switching back to the initial projection. */
+  restored: TypeMeasurementSnapshot;
+  /** Whether the active measurement sketch stopped on the first switch. */
+  isSketchStopped: boolean;
+};
 
 /** Crosshair activation and drawing observations from a rendered view. */
 interface TypeCrosshairCoordinateResult {

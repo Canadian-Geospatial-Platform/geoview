@@ -87,7 +87,7 @@ labels: ["testing", "release"]
 - [ ] [Full Screen](../docs/programming/release-testing/05-navbar.md#full-screen) (1 test)
 - [ ] [Basemap Select](../docs/programming/release-testing/05-navbar.md#basemap-select) (1 test)
 - [ ] [Projection Switch](../docs/programming/release-testing/05-navbar.md#projection-switch) (1 test)
-- [ ] [Measurement Tool](../docs/programming/release-testing/05-navbar.md#measurement-tool) (5 tests)
+- [ ] [Measurement Tool](../docs/programming/release-testing/05-navbar.md#measurement-tool) (16 tests)
 - [ ] [Drawer (Plugin)](../docs/programming/release-testing/05-navbar.md#drawer-plugin) (2 tests)
 - [ ] [Navbar Visibility](../docs/programming/release-testing/05-navbar.md#navbar-visibility) (2 tests)
 

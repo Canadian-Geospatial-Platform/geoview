@@ -44,7 +44,9 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     return `Tests runtime map navigation, projection, basemap, and UI controller operations:<br/>
       <b>Map state</b> — Initial state verification<br/>
       <b>Crosshair</b> — Keyboard crosshair coordinates with padding, rotation and stale mouse positions<br/>
-      <b>Navigation</b> — Zoom operations, projection/extent switching between EPSG:3978 and EPSG:3857, extent and coordinate navigation<br/>
+      <b>Navigation</b> — Zoom operations, projection/extent switching between EPSG:3978 and EPSG:3857<br/>
+      <b>Measurement</b> — Line length and polygon perimeter/area remain geodesically consistent across projection switches; sketches stop<br/>
+      <b>Navigation</b> — Extent and coordinate navigation<br/>
       <b>Basemap</b> — Runtime basemap creation and activation<br/>
       <b>North arrow</b> — Rotation computation under LCC projection<br/>
       <b>Vector tiles</b> — Projection warning<br/>
@@ -62,7 +64,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 21;
+    return 23;
   }
 
   /**
@@ -93,6 +95,10 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
 
     // Test projection switch and zoom to initial extent
     await this.#mapTester.testSwitchProjectionAndExtent(3978, 3857, 1);
+
+    // Test line and polygon measurements follow a projection switch with the same geodesic values
+    await this.#mapTester.testMeasurementReprojection('LineString', 3978, 3857);
+    await this.#mapTester.testMeasurementReprojection('Polygon', 3978, 3857);
 
     // Test zoom to extent. The expected extent reflects the corrected fixed-height map shell after collapsed footer sizing is applied.
     await this.#mapTester.testZoomToExtent([-87, 51, -84, 53], [-88, 50, -82, 53]);

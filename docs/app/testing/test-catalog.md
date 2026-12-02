@@ -325,22 +325,23 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 **File:** `tests/testers/utilities-geo-tester.ts`
 
-| #   | Method                                             | Type | Description                                                                      |
-| --- | -------------------------------------------------- | ---- | -------------------------------------------------------------------------------- |
-| 1   | `testGetBaseUrl`                                   | test | Test GeoUtilities.getBaseUrl() extracts base URL...                              |
-| 2   | `testGetMapServerUrl`                              | test | Test GeoUtilities.getMapServerUrl() truncates at MapServer...                    |
-| 3   | `testCoordFormatDMS`                               | test | Test GeoUtilities.coordFormatDMS() converts decimal degrees...                   |
-| 4   | `testIsPointInExtent`                              | test | Test GeoUtilities.isPointInExtent() checks containment...                        |
-| 5   | `testGetExtentUnion`                               | test | Test GeoUtilities.getExtentUnion() computes union...                             |
-| 6   | `testIsExtentLonLat`                               | test | Test GeoUtilities.isExtentLonLat() validates lon/lat...                          |
-| 7   | `testBufferExtent`                                 | test | Test GeoUtilities.bufferExtent() expands extent...                               |
-| 8   | `testIsGeoJSONObject`                              | test | Test GeoUtilities.isGeoJSONObject() detects GeoJSON...                           |
-| 9   | `testGeometryTypeConversions`                      | test | Test geometry type conversions...                                                |
-| 10  | `testEnsureServiceRequestUrl`                      | test | Test GeoUtilities.ensureServiceRequestUrl() normalizes params...                 |
-| 11  | `testGetExtentIntersection`                        | test | Test GeoUtilities.getExtentIntersection() computes intersection...               |
-| 12  | `testReadFeaturesFromGeoJSONProjectionObject`      | test | Test GeoJSON reader transforms features using an OpenLayers source projection... |
-| 13  | `testReadFeaturesFromGeoJSONEmbeddedCRSPrecedence` | test | Test embedded GeoJSON CRS overrides a conflicting source projection...           |
-| 14  | `testReadFeaturesFromEsriJSONProjectionObject`     | test | Test EsriJSON reader accepts an OpenLayers source projection...                  |
+| #   | Method                                             | Type | Description                                                                                    |
+| --- | -------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------- |
+| 1   | `testGetBaseUrl`                                   | test | Test GeoUtilities.getBaseUrl() extracts base URL...                                            |
+| 2   | `testGetMapServerUrl`                              | test | Test GeoUtilities.getMapServerUrl() truncates at MapServer...                                  |
+| 3   | `testCoordFormatDMS`                               | test | Test GeoUtilities.coordFormatDMS() converts decimal degrees...                                 |
+| 4   | `testIsPointInExtent`                              | test | Test GeoUtilities.isPointInExtent() checks containment...                                      |
+| 5   | `testGetExtentUnion`                               | test | Test GeoUtilities.getExtentUnion() computes union...                                           |
+| 6   | `testIsExtentLonLat`                               | test | Test GeoUtilities.isExtentLonLat() validates lon/lat...                                        |
+| 7   | `testBufferExtent`                                 | test | Test GeoUtilities.bufferExtent() expands extent...                                             |
+| 8   | `testIsGeoJSONObject`                              | test | Test GeoUtilities.isGeoJSONObject() detects GeoJSON...                                         |
+| 9   | `testGeometryTypeConversions`                      | test | Test geometry type conversions...                                                              |
+| 10  | `testEnsureServiceRequestUrl`                      | test | Test GeoUtilities.ensureServiceRequestUrl() normalizes params...                               |
+| 11  | `testGetExtentIntersection`                        | test | Test GeoUtilities.getExtentIntersection() computes intersection...                             |
+| 12  | `testReadFeaturesFromGeoJSONProjectionObject`      | test | Test GeoJSON reader transforms features using an OpenLayers source projection...               |
+| 13  | `testReadFeaturesFromGeoJSONEmbeddedCRSPrecedence` | test | Test embedded GeoJSON CRS overrides a conflicting source projection...                         |
+| 14  | `testReadFeaturesFromEsriJSONProjectionObject`     | test | Test EsriJSON reader accepts an OpenLayers source projection...                                |
+| 15  | `testGeodesicMeasuresAcrossProjections`            | test | Test GeoUtilities.getLength(), getArea() and calculateDistance() are projection independent... |
 
 #### 1.3.4 UtilitiesProjectionTester
 
@@ -571,12 +572,12 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                              | Type | Description                                                           |
-| --------------------------------------------------- | ---- | --------------------------------------------------------------------- |
-| `testZoomExtentWithOneFeature`                      | test | Test zoom to extent of a layer with only one point feature...         |
-| `testGetExtentOfMultipleLayers` | test | Check the union of GeoJSON, Esri Feature, Esri Dynamic GNWT Boundaries and Halifax WMS bounds with layer paths and root IDs... |
-| `testZoomExtentWithoutFeatures`                     | test | Test zoom to extent of a layer without features...                    |
-| `testZoomExtentWithoutFeaturesWithConfiguredExtent` | test | Test zoom to extent falls back to the configured extent when empty... |
+| Method                                              | Type | Description                                                                                                                    |
+| --------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `testZoomExtentWithOneFeature`                      | test | Test zoom to extent of a layer with only one point feature...                                                                  |
+| `testGetExtentOfMultipleLayers`                     | test | Check the union of GeoJSON, Esri Feature, Esri Dynamic GNWT Boundaries and Halifax WMS bounds with layer paths and root IDs... |
+| `testZoomExtentWithoutFeatures`                     | test | Test zoom to extent of a layer without features...                                                                             |
+| `testZoomExtentWithoutFeaturesWithConfiguredExtent` | test | Test zoom to extent falls back to the configured extent when empty...                                                          |
 
 #### 2.2.3 Feature Query (sequential)
 
@@ -619,16 +620,16 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                     | Type | Description                                                                                      |
-| ------------------ | ---- | --------------------------------------------------------------------------------------------------- |
+| Method             | Type | Description                                                                                                   |
+| ------------------ | ---- | ------------------------------------------------------------------------------------------------------------- |
 | `testSetLayerName` | test | Test repeated `LayerApi.setLayerName` calls update runtime, legend store, and the rendered Layers panel label |
 
 #### 2.2.7 Layer Opacity (sequential)
 
 [↑ Back to top](#table-of-contents)
 
-| Method                | Type | Description                                                                                      |
-| --------------------- | ---- | ------------------------------------------------------------------------------------------------ |
+| Method                | Type | Description                                                                                                                              |
+| --------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `testSetLayerOpacity` | test | Test parent-to-child opacity propagation, independent child updates, parent caps, legend-store limits, and restoration from transparency |
 
 ---
@@ -637,8 +638,8 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 
 [↑ Back to top](#table-of-contents)
 
-| Method | Type | Description |
-| ------ | ---- | ----------- |
+| Method                  | Type | Description                                                                                |
+| ----------------------- | ---- | ------------------------------------------------------------------------------------------ |
 | `testSetLayerQueryable` | test | Test public queryable transitions and repeated assignments synchronize runtime/store flags |
 | `testSetLayerHoverable` | test | Test public hoverable transitions and repeated assignments synchronize runtime/store flags |
 
@@ -646,16 +647,16 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 
 [↑ Back to top](#table-of-contents)
 
-| Method | Type | Description |
-| ------ | ---- | ----------- |
+| Method                       | Type | Description                                                                                                        |
+| ---------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
 | `testSetLayerTextVisibility` | test | Test controller text-visibility transitions and repeated assignments synchronize the runtime flag and legend store |
 
 #### 2.2.10 WMS Styles (sequential)
 
 [↑ Back to top](#table-of-contents)
 
-| Method | Type | Description |
-| ------ | ---- | ----------- |
+| Method                 | Type | Description                                                                                                                                          |
+| ---------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `testSetLayerWmsStyle` | test | Test named/repeated WMS style assignments synchronize runtime, source STYLES, and legend store; undefined/empty selections preserve the active style |
 
 ## 3. Map
@@ -669,27 +670,28 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 **Suite:** `suite-map` · **File:** `tests/suites/suite-map-functions.ts` · **Tester:** `MapTester` (`tests/testers/map-tester.ts`)
 **Execution:** Complex mixed — sequential `await` for state-modifying tests · **Guard:** None
 
-| Method                                 | Type | Description                                                                                  |
-| -------------------------------------- | ---- | -------------------------------------------------------------------------------------------- |
-| `testInitialMapState`                  | test | Test projection                                                                              |
-| `testMapZoom`                          | test | Test zoom                                                                                    |
-| `testSwitchProjectionAndExtent`        | test | Test switch projection back and forth, zoom and zoom to initial extent                       |
-| `testGeometryGroupZIndex`              | test | Test geometry group z-index get/set operations                                               |
-| `testZoomToExtent`                     | test | Test zoom to lon/lat extent                                                                  |
-| `testZoomToCoordinate`                 | test | Test zoom to lon/lat coordinate                                                              |
-| `testFooterBarSelectTab`               | test | Test footer bar select tab                                                                   |
-| `testAppBarSelectTab`                  | test | Test app bar select tab                                                                      |
-| `testFooterBarCreateTab`               | test | Test footer bar create custom tab                                                            |
-| `testSetLanguage`                      | test | Test set language to French                                                                  |
-| `testCreateAndSetBasemap`              | test | Test create and set basemap                                                                  |
-| `testNorthArrowRotationLCC`            | test | Test north arrow rotation in LCC projection for British Columbia                             |
-| `testNonQueryableLayerNotInDetails`    | test | Test non-queryable layer not in details after map click                                      |
-| `testLayerHoverableState`              | test | Test layer hoverable state in hoverFeatureInfoLayerSet                                       |
-| `testVectorTileProjectionWarning`      | test | Test vector tile projection warning on projection switch                                     |
-| `testFullscreenViewRestoration`        | test | Test exact view restoration without interaction and current view retention after interaction |
-| `testGuideDetailsPanelTopAnchor`       | test | Test selecting the Details panel and verifying the guide’s Top anchor behavior               |
-| `testControllerGetFooterHeight`        | test | Test `UIController.getFooterHeight()` from a non-React consumer                              |
-| `testCrosshairCoordinates`             | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation |
+| Method                              | Type | Description                                                                                                         |
+| ----------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------- |
+| `testInitialMapState`               | test | Test projection                                                                                                     |
+| `testMapZoom`                       | test | Test zoom                                                                                                           |
+| `testSwitchProjectionAndExtent`     | test | Test switch projection back and forth, zoom and zoom to initial extent                                              |
+| `testMeasurementReprojection`       | test | Test line length and polygon perimeter/area across projection switches; preserve geographic coordinates and stop the active sketch |
+| `testGeometryGroupZIndex`           | test | Test geometry group z-index get/set operations                                                                      |
+| `testZoomToExtent`                  | test | Test zoom to lon/lat extent                                                                                         |
+| `testZoomToCoordinate`              | test | Test zoom to lon/lat coordinate                                                                                     |
+| `testFooterBarSelectTab`            | test | Test footer bar select tab                                                                                          |
+| `testAppBarSelectTab`               | test | Test app bar select tab                                                                                             |
+| `testFooterBarCreateTab`            | test | Test footer bar create custom tab                                                                                   |
+| `testSetLanguage`                   | test | Test set language to French                                                                                         |
+| `testCreateAndSetBasemap`           | test | Test create and set basemap                                                                                         |
+| `testNorthArrowRotationLCC`         | test | Test north arrow rotation in LCC projection for British Columbia                                                    |
+| `testNonQueryableLayerNotInDetails` | test | Test non-queryable layer not in details after map click                                                             |
+| `testLayerHoverableState`           | test | Test layer hoverable state in hoverFeatureInfoLayerSet                                                              |
+| `testVectorTileProjectionWarning`   | test | Test vector tile projection warning on projection switch                                                            |
+| `testFullscreenViewRestoration`     | test | Test exact view restoration without interaction and current view retention after interaction                        |
+| `testGuideDetailsPanelTopAnchor`    | test | Test selecting the Details panel and verifying the guide’s Top anchor behavior                                      |
+| `testControllerGetFooterHeight`     | test | Test `UIController.getFooterHeight()` from a non-React consumer                                                     |
+| `testCrosshairCoordinates`          | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation |
 
 > **TODO:** Add back `testPageScrollLock` (two cases, release newest/oldest first) in `MapTester` and register it in this suite (then update `getTestsTotalFinal()`). It checks that overlapping `DomHelper.lockPageScroll` locks keep the page locked until the last release, that repeated releases are harmless, and that the original overflow styles are restored. It was removed to avoid conflicts with the ongoing testing refactor; the implementation is in commit `a65be1b9ea` (#3742).
 
@@ -743,8 +745,8 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 
 #### Feature Info Configuration
 
-| Method                              | Type | Description |
-| ----------------------------------- | ---- | ----------- |
+| Method                                | Type | Description                                                                                                                                                    |
+| ------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `testDetailsForGeoJSONOntarioAlberta` | test | Test Ontario/Alberta Details queries, layer/item visibility, feature zoom, nameField configuration, summary:false field exclusion, and custom field aliases... |
 
 #### 3.2.2 Initial View
@@ -892,17 +894,17 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 **Suite:** `suite-details` · **File:** `tests/suites/suite-details.ts` · **Tester:** `DetailsTester` (`tests/testers/details-tester.ts`)
 **Execution:** Sequential · **Guard:** `details` must be in the app bar
 
-| Method                       | Type | Description                                          |
-| ---------------------------- | ---- | ---------------------------------------------------- |
-| `testClearAllHighlights`     | test | Test Clear all highlights on layer _{layerPath}_ ... |
-| `testPolygonFeatureDetailsTable` | test | Check polygon Details field labels, values, images, and map-configured date formatting using a temporary fixture... |
-| `testAirborneFeatureDetailsTable` | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent... |
-| `testCitiesFeatureDetailsTable` | test | Check rendered Cities WMS/WFS name and population using a temporary fixture... |
-| `testShowCoordinateInfoToggle` | test | Toggle coordinate information, check decimal and DMS values after map clicks, hide content while disabled, and re-enable for the latest location... |
-| `testZoomToResultsGroupExtent` | test | Test group-result zoom using its own polygon fixture; removes the fixture and restores the map extent... |
-| `testZoomToFeatureBoundAndPan` | test | Test bounded feature zoom and navigation using its own polygon fixture; removes the fixture and restores the map extent... |
-| `testZoomToResultsButtonUnavailableUntilViewChanges` | test | Test zoom-button availability using its own polygon fixture; removes the fixture and restores the map extent... |
-| `testLayerSelectionPersistence` | test | Test Details layer selection persistence across map clicks using added GeoJSON polygons and Top Projects fixtures... |
+| Method                                               | Type | Description                                                                                                                                         |
+| ---------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testClearAllHighlights`                             | test | Test Clear all highlights on layer _{layerPath}_ ...                                                                                                |
+| `testPolygonFeatureDetailsTable`                     | test | Check polygon Details field labels, values, images, and map-configured date formatting using a temporary fixture...                                 |
+| `testAirborneFeatureDetailsTable`                    | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent...                             |
+| `testCitiesFeatureDetailsTable`                      | test | Check rendered Cities WMS/WFS name and population using a temporary fixture...                                                                      |
+| `testShowCoordinateInfoToggle`                       | test | Toggle coordinate information, check decimal and DMS values after map clicks, hide content while disabled, and re-enable for the latest location... |
+| `testZoomToResultsGroupExtent`                       | test | Test group-result zoom using its own polygon fixture; removes the fixture and restores the map extent...                                            |
+| `testZoomToFeatureBoundAndPan`                       | test | Test bounded feature zoom and navigation using its own polygon fixture; removes the fixture and restores the map extent...                          |
+| `testZoomToResultsButtonUnavailableUntilViewChanges` | test | Test zoom-button availability using its own polygon fixture; removes the fixture and restores the map extent...                                     |
+| `testLayerSelectionPersistence`                      | test | Test Details layer selection persistence across map clicks using added GeoJSON polygons and Top Projects fixtures...                                |
 
 ---
 
@@ -913,14 +915,14 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 **Suite:** `suite-data-table` · **File:** `tests/suites/suite-data-table.ts` · **Tester:** `DataTableTester` (`tests/testers/data-table-tester.ts`)
 **Execution:** Sequential · **Guard:** `data-table` must be in `footerBar.tabs.core`
 
-| Method                                             | Type | Description                                                                      |
-| -------------------------------------------------- | ---- | -------------------------------------------------------------------------------- |
-| `testAddGeoJsonCheckDataTablePopulated`            | test | Test GeoJSON population, hidden geoviewID, column visibility changes, row-count updates, default/disabled map filtering, province/date/global filters, Ontario extent filtering, and temporary row-zoom highlight expiry... |
+| Method                                             | Type | Description                                                                                                                                                                                                                              |
+| -------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testAddGeoJsonCheckDataTablePopulated`            | test | Test GeoJSON population, hidden geoviewID, column visibility changes, row-count updates, default/disabled map filtering, province/date/global filters, Ontario extent filtering, and temporary row-zoom highlight expiry...              |
 | `testAddCommemorativeCheckDataTablePopulated`      | test | Test the 600-feature Esri layer populates the store and rendered table, visible cells contain loaded feature values, the localized summary reports 600 features, empty range filters are excluded, and clearing resets column filters... |
-| `testEmptyFieldNameDoesNotCrashDataTable`          | test | Test a layer with an empty field name renders the data table without crashing... |
-| `testCitiesNameFilterCount`                        | test | Test Cities name filter for "mo" returns 30; population minimum 1,000,000 returns 6; maximum 1,750,000 returns 3... |
-| `testFilterByExtentUnavailableForEsriDynamic`      | test | Test filter-by-extent toggle absent for Esri Dynamic layer...                    |
-| `testShowUnsymbolizedFeaturesFalsePrefiltersTable` | test | Test showUnsymbolizedFeatures false pre-filters data table...                    |
+| `testEmptyFieldNameDoesNotCrashDataTable`          | test | Test a layer with an empty field name renders the data table without crashing...                                                                                                                                                         |
+| `testCitiesNameFilterCount`                        | test | Test Cities name filter for "mo" returns 30; population minimum 1,000,000 returns 6; maximum 1,750,000 returns 3...                                                                                                                      |
+| `testFilterByExtentUnavailableForEsriDynamic`      | test | Test filter-by-extent toggle absent for Esri Dynamic layer...                                                                                                                                                                            |
+| `testShowUnsymbolizedFeaturesFalsePrefiltersTable` | test | Test showUnsymbolizedFeatures false pre-filters data table...                                                                                                                                                                            |
 
 ---
 
@@ -935,11 +937,11 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 **Suite:** `suite-geochart` · **File:** `tests/suites/suite-geochart.ts` · **Tester:** `GeochartTester` (`tests/testers/geochart-tester.ts`)
 **Execution:** Sequential + parallel · **Guard:** `geochart` must be in `footerBar.tabs.core`
 
-| Method                                       | Type | Description                              |
-| -------------------------------------------- | ---- | ---------------------------------------- |
-| `testGeochartPolygonsClick`                 | test | Test Geochart on the polygon layer ... |
-| `testAddGeocoreLayerUUIDForGeochartAirborne` | test | Test Geochart (Geocore Airborne)         |
-| `testAddGeocoreLayerUUIDForGeochart`         | test | Test Geochart (Geocore UUID)             |
+| Method                                       | Type | Description                            |
+| -------------------------------------------- | ---- | -------------------------------------- |
+| `testGeochartPolygonsClick`                  | test | Test Geochart on the polygon layer ... |
+| `testAddGeocoreLayerUUIDForGeochartAirborne` | test | Test Geochart (Geocore Airborne)       |
+| `testAddGeocoreLayerUUIDForGeochart`         | test | Test Geochart (Geocore UUID)           |
 
 ---
 
@@ -995,13 +997,13 @@ are checked separately in the [manual WCAG plan](../../programming/release-testi
 
 | Method                                               | Type | Description                                                                                                                                         |
 | ---------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `testFullscreenPopoverFocusReturn`                   | test | Enter navBar fullscreen; check Resize Close and pointer-commit focus return, the committed value, and fullscreen-exit focus                           |
+| `testFullscreenPopoverFocusReturn`                   | test | Enter navBar fullscreen; check Resize Close and pointer-commit focus return, the committed value, and fullscreen-exit focus                         |
 | `testSettingsDoesNotScrollPage`                      | test | Open Settings on a scrollable page with the map clipped and verify the page position does not change                                                |
-| `testSettingsPointerClickAway`                       | test | Dispatch a Layers press with the Settings switch focused; verify Settings closes without opener focus before mouseup, then click opens Layers        |
-| `testLayersSubPanelYieldsToSettings`                 | test | Select a layer; verify Settings retains mousedown focus before mouseup, then opens and keeps focus on its keyboard-navigation switch                   |
+| `testSettingsPointerClickAway`                       | test | Dispatch a Layers press with the Settings switch focused; verify Settings closes without opener focus before mouseup, then click opens Layers       |
+| `testLayersSubPanelYieldsToSettings`                 | test | Select a layer; verify Settings retains mousedown focus before mouseup, then opens and keeps focus on its keyboard-navigation switch                |
 | `testKeyboardQueryMapFocusReturn`                    | test | Test Ctrl+M closes query-opened Details, returns focus to the map, and allows Enter to query again                                                  |
 | `testKeyboardShortcutClosesPanelsAndPreservesFooter` | test | Test Ctrl+M closes app-bar panels and map popovers while preserving the open footer panel                                                           |
-| `testNavbarPanelFocusOwnership`                      | test | Verify Basemap and Rotation preserve content across focus ownership changes, use distinct owners and callbacks, and return focus on Escape         |
+| `testNavbarPanelFocusOwnership`                      | test | Verify Basemap and Rotation preserve content across focus ownership changes, use distinct owners and callbacks, and return focus on Escape          |
 | `testCrosshairDetailsEscapeReturnsToMap`             | test | Test Escape closes the feature sub-panel and focuses its layer item, then closes Details and returns to the map                                     |
 | `testDetailsEscapeOwnershipCancellation`             | test | Test two-level Escape after mouse cancellation, mouse-open Details, and Close preserve existing focus behavior                                      |
 | `testDetailsEscapeFocusLeaveCancellation`            | test | Test focus can leave query-opened Details' feature sub-panel, stays on Layers, and cancels its Escape focus return                                  |
