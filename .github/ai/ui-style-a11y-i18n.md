@@ -237,7 +237,8 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
   It closes only through Enable or Skip. Movement after Enable leaves keyboard mode unchanged.
   Fullscreen exit restores map focus and activates the crosshair when drawing or measurement is active
   and either keyboard navigation mode or the crosshair is active. Restoration runs on the next animation
-  frame, after browser focus restoration. Cancel pending restoration on controller unhook or fullscreen re-entry.
+  frame, after browser focus restoration. It yields to an open modal, checked with
+  `DomHelper.hasOpenModal(mapId)`. Cancel pending restoration on controller unhook or fullscreen re-entry.
 - [FocusTrapContainer](../../packages/geoview-core/src/core/components/common/focus-trap-container.tsx)
   coordinates a single active inner focus owner; close-button visibility is not equivalent to ownership.
   Use `focusOnEntry: false` when temporarily taking ownership for Settings so it does not jump to Exit.
@@ -278,7 +279,9 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
   document focus leaving the container, pointerdown, a real mouse click, or window blur cancels it.
   Mouse movement does not. Only main-panel Escape consumes it.
   Pass `focusOnEntry` through Layout to suppress automatic feature/guide focus during this handoff:
-  map blur deactivates the crosshair and otherwise enables a competing sub-panel animation-frame focus.
+  map blur deactivates the crosshair and content or guide changes could otherwise schedule competing
+  sub-panel focus. Read crosshair state when scheduling and executing that focus, not as an effect
+  dependency: crosshair deactivation must not replay panel entry.
   ResponsiveGridLayout reads the latest permission through a ref, not an opening-effect dependency;
   re-enabling permission when the link clears must not steal focus back. Cancel pending autofocus
   frames on cleanup and preserve explicit layer/Guide navigation.

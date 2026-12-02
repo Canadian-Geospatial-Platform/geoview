@@ -27,7 +27,7 @@ import { logger } from '@/core/utils/logger';
 import { transformMarkdownIds } from '@/core/utils/utilities';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { DomHelper } from '@/core/utils/dom-helper';
-import { useStoreAppGuide, useStoreAppIsCrosshairsActive, useStoreAppIsFullscreenActive } from '@/core/stores/states/app-state';
+import { getStoreAppIsCrosshairsActive, useStoreAppGuide, useStoreAppIsFullscreenActive } from '@/core/stores/states/app-state';
 import { useStoreUIActiveTrapGeoView, useStoreUIActiveFocusItem } from '@/core/stores/states/ui-state';
 import type { TypeContainerBox } from '@/core/types/global-types';
 import { CONTAINER_TYPE, TIMEOUT, LIGHTBOX_SELECTORS } from '@/core/utils/constant';
@@ -137,7 +137,6 @@ const ResponsiveGridLayout = forwardRef(
     // Store
     const mapId = useStoreGeoViewMapId();
     const guide = useStoreAppGuide();
-    const isCrosshairsActive = useStoreAppIsCrosshairsActive();
     const isFocusTrap = useStoreUIActiveTrapGeoView();
     const isMapFullScreen = useStoreAppIsFullscreenActive();
     const focusItem = useStoreUIActiveFocusItem();
@@ -374,16 +373,27 @@ const ResponsiveGridLayout = forwardRef(
      */
     useEffect(() => {
       logger.logTraceUseEffect('RESPONSIVE-GRID-LAYOUT - focus close button when right panel visible', isRightPanelVisible, hasContent);
-      if (focusOnEntryRef.current && isRightPanelVisible && hasContent && !isGuideOpen && !isCrosshairsActive && closeBtnRef.current) {
+
+      // Read crosshair state at run time, not as a dependency: an active crosshair blocks entry focus, but the
+      // crosshair turning off when the map loses focus must not replay it.
+      if (
+        focusOnEntryRef.current &&
+        isRightPanelVisible &&
+        hasContent &&
+        !isGuideOpen &&
+        !getStoreAppIsCrosshairsActive(mapId) &&
+        closeBtnRef.current
+      ) {
         const frame = requestAnimationFrame(() => {
-          if (focusOnEntryRef.current) closeBtnRef.current?.focus();
+          // Re-check: the crosshair may activate before the frame runs.
+          if (focusOnEntryRef.current && !getStoreAppIsCrosshairsActive(mapId)) closeBtnRef.current?.focus();
         });
         return (): void => {
           cancelAnimationFrame(frame);
         };
       }
       return undefined;
-    }, [isRightPanelVisible, hasContent, isGuideOpen, isCrosshairsActive]);
+    }, [isRightPanelVisible, hasContent, isGuideOpen, mapId]);
 
     /**
      * Handles the enlarge toggle button click.
