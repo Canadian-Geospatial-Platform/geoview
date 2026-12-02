@@ -104,7 +104,7 @@ export class GeometryApi {
    * @returns The created polyline feature
    */
   addPolyline(
-    points: Coordinate,
+    points: Coordinate[],
     options?: {
       projection?: number;
       geometryLayout?: 'XY' | 'XYZ' | 'XYM' | 'XYZM';
