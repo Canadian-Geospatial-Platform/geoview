@@ -1,4 +1,6 @@
 import type { Coordinate } from 'ol/coordinate';
+import DragRotate from 'ol/interaction/DragRotate';
+import PinchRotate from 'ol/interaction/PinchRotate';
 
 import { TestConstants } from './constants';
 import { Test } from '../core/test';
@@ -34,16 +36,24 @@ import {
   getStoreLayerItemVisibility,
 } from 'geoview-core/core/stores/states/layer-state';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
-import { deepMerge } from 'geoview-core/core/utils/utilities';
+import { deepMerge, whenThisThen } from 'geoview-core/core/utils/utilities';
 import {
   getStoreMapPointMarkers,
   getStoreMapConfigOverviewMap,
   getStoreMapConfigComponents,
   getStoreMapStateJson,
   getStoreMapNorthArrow,
+  getStoreMapRotation,
 } from 'geoview-core/core/stores/states/map-state';
+import {
+  getStoreDetailsCoordinateInfoEnabled,
+  getStoreDetailsLayerDataArrayFeature,
+  getStoreDetailsQueryStatus,
+  LAYER_PATH_COORDINATE_INFO,
+} from 'geoview-core/core/stores/states/feature-info-state';
 import type { AbstractGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-gv-layer';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
+import type { TypeBasemapProps } from 'geoview-core/geo/layer/basemap/basemap-types';
 import { Projection } from 'geoview-core/geo/utils/projection';
 
 /** Fixed map height used by map config layout tests. */
@@ -808,6 +818,197 @@ export class MapConfigTester extends GVAbstractTester {
         newMapViewer.setMapZoomLevel(10);
         const zoomAt10 = view.getZoom();
         Test.assertIsEqual(zoomAt10, 8); // Should be constrained to maxZoom
+      }
+    );
+  }
+
+  /**
+   * Tests rotation configuration and its preservation across projection changes.
+   *
+   * @param enabled - Whether rotation should be enabled
+   * @returns The observed rotation behavior
+   */
+  testViewSettingsRotation(enabled: boolean): Promise<Test<RotationConfigResult>> {
+    const mapId = this.getMapId();
+    return this.test(
+      `Test rotation ${enabled ? 'enabled' : 'disabled'} before and after reprojection`,
+      async (test): Promise<RotationConfigResult> => {
+        // A non-zero configured angle ensures the disabled view applies its zero-rotation constraint during initialization.
+        const viewer = await this.#helperCreateMapConfig(test, mapId, {
+          map: { viewSettings: { enableRotation: enabled, rotation: enabled ? 0 : 45 } },
+        });
+        await DomHelper.waitForReactIdle();
+        const initialRotation = viewer.getView().getRotation();
+        const storedRotation = getStoreMapRotation(mapId);
+        const buttonPresent = !!DomHelper.getGVElementById(mapId, 'mapRotation-navbar-button');
+        const interactions = viewer.map.getInteractions().getArray();
+        const dragRotate = interactions.some((interaction) => interaction instanceof DragRotate);
+        const pinchRotate = interactions.some((interaction) => interaction instanceof PinchRotate);
+
+        // Programmatic rotation checks the View constraint independently of the gesture interactions.
+        viewer.getView().setRotation(0.7);
+        const rotationBeforeProjection = viewer.getView().getRotation();
+
+        // Projection changes construct a replacement View, so verify the config constraint survives that lifecycle too.
+        await this.getControllersRegistry().mapController.setProjection(3857);
+        viewer.getView().setRotation(0.7);
+        const rotationAfterProjection = viewer.getView().getRotation();
+        return {
+          initialRotation,
+          storedRotation,
+          buttonPresent,
+          dragRotate,
+          pinchRotate,
+          rotationBeforeProjection,
+          rotationAfterProjection,
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying rotation controls, interactions, and view constraints...');
+        Test.assertIsEqual(result.initialRotation, 0);
+        if (!enabled) Test.assertIsEqual(result.storedRotation, 0);
+        Test.assertIsEqual(result.buttonPresent, enabled);
+        Test.assertIsEqual(result.dragRotate, enabled);
+        Test.assertIsEqual(result.pinchRotate, enabled);
+        Test.assertIsEqualWithinTolerance(result.rotationBeforeProjection, enabled ? 0.7 : 0, 0.00001);
+        Test.assertIsEqualWithinTolerance(result.rotationAfterProjection, enabled ? 0.7 : 0, 0.00001);
+      }
+    );
+  }
+
+  /**
+   * Tests the coordinate info initial state independently of switch visibility.
+   *
+   * @param enabled - Whether coordinate info is enabled initially, or undefined to use the default
+   * @param hidden - Whether the switch is hidden, or undefined to use the default
+   * @returns The observed state and switch visibility
+   */
+  testCoordinateInfoConfig(enabled?: boolean, hidden?: boolean): Promise<Test<CoordinateInfoConfigResult>> {
+    const mapId = this.getMapId();
+    const expectedEnabled = enabled ?? false;
+    const expectedHidden = hidden ?? false;
+    return this.test(
+      `Test coordinate info enabled=${enabled}, switch hidden=${hidden}`,
+      async (test): Promise<CoordinateInfoConfigResult> => {
+        // Leave both keys out in the default case to verify the runtime defaults rather than explicit overrides.
+        const overrides =
+          enabled === undefined && hidden === undefined
+            ? {}
+            : { globalSettings: { coordinateInfoEnabled: enabled, hideCoordinateInfoSwitch: hidden } };
+        await this.#helperCreateMapConfig(test, mapId, overrides);
+
+        // The synthetic layer's presence is initialized with the setting; it doesn't require a map click.
+        const initialized = getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) !== undefined;
+        await this.toggleAppbarTabDetails(test, true);
+        await DomHelper.waitForReactIdle();
+        const toggle = DomHelper.Details.getCoordinateInfoToggle(mapId);
+        const initialEnabled = getStoreDetailsCoordinateInfoEnabled(mapId);
+        const toggleChecked = toggle?.checked;
+        let featurePresent = false;
+        let manuallyEnabled: boolean | undefined;
+        let toggleDisabledBeforeClick: boolean | undefined;
+        let coordinateInfoBeforeClick: string | undefined;
+        let queryStatusBeforeClick: string | undefined;
+
+        // Verify the default switch can be enabled before a click and shows placeholders instead of a fake zero location.
+        if (enabled === undefined && hidden === undefined) {
+          toggleDisabledBeforeClick = toggle?.disabled;
+          toggle?.click();
+          await DomHelper.waitForReactIdle();
+          manuallyEnabled = getStoreDetailsCoordinateInfoEnabled(mapId);
+          // Enabling before a click must create the synthetic layer entry so it is listed in Details
+          queryStatusBeforeClick = getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO);
+          this.getControllersRegistry().detailsController.setSelectedLayerPath(LAYER_PATH_COORDINATE_INFO);
+          await DomHelper.waitForReactIdle();
+          coordinateInfoBeforeClick = DomHelper.Details.getCoordinateInfoContent(mapId)?.textContent ?? '';
+
+          await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.OTTAWA_LONLAT);
+          await DomHelper.waitForReactIdle();
+          if (manuallyEnabled) {
+            await whenThisThen(
+              () => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed',
+              TestConstants.UI_STATE_TIMEOUT_MS,
+              50
+            );
+            featurePresent = !!getStoreDetailsLayerDataArrayFeature(mapId);
+          }
+        }
+
+        if (expectedEnabled && expectedHidden) {
+          // With no switch available, a click verifies the enabled setting still produces coordinate information.
+          await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.OTTAWA_LONLAT);
+          await whenThisThen(
+            () => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed',
+            TestConstants.UI_STATE_TIMEOUT_MS,
+            50
+          );
+          featurePresent = !!getStoreDetailsLayerDataArrayFeature(mapId);
+        }
+        return {
+          enabled: initialEnabled,
+          initialized,
+          togglePresent: !!toggle,
+          toggleChecked,
+          toggleDisabledBeforeClick,
+          coordinateInfoBeforeClick,
+          queryStatusBeforeClick,
+          featurePresent,
+          manuallyEnabled,
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying the initial state and switch visibility...');
+        Test.assertIsEqual(result.enabled, expectedEnabled);
+        Test.assertIsEqual(result.initialized, expectedEnabled);
+        Test.assertIsEqual(result.togglePresent, !expectedHidden);
+        if (!expectedHidden) Test.assertIsEqual(result.toggleChecked, expectedEnabled);
+        if (expectedEnabled && expectedHidden) Test.assertIsEqual(result.featurePresent, true);
+        if (enabled === undefined && hidden === undefined) {
+          Test.assertIsEqual(result.toggleDisabledBeforeClick, false);
+          Test.assertIsEqual(result.queryStatusBeforeClick, 'init');
+          Test.assertIsEqual((result.coordinateInfoBeforeClick?.match(/-/g) ?? []).length, 4);
+          Test.assertIsEqual(result.coordinateInfoBeforeClick?.includes('0.000000'), false);
+          Test.assertIsEqual(result.manuallyEnabled, true);
+          Test.assertIsEqual(result.featurePresent, true);
+        }
+      }
+    );
+  }
+
+  /**
+   * Tests labels-only basemaps and their tile metadata in both supported projections.
+   *
+   * @returns The created basemaps
+   */
+  testNoGeometryBasemapLabels(): Promise<Test<TypeBasemapProps[]>> {
+    return this.test(
+      'Test no-geometry basemap labels',
+      (): Promise<TypeBasemapProps[]> => {
+        const { basemap } = this.getMapViewer();
+
+        // With no geometry layer, labels must also supply the basemap's extent, origin, and resolution metadata.
+        return Promise.all([
+          basemap.createCoreBasemap({ basemapId: 'nogeom', shaded: false, labeled: true }, 3978),
+          basemap.createCoreBasemap({ basemapId: 'nogeom', shaded: false, labeled: true }, 3857),
+          basemap.createCoreBasemap({ basemapId: 'nogeom', shaded: false, labeled: false }, 3978),
+        ]);
+      },
+      (test, results): void => {
+        test.addStep('Verifying label layers and their tile metadata...');
+        results.slice(0, 2).forEach((result): void => {
+          Test.assertIsArrayEqual(
+            result.layers.map((layer) => layer.basemapId),
+            ['label']
+          );
+          const label = result.layers[0];
+          Test.assertIsArrayEqual(result.defaultOrigin ?? [], label.origin);
+          Test.assertIsArrayEqual(result.defaultExtent ?? [], label.extent);
+          Test.assertIsArrayEqual(result.defaultResolutions ?? [], label.resolutions);
+          Test.assertIsEqual(label.resolutions.length > 0, true);
+          Test.assertIsEqual(result.zoomLevels.min, label.minScale);
+          Test.assertIsEqual(result.zoomLevels.max, label.maxScale);
+        });
+        Test.assertIsEqual(results[2].layers.length, 0);
       }
     );
   }
@@ -3066,6 +3267,30 @@ export class MapConfigTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Rotation configuration observations before and after reprojection. */
+type RotationConfigResult = {
+  initialRotation: number;
+  storedRotation: number;
+  buttonPresent: boolean;
+  dragRotate: boolean;
+  pinchRotate: boolean;
+  rotationBeforeProjection: number;
+  rotationAfterProjection: number;
+};
+
+/** Coordinate info state and switch observations. */
+type CoordinateInfoConfigResult = {
+  enabled: boolean;
+  initialized: boolean;
+  togglePresent: boolean;
+  toggleChecked: boolean | undefined;
+  toggleDisabledBeforeClick: boolean | undefined;
+  coordinateInfoBeforeClick: string | undefined;
+  queryStatusBeforeClick: string | undefined;
+  featurePresent: boolean;
+  manuallyEnabled: boolean | undefined;
+};
 
 /** Query and zoom results from the Ontario/Alberta visibility scenarios. */
 type DetailsVisibilityAndZoomResult = Pick<

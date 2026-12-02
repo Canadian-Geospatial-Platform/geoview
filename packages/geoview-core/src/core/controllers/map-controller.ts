@@ -1118,11 +1118,14 @@ export class MapController extends AbstractMapViewerController {
       return;
     }
 
-    // If toggling it off
-    if (!newCoordinateInfoEnabledState) {
-      // Remove coordinate info layer when disabled
-      this.getControllersRegistry().detailsController.deleteFeatureInfo(LAYER_PATH_COORDINATE_INFO);
+    // If activating before any map click, add the empty entry so it is listed and shows placeholders until a click
+    if (newCoordinateInfoEnabledState) {
+      updateStoreCoordinateInfoLayer(this.getMapId(), [], 'init');
+      return;
     }
+
+    // Toggling it off, remove coordinate info layer
+    this.getControllersRegistry().detailsController.deleteFeatureInfo(LAYER_PATH_COORDINATE_INFO);
   }
 
   /**
@@ -1820,7 +1823,7 @@ export class MapController extends AbstractMapViewerController {
         // Get the data projection
         const dataProjection = layer.getDataProjection();
 
-        // If the projection of the layer isn't the same of the map projection, it means the vector tile layer won't be reprojected, show a warning
+        // Reprojected vector tiles may render differently from their source projection.
         if (dataProjection && dataProjection.getCode() !== event.projection.getCode()) {
           // Log
           this.getMapViewer().notifications.showWarning('warning.layer.vectorTileUnsupportedProjection', {

@@ -20,7 +20,6 @@ import type {
 import type { TypeGeoviewLayerType } from '@/api/types/layer-schema-types';
 import type { TypeMapFeaturesConfig } from '@/core/types/global-types';
 import { logger } from '@/core/utils/logger';
-import { doUntil } from '@/core/utils/utilities';
 
 // GV States shouldn't import DomHelper
 
@@ -478,22 +477,6 @@ export const propagateStoreFeatureInfoBatch = (mapId: string, layerDataArray: Ty
  * @returns The initialized FeatureInfo State
  */
 export function initFeatureInfoState(set: TypeSetStore, get: TypeGetStore): IFeatureInfoState {
-  // Wait for the state to be ready and initialize the coordinate info layer
-  // GV There may be a better way to do this, but it's what we were doing at the time of this refactor
-  doUntil(() => {
-    // Once the details state is ready in the store
-    if (get().detailsState) {
-      // Updates the store coodinate info layer if it needs to be there
-      if (get().detailsState.coordinateInfoEnabled) updateStoreCoordinateInfoLayer(get().mapId, [], 'init');
-
-      // We did it
-      return true;
-    }
-
-    // Keep waiting
-    return false;
-  }, 1000);
-
   return {
     checkedFeatures: [],
     layerDataArray: [],
@@ -509,9 +492,8 @@ export function initFeatureInfoState(set: TypeSetStore, get: TypeGetStore): IFea
       set({
         detailsState: {
           ...get().detailsState,
-          coordinateInfoEnabled:
-            (geoviewConfig.globalSettings?.coordinateInfoEnabled && !geoviewConfig.globalSettings?.hideCoordinateInfoSwitch) || false,
-          hideCoordinateInfoSwitch: geoviewConfig.globalSettings?.hideCoordinateInfoSwitch || false,
+          coordinateInfoEnabled: geoviewConfig.globalSettings?.coordinateInfoEnabled ?? false,
+          hideCoordinateInfoSwitch: geoviewConfig.globalSettings?.hideCoordinateInfoSwitch ?? false,
         },
       });
     },

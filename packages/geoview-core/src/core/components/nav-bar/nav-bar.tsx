@@ -15,7 +15,7 @@ import type { SxStyles } from '@/ui/style/types';
 import type { NavBarApi } from '@/core/components/nav-bar/nav-bar-api';
 import { useStoreUINavbarComponents, useStoreUINavBarButtonPanelVersion, useStoreUIMapInfoExpanded } from '@/core/stores/states/ui-state';
 import { useStoreAppDisplayLanguage } from '@/core/stores/states/app-state';
-import { useStoreMapOverviewShouldBeVisible } from '@/core/stores/states/map-state';
+import { useStoreMapConfigEnableRotation, useStoreMapOverviewShouldBeVisible } from '@/core/stores/states/map-state';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { DomHelper } from '@/core/utils/dom-helper';
 import { logger } from '@/core/utils/logger';
@@ -76,6 +76,7 @@ export function NavBar(props: NavBarProps): JSX.Element {
   const theme = useTheme();
   const language = useStoreAppDisplayLanguage();
   const overviewShouldBeVisible = useStoreMapOverviewShouldBeVisible();
+  const enableRotation = useStoreMapConfigEnableRotation();
   const isMapInfoExpanded = useStoreUIMapInfoExpanded();
 
   /**
@@ -124,7 +125,7 @@ export function NavBar(props: NavBarProps): JSX.Element {
     if (navBarComponents.includes('zoom')) {
       zoomRotateButtons = { ...zoomRotateButtons, zoomIn: 'zoomIn', zoomOut: 'zoomOut' };
     }
-    if (navBarComponents.includes('rotation')) {
+    if (enableRotation && navBarComponents.includes('rotation')) {
       zoomRotateButtons = { ...zoomRotateButtons, mapRotation: 'mapRotation' };
     }
 
@@ -163,7 +164,7 @@ export function NavBar(props: NavBarProps): JSX.Element {
 
     return groups;
     // navBarButtonPanelVersion triggers re-computation when plugins add/remove button panels
-  }, [navBarComponents, navBarButtonPanelVersion, navBarApi.buttons]);
+  }, [navBarComponents, navBarButtonPanelVersion, navBarApi.buttons, enableRotation]);
 
   /**
    * Renders a single button panel or default button.

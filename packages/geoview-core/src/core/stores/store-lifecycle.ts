@@ -69,6 +69,12 @@ export const addGeoViewStore = (config: TypeMapFeaturesConfig, mapElement: HTMLE
     },
   }));
 
+  // GV Initialize after registration and subscriptions so the coordinate layer is propagated to the batched store.
+  // GV There may be a better way to do this, but it's what we were doing at the time of this refactor
+  if (geoviewStore.getState().detailsState.coordinateInfoEnabled) {
+    geoviewStore.getState().detailsState.actions.updateCoordinateInfoLayer([], 'init');
+  }
+
   mountZustandDevTools(`getViewStore-${config.mapId}`, geoviewStore, mapElement);
 };
 

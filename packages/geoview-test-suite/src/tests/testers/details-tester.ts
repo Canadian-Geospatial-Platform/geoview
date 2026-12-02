@@ -69,7 +69,7 @@ export class DetailsTester extends GVAbstractTester {
         await this.toggleAppbarTabDetails(test, true);
         const toggle = DomHelper.Details.getCoordinateInfoToggle(mapId);
         if (!toggle) throw new Error('Coordinate information toggle was not rendered');
-        // The switch should be unavailable only when the map has no previous click.
+        // The switch remains available before a map click so users can opt in ahead of time.
         const disabledBeforeClick = toggle.disabled;
 
         // A map click enables the switch; establish an unchecked baseline through the UI.
@@ -133,7 +133,7 @@ export class DetailsTester extends GVAbstractTester {
       (test, result) => {
         // Check switch availability and ensure disabling removes both the UI and its backing feature.
         test.addStep('Verifying toggle availability and show/hide behavior...');
-        Test.assertIsEqual(result.disabledBeforeClick, !initialClick);
+        Test.assertIsEqual(result.disabledBeforeClick, false);
         Test.assertIsEqual(result.enabledAfterClick, true);
         Test.assertIsEqual(result.hiddenBeforeEnable, true);
         Test.assertIsEqual(result.uncheckedAfterDisable, true);

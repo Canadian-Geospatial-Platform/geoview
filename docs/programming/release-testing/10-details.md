@@ -13,7 +13,7 @@ Details panel queries, feature highlighting, lightbox, coordinate info, and hove
 | Test              | Description           | Steps                                                                                         | Expected Result                                                                                        | Auto |
 | ----------------- | --------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---- |
 | Click query       | Feature info shown    | 1. On Map 1, click on a feature on the map                                                    | Details panel opens and shows feature info (field/value table)                                         | M    |
-| Coordinate info   | Coordinates displayed | 1. On Map 1, click on a location<br>2. Check the coordinate info section in the details panel | Latitude/Longitude, UTM Zone/Easting/Northing, and NTS Mapsheet are displayed for the clicked location | M    |
+| Coordinate info   | Coordinates displayed | 1. On Map 1, open Details and enable coordinate info before clicking the map<br>2. Verify latitude/longitude show `-`<br>3. Click on a location and check the coordinate info section | Latitude/Longitude, UTM Zone/Easting/Northing, and NTS Mapsheet update for the clicked location | M    |
 | Multiple features | All features listed   | 1. On Map 1, click on an area with overlapping features from multiple layers                  | All features from all queryable layers are listed in the details panel                                 | M    |
 
 ## Layer Query Status

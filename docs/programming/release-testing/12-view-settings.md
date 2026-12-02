@@ -59,4 +59,4 @@ Zoom constraints, extent overrides, initial view modes, home view, rotation, and
 | Test                   | Description              | Steps                                     | Expected Result                                          | Auto |
 | ---------------------- | ------------------------ | ----------------------------------------- | -------------------------------------------------------- | ---- |
 | enableRotation false   | Rotation control hidden  | 1. On Map 6, check navBar                 | Rotation button is not rendered even if listed in navBar | C    |
-| Shift+Alt+drag blocked | Cannot rotate by gesture | 1. On Map 6, try Shift+Alt+drag to rotate | Map does not rotate                                      | M    |
+| Rotation gestures blocked | Cannot rotate by gesture | 1. On Map 6, try Shift+Alt+drag and pinch. 2. Change projection and try again. | Map does not rotate before or after changing projection | M |

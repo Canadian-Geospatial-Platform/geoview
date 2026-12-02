@@ -1066,7 +1066,7 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       titleFullscreen={t('details.title')}
       layoutSwitch={
         <Box sx={memoSxClasses.layoutSwitch}>
-          {!hideCoordinateInfoSwitch && <CoordinateInfoSwitch disabled={!mapClickCoordinates} />}
+          {!hideCoordinateInfoSwitch && <CoordinateInfoSwitch />}
           <IconButton
             aria-label={t('details.clearAllfeatures')}
             tooltipPlacement="top"

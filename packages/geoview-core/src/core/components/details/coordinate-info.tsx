@@ -23,10 +23,10 @@ import { useMapController } from '@/core/controllers/use-controllers';
 
 /** Coordinate data extracted from the feature info. */
 type CoordinateData = {
-  /** The latitude value. */
-  lat: number;
-  /** The longitude value. */
-  lng: number;
+  /** The latitude value, if a map location has been clicked. */
+  lat?: number;
+  /** The longitude value, if a map location has been clicked. */
+  lng?: number;
   /** Optional UTM zone string. */
   utmZone?: string;
   /** Optional easting value. */
@@ -39,19 +39,12 @@ type CoordinateData = {
   elevation?: string;
 };
 
-/** Properties for the CoordinateInfoSwitch component. */
-interface CoordinateInfoSwitchProps {
-  /** Optional flag to disable the switch. */
-  disabled?: boolean;
-}
-
 /**
  * Creates the coordinate info toggle switch component.
  *
- * @param props - Properties defined in CoordinateInfoSwitchProps interface
  * @returns The coordinate info switch
  */
-export function CoordinateInfoSwitch({ disabled }: CoordinateInfoSwitchProps): JSX.Element {
+export function CoordinateInfoSwitch(): JSX.Element {
   // Log
   logger.logTraceRender('components/details/coordinate-info');
 
@@ -100,7 +93,6 @@ export function CoordinateInfoSwitch({ disabled }: CoordinateInfoSwitchProps): J
           checked={coordinateInfoEnabled}
           onChange={handleCoordinateInfoToggle}
           label={t('details.showCoordinateInfo')}
-          disabled={disabled}
         />
       </span>
     </Tooltip>
@@ -135,8 +127,8 @@ export function CoordinateInfo(): JSX.Element {
   const memoCoordinateData = useMemo((): CoordinateData => {
     logger.logTraceUseMemo('COORDINATE-INFO - memoCoordinateData', clickCoordinates);
     return {
-      lat: parseFloat(clickCoordinates?.lonlat[1]?.toString() || '0'),
-      lng: parseFloat(clickCoordinates?.lonlat[0]?.toString() || '0'),
+      lat: clickCoordinates ? parseFloat(clickCoordinates.lonlat[1]?.toString() || '0') : undefined,
+      lng: clickCoordinates ? parseFloat(clickCoordinates.lonlat[0]?.toString() || '0') : undefined,
       utmZone: feature?.fieldInfo.utmZone?.value?.toString(),
       easting: feature?.fieldInfo.easting?.value?.toString(),
       northing: feature?.fieldInfo.northing?.value?.toString(),
@@ -159,19 +151,19 @@ export function CoordinateInfo(): JSX.Element {
               <Typography>{t('details.degreesDecimal')}:</Typography>
               <Box sx={memoSxClasses.coordinateInfoSubContent}>
                 <Typography>
-                  {t('details.latitude')}: {lat.toFixed(6)}° {lat >= 0 ? 'N' : 'S'}
+                  {t('details.latitude')}: {lat !== undefined ? `${lat.toFixed(6)}° ${lat >= 0 ? 'N' : 'S'}` : '-'}
                 </Typography>
                 <Typography>
-                  {t('details.longitude')}: {Math.abs(lng).toFixed(6)}° {lng >= 0 ? 'E' : 'W'}
+                  {t('details.longitude')}: {lng !== undefined ? `${Math.abs(lng).toFixed(6)}° ${lng >= 0 ? 'E' : 'W'}` : '-'}
                 </Typography>
               </Box>
               <Typography>{t('details.degreesMinutesSeconds')}:</Typography>
               <Box sx={memoSxClasses.coordinateInfoSubContent}>
                 <Typography>
-                  {t('details.latitude')}: {GeoUtilities.coordFormatDMS(lat)}
+                  {t('details.latitude')}: {lat !== undefined ? GeoUtilities.coordFormatDMS(lat) : '-'}
                 </Typography>
                 <Typography>
-                  {t('details.longitude')}: {GeoUtilities.coordFormatDMS(lng)}
+                  {t('details.longitude')}: {lng !== undefined ? GeoUtilities.coordFormatDMS(lng) : '-'}
                 </Typography>
               </Box>
             </Box>
