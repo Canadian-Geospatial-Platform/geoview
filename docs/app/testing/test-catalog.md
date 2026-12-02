@@ -712,6 +712,10 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testFullscreenViewRestoration`        | test | Test exact view restoration without interaction and current view retention after interaction |
 | `testGuideDetailsPanelTopAnchor`       | test | Test selecting the Details panel and verifying the guide’s Top anchor behavior               |
 | `testGuideAccessAcrossPanels`         | test | Test Guide access from Legend, Layers, Data Table, and Details, then verify persistence across panel switches. |
+| `testGeolocatorSearch('name' / 'postal' / 'coordinates')` | test | Live Toronto, lowercase/spaced H2X 1Y4 postal input returning Montréal locations, and injected coordinate results; check shared postal normalization and observe the loading indicator. |
+| `testGeolocatorFiltersAndLanguage` | test | Live province/type filters independently narrow results; switching to French refreshes results and filter options. |
+| `testGeolocatorNoResults` | test | Live gibberish search displays the localized empty message, not a service error. |
+| `testGeolocatorResultZoom(false / true)` | test | Click zoom; consecutive native result tab stops and Tab/Shift+Tab handling with simulated default focus movement, followed by Enter activation and coordinate-result bounding-box zoom. |
 | `testControllerGetFooterHeight`       | test | Test `UIController.getFooterHeight()` from a non-React consumer                              |
 | `testCrosshairCoordinates`             | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation |
 
