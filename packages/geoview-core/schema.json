@@ -450,12 +450,12 @@
         },
         "coordinateInfoEnabled": {
           "type": "boolean",
-          "description": "Whether or not the coordinate information too should be enabled.",
-          "default": true
+          "description": "Whether the coordinate information tool is initially enabled.",
+          "default": false
         },
         "hideCoordinateInfoSwitch": {
           "type": "boolean",
-          "description": "Whether or not to show the coordinate info switch",
+          "description": "Whether to hide the coordinate info switch without changing the tool's enabled state.",
           "default": false
         },
         "displayDateMode": {
@@ -634,7 +634,7 @@
         "enableRotation": {
           "type": "boolean",
           "default": true,
-          "description": "Enable rotation. If false, a rotation constraint that always sets the rotation to zero is used."
+          "description": "Enable rotation. If false, rotation is constrained to zero and the rotation control is hidden."
         },
         "initialClickCoordinate": {
           "type": "array",

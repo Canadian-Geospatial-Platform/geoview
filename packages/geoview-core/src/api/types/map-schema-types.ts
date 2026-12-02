@@ -305,9 +305,9 @@ export type TypeGlobalSettings = {
   showLayerHighlightLayerBbox?: boolean;
   /** Whether to display unsymbolized features in the datatable and other components */
   showUnsymbolizedFeatures?: boolean;
-  /** Whether the initial state of the coordinate info tool should be enabled */
+  /** Whether the initial state of the coordinate info tool should be enabled. Default = false */
   coordinateInfoEnabled?: boolean;
-  /** Whether the coordinate info tool should be removed from the UI */
+  /** Whether to hide the coordinate info switch without changing the tool's enabled state */
   hideCoordinateInfoSwitch?: boolean;
 };
 
@@ -356,7 +356,7 @@ export type TypeViewSettings = {
   initialView?: TypeMapViewSettings;
   /** Settings for the home nav bar button. */
   homeView?: TypeMapViewSettings;
-  /** Enable rotation. If false, a rotation constraint that always sets the rotation to zero is used. Default = true. */
+  /** Enable rotation. If false, rotation is constrained to zero and the rotation control is hidden. Default = true. */
   enableRotation?: boolean;
   /** Lon lat to perform a click interaction at once layers are loaded. */
   initialClickCoordinate?: Coordinate;

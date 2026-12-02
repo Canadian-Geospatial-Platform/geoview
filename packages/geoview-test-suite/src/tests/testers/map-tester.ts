@@ -1132,6 +1132,7 @@ export class MapTester extends GVAbstractTester {
    */
   testVectorTileProjectionWarning(): Promise<Test<MapViewer>> {
     let rootLayerPath: string | undefined;
+    let layerName = '';
 
     return this.test<MapViewer>(
       'Test vector tile projection warning on projection switch',
@@ -1149,6 +1150,7 @@ export class MapTester extends GVAbstractTester {
             rootLayerPath = rootPath;
           },
         });
+        layerName = layer.getLayerName();
 
         // Verify the layer appears in ordered layers
         test.addStep('Verifying the layer is present in ordered layers...');
@@ -1174,9 +1176,12 @@ export class MapTester extends GVAbstractTester {
         test.addStep('Verifying warning notification was emitted about vector tiles...');
         const notificationsAfter = getStoreAppNotifications(this.getMapId());
 
-        // Check that at least one notification mentions vector tile projection
+        const expectedMessage =
+          getStoreAppDisplayLanguage(this.getMapId()) === 'fr'
+            ? `La tuile vectorielle '${layerName}' est affichée dans une projection différente de celle de sa source ; son rendu peut être dégradé.`
+            : `The vector tile '${layerName}' is displayed in a projection different from its source; rendering may be degraded.`;
         const vtWarning = notificationsAfter.find(
-          (n) => n.notificationType === 'warning' && n.message.toLowerCase().includes('vector tile')
+          (notification) => notification.notificationType === 'warning' && notification.message === expectedMessage
         );
         Test.assertIsDefined('vtWarning', vtWarning);
       },

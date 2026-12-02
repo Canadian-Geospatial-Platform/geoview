@@ -444,11 +444,12 @@ export class MapViewer {
         extent: extentProjected || undefined,
         minZoom: mapViewSettings.minZoom || VALID_ZOOM_LEVELS[0],
         maxZoom: mapViewSettings.maxZoom || VALID_ZOOM_LEVELS[1],
+        enableRotation: mapViewSettings.enableRotation,
         rotation: mapViewSettings.rotation || 0,
         padding: [0, 0, mapInfoInitialHeight, 0],
       }),
       controls: [],
-      interactions: MapViewer.#createDefaultInteractions(),
+      interactions: MapViewer.#createDefaultInteractions(mapViewSettings.enableRotation),
       keyboardEventTarget: keyboardTarget,
     });
 
@@ -774,6 +775,7 @@ export class MapViewer {
         );
     viewOptions.minZoom = mapViewSettings.minZoom ? mapViewSettings.minZoom : currentView.getMinZoom();
     viewOptions.maxZoom = mapViewSettings.maxZoom ? mapViewSettings.maxZoom : currentView.getMaxZoom();
+    viewOptions.enableRotation = mapViewSettings.enableRotation ?? this.mapFeaturesConfig.map.viewSettings.enableRotation;
     viewOptions.rotation = mapViewSettings.rotation ? mapViewSettings.rotation : currentView.getRotation();
 
     if (mapViewSettings.maxExtent) {
@@ -2199,10 +2201,11 @@ export class MapViewer {
    * without focus (and stops the page scrolling). Mouse wheel zoom stays focus-only; `#registerMapHandlers` focuses the map
    * on hover when keyboard navigation is inactive, or the map can be focused by click or Tab.
    *
+   * @param enableRotation - Whether rotation interactions are enabled
    * @returns The default interactions collection
    */
-  static #createDefaultInteractions(): Collection<Interaction> {
-    const interactions = defaultInteractions({ onFocusOnly: true });
+  static #createDefaultInteractions(enableRotation = true): Collection<Interaction> {
+    const interactions = defaultInteractions({ onFocusOnly: true, altShiftDragRotate: enableRotation, pinchRotate: enableRotation });
     const dragPanIndex = interactions.getArray().findIndex((interaction) => interaction instanceof DragPan);
 
     // Same kinetic settings as the OpenLayers defaults

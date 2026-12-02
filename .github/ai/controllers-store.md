@@ -40,6 +40,9 @@ hooks, `core/domains/` for ownership/events, and `core/stores/states/` for slice
 For batch visibility follow `LayerController`'s suppression flag through completion and verify both
 domain and store state; a rendered map alone cannot prove data-table counts/filters are synchronized.
 
+For [coordinate info configuration](../../docs/app/config/configuration-reference.md#globalsettings-optional), initialize the synthetic
+layer in `store-lifecycle.ts` after store registration and Details subscriptions, so batching observes it even during slow startup.
+
 Hidden-layer panels: follow layer-state composite hidden/range selectors, LayerController visibility
 actions, and panel selection effects. For list presentation and focus restoration, use the
 [UI implementation reference](ui-style-a11y-i18n.md#hidden-layer-panel-implementation); the layer domain owns runtime visibility, not panel grouping or focus.

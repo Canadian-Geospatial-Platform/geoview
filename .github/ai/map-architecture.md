@@ -49,6 +49,8 @@ Source: [`MapViewer.createMap`](../../packages/geoview-core/src/geo/map/map-view
 - `NORTH_POLE_POSITION_LONLAT` uniquely stores lat/lon: swap at projection boundaries.
 - Use pixel-space direction/containment; do not replace it with singular geographic bearings.
 - MapViewer/OL access stays in controllers/plugin lifecycle, never rendered React components.
+- [Rotation configuration](../../docs/app/config/configuration-reference.md#viewsettings-required) must reach both `View` constructors,
+  rotation interactions and the navbar selector; preserve it when replacing the view for projection changes.
 - Crosshair pixel/coordinate alignment (#3712): follow the [keyboard contract](../../docs/app/accessibility.md#keyboard-navigation-mode).
   `Crosshair` samples the viewport midpoint through `MapController.getViewportCenterPosition`; the controller forwards position queries to `MapViewer`, which owns pixel/client-coordinate conversion. Keep its CSS center and sampled pixel aligned.
 
