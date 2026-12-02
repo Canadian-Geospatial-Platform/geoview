@@ -1065,6 +1065,135 @@ export class MapTester extends GVAbstractTester {
   }
 
   /**
+   * Tests Guide access from the Legend, Layers, Data Table, and Details panels, including persistence across panel switches.
+   *
+   * @returns A promise that resolves with Guide visibility observations for each access path
+   */
+  testGuideAccessAcrossPanels(): Promise<Test<GuideAccessResult>> {
+    const mapId = this.getMapId();
+    const restorePanels = this.preserveShortcutPanelState();
+    const sourcePanels: GuideSourcePanel[] = ['legend', 'layers', 'data-table', 'details'];
+    let rootLayerPath: string | undefined;
+
+    return this.test(
+      'Test Guide access from panels and persistence across panel switches',
+      async (test): Promise<GuideAccessResult> => {
+        // A queryable fixture keeps the Data Table tab available throughout the panel navigation.
+        await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (root): void => {
+            rootLayerPath = root;
+          },
+        });
+
+        const accessResults = [
+          await this.#openGuideFromPanel(test, 'legend'),
+          await this.#openGuideFromPanel(test, 'layers'),
+          await this.#openGuideFromPanel(test, 'data-table'),
+          await this.#openGuideFromPanel(test, 'details'),
+        ];
+
+        test.addStep('Opening the Layers Guide, switching panels, and returning to Layers...');
+        const layersContainerType = await this.#selectGuidePanelTab(test, 'layers');
+        const layersGuideButton = await DomHelper.waitForPanelGuideToggleButton(
+          mapId,
+          'layers',
+          layersContainerType,
+          TestConstants.UI_STATE_TIMEOUT_MS
+        );
+        if (layersGuideButton.getAttribute('aria-pressed') !== 'true') layersGuideButton.click();
+        await DomHelper.waitForPanelGuideContent(mapId, 'layers', layersContainerType, TestConstants.UI_STATE_TIMEOUT_MS);
+
+        await this.#selectGuidePanelTab(test, 'data-table');
+        await this.#selectGuidePanelTab(test, 'layers');
+        const persistentGuideContent = await DomHelper.waitForPanelGuideContent(
+          mapId,
+          'layers',
+          layersContainerType,
+          TestConstants.UI_STATE_TIMEOUT_MS
+        );
+
+        return {
+          accessResults,
+          guidePersisted: !!persistentGuideContent.textContent?.trim(),
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying Guide content loaded from all four panels...');
+        Test.assertIsEqual(result.accessResults.length, sourcePanels.length);
+        Test.assertIsEqual(result.accessResults[0].hasContent, true);
+        Test.assertIsEqual(result.accessResults[1].hasContent, true);
+        Test.assertIsEqual(result.accessResults[2].hasContent, true);
+        Test.assertIsEqual(result.accessResults[3].hasContent, true);
+
+        test.addStep('Verifying the Guide remains open after switching away and back...');
+        Test.assertIsEqual(result.guidePersisted, true);
+      },
+      async (test): Promise<void> => {
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+
+        // Restore the incoming panel selection and keyboard focus state after navigating through Guide.
+        await restorePanels();
+      }
+    );
+  }
+
+  /**
+   * Selects a source panel or the dedicated Guide tab, using whichever navigation container hosts it.
+   *
+   * @param test - The test recording each panel transition
+   * @param tabId - The panel tab to select
+   * @returns The container type that hosts the selected panel
+   * @throws {Error} When the requested panel is not configured in either navigation container
+   */
+  async #selectGuidePanelTab(test: Test, tabId: GuideSourcePanel | 'guide'): Promise<TypeContainerBox> {
+    const config = this.getMapViewer().mapFeaturesConfig;
+    const footerTabs = config.footerBar?.tabs.core ?? [];
+    const appBarTabs = config.appBar?.tabs.core ?? [];
+
+    // The Guide tab is injected into the app bar only when there is no footer bar configuration.
+    const useFooterBar = tabId === 'guide' ? !!config.footerBar : footerTabs.includes(tabId);
+    if (useFooterBar && (tabId === 'guide' || footerTabs.includes(tabId))) {
+      await this.toggleFooterbarTab(test, tabId, true);
+      return 'footerBar';
+    }
+
+    if (appBarTabs.includes(tabId) || (tabId === 'guide' && !config.footerBar)) {
+      await this.toggleAppbarTab(test, tabId, true);
+      return 'appBar';
+    }
+
+    throw new Error(`The ${tabId} panel is not configured in the app bar or footer bar`);
+  }
+
+  /**
+   * Opens Guide from a source panel and waits for its content to render.
+   *
+   * @param test - The test recording each panel transition
+   * @param panelId - The source panel identifier
+   * @returns Whether Guide content rendered for the selected panel
+   */
+  async #openGuideFromPanel(test: Test, panelId: GuideSourcePanel): Promise<GuideAccessObservation> {
+    const mapId = this.getMapId();
+    test.addStep(`Opening the Guide from the ${panelId} panel...`);
+
+    if (panelId === 'legend') {
+      await this.#selectGuidePanelTab(test, panelId);
+      await this.#selectGuidePanelTab(test, 'guide');
+      const guideContent = await DomHelper.waitForGuideContent(mapId);
+      return { panelId, hasContent: !!guideContent.textContent?.trim() };
+    }
+
+    const containerType = await this.#selectGuidePanelTab(test, panelId);
+    const guideButton = await DomHelper.waitForPanelGuideToggleButton(mapId, panelId, containerType);
+
+    // A panel may already have opened its Guide automatically; only click when it is currently closed.
+    if (guideButton.getAttribute('aria-pressed') !== 'true') guideButton.click();
+
+    const guideContent = await DomHelper.waitForPanelGuideContent(mapId, panelId, containerType);
+    return { panelId, hasContent: !!guideContent.textContent?.trim() };
+  }
+
+  /**
    * Test that a non-React consumer can read the footer height through the UI controller.
    *
    * @returns A promise that resolves when the test completes
@@ -1925,6 +2054,21 @@ type LanguageSwitchUIResult = {
   sourceTooltips: string[];
   tooltips: string[];
   expectedTooltips: string[];
+};
+
+/** A panel whose Guide access is covered by the map-functions suite. */
+type GuideSourcePanel = 'legend' | 'layers' | 'data-table' | 'details';
+
+/** Whether Guide content rendered after opening it from one panel. */
+type GuideAccessObservation = {
+  panelId: GuideSourcePanel;
+  hasContent: boolean;
+};
+
+/** Guide access and persistence observations across the configured panels. */
+type GuideAccessResult = {
+  accessResults: GuideAccessObservation[];
+  guidePersisted: boolean;
 };
 
 /** Crosshair activation and drawing observations from a rendered view. */
