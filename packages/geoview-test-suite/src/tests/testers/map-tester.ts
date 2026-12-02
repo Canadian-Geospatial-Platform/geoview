@@ -8,7 +8,7 @@ import { TestConstants } from './constants';
 import { TestError, TestSkippedError } from '../core/exceptions';
 import { Test } from '../core/test';
 import { GVAbstractTester } from './abstract-gv-tester';
-import { delay, generateId, whenThisThen, getLocalizedMessage } from 'geoview-core/core/utils/utilities';
+import { delay, generateId, whenThisThen, getLocalizedMessage, isValidUUID } from 'geoview-core/core/utils/utilities';
 import type {
   Extent,
   TypeBasemapId,
@@ -32,6 +32,7 @@ import {
   getStoreMapConfigViewSettingsProjection,
   getStoreMapPointerPosition,
   getStoreMapStateJson,
+  getStoreMapCurrentBasemapOptions,
   setStoreMapPointerPosition,
 } from 'geoview-core/core/stores/states/map-state';
 import { getStoreLayerOrderedLayerPaths } from 'geoview-core/core/stores/states/layer-state';
@@ -1195,6 +1196,149 @@ export class MapTester extends GVAbstractTester {
 
   // #endregion GEOLOCATOR TESTS
 
+  // #region PUBLIC METHODS - SHARE URL
+
+  /**
+   * Tests Share button presence against the host attribute and initialized shared mode.
+   *
+   * @param enabled - Whether the fixture should enable sharing
+   * @returns The attribute, shared-mode and button-presence observations
+   */
+  testShareButtonVisibility(enabled: boolean): Promise<Test<ShareButtonResult>> {
+    const mapId = this.getMapId();
+    return this.test(
+      `Test Share button ${enabled ? 'appears with' : 'is absent without'} data-shared on '${mapId}'...`,
+      async (test): Promise<ShareButtonResult> => {
+        // Inspect only this tester's assigned viewer; absence must not pass merely because it has not mounted.
+        await this.getMapViewer().waitForMapReady();
+        await DomHelper.waitForReactIdle();
+        test.addStep('Reading the host attribute, initialized shared mode and app-bar button...');
+
+        // Check both the host contract and its runtime result; do not enable sharing by mutating the store in this test.
+        const root = DomHelper.getGVRootElement(mapId);
+        const store: { getState: TypeGetStore } = getGeoViewStore(mapId);
+        return {
+          attribute: root.hasAttribute('data-shared'),
+          sharedMode: store.getState().mapConfig?.sharedMode === true,
+          button: !!DomHelper.getGVElementById(mapId, 'share-button'),
+        };
+      },
+      (test, result): void => {
+        // Presence, rather than screen intersection, remains meaningful when the runner hides this viewer's tab.
+        test.addStep('Verifying data-shared controls whether the Share button is rendered...');
+        Test.assertIsEqual(result.attribute, enabled);
+        Test.assertIsEqual(result.sharedMode, enabled);
+        Test.assertIsEqual(result.button, enabled);
+      }
+    );
+  }
+
+  /**
+   * Tests the real Share dialog, current-state serialization or loaded GeoCore keys.
+   *
+   * @param scenario - The Share URL checklist behavior to verify
+   * @returns The rendered URL and independently captured expected state
+   */
+  testShareUrl(scenario: 'dialog' | 'state' | 'layers'): Promise<Test<ShareUrlResult>> {
+    const mapId = this.getMapId();
+
+    // The dialog is a body portal; retain its actual element and the incoming focus for cleanup under page exclusivity.
+    const originalFocus = DomHelper.getActiveElement();
+    let dialog: HTMLElement | undefined;
+    let fixtureRoot: string | undefined;
+    const descriptions = { dialog: 'readonly dialog', state: 'current map state', layers: 'loaded GeoCore keys' };
+    return this.test(
+      `Test Share URL ${descriptions[scenario]}...`,
+      async (test): Promise<ShareUrlResult> => {
+        // Make the keys check non-vacuous with a real GeoCore fixture, using its assigned root for failure-safe removal.
+        if (scenario === 'layers') {
+          await this.addLayerCommemorativeViaGeocore(test, {
+            onLayerPath: (root): void => {
+              fixtureRoot = root;
+            },
+          });
+        }
+
+        // Let layer/store updates reach React before opening the dialog, which snapshots its URL only on activation.
+        await this.getMapViewer().waitForMapReady();
+        await DomHelper.waitForReactIdle();
+        const view = this.getMapViewer().getView();
+        const center = view.getCenter();
+        const zoom = view.getZoom();
+        if (!center || zoom === undefined) throw new TestError('Share URL requires a defined map center and zoom');
+
+        // Read the actual view independently of the dialog, and express its center in the URL's longitude/latitude convention.
+        const lonLat = Projection.transformToLonLat(center, view.getProjection());
+        const basemap = getStoreMapCurrentBasemapOptions(mapId);
+        const expectedKeys = [...new Set(getStoreLayerOrderedLayerPaths(mapId).map((path): string => path.split('/')[0]))].filter(
+          isValidUUID
+        );
+        dialog = await this.#openShareDialog(test);
+
+        // Multiline MUI fields include an aria-hidden sizing textarea; inspect only the user-facing readonly URL field.
+        const input = dialog.querySelector<HTMLInputElement | HTMLTextAreaElement>('textarea:not([aria-hidden="true"]), input');
+        if (!input) throw new TestError('Share dialog must contain a URL field');
+        return {
+          url: input.value,
+          readonly: input.readOnly,
+          modal: dialog.getAttribute('aria-modal') === 'true',
+          origin: window.location.origin,
+          pathname: window.location.pathname,
+          projection: view.getProjection().getCode().replace('EPSG:', ''),
+          zoom,
+          center: lonLat,
+          basemap: `id:${basemap.basemapId},s:${basemap.shaded ? 'on' : 'off'},l:${basemap.labeled ? 'on' : 'off'}`,
+          expectedKeys,
+          fixtureRoot,
+        };
+      },
+      (test, result): void => {
+        // Every variant verifies a real readonly modal URL on the current host page, not a successful-looking empty query.
+        test.addStep('Verifying the modal contains a readonly absolute URL for this page...');
+        Test.assertIsEqual(result.modal, true);
+        Test.assertIsEqual(result.readonly, true);
+        const url = new URL(result.url);
+        Test.assertIsEqual(url.origin, result.origin);
+        Test.assertIsEqual(url.pathname, result.pathname);
+
+        if (scenario === 'state') {
+          // Verify values as well as parameter names, including projected-center conversion and each basemap flag.
+          test.addStep('Verifying p, z, c and b match the current projection, zoom, lon/lat center and basemap...');
+          Test.assertIsEqual(
+            ['p', 'z', 'c', 'b'].every((key): boolean => url.searchParams.has(key)),
+            true
+          );
+          Test.assertIsEqual(url.searchParams.get('p'), result.projection);
+          Test.assertIsEqual(Number(url.searchParams.get('z')), result.zoom);
+          Test.assertIsArrayEqual((url.searchParams.get('c') ?? '').split(',').map(Number), result.center, 6);
+          Test.assertIsEqual(url.searchParams.get('b'), result.basemap);
+        }
+        if (scenario === 'layers') {
+          // Compare the complete UUID-root inventory and require the live fixture to appear exactly once.
+          test.addStep('Verifying keys contains valid, unique UUID roots including the added GeoCore layer...');
+          const keys = (url.searchParams.get('keys') ?? '').split(',').filter((key): boolean => key.length > 0);
+          Test.assertIsEqual(keys.length > 0 && keys.every(isValidUUID), true);
+          Test.assertIsEqual(new Set(keys).size, keys.length);
+          Test.assertIsArrayEqual([...keys].sort(), [...result.expectedKeys].sort());
+          Test.assertIsEqual(keys.includes(result.fixtureRoot ?? ''), true);
+        }
+      },
+      async (test): Promise<void> => {
+        // Close via the real Cancel control, never Copy: clipboard writes are deliberately outside this automated coverage.
+        try {
+          await this.#closeShareDialog(dialog);
+        } finally {
+          // Remove even a partially added fixture, and restore focus without scrolling the host page.
+          if (fixtureRoot) this.removeLayerConfigAndAssert(test, fixtureRoot);
+          await DomHelper.waitForReactIdle();
+          if (originalFocus instanceof HTMLElement && originalFocus.isConnected) originalFocus.focus({ preventScroll: true });
+        }
+      }
+    );
+  }
+
+  // #endregion PUBLIC METHODS - SHARE URL
+
   /**
    * Tests creating a custom footer bar tab.
    *
@@ -1783,6 +1927,52 @@ export class MapTester extends GVAbstractTester {
 
   // #endregion PRIVATE METHODS - MEASUREMENT
 
+  // #region PRIVATE METHODS - SHARE URL
+
+  /**
+   * Opens this viewer's Share button and waits for its body-portal dialog.
+   *
+   * @param test - The test recording the UI interaction
+   * @returns The opened Share dialog
+   */
+  async #openShareDialog(test: Test): Promise<HTMLElement> {
+    const button = DomHelper.getGVElementById<HTMLButtonElement>(this.getMapId(), 'share-button');
+    if (!button) throw new TestError('Share URL tests require a data-shared viewer with a mounted Share button');
+    test.addStep('Opening the Share dialog through the app-bar button...');
+
+    // Page exclusivity prevents another viewer's identically labelled Share portal from satisfying this wait.
+    button.click();
+    const dialog = await DomHelper.waitForDomElement(
+      '[role="dialog"][aria-labelledby="share-dialog-title"][aria-modal="true"]',
+      button.ownerDocument.body,
+      TestConstants.UI_STATE_TIMEOUT_MS
+    );
+    if (!(dialog instanceof HTMLElement)) throw new TestError('Share must open an HTML dialog');
+    return dialog;
+  }
+
+  /**
+   * Cancels the captured Share dialog and waits for its exit transition.
+   *
+   * @param dialog - The dialog opened by this test, if opening succeeded
+   * @returns A promise resolving when the dialog is removed
+   */
+  async #closeShareDialog(dialog: HTMLElement | undefined): Promise<void> {
+    if (!dialog?.isConnected) return;
+    const language = getStoreAppDisplayLanguage(this.getMapId());
+    const cancelLabel = getLocalizedMessage(language, 'general.cancel');
+    const cancel = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button): boolean => button.textContent?.trim() === cancelLabel
+    );
+    if (!cancel) throw new TestError('Share dialog must contain its localized Cancel button');
+
+    // Wait for removal, not just React idle: the exiting modal still locks scrolling and focus during its transition.
+    cancel.click();
+    await whenThisThen((): boolean => !dialog.isConnected, TestConstants.UI_STATE_TIMEOUT_MS);
+  }
+
+  // #endregion PRIVATE METHODS - SHARE URL
+
   // #region PRIVATE METHODS - FULLSCREEN VIEW
 
   /**
@@ -1913,6 +2103,7 @@ export class MapTester extends GVAbstractTester {
     const height = Math.round(window.innerHeight * (scenario === 'oversized' ? 1.5 : 0.7));
 
     // Layer-free map with one app-bar tab and two footer tabs: just enough controls to drive the delegated scrolling
+    // GV This call doesn't replace the current map for which the test-suite is executing, it's creating an additional map to test layer-free scrolling fixture behavior.
     await this.getApi().createMapFromConfigFast(
       mapId,
       JSON.stringify({
@@ -2523,6 +2714,24 @@ type TypeMeasurementReprojectionResult = {
   restored: TypeMeasurementSnapshot;
   /** Whether the active measurement sketch stopped on the first switch. */
   isSketchStopped: boolean;
+};
+
+/** Host sharing configuration and rendered button observations. */
+type ShareButtonResult = { attribute: boolean; sharedMode: boolean; button: boolean };
+
+/** Rendered Share URL and independently captured view, basemap and layer expectations. */
+type ShareUrlResult = {
+  url: string;
+  readonly: boolean;
+  modal: boolean;
+  origin: string;
+  pathname: string;
+  projection: string;
+  zoom: number;
+  center: Coordinate;
+  basemap: string;
+  expectedKeys: string[];
+  fixtureRoot?: string;
 };
 
 /** Supported live Geolocator search input variants. */

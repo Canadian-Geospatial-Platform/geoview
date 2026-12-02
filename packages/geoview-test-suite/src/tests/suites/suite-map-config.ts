@@ -1,5 +1,6 @@
 import { GVAbstractTestSuite } from './abstract-gv-test-suite';
 import { MapConfigTester } from '../testers/map-config-tester';
+import { MapTester } from '../testers/map-tester';
 import { TestConstants } from '../testers/constants';
 import type { API } from 'geoview-core/api/api';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
@@ -11,6 +12,9 @@ import type { ControllerRegistry } from 'geoview-core/core/controllers/base/cont
 export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
   /** The Map Config Tester used in this Test Suite */
   #mapConfigTester: MapConfigTester;
+
+  /** The Map Tester inspecting this suite's viewer before configuration replacement. */
+  #mapTester: MapTester;
 
   /**
    * Constructs the Test Suite.
@@ -25,6 +29,8 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
     // Create the Map Config tester
     this.#mapConfigTester = new MapConfigTester(api, mapViewer, controllerRegistry);
     this.addTester(this.#mapConfigTester);
+    this.#mapTester = new MapTester(api, mapViewer, controllerRegistry);
+    this.addTester(this.#mapTester);
   }
 
   /**
@@ -43,6 +49,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests isolated map configuration overrides, viewport calculations, and feature-info presentation:<br/>
+      <b>Share URL</b> — Share button absent without data-shared on this suite's viewer<br/>
       <b>Fixed-height layout</b> — Maps without a footer bar and with a collapsed footer bar<br/>
       <b>Details queries</b> — Ontario/Alberta queries, visibility and feature zoom<br/>
       <b>Footer/App bar</b> — Tab selection, GeoCore selected-layer resolution, default/empty configs and duplicate panels<br/>
@@ -68,7 +75,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 73;
+    return 62;
   }
 
   /**
@@ -93,6 +100,9 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    * @returns A promise that resolves when tests are completed
    */
   protected override async onLaunchTestSuite(): Promise<unknown> {
+    // Inspect this suite's own unshared fixture before the configuration tests replace its viewer.
+    await this.#mapTester.testShareButtonVisibility(false);
+
     // Test fixed-height map layout without footer bar
     await this.#mapConfigTester.testFixedHeightWithoutFooterBar();
 

@@ -134,6 +134,12 @@ testBadUrlFails(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
 
 Inside testers, access the map and controllers via inherited methods:
 
+Each Test Suite is associated with exactly one MapViewer. Its testers must inspect and mutate only
+that assigned viewer, including DOM and store lookups. Do not use the shared API (`getApi()`) to
+jump to another viewer or pass a different map ID into a test. Coverage for another viewer belongs
+in that viewer's own suite. Configuration replacement can recreate the assigned viewer in the same
+suite container; it does not authorize access to another suite's map.
+
 ```typescript
 this.getMapViewer(); // MapViewer instance
 this.getMapId(); // Map ID string
