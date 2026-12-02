@@ -377,6 +377,10 @@ _(Doc updates, demo cleanup, code organization)_
 
 _(Tests added, moved, removed, or reorganized)_
 
+- Added automated regressions for navbar Measure projection handling ([Canadian-Geospatial-Platform/geoview#3771](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3771)):
+  - `suite-utilities` `testGeodesicMeasuresAcrossProjections` (UtilitiesGeoTester): the same line and polygon give the same `GeoUtilities.getLength()`, `getArea()` and `calculateDistance()` results from EPSG:4326, EPSG:3978 and EPSG:3857 coordinates. EPSG:3978 coordinates measured as EPSG:3857 give a different length. `getTestsTotalFinal` 58 → 59.
+  - `suite-map` `testMeasurementReprojection` (MapTester, sequential after the projection switch test): a polygon in the `MEASURE_GROUP_KEY` group keeps its longitude/latitude position and geodesic area through EPSG:3978 → 3857 → 3978, and the active measurement sketch stops on the switch. Cleanup removes the polygon and sketch and restores the projection. `getTestsTotalFinal` 21 → 22.
+- Added 3 manual Measure checks in `05-navbar.md`: the live total while drawing, measurements after a projection switch, and labels after a language switch. Corrected the stale Measurement Tool issue-template count (5 → 16) and updated the 05 row to 32 (0/9/23). The index now has 978 checks (75 automated, 169 candidates, 734 manual).
 - Added automated `suite-data-table` test `testMapPanDoesNotRerenderDataTable` (DataTableTester): it verifies the map extent changes without rendering `DataTable` when **Filter to extent** is off, and that panning renders the table when the filter is on. The test restores the original map center and filter setting. Registered in the full suite (`getTestsTotalFinal` 16 → 17) and listed in the test catalog. It replaces the issue's timing-based fullscreen test proposal because the fullscreen mock does not resize the viewport and timing assertions are flaky ([Canadian-Geospatial-Platform/geoview#3730](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3730)).
 - Added manual checks for unfocused touch panning, fullscreen fallback and short Data Table panels; adjusted the existing footer-scroll test to use the shared gap. Review follow-up: synchronized the release index to 950 checks (63 automated, 169 candidates, 718 manual) and audited all suite counts. The overlapping page-scroll-lock regression test is a TODO in the test catalog, pending the testing refactor. The full device/browser matrix remains unverified ([Canadian-Geospatial-Platform/geoview#3742](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3742)).
 - Expanded WCAG checks for Ctrl+M panel/popover closure, modal/overlay and dropdown guards (fullscreen, legend fullscreen, lightbox, Export, data table, feature detail and Share isolation), stable Details query focus, nested Esc, return cancellation, Tab wrapping, and remembered sub-panel selection; linked map13 coverage and synchronized EN/FR guidance (#3694, PR #3751). Added a map14 companion for unattended Group 6 regressions covering per-viewer prompt actions, Settings, shortcuts, focus destinations, and footer Exit/reopen focus. Updated the manual checklist for Settings switch announcements, focused-map wheel zoom, non-modal pointer focus, Notifications dismissal focus, and static-map behavior; aligned app-bar Details testing with RT-10 Map 1 and documented duplicate Details normalization. Added manual checks distinguishing map clicks with and without Details on RT-10 Map 1 and RT-02 Map 1, and for hover preserving the crosshair while keyboard navigation is enabled (commit `3743e822d`). Click expectations reflect manual findings; the hover check has not been run manually. The index now has 975 checks (75 automated, 169 candidates, 731 manual).
@@ -449,10 +453,10 @@ _(Properties added, renamed, or with changed defaults)_
 
 | Metric        | Before | After |
 | ------------- | ------ | ----- |
-| Total tests   | 901    | 969   |
-| Automated (A) | 60     | 74    |
+| Total tests   | 901    | 978   |
+| Automated (A) | 60     | 75    |
 | Candidate (C) | 169    | 169   |
-| Manual (M)    | 672    | 726   |
+| Manual (M)    | 672    | 734   |
 
 ## Notes for Release Notes Author
 
