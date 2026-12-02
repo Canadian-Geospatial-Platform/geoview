@@ -112,6 +112,10 @@ Source boundaries most likely to produce misleading tests:
   and call `uiController.showTabButton('geochart')`, matching layer-creator registration; changing the chart store alone does not show the tab.
 - Layer visibility DOM checks must pass the Layers panel's `containerType` to `DomHelper.getVisibleButton` and
   `getVisibleButtonVisibility`; suffix-only row matching can select another panel's entry.
+- Cross-panel visibility tests must distinguish cached feature data from rendered content: hidden Data Table
+  and Details entries are non-interactive, selection/content clears, and showing restores availability rather
+  than automatically selecting the layer. Use `DomHelper.getPanelLayerListButton` with a scoped container,
+  and a positive rendered-map hit baseline. See [the release scenarios](../../docs/programming/release-testing/01-global.md#cross-panel-layer-visibility).
 - MUI's automatic icon `data-testid` attributes are development-only. The Layers visibility toggle explicitly supplies
   its icon IDs so `getVisibleButtonVisibility` also works in production; keep those props when changing the icons.
 - Prefer `waitForLayerToGetRegistered`; polling is fallback only when no event exists.

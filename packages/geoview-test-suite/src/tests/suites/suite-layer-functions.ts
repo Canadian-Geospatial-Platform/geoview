@@ -56,6 +56,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
       <b>GeoCore visibility</b> — Group defaultVisibility=false (only when heavy tests are enabled)<br/>
       <b>Layer naming</b> — Repeated renaming through the public LayerApi updates runtime, legend store, and the rendered Layers panel label<br/>
       <b>Layer visibility</b> — Explicit updates and toggles through the public LayerApi, including an annotation layer; making a child and its parents visible<br/>
+      <b>Cross-panel visibility</b> — Layers eye-button hiding and showing synchronize Legend styling, Data Table content, Details queries, and rendered map features<br/>
       <b>Layer opacity</b> — Parent-to-child propagation, independent child updates, runtime parent caps versus requested store opacity, and restoration from transparency<br/>
       <b>Details queryability</b> — Public LayerApi updates synchronize the legend store; disabling excludes features and re-enabling restores them<br/>
       <b>Hoverability</b> — Public LayerApi updates synchronize the legend store; disabling excludes hover results and re-enabling restores them<br/>
@@ -72,7 +73,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 31;
+    return 32;
   }
 
   /**
@@ -177,6 +178,9 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
 
     // Test hidden-by-parent child + setLayerVisibleIncludingParents parent crawl (drives the panels' hidden/available lists)
     await this.#layerTester.testSetLayerVisibleIncludingParents();
+
+    // Verify hiding and restoring cross-panel visibility through the actual Layers control.
+    await this.#layerTester.testCrossPanelLayerVisibility();
 
     // Test public LayerApi opacity updates after the visibility tests.
     await this.#layerTester.testSetLayerOpacity();
