@@ -42,6 +42,8 @@ domain and store state; a rendered map alone cannot prove data-table counts/filt
 
 For [coordinate info configuration](../../docs/app/config/configuration-reference.md#globalsettings-optional), initialize the synthetic
 layer in `store-lifecycle.ts` after store registration and Details subscriptions, so batching observes it even during slow startup.
+Runtime enabling has the same need: `MapController.toggleCoordinateInfoEnabled` creates the `init` entry when no click
+coordinates exist, otherwise Details lists nothing until a click (#3788).
 
 Hidden-layer panels: follow layer-state composite hidden/range selectors, LayerController visibility
 actions, and panel selection effects. For list presentation and focus restoration, use the

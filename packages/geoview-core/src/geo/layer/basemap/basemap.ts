@@ -639,6 +639,7 @@ export class BasemapApi {
 
     if (basemapLayers.length > 0 || (basemapLayers.length === 0 && coreBasemapOptions.basemapId === 'nogeom')) {
       // Id and type are derived from the basemap type composition (shaded, label, transport, simple)
+      const attributionLayerId = coreBasemapOptions.basemapId === 'nogeom' ? 'label' : coreBasemapOptions.basemapId;
       const basemap = {
         basemapId: basemaplayerTypes.join(''),
         layers: basemapLayers,
@@ -648,11 +649,7 @@ export class BasemapApi {
           coreBasemapOptions.basemapId === 'osm'
             ? ['© OpenStreetMap', getLocalizedMessage(this.#mapViewer.getDisplayLanguage(), 'mapctrl.attribution.defaultnrcan')]
             : [
-                basemapLayers.find((layer) => coreBasemapOptions.basemapId === layer.basemapId)?.copyright ||
-                  (coreBasemapOptions.basemapId === 'nogeom'
-                    ? basemapLayers.find((layer) => layer.basemapId === 'label')?.copyright
-                    : '') ||
-                  '',
+                basemapLayers.find((layer) => attributionLayerId === layer.basemapId)?.copyright ?? '',
                 getLocalizedMessage(this.#mapViewer.getDisplayLanguage(), 'mapctrl.attribution.defaultnrcan'),
               ],
         zoomLevels: {

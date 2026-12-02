@@ -70,9 +70,9 @@ export class DetailsTester extends GVAbstractTester {
         const toggle = DomHelper.Details.getCoordinateInfoToggle(mapId);
         if (!toggle) throw new Error('Coordinate information toggle was not rendered');
         // The switch remains available before a map click so users can opt in ahead of time.
-        const disabledBeforeClick = toggle.disabled;
+        const toggleAvailableBeforeClick = !toggle.disabled;
 
-        // A map click enables the switch; establish an unchecked baseline through the UI.
+        // Establish an unchecked baseline through the UI when the tool was already enabled.
         if (toggle.checked) {
           toggle.click();
           await DomHelper.waitForReactIdle();
@@ -81,7 +81,6 @@ export class DetailsTester extends GVAbstractTester {
         // Store an Ottawa click while coordinate information is off; no coordinate content should appear yet.
         await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.OTTAWA_LONLAT);
         await DomHelper.waitForReactIdle();
-        const enabledAfterClick = !toggle.disabled;
         const hiddenBeforeEnable = !DomHelper.Details.getCoordinateInfoContent(mapId);
 
         // Use the actual input so the test exercises the UI toggle handler, not just a store update.
@@ -117,8 +116,7 @@ export class DetailsTester extends GVAbstractTester {
 
         // Return observations only; all behavioral assertions belong in the assertion callback.
         return {
-          disabledBeforeClick,
-          enabledAfterClick,
+          toggleAvailableBeforeClick,
           hiddenBeforeEnable,
           first,
           second,
@@ -133,8 +131,7 @@ export class DetailsTester extends GVAbstractTester {
       (test, result) => {
         // Check switch availability and ensure disabling removes both the UI and its backing feature.
         test.addStep('Verifying toggle availability and show/hide behavior...');
-        Test.assertIsEqual(result.disabledBeforeClick, false);
-        Test.assertIsEqual(result.enabledAfterClick, true);
+        Test.assertIsEqual(result.toggleAvailableBeforeClick, true);
         Test.assertIsEqual(result.hiddenBeforeEnable, true);
         Test.assertIsEqual(result.uncheckedAfterDisable, true);
         Test.assertIsEqual(result.hiddenAfterDisable, true);
@@ -1270,8 +1267,8 @@ type CoordinateInfoObservation = {
 
 /** Observations for coordinate information toggle and map-click updates. */
 type CoordinateInfoToggleResult = {
-  disabledBeforeClick: boolean;
-  enabledAfterClick: boolean;
+  /** Whether the switch is available before a map click. */
+  toggleAvailableBeforeClick: boolean;
   hiddenBeforeEnable: boolean;
   first: CoordinateInfoObservation;
   second: CoordinateInfoObservation;
