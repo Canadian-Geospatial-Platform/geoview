@@ -25,6 +25,10 @@ Read only the linked section of each doc: search for its heading and read to the
 
 ## Enforcement reminders
 
+- A Test Suite owns exactly one MapViewer. Its testers inspect and mutate only their assigned viewer
+  through `getMapViewer()`, `getMapId()` and their controller registry; never jump to another map via
+  `getApi()` or a supplied map ID. Register other-viewer coverage with that viewer's own suite
+  ([accessor contract](../../docs/app/testing/creating-tests.md#accessor-methods)).
 - Put `Test.assert*` calls in `callbackAssert`, never in the execution `callback`; return observations for assertion, use `callbackFinalize` for cleanup, and match `Test<T>` to the result.
 - Use `test.addStep`, generated IDs, shared constants, instance helpers and `testError` for expected errors.
 - **Comment the test logic** in all three callbacks; `test.addStep()` does not count as a comment. Every setup
@@ -103,6 +107,11 @@ Source boundaries most likely to produce misleading tests:
   Simulated resizes and cleanup must pair `View.setViewportSize()` with `Map.setSize()`: the latter alone
   does not update the View's fit viewport. A stale fullscreen viewport can make later Geolocator fits zoom
   too tightly even when `map.getSize()` reports the restored size.
+- Share URL tests use enabled Map 4 in the map-functions suite and disabled Map 6 in its own map-config suite.
+  Share dialogs are body portals with a
+  shared title ID, so modal tests run after page exclusivity and retain their dialog for Cancel/exit cleanup.
+  The multiline URL field has an aria-hidden sizing textarea; exclude it when reading the URL.
+  Clipboard copying and new-tab restoration remain manual in the [Share URL checklist](../../docs/programming/release-testing/01-global.md#share-url).
 - Before testing focus/blur behavior, verify `document.hasFocus()`; if false, bring the browser document to the foreground.
   A background document can update `activeElement` without firing the focus/blur events being tested.
 - Keep the real pointer off the test maps during multi-viewer focus runs: when a viewer is not in keyboard mode,

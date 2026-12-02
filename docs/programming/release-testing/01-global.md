@@ -106,12 +106,19 @@ The share button (app bar) encodes map state into a URL. Requires `data-shared` 
 | Test                    | Description                      | Steps                                                           | Expected Result                                                  | Auto |
 | ----------------------- | -------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- | ---- |
 | Share button visible    | Button shown when shared enabled | 1. On Map 1 (has `data-shared`), verify share button in app bar | Share button appears in the app bar                              | C    |
-| Share dialog opens      | Dialog with URL appears          | 1. Click the share button                                       | Dialog opens with a readonly URL                                 | M    |
+| Share dialog opens      | Dialog with URL appears          | 1. Click the share button                                       | Dialog opens with a readonly URL                                 | C    |
 | URL contains state      | URL encodes map state params     | 1. Click share<br>2. Inspect the URL                            | URL includes `p=`, `z=`, `c=`, `b=` parameters                   | C    |
 | URL contains layers     | URL includes geocore UUIDs       | 1. Click share<br>2. Inspect `keys=` param                      | `keys=` includes valid geocore UUIDs from loaded layers          | C    |
 | Copy to clipboard       | Copy button works                | 1. Click the copy button                                        | URL is copied to the clipboard                                   | M    |
-| Restore from URL        | Shared URL restores state        | 1. Open the shared URL in a new tab                             | Map loads with correct projection, zoom, center, basemap, layers | C    |
+| Restore from URL        | Shared URL restores state        | 1. Open the shared URL in a new tab                             | Map loads with correct projection, zoom, center, basemap, layers | M    |
 | Share without attribute | Button hidden when not shared    | 1. On Map 2 (no `data-shared`), check for share button          | Share button is hidden                                           | C    |
+
+Automated coverage uses Map 4 (`data-shared`) in the map-functions suite and Map 6 (without it)
+in its own map-config suite on the test-suite page. Each test inspects only its suite's assigned viewer.
+`testShareButtonVisibility` checks the host attribute, initialized shared mode and button presence;
+`testShareUrl` checks the readonly dialog, exact current-state parameters, and unique UUID roots using
+a live GeoCore fixture. Clipboard copying and fresh-tab restoration remain manual; URL serialization
+checks do not prove restoration.
 
 ## Notifications Panel
 

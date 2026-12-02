@@ -719,6 +719,8 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testGeolocatorFiltersAndLanguage` | test | Live province/type filters independently narrow results; switching to French refreshes results and filter options. |
 | `testGeolocatorNoResults` | test | Live gibberish search displays the localized empty message, not a service error. |
 | `testGeolocatorResultZoom(false / true)` | test | Click zoom; consecutive native result tab stops and Tab/Shift+Tab handling with simulated default focus movement, followed by Enter activation and coordinate-result bounding-box zoom. |
+| `testShareButtonVisibility(true)` | test | Verify data-shared, initialized shared mode and Share button presence on this suite's enabled Map 4. |
+| `testShareUrl('dialog' / 'state' / 'layers')` | test | Open the real readonly Share dialog; verify projection, zoom, lon/lat center and basemap values, then valid unique UUID roots including a live GeoCore fixture. Cancel and remove the fixture; clipboard and new-tab restoration remain manual. |
 | `testControllerGetFooterHeight`       | test | Test `UIController.getFooterHeight()` from a non-React consumer                              |
 | `testCrosshairCoordinates`             | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation |
 
@@ -732,6 +734,9 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 
 **Suite:** `suite-map-config` · **File:** `tests/suites/suite-map-config.ts` · **Testers:** `MapConfigTester` (`tests/testers/map-config-tester.ts`), `MapTester` (`tests/testers/map-tester.ts`)
 **Execution:** Fully sequential (`await` each test) — each test replaces the map in the suite's existing container using `replaceMap()`, without appending maps to the runner page · **Guard:** None
+
+Before configuration replacement, `MapTester.testShareButtonVisibility(false)` verifies the host
+attribute, initialized shared mode and absence of Share on this suite's own unshared Map 6.
 
 #### Viewport Boundary and Fitting
 
