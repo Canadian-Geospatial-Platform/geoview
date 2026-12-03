@@ -110,7 +110,7 @@ export class MapTester extends GVAbstractTester {
     const originalPointer = getStoreMapPointerPosition(mapId);
     const originalActive = getStoreAppIsCrosshairsActive(mapId);
     const originalDraw = mapController.getActiveMeasurementDraw();
-    const originalFocus = document.activeElement;
+    const originalFocus = DomHelper.getActiveElement();
     const geometryGroupKey = generateId();
     const draw = new Draw({ mapViewer: viewer, geometryGroupKey, type: 'LineString' }, this.getGeometryApi());
     const coordinates: Coordinate[] = [];
@@ -126,7 +126,7 @@ export class MapTester extends GVAbstractTester {
         if (!target || !svg) throw new TestError('Crosshair and map target must be mounted');
         const results: TypeCrosshairCoordinateResult[] = [];
         mapController.setActiveMeasurementDraw(draw);
-        target.focus();
+        target.focus({ preventScroll: true });
 
         for (const rotation of [0, 0.65]) {
           // Return to collapsed padding after expansion to catch cached pixel/coordinate transforms.
@@ -172,10 +172,27 @@ export class MapTester extends GVAbstractTester {
             const prevented = ['Enter', ' '].map((key): boolean => {
               // Activation reset alone is insufficient: each key must resolve the current rendered pixel.
               setStoreMapPointerPosition(mapId, stale);
+
+              // React-idle waits above yield to other suites, whose controls can take document focus.
+              // dispatchEvent does not focus its target: the production handler correctly ignores keys
+              // while an input is active, even if a synthetic event was dispatched on the map instead.
+              // Reestablish the real keyboard prerequisite immediately before each synchronous dispatch.
+              target.focus({ preventScroll: true });
+              if (DomHelper.getActiveElement() !== target) {
+                throw new TestError(
+                  `Map target must own focus before ${key === ' ' ? 'Space' : key} at padding ${bottom}, rotation ${rotation}`
+                );
+              }
               const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
               target.dispatchEvent(event);
               return event.defaultPrevented;
             });
+
+            // Record per-case delivery before the shared collection is reset by the next padding/rotation.
+            // This distinguishes a missing keyboard action from a coordinate-conversion assertion failure.
+            test.addStep(
+              `Keyboard delivery at padding ${bottom}, rotation ${rotation}: ${coordinates.length}/2 points; prevented=${JSON.stringify(prevented)}`
+            );
             results.push({
               pixel,
               viewportCenter,
@@ -225,7 +242,7 @@ export class MapTester extends GVAbstractTester {
         view.setCenter(originalCenter);
         viewer.map.renderSync();
         setStoreMapPointerPosition(mapId, originalPointer ?? mapController.getMapCenterPosition());
-        if (originalFocus instanceof HTMLElement) originalFocus.focus();
+        if (originalFocus instanceof HTMLElement && originalFocus.isConnected) originalFocus.focus({ preventScroll: true });
         uiController.setCrosshairActive(originalActive);
       }
     );
@@ -2209,28 +2226,55 @@ export class MapTester extends GVAbstractTester {
   }
 
   /**
-   * Exercises delegated scrolling through real controls in an isolated, scrollable viewer.
+   * Exercises delegated scrolling through real controls on the assigned viewer.
    *
    * @param scenario - The viewport regression to exercise
    * @returns The test with preconditions and final browser geometry
    */
   testMapSectionScroll(scenario: TypeScrollScenario): Promise<Test<TypeScrollResult>> {
-    // Unique ID so the fixture never collides with the suite map or another scroll test
-    const mapId = `scroll-${generateId(8)}`;
+    const mapId = this.getMapId();
+    const root = DomHelper.getGVRootElement(mapId);
+    const originalStyle = root.style.cssText;
+    const { uiController } = this.getControllersRegistry();
+    const originalHeight = getStoreAppHeight(mapId);
+    const originalFocus = DomHelper.getActiveElement();
+    const restorePanels = this.preserveShortcutPanelState();
+    const view = this.getMapViewer().getView();
+    const originalCenter = view.getCenter()?.slice();
+    const originalResolution = view.getResolution();
+    const originalRotation = view.getRotation();
 
-    // Captured up front so cleanup can leave the page where the next test expects it
+    // Keep the existing root and MapViewer in place. Only disposable sibling spacers provide scroll clearance.
+    // Capturing page position before inserting them allows cleanup to restore the host application's layout.
     const originalScroll = { x: window.scrollX, y: window.scrollY };
-
-    // Built now but only mounted when the test runs, and always removed in cleanup
-    const fixture = MapTester.#createScrollFixture(mapId);
+    const before = document.createElement('div');
+    const after = document.createElement('div');
+    before.style.height = `${window.innerHeight}px`;
+    after.style.height = `${window.innerHeight * 2}px`;
 
     return this.test(
       `Test map-section scroll - ${scenario}`,
       async (test): Promise<TypeScrollResult> => {
-        // Mount the host in the page, then render the viewer into it
-        test.addStep('Creating an isolated viewer with app-bar, map-info and footer controls...');
-        document.body.appendChild(fixture);
-        await this.#createScrollViewer(mapId, scenario);
+        // The suite holds the page lock because both sibling clearance and window scrolling affect the page.
+        // Layers need not be removed: this regression concerns the existing shell, not network/source loading.
+        test.addStep('Preparing scroll clearance and resizing the assigned viewer without recreating it...');
+        await this.getMapViewer().waitForMapReady();
+        root.before(before);
+        root.after(after);
+        uiController.disableFocusTrap('no-focus');
+        uiController.setActiveAppBarTab('legend', false, false);
+        uiController.setFooterBarIsOpen(false);
+
+        // Exercise both fitting and oversized layouts through the same resize lifecycle used by applications.
+        // Do not call Map.setSize directly: normal resize effects must keep the OpenLayers View size synchronized.
+        const height = Math.round(window.innerHeight * (scenario === 'oversized' ? 1.5 : 0.7));
+
+        // Host resize synchronization also measures authored CSS height. Constrain that measurement temporarily,
+        // otherwise its observer can overwrite the controller height with the fixture page's fixed 800px CSS rule.
+        root.style.minHeight = `${height}px`;
+        root.style.maxHeight = `${height}px`;
+        uiController.resizeMapHeight(height);
+        await DomHelper.waitForReactIdle();
 
         // Locate the rendered controls and let the initial layout settle before touching anything
         const context = await MapTester.#createScrollContext(test, mapId);
@@ -2242,7 +2286,28 @@ export class MapTester extends GVAbstractTester {
         return { preconditions: context.preconditions, measurements: context.measurements, viewportHeight: window.innerHeight };
       },
       (test, result): void => MapTester.#verifyScroll(test, scenario, result),
-      (): Promise<void> => this.#cleanupScrollFixture(mapId, fixture, originalScroll)
+      async (): Promise<void> => {
+        // Restore panel configuration while the extra clearance still exists; panel restoration can itself scroll.
+        // Even a failed setup/assertion must remove both spacers and restore the original viewer geometry.
+        try {
+          await restorePanels();
+        } finally {
+          before.remove();
+          after.remove();
+          root.style.cssText = originalStyle;
+          uiController.resizeMapHeight(originalHeight);
+          await DomHelper.waitForReactIdle();
+          await MapTester.#waitForScrollLayout(root);
+
+          // Resizing can constrain the view. Restore the exact incoming camera only after layout has settled.
+          view.setRotation(originalRotation);
+          if (originalResolution !== undefined) view.setResolution(originalResolution);
+          if (originalCenter) view.setCenter(originalCenter);
+          this.getMapViewer().map.renderSync();
+          if (originalFocus instanceof HTMLElement && originalFocus.isConnected) originalFocus.focus({ preventScroll: true });
+          window.scrollTo({ left: originalScroll.x, top: originalScroll.y, behavior: 'instant' });
+        }
+      }
     );
   }
 
@@ -2544,60 +2609,6 @@ export class MapTester extends GVAbstractTester {
 
   // #endregion PRIVATE METHODS - LANGUAGE
 
-  // #region PRIVATE METHODS - MAP SECTION SCROLL
-
-  /**
-   * Renders the isolated viewer with app-bar, map-info and footer controls.
-   *
-   * @param mapId - The isolated viewer ID
-   * @param scenario - The viewport regression, which selects the viewer height
-   * @returns A promise that resolves once the viewer is created
-   */
-  async #createScrollViewer(mapId: string, scenario: TypeScrollScenario): Promise<void> {
-    // The oversized scenario needs a map taller than the viewport; the others must fit inside it
-    const height = Math.round(window.innerHeight * (scenario === 'oversized' ? 1.5 : 0.7));
-
-    // Layer-free map with one app-bar tab and two footer tabs: just enough controls to drive the delegated scrolling
-    // GV This call doesn't replace the current map for which the test-suite is executing, it's creating an additional map to test layer-free scrolling fixture behavior.
-    await this.getApi().createMapFromConfigFast(
-      mapId,
-      JSON.stringify({
-        map: {
-          interaction: 'dynamic',
-          viewSettings: { projection: 3978, initialView: { zoomAndCenter: [4, [-90, 60]] } },
-          basemapOptions: { basemapId: 'nogeom', shaded: false, labeled: false },
-          listOfGeoviewLayerConfig: [],
-        },
-        appBar: { tabs: { core: ['legend'] } },
-        footerBar: { tabs: { core: ['layers', 'details'] } },
-        navBar: ['fullscreen'],
-        corePackages: [],
-      }),
-      height
-    );
-  }
-
-  /**
-   * Deletes the isolated viewer, removes its host and restores the page scroll position.
-   *
-   * @param mapId - The isolated viewer ID
-   * @param fixture - The host element mounted in the page
-   * @param originalScroll - The page scroll position captured before the test
-   * @returns A promise that resolves once the page is back to its original state
-   */
-  async #cleanupScrollFixture(mapId: string, fixture: HTMLElement, originalScroll: { x: number; y: number }): Promise<void> {
-    try {
-      // The viewer may not exist when setup failed early, so check before deleting
-      if (this.getApi().hasMapViewer(mapId)) await this.getApi().deleteMapViewer(mapId, true);
-    } finally {
-      // Runs even if deleting the viewer throws, so a failure never leaves the page scrolled or the host mounted
-      fixture.remove();
-      window.scrollTo({ left: originalScroll.x, top: originalScroll.y, behavior: 'instant' });
-    }
-  }
-
-  // #endregion PRIVATE METHODS - MAP SECTION SCROLL
-
   // #region PRIVATE METHODS - GEOLOCATOR SEARCH
 
   /**
@@ -2727,27 +2738,10 @@ export class MapTester extends GVAbstractTester {
   // #region STATIC PRIVATE METHODS - MAP SECTION SCROLL
 
   /**
-   * Creates the host element that makes the page scrollable around the isolated viewer.
-   *
-   * @param mapId - The ID given to the viewer's target element
-   * @returns The host element, not yet attached to the page
-   */
-  static #createScrollFixture(mapId: string): HTMLElement {
-    const fixture = document.createElement('div');
-    const target = document.createElement('div');
-    target.id = mapId;
-
-    // One viewport of padding above and two below lets the section be scrolled to any position, including clipped at either edge
-    fixture.style.cssText = `padding-top: ${window.innerHeight}px; padding-bottom: ${window.innerHeight * 2}px; width: min(900px, 100%);`;
-    fixture.appendChild(target);
-    return fixture;
-  }
-
-  /**
    * Resolves the rendered controls once the viewer shell is ready.
    *
    * @param test - The running test, used to record steps
-   * @param mapId - The isolated viewer ID
+   * @param mapId - The assigned viewer ID
    * @returns A promise that resolves with the controls and empty evidence collections
    */
   static async #createScrollContext(test: Test, mapId: string): Promise<TypeScrollContext> {

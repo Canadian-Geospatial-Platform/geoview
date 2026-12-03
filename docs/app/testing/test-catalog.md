@@ -723,6 +723,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testNotificationMessage(type, snackbar)` | test | Send all four Message severities; verify real snackbar appearance/natural dismissal and persistent severity icons/color classes. Send info notification-only and verify no snackbar event, queue entry or popup. Multi-map comparison remains manual. |
 | `testControllerGetFooterHeight`       | test | Test `UIController.getFooterHeight()` from a non-React consumer                              |
 | `testCrosshairCoordinates`             | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation |
+| `testMapSectionScroll('partial' / 'transitions' / 'visible' / 'oversized')` | test | Exercise app-bar, footer and map-info scrolling on the assigned viewer with temporary sibling clearance and viewer resizing; restore layout, view, panels, focus and page scroll without creating another map. |
 
 > **TODO:** Add back `testPageScrollLock` (two cases, release newest/oldest first) in `MapTester` and register it in this suite (then update `getTestsTotalFinal()`). It checks that overlapping `DomHelper.lockPageScroll` locks keep the page locked until the last release, that repeated releases are harmless, and that the original overflow styles are restored. It was removed to avoid conflicts with the ongoing testing refactor; the implementation is in commit `a65be1b9ea` (#3742).
 
