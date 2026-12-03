@@ -52,6 +52,7 @@ export class GVTestSuiteA11yUx extends GVAbstractTestSuite {
       <b>Keyboard query</b> — Ctrl+M focuses the map, activates the crosshair, and closes Details;
       Enter queries again and reopens and focuses Details<br/>
       <b>Focus ownership</b> — Ctrl+M closes app-bar panels and map popovers but preserves footer panels;
+      Close and Escape return from guide-only Details sub-panels to the panel close button;
       Escape returns from query-opened Details to the map only while focus ownership remains there<br/>
       <b>Modal shortcut</b> — Ctrl+M is ignored while dialogs are open<br/>
       <b>Two-map entry</b> — entry prompt actions, Settings, and shortcut isolation with Group 6 visible in the foreground`;
@@ -63,7 +64,7 @@ export class GVTestSuiteA11yUx extends GVAbstractTestSuite {
    * @returns The full-suite test count
    */
   override getTestsTotalFinal(): number {
-    return 30;
+    return 32;
   }
 
   /**
@@ -102,6 +103,8 @@ export class GVTestSuiteA11yUx extends GVAbstractTestSuite {
     await this.#a11yUxTester.testKeyboardShortcutClosesPanelsAndPreservesFooter();
     await this.#a11yUxTester.testNavbarPanelFocusOwnership();
     await this.#a11yUxTester.testCrosshairDetailsEscapeReturnsToMap();
+    await this.#a11yUxTester.testDetailsSubPanelCloseFocus();
+    await this.#a11yUxTester.testDetailsSubPanelEscapeFocus();
     await this.#a11yUxTester.testDetailsEscapeOwnershipCancellation();
     await this.#a11yUxTester.testDetailsEscapeFocusLeaveCancellation();
     await this.#a11yUxTester.testKeyboardShortcutIgnoredForExportModal();
