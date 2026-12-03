@@ -72,6 +72,12 @@ Read only the linked section of each doc: search for its heading and read to the
 
 ### Gotchas & Pitfalls
 
+- Projection rendering tests use the real selector on the assigned viewer and subscribe to GeoJSON loaded
+  events before clicking; the store EPSG value updates before asynchronous reinjection finishes.
+  Transform geographic fixture extents into map units before `zoomToExtent`. Verify a completed frame with
+  layer-filtered feature hit detection at the independently projected pixel, not only canvas presence or
+  loaded status. Restore the current View after switching back (projection changes replace the View object).
+  See the [projection coverage and limits](../../docs/programming/release-testing/02-map.md#projections).
 - Notification tests must stay on the assigned viewer. The badge sums repetition counts, not just errors,
   and opening the panel acknowledges that displayed count. Check the badge before opening when testing delivery.
   Panel rows use `li`, severity SVGs and repetition spans; the popover is in the viewer shell.
