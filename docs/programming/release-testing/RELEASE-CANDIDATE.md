@@ -384,10 +384,10 @@ _(Doc updates, demo cleanup, code organization)_
 
 _(Tests added, moved, removed, or reorganized)_
 
-- Added automated `suite-map-config` regressions in `MapConfigTester` ([Canadian-Geospatial-Platform/geoview#3788](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3788)); `getTestsTotalFinal` 61 → 70:
-  - `testViewSettingsRotation`, run with rotation disabled and enabled: checks the rotation button, the rotation interactions and the `View` constraint, before and after a projection change.
-  - `testNoGeometryBasemapLabels`: checks labels-only basemaps and their tile metadata in LCC and Web Mercator, and that no labels appear when `labeled` is false.
-  - `testCoordinateInfoConfig`, run with defaults and with all four combinations of the two settings: checks the initial state and switch visibility. `testCoordinateInfoManualActivationBeforeClick` separately checks the `init` entry, `-` placeholders and coordinate feature.
+- Added automated `suite-map-config` regressions in `MapConfigTester` ([Canadian-Geospatial-Platform/geoview#3788](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3788)); `getTestsTotalFinal` 61 → 71:
+  - `testViewSettingsRotation`, run with rotation disabled and enabled: checks the configured non-zero rotation, navbar control, rotation interactions and `View` constraint before and after a projection change.
+  - `testNoGeometryBasemapLabels`: checks labels-only basemap metadata and label attribution in EPSG:3978, 3857 and 3573, and that no labels appear when `labeled` is false. `testNoGeometryBasemapLabelsFromConfig` verifies a map configured with `nogeom`, labels on and shading off renders its label layer and attribution.
+  - `testCoordinateInfoConfig`, run with defaults and all four combinations of the two settings: checks initial state, switch visibility and the rendered Details list entry. `testCoordinateInfoManualActivationBeforeClick` checks the `init` entry and `-` placeholders, verifies disabling removes the entry before a map click, then checks the feature after re-enabling and clicking.
   - `DetailsTester.testShowCoordinateInfoToggle` now expects the switch to be enabled before a click. `MapTester.testVectorTileProjectionWarning` checks the exact reworded message.
   - The manual checks in `10-details.md` (coordinate info before a click) and `12-view-settings.md` (gestures before and after a projection change) were reworded; the check counts did not change. RT-12 Map 6 now has a projection button.
 - Added automated regressions for navbar Measure projection handling ([Canadian-Geospatial-Platform/geoview#3771](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3771)):

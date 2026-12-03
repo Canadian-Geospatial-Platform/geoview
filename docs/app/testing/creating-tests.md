@@ -354,11 +354,12 @@ in both individual-map and Run All tables.
 ## Key Rules
 
 1.  **Always use `test.addStep()`** — logs progress in the test UI
-2.  **Use static assertions** from `Test` class — never use `if/else` for checks
-3.  **Always clean up** — remove layers, reset state in `callbackFinalize`
-4.  **Use `generateId()`** for layer IDs — prevents conflicts between parallel tests
-5.  **Add constants to `GVAbstractTester`** — URLs, expected icon lists go there
-6.  **Import layer classes directly** — e.g., `EsriDynamic`, `WMS`, `GeoJSON` for `createGeoviewLayerConfig()`
+2.  **Comment the test logic** — `test.addStep()` is not a code comment; add `//` comments that explain each block (see [Comment the Test Logic](#comment-the-test-logic))
+3.  **Use static assertions** from `Test` class — never use `if/else` for checks
+4.  **Always clean up** — remove layers, reset state in `callbackFinalize`
+5.  **Use `generateId()`** for layer IDs — prevents conflicts between parallel tests
+6.  **Add constants to `GVAbstractTester`** — URLs, expected icon lists go there
+7.  **Import layer classes directly** — e.g., `EsriDynamic`, `WMS`, `GeoJSON` for `createGeoviewLayerConfig()`
 
 ## Best Practices
 
@@ -462,6 +463,52 @@ test.addStep('Doing stuff');
 test.addStep('Done');
 ```
 
+### Comment the Test Logic
+
+`test.addStep()` messages are short progress labels shown to whoever runs the suite. They are **not** code
+comments. A reviewer must be able to read a test and tell what it sets up, what it observes, and why each
+expected value is correct. Add `//` comments for that:
+
+- **Execution callback:** before each logical block, say what is being set up or triggered and why it is
+  needed. Examples: why this config value was chosen, why a wait is required, or why an element is read again
+  from the DOM.
+- **Assertion callback:** group related assertions and put a comment above each group. The comment states the
+  expected behavior and why that value is correct, not just the property being compared.
+- **Cleanup callback:** say which state is restored and why the order matters.
+- **Fixtures and magic values:** explain non-obvious inputs, such as a non-zero rotation used to prove clamping,
+  an empty layer list, a placeholder count, or a sentinel string.
+
+A comment is still needed when an `addStep()` sits directly above a block. The step tells the tester what is
+running; the comment tells the reader why the code proves the behavior. Skip comments that only restate the
+code, and put a blank line before each `//` comment
+([Line comments](../../programming/best-practices.md#line-comments)).
+
+✅ **Good**:
+
+```typescript
+(test, result): void => {
+  test.addStep('Verifying rotation controls and view constraints...');
+
+  // A disabled map must ignore the configured angle, so the expected starting rotation is 0.
+  Test.assertIsEqualWithinTolerance(result.initialRotation, enabled ? Math.PI / 4 : 0, 0.00001);
+
+  // The UI control and both gesture interactions are installed only when rotation is enabled.
+  Test.assertIsEqual(result.buttonPresent, enabled);
+  Test.assertIsEqual(result.dragRotate, enabled);
+};
+```
+
+❌ **Bad** (the step is the only explanation, and the assertions are one uncommented block):
+
+```typescript
+(test, result): void => {
+  test.addStep('Verifying rotation...');
+  Test.assertIsEqualWithinTolerance(result.initialRotation, enabled ? Math.PI / 4 : 0, 0.00001);
+  Test.assertIsEqual(result.buttonPresent, enabled);
+  Test.assertIsEqual(result.dragRotate, enabled);
+};
+```
+
 ### Error Messages
 
 Provide context in error messages:
@@ -489,11 +536,12 @@ if (!layer) {
 3. **Independent tests**: Tests should not depend on each other
 4. **Descriptive names**: Test names should clearly describe what is being tested
 5. **Informative steps**: Add steps that explain what the test is doing
-6. **Proper cleanup**: Always clean up resources in the finalize callback
-7. **Appropriate assertions**: Use the right assertion method for each check
-8. **Handle async properly**: Always await async operations
-9. **Test both success and failure**: Include true negative tests
-10. **Keep tests focused**: Don't try to test everything in one test
+6. **Commented logic**: Add `//` comments explaining setup, observations, and expected values; steps do not replace them
+7. **Proper cleanup**: Always clean up resources in the finalize callback
+8. **Appropriate assertions**: Use the right assertion method for each check
+9. **Handle async properly**: Always await async operations
+10. **Test both success and failure**: Include true negative tests
+11. **Keep tests focused**: Don't try to test everything in one test
 
 ## Next Steps
 

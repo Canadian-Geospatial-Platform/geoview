@@ -50,7 +50,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
       <b>Initial extent</b> — Initial view fits configured layer IDs<br/>
       <b>Overlays</b> — Point markers from config<br/>
       <b>View settings</b> — Zoom constraints, initialView vs homeView, home navigation and rotation across projections<br/>
-      <b>Basemap</b> — Labels without geometry<br/>
+      <b>Basemap</b> — Labels without geometry from map config and tile metadata across projections<br/>
       <b>Coordinate info</b> — Defaults, manual activation and all initial-state/switch-visibility combinations<br/>
       <b>Components</b> — Overview map (present/absent/hideOnZoom/reprojection), North arrow<br/>
       <b>initialSettings</b> — All-false controls; visible, opacity, queryable and hoverable states; query/hover control combinations; removal and visibility cascade;<br/>
@@ -67,7 +67,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 70;
+    return 71;
   }
 
   /**
@@ -144,12 +144,17 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
     await this.#mapConfigTester.testViewSettingsRotation(false);
     await this.#mapConfigTester.testViewSettingsRotation(true);
 
-    // Test labels without geometry in LCC and Web Mercator
+    // Test labels-only basemap metadata and attribution in LCC, Web Mercator, and polar projections
     await this.#mapConfigTester.testNoGeometryBasemapLabels();
 
-    // Test the default and all explicit coordinate info and switch visibility combinations
+    // Test a map configured with a labels-only basemap renders exactly its label layer
+    await this.#mapConfigTester.testNoGeometryBasemapLabelsFromConfig();
+
+    // Test coordinate info defaults (disabled, switch visible) and manual activation before any map click
     await this.#mapConfigTester.testCoordinateInfoConfig();
     await this.#mapConfigTester.testCoordinateInfoManualActivationBeforeClick();
+
+    // Test every explicit coordinate info initial state and switch visibility combination
     await this.#mapConfigTester.testCoordinateInfoConfig(false, false);
     await this.#mapConfigTester.testCoordinateInfoConfig(false, true);
     await this.#mapConfigTester.testCoordinateInfoConfig(true, false);

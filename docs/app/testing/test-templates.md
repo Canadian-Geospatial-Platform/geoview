@@ -4,6 +4,10 @@ This document provides copy-paste templates for every test category in the GeoVi
 
 For the general guide on creating tests (tester class, suite class, registration, HTML config), see [Creating Custom Tests](./creating-tests.md).
 
+> **Comments are required.** The templates show structure only and keep comments minimal. A real test must add
+> `//` comments that explain each setup block and each group of assertions. `test.addStep()` messages do not
+> count as comments. See [Comment the Test Logic](./creating-tests.md#comment-the-test-logic).
+
 ## Test Classification
 
 Before writing a test, classify it into one of these groups:
