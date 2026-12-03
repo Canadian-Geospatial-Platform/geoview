@@ -30,7 +30,6 @@ import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { logger } from '@/core/utils/logger';
 
 import { useStoreLayerAreLayersLoading } from '@/core/stores/states/layer-state';
-import { getStoreAppIsCrosshairsActive } from '@/core/stores/states/app-state';
 import { useUIController } from '@/core/controllers/use-controllers';
 import { DomHelper } from '@/core/utils/dom-helper';
 
@@ -43,7 +42,7 @@ type MapProps = {
 /**
  * Creates the map component.
  *
- * @param props - The map component props
+ * @param props - Properties defined in the MapProps type
  * @returns The map component
  */
 export function Map(props: MapProps): JSX.Element {
@@ -115,6 +114,9 @@ export function Map(props: MapProps): JSX.Element {
     // Log
     logger.logTraceUseEffect('MAP - Keyboard event listener');
 
+    /**
+     * Handles global shortcuts and forwards eligible keyboard events to the map.
+     */
     const handleGlobalShortcut = (event: KeyboardEvent): void => {
       const activeElement = DomHelper.getActiveElementWithinMap(mapId);
 
@@ -145,10 +147,9 @@ export function Map(props: MapProps): JSX.Element {
             setShortcutMessage('');
           });
 
-          mapElement.current.focus({ preventScroll: true });
-          if (!getStoreAppIsCrosshairsActive(mapId)) {
-            uiController.setCrosshairActive(true);
-          }
+          // Focus intentionally uses preventScroll for fullscreen restore; this shortcut scrolls the map explicitly.
+          uiController.focusMapWithCrosshair();
+          DomHelper.scrollIfNotVisible(mapElement.current, 'center', 0);
           setShortcutMessage(t('mapctrl.keyboardShortcut.focused'));
         }
       }
@@ -168,6 +169,9 @@ export function Map(props: MapProps): JSX.Element {
     // Log
     logger.logTraceUseEffect('MAP - Crosshair focus listener');
 
+    /**
+     * Updates crosshair activation when Tab changes focus within the map.
+     */
     const handleTabFocus = (event: KeyboardEvent): void => {
       if (event.key !== 'Tab') return;
 

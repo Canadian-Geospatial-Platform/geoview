@@ -14,41 +14,57 @@ Dynamic maps support keyboard focus and crosshair-based map interaction. Static 
 these interactions or the layer, legend, details, table, and navigation controls, but retain
 about/notification controls and attribution/scale.
 
-With focus inside a dynamic viewer, Ctrl+M (or Cmd+M on macOS) focuses the map element
-and **activates**, not toggles, the crosshair. Ctrl+Q exits keyboard navigation mode and
-deactivates the crosshair. Tabbing to another control within the viewer also deactivates it.
-Ctrl+M closes open app-bar panels (including both levels of Details) and map popovers before transferring focus,
-without returning focus to their buttons. Footer panels are unaffected. While a modal dialog is open in the viewer,
-the keyboard-entry prompt and viewer shortcuts (including Ctrl+M, Ctrl+Q, and drawing and measurement shortcuts)
-are suspended. The viewer does not forward map keyboard events while its dialog is open. Tab and Shift+Tab stay
-in the dialog, and Escape still dismisses it. Close the dialog before
-pressing Ctrl+Q to exit keyboard navigation mode. Ctrl+M is also ignored while focus is in the Share dialog,
-which renders outside the viewer. With focus inside the viewer, Ctrl+M always cancels the
-browser's default action, including when it is ignored or the map is static, so macOS cannot turn Ctrl+M into Return
-and activate the focused control.
-Escape is not a general crosshair-exit shortcut; drawer editing can use it to cancel a grabbed transform.
-Drawing hints show mouse wording by default. With keyboard navigation on or the crosshair active they show keyboard wording, preceded by "Press Ctrl+M to focus the map." until the map is focused.
-While measuring or drawing, Enter/Space and Shift+Enter/Space also act at the mouse pointer. This is documented in the guide, not in the hints.
-While measuring, drawing or editing with the crosshair, Escape cancels an in-progress sketch, pending coordinate, grab or selection; pressing it again with nothing left to cancel returns focus to the tool's navbar button (Measure, Toggle Drawing or Toggle editing).
-This applies only when the map itself has focus, and not in fullscreen, where Escape exits fullscreen.
-Arrow keys pan by 128px by default. Shift+ArrowUp increases the step by 10px;
-Shift+ArrowDown decreases it by 10px (minimum 10px).
+**Turning it on**
 
-Enter/Space map actions (including drawing) use the coordinate under the visible crosshair at
-the full map viewport center, not the logical view center shifted by map-info-bar padding.
-This remains true after panning, rotating, or expanding/collapsing the map info bar.
-Activating the keyboard crosshair replaces any stale mouse pointer position.
-
-On first tab into the viewer, users are prompted to enable keyboard navigation mode or skip the viewer. Enabling the mode activates a focus trap and, for dynamic maps, focuses the top "Skip to main content - Map" link. Activating that link focuses the map and activates crosshair-based interaction.
+On first tab into the viewer, users are prompted to enable keyboard navigation mode or skip the viewer.
+Enabling the mode activates a focus trap and, for dynamic maps, focuses the top "Skip to main content - Map" link.
+Activating that link focuses the map and activates crosshair-based interaction.
 For static maps, Enable focuses the viewer shell so Tab moves through its available controls without activating the crosshair.
 
-- Dynamic maps include a permanent **Settings** button below Notifications. Its **Keyboard navigation** switch controls the same mode as the entry prompt; it stays open and focused when the switch changes.
-- Keyboard navigation mode remains enabled during mouse movement. Normal panels and Settings retain their Tab/Shift+Tab boundaries, but a deliberate pointer click may move focus outside them without turning the mode off. Keyboard input then continues from the clicked control.
-- In keyboard navigation mode, hovering over the map does not focus it, so the mouse wheel scrolls the page. Click the map or Tab to focus it before using the wheel to zoom; drag-panning works without focus.
+Dynamic maps also include a permanent **Settings** button below Notifications. Its **Keyboard navigation** switch
+controls the same mode as the entry prompt; Settings stays open and focused when the switch changes.
+
+**Shortcuts**
+
+- Press Ctrl+M (or Cmd+M on macOS) with focus inside a dynamic viewer to focus the map and activate the crosshair.
+- Press Ctrl+Q to exit keyboard navigation mode.
+
+**Ctrl+M in detail**
+
+- Focuses the map element, scrolls it into view if needed, and **activates** (does not toggle) the crosshair.
+- First closes open app-bar panels (including both levels of Details) and map popovers, without returning focus to their buttons. Footer panels are unaffected.
+- Is ignored while focus is in the Share dialog, which renders outside the viewer.
+- Always cancels the browser's default action while focus is inside the viewer, even when it is ignored or the map is static, so macOS cannot turn Ctrl+M into Return and activate the focused control.
+
+**Leaving the crosshair**
+
+- Ctrl+Q exits keyboard navigation mode and deactivates the crosshair.
+- Tabbing to another control within the viewer also deactivates it.
+- Escape is not a general crosshair-exit shortcut; drawer editing can use it to cancel a grabbed transform.
+
+**Using the mouse in keyboard navigation mode**
+
+- The mode remains enabled during mouse movement. Normal panels and Settings retain their Tab/Shift+Tab boundaries, but a deliberate pointer click may move focus outside them without turning the mode off. Keyboard input then continues from the clicked control.
+- Hovering over the map does not focus it, so the mouse wheel scrolls the page. Click the map or Tab to focus it before using the wheel to zoom; drag-panning works without focus.
 - Settings temporarily takes focus-trap ownership from another panel. Escape or its Close button returns focus to Settings; clicking elsewhere closes it without pulling focus away from the clicked target. Genuine modal dialogs keep strict focus containment.
 
-- Press Ctrl + Q to exit keyboard navigation mode
-- Press Ctrl + M (or Cmd + M on macOS) with focus inside a dynamic viewer to focus the map and activate the crosshair
+**While a modal dialog is open**
+
+- The keyboard-entry prompt and viewer shortcuts (including Ctrl+M, Ctrl+Q, and drawing and measurement shortcuts) are suspended, and the viewer does not forward map keyboard events.
+- Tab and Shift+Tab stay in the dialog, and Escape still dismisses it.
+- Close the dialog before pressing Ctrl+Q to exit keyboard navigation mode.
+
+**Crosshair position and panning**
+
+- Arrow keys pan by 128 px by default. Shift+ArrowUp increases the step by 10 px; Shift+ArrowDown decreases it by 10 px (minimum 10 px).
+- Enter/Space map actions (including drawing) use the coordinate under the visible crosshair at the full map viewport center, not the logical view center shifted by map-info-bar padding. This remains true after panning, rotating, or expanding/collapsing the map info bar.
+- Activating the keyboard crosshair replaces any stale mouse pointer position.
+
+**Drawing and measuring**
+
+- Drawing hints show mouse wording by default. With keyboard navigation on or the crosshair active, they show keyboard wording, preceded by "Press Ctrl+M to focus the map." until the map is focused.
+- While measuring or drawing, Enter/Space and Shift+Enter/Space also act at the mouse pointer. This is documented in the guide, not in the hints.
+- While measuring, drawing or editing with the crosshair, Escape cancels an in-progress sketch, pending coordinate, grab or selection. Pressing it again with nothing left to cancel returns focus to the tool's navbar button (Measure, Toggle Drawing or Toggle editing). This applies only when the map itself has focus, and not in fullscreen, where Escape exits fullscreen.
 
 #### Keyboard Focus Indicators
 

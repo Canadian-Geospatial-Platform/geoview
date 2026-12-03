@@ -88,7 +88,7 @@ When you focus the map using **Tab**, its skip link, or **Ctrl+M**, a crosshair 
 
 <img src="{{assetsURL}}/img/guide/navigation/crosshair.svg" alt="Crosshair marker displayed in the center of the map for keyboard navigation" style="width: 90%; height: 100px;"/>
 
-With focus inside a dynamic viewer, **Ctrl+M** (**Cmd+M** on macOS) focuses the map and activates the crosshair. It closes Side Bar panels, including Details, and navigation control panels, but leaves footer panels open. It does nothing while a dialog is open.
+With focus inside a dynamic viewer, **Ctrl+M** (**Cmd+M** on macOS) focuses the map and activates the crosshair. If needed, the page scrolls to bring the map into view. It closes Side Bar panels, including Details, and navigation control panels, but leaves footer panels open. It does nothing while a dialog is open.
 
 Use the **arrow** keys to move the map and **+** / **-** keys or **Ctrl+Up** / **Ctrl+Down** to zoom in and out. Press **Shift+Up** / **Shift+Down** to increase or decrease how far the map pans with each arrow key press. Press **Enter** to select a supported feature under the crosshair and display its associated data in the **Details** panel.
 
@@ -127,7 +127,7 @@ This map is not fully compliant with Web Content Accessibility Guidelines (WCAG)
 ### Keyboard Users
 
 - Panels provide Tab/Shift+Tab boundaries. **Esc** closes the innermost panel containing focus and normally returns to its associated control; crosshair queries use the return described above.
-- In full-screen mode, the Esc key will exit full-screen rather than close any panels that have been opened. Focus stays on a visible control, or returns to the full-screen button if the control that had focus disappears.
+- In full-screen mode, the Esc key will exit full-screen rather than close any panels that have been opened. If drawing or measurement is active with keyboard navigation or the crosshair, focus returns to the map and the crosshair is activated. Otherwise, focus stays on a visible control, or returns to the full-screen button if the control that had focus disappears.
 - In full screen, Tab can move into your browser's hidden controls; keep pressing Tab to return to the map, or press Esc to exit full screen.
 - In a side panel, press **Tab** until its scrollable content area has focus, then use the **arrow** keys to scroll. Scrolling stays within the panel at its top and bottom edges.
 - Mouse movement does not turn keyboard navigation off; normal panels keep their keyboard boundaries while allowing deliberate pointer interaction elsewhere.
