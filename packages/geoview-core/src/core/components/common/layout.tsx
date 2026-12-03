@@ -33,6 +33,8 @@ interface LayoutProps {
   onIsEnlargeClicked?: (isEnlarge: boolean) => void;
   onGuideIsOpen?: (isGuideOpen: boolean) => void;
   onRightPanelClosed?: () => void;
+  /** Element to focus when the sub-panel closes and no layer opened it. */
+  closeFocusFallbackId?: string;
   onRightPanelVisibilityChanged?: (isVisible: boolean) => void;
   onFullScreenChanged?: (isFullScreen: boolean) => void;
   containerType: TypeContainerBox;
@@ -79,6 +81,7 @@ const Layout = forwardRef(
       onIsEnlargeClicked,
       onGuideIsOpen,
       onRightPanelClosed,
+      closeFocusFallbackId,
       onRightPanelVisibilityChanged,
       onFullScreenChanged,
       containerType,
@@ -202,12 +205,20 @@ const Layout = forwardRef(
       onRightPanelClosed?.();
 
       const selectedLayer = selectedLayerPath ? layerList.find((layer) => layer.layerPath === selectedLayerPath) : undefined;
-      const focusRestoreElementId = isCrosshairsActive
-        ? DomHelper.buildMapTargetElementId(mapId)
-        : (selectedLayer?.layerUniqueId ?? 'no-focus');
+      let focusRestoreElementId: string;
+      if (isCrosshairsActive) {
+        focusRestoreElementId = DomHelper.buildMapTargetElementId(mapId);
+      } else if (selectedLayer?.layerUniqueId) {
+        focusRestoreElementId = selectedLayer.layerUniqueId;
+      } else if (!selectedLayerPath && closeFocusFallbackId) {
+        // Automatically opened content has no opening layer to restore focus to.
+        focusRestoreElementId = closeFocusFallbackId;
+      } else {
+        focusRestoreElementId = 'no-focus';
+      }
 
       uiController.disableFocusTrap(focusRestoreElementId);
-    }, [onRightPanelClosed, selectedLayerPath, layerList, isCrosshairsActive, mapId, uiController]);
+    }, [onRightPanelClosed, selectedLayerPath, layerList, isCrosshairsActive, mapId, uiController, closeFocusFallbackId]);
 
     return (
       <ResponsiveGridLayout

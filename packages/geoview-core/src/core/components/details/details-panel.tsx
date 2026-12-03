@@ -602,22 +602,12 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
 
   /**
    * Handles when the right panel is closed in responsive layout.
-   * Removes the currently selected feature highlight (but keeps checked features).
+   * Records explicit guide dismissal; the shared Layout restores focus.
    */
   const handleRightPanelClosed = useCallback((): void => {
     // Remember the explicit close so the no-features guide effect doesn't immediately force the panel back open
     userDismissedGuideRef.current = true;
-
-    // Return focus to the layer list item that opened this panel
-    if (selectedLayerPath) {
-      // Construct the layer list item ID
-      const layerListItemId = `${mapId}-${TABS.DETAILS}-${selectedLayerPath}`;
-      uiController.disableFocusTrap(layerListItemId);
-    } else {
-      // No layer selected, don't move focus
-      uiController.disableFocusTrap('no-focus');
-    }
-  }, [selectedLayerPath, mapId, uiController]);
+  }, []);
 
   /**
    * Handles when the right panel visibility changes.
@@ -1088,6 +1078,9 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       layerList={memoLayersList}
       onLayerListClicked={handleLayerChange}
       onRightPanelClosed={handleRightPanelClosed}
+      closeFocusFallbackId={
+        containerType === CONTAINER_TYPE.APP_BAR ? DomHelper.buildAppBarPanelCloseButtonId(mapId, TABS.DETAILS) : undefined
+      }
       onRightPanelVisibilityChanged={handleRightPanelVisibilityChanged}
       guideContentIds={[TABS.DETAILS]}
       hideEnlargeBtn={containerType === CONTAINER_TYPE.APP_BAR}
