@@ -2,13 +2,90 @@ import type { GeoViewGeoChartConfig, GeoViewTimeSliderConfig } from '@/api/confi
 import { UUIDmapConfigReader } from '@/api/config/reader/uuid-config-reader';
 import { Config } from '@/api/config/config';
 import { ConfigValidation } from '@/api/config/config-validation';
+import { ConfigBaseClass } from '@/api/config/validation-classes/config-base-class';
+import type { ConfigClassOrType } from '@/api/types/layer-schema-types';
+import type { GroupLayerEntryConfigProps } from '@/api/config/validation-classes/group-layer-entry-config';
 import { generateId } from '@/core/utils/utilities';
 
 import type { TypeDisplayLanguage } from '@/api/types/map-schema-types';
 import { DEFAULT_MAP_FEATURE_CONFIG } from '@/api/types/map-schema-types';
-import type { GeoCoreLayerConfig, TypeGeoviewLayerConfig } from '@/api/types/layer-schema-types';
+import type { GeoCoreLayerConfig, TypeGeoviewLayerConfig, TypeLayerEntryConfig } from '@/api/types/layer-schema-types';
 import type { GeoViewError } from '@/core/exceptions/geoview-exceptions';
 import { getStoreMapConfigServiceUrls, getStoreMapConfigState } from '@/core/stores/states/map-state';
+
+type GeoCoreLayerEntryInput = ConfigClassOrType & {
+  listOfLayerEntryConfig?: TypeLayerEntryConfig[];
+};
+
+/**
+ * Resolves the selected GeoCore entries and any empty inline group wrapper.
+ *
+ * @param inlineEntries - Optional inline entries supplied by the caller
+ * @param customEntries - Optional GeoCore custom entries
+ * @param rcsEntries - Default entries from the GeoCore response
+ * @returns The selected entries and the source used for fallback
+ */
+export function resolveGeoCoreLayerEntries(
+  inlineEntries: GeoCoreLayerEntryInput[] | undefined,
+  customEntries: TypeLayerEntryConfig[] | undefined,
+  rcsEntries: TypeLayerEntryConfig[]
+): {
+  inlineGroup: GeoCoreLayerEntryInput | undefined;
+  resolvedEntries: TypeLayerEntryConfig[];
+  selectedListOfLayerEntryConfig: GeoCoreLayerEntryInput[];
+  useRcsFallback: boolean;
+} {
+  // A lone empty inline group is a wrapper for resolved entries, not an explicit sublayer selection.
+  const inlineGroup =
+    inlineEntries?.length === 1 &&
+    ConfigBaseClass.getClassOrTypeEntryTypeIsGroup(inlineEntries[0]) &&
+    !inlineEntries[0].listOfLayerEntryConfig?.length
+      ? inlineEntries[0]
+      : undefined;
+
+  // An empty custom list does not override the RCS defaults.
+  const resolvedEntries = customEntries?.length ? customEntries : rcsEntries;
+  const useRcsFallback = (!inlineEntries?.length || !!inlineGroup) && !customEntries?.length;
+  let selectedListOfLayerEntryConfig: GeoCoreLayerEntryInput[] = inlineEntries?.length ? inlineEntries : resolvedEntries;
+  if (inlineGroup) {
+    const group = inlineGroup instanceof ConfigBaseClass ? inlineGroup.toJson<TypeLayerEntryConfig>() : Object.assign({}, inlineGroup);
+    if (inlineGroup instanceof ConfigBaseClass) {
+      // Remove class-only fields while preserving settings stored by the config instance.
+      Reflect.deleteProperty(group, 'schemaTag');
+      Reflect.deleteProperty(group, 'isMetadataLayerGroup');
+      Object.assign(group, { initialSettings: inlineGroup.getInitialSettings() });
+    }
+
+    // RCS class instances are attached after the plain inline group passes schema validation.
+    group.listOfLayerEntryConfig = useRcsFallback ? [] : resolvedEntries;
+    selectedListOfLayerEntryConfig = [group];
+  } else if (useRcsFallback) {
+    selectedListOfLayerEntryConfig = [];
+  }
+
+  return { inlineGroup, resolvedEntries, selectedListOfLayerEntryConfig, useRcsFallback };
+}
+
+/**
+ * Attaches resolved GeoCore entries after schema-checking an empty inline wrapper.
+ *
+ * @param validatedConfig - The prevalidated GeoCore layer config
+ * @param inlineGroup - The inline empty group, if one was supplied
+ * @param resolvedEntries - The resolved GeoCore entries to attach
+ */
+export function attachGeoCoreResolvedEntries(
+  validatedConfig: TypeGeoviewLayerConfig,
+  inlineGroup: GeoCoreLayerEntryInput | undefined,
+  resolvedEntries: TypeLayerEntryConfig[]
+): void {
+  const configToUpdate = validatedConfig;
+  if (inlineGroup) {
+    const group = configToUpdate.listOfLayerEntryConfig[0];
+    group.listOfLayerEntryConfig = resolvedEntries;
+    // Revalidation rebuilds groups from their stored props, so keep both representations synchronized.
+    ConfigBaseClass.getClassOrTypeLayerEntryProps<GroupLayerEntryConfigProps>(group).listOfLayerEntryConfig = resolvedEntries;
+  } else configToUpdate.listOfLayerEntryConfig = resolvedEntries;
+}
 
 /** Class used to add GeoCore layers to the map. */
 export class GeoCore {
@@ -65,8 +142,11 @@ export class GeoCore {
     // Collect all time-slider configs from the response
     const timeSliderConfigs = response.timeSliderConfigs ?? [];
 
-    const selectedListOfLayerEntryConfig =
-      layerConfig?.listOfLayerEntryConfig ?? response.customListOfLayerEntryConfig ?? response.layers[0].listOfLayerEntryConfig;
+    const { inlineGroup, resolvedEntries, selectedListOfLayerEntryConfig, useRcsFallback } = resolveGeoCoreLayerEntries(
+      layerConfig?.listOfLayerEntryConfig,
+      response.customListOfLayerEntryConfig,
+      response.layers[0].listOfLayerEntryConfig
+    );
 
     // Use custom layer entry config (inline config has precedence over GCS custom config).
     if (layerConfig?.listOfLayerEntryConfig || response.customListOfLayerEntryConfig || layerConfig?.initialSettings) {
@@ -75,7 +155,7 @@ export class GeoCore {
       tempLayerConfig.geoviewLayerId = layerConfig?.geoviewLayerId ?? response.layers[0].geoviewLayerId;
       tempLayerConfig.metadataAccessPath = response.layers[0].metadataAccessPath;
       tempLayerConfig.geoviewLayerType = response.layers[0].geoviewLayerType;
-      tempLayerConfig.listOfLayerEntryConfig = selectedListOfLayerEntryConfig ?? [];
+      tempLayerConfig.listOfLayerEntryConfig = (selectedListOfLayerEntryConfig ?? []) as TypeLayerEntryConfig[];
       if (response.layers[0].isTimeAware === true || response.layers[0].isTimeAware === false)
         tempLayerConfig.isTimeAware = response.layers[0].isTimeAware;
 
@@ -86,6 +166,13 @@ export class GeoCore {
         // When an error happens, raise the exception, we handle it higher in this case
         throw error;
       });
+
+      if (useRcsFallback) {
+        const validatedConfig = newLayerConfig[0] as TypeGeoviewLayerConfig;
+        attachGeoCoreResolvedEntries(validatedConfig, inlineGroup, resolvedEntries);
+        // RCS entries are already config instances; attach them after schema-checking the inline group.
+        ConfigValidation.validateListOfGeoviewLayerConfig([validatedConfig]);
+      }
 
       // Make sure if it's a duplicate, the response has the duplicates safe ID.
       if (uuid.includes(':') && uuid.split(':')[0] === newLayerConfig[0].geoviewLayerId) {
