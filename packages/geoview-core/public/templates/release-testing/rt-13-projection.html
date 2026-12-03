@@ -79,14 +79,14 @@
 
       <!-- Map 3: WM with vector tile layer (for incompatible VT warning test) -->
       <h5>Map 3 — WM with vector tile layer</h5>
-      <p>Switch projection to LCC — vector tile should show incompatibility warning.</p>
+      <p>Switch projection to WM — vector tile should show incompatibility warning.</p>
       <div
         id="map3"
         class="geoview-map"
         data-lang="en"
         data-config="{
           'map': {
-            'viewSettings': { 'projection': 3857, 'initialView': { 'zoomAndCenter': [4, [-90, 55]] } },
+            'viewSettings': { 'projection': 3978, 'initialView': { 'zoomAndCenter': [4, [-90, 55]] } },
             'basemapOptions': { 'basemapId': 'transport', 'shaded': true, 'labeled': true },
             'listOfGeoviewLayerConfig': [
               {
