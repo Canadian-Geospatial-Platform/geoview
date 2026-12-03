@@ -153,9 +153,9 @@ export class TimeSliderTester extends GVAbstractTester {
     return this.test(
       'Test Time Slider footer visibility follows registered temporal layers...',
       async (test): Promise<{ visibility: boolean[]; preservedAfterUndo: boolean; deleted: boolean }> => {
-        // Start from an empty time-slider registry so tab visibility changes are attributable to this fixture.
+        // Map 2 is intentionally empty so tab visibility changes are attributable to this fixture.
         if (Object.keys(getStoreTimeSliderLayers(mapId)).length) {
-          throw new TestSkippedError('Footer lifecycle requires a map without existing time-slider layers.');
+          throw new TestSkippedError('Footer lifecycle requires an empty time-slider registry; run this test on Map 2.');
         }
 
         const visibility: boolean[] = [];

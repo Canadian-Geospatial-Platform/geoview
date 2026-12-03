@@ -40,7 +40,7 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
   override getDescriptionAsHtml(): string {
     return `Tests Time Slider controller values and WMS group-dimension registration:<br/>
       <b>Grouped selection</b> — Additional layer paths select their main slider; standalone selection and clearing are preserved<br/>
-      <b>Footer lifecycle</b> — Hide after final temporal removal, retain through other removals and undo, and show after re-addition<br/>
+      <b>Footer lifecycle (Map 2)</b> — Hide after final temporal removal, retain through other removals and undo, and show after re-addition<br/>
       <b>Reset</b> — Restore registered defaults without changing the saved default values<br/>
       <b>Overlap constraints</b> — Discrete timestamps and stepped continuous values are constrained for both active-thumb directions<br/>
       <b>Group dimension</b> — Verify WMS group/sub-layer flags and time-slider store entries, with VPN-aware execution`;

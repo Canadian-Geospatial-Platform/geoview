@@ -155,6 +155,8 @@ _(User-facing features added or enabled)_
 
 _(Fixes discovered or applied during this cycle)_
 
+- Fixed layer-panel and data-table interactions (#3790): shortcuts for additional time-slider paths select their owning slider, Show All is hidden when no non-error layers exist, user column-pinning actions are unavailable while fixed action columns remain pinned, and repeated Swiper activation updates the active layer's side in interactive settings. `waitForLayerRegistered()` now rejects through its returned promise when a layer is already in error.
+- Fixed the Time Slider footer tab remaining visible after the final temporal layer is permanently removed (#3796). The empty-state check reads the updated store, preserving the tab while temporal layers remain or deletion is undone and showing it again when a temporal layer is added.
 - Fixed navbar Measure results after a map projection switch ([Canadian-Geospatial-Platform/geoview#3771](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3771)). `MapController` now stops an active Measure sketch and transforms completed measurements in the `geoview-measurement` group (`MEASURE_GROUP_KEY` in `@/core/utils/constant`) once on projection change, so they stay at the same geographic location. Segment lengths, totals, perimeters, areas and completion announcements now use the current map projection, and existing labels refresh on projection or language change. Previously, values in EPSG:3978 were calculated as if the coordinates were EPSG:3857. **API change**: `GeoUtilities.getLength()` and `getArea()` now require a `projection` argument (the projection of the geometry coordinates), so a caller can no longer silently measure with the EPSG:3857 default of `ol/sphere`; external callers must pass it (their previous results were only correct for EPSG:3857 geometries). `GeoUtilities.calculateDistance()` now measures in its output projection, which corrects its values for non-3857 outputs. Drawer measurement tooltips still have the same EPSG:3857 assumption and are tracked separately.
 - Fixed slow fullscreen entry with a footer Data Table open ([Canadian-Geospatial-Platform/geoview#3730](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3730)). The reported 4–5 s delay before the map appeared no longer reproduces on develop. Earlier Data Table flex sizing (#3697, PR #3728) and fullscreen flex-ratio layout (#3742, PR #3765) may have contributed, but their individual impact has not been measured. The remaining slowdown came from the Data panel giving the memoized `DataTable` new layer data on every map extent change (pan, zoom, fullscreen or footer resize), even with **Filter to extent** off, which rebuilt every row and the Material React Table. Before this fix, on the develop preview with a 421-row CSV layer, a pan cost ~430 ms of blocking work (~130 ms on the Layers tab), and the browser entered fullscreen after ~1.1 s (~0.4 s on the Layers tab). The panel now recomputes extent-filtered data only while a layer filters its data to the extent, and only those layers get new data; hiding unsymbolized features no longer depends on the extent.
 - Fixed data panel overflow in the OSDP integration demo by removing the map section's forced grid layout and minimum height (commit `01985c08c`).
@@ -380,6 +382,7 @@ _(Doc updates, demo cleanup, code organization)_
 
 _(Tests added, moved, removed, or reorganized)_
 
+- Added automated regressions for #3790 and #3796: failed layer-registration promises, grouped Time Slider selection and footer lifecycle, and repeated Swiper activation-side updates. Added an empty Map 2 harness to the Time Slider release-test page so `testFooterTabLifecycle` runs without the temporal layers on Map 1. Updated the 17a test counts after classifying the Esri Dynamic footer-lifecycle check as a candidate.
 - Added automated regressions for navbar Measure projection handling ([Canadian-Geospatial-Platform/geoview#3771](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3771)):
   - `suite-utilities` `testGeodesicMeasuresAcrossProjections` (UtilitiesGeoTester): the same line and polygon give the same `GeoUtilities.getLength()`, `getArea()` and `calculateDistance()` results from EPSG:4326, EPSG:3978 and EPSG:3857 coordinates. EPSG:3978 coordinates measured as EPSG:3857 give a different length. `getTestsTotalFinal` 58 → 59.
   - `suite-map` `testMeasurementReprojection` (MapTester, sequential after the projection switch test): a polygon in the `MEASURE_GROUP_KEY` group keeps its longitude/latitude position and geodesic area through EPSG:3978 → 3857 → 3978, and the active measurement sketch stops on the switch. Cleanup removes the polygon and sketch and restores the projection. `getTestsTotalFinal` 21 → 22.
@@ -457,9 +460,9 @@ _(Properties added, renamed, or with changed defaults)_
 
 | Metric        | Before | After |
 | ------------- | ------ | ----- |
-| Total tests   | 901    | 978   |
+| Total tests   | 901    | 979   |
 | Automated (A) | 60     | 75    |
-| Candidate (C) | 169    | 169   |
+| Candidate (C) | 169    | 170   |
 | Manual (M)    | 672    | 734   |
 
 ## Notes for Release Notes Author
