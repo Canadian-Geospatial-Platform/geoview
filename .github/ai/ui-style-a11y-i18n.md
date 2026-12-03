@@ -273,11 +273,15 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
   retain their own containment. Do not add `disableRestoreFocus`.
 - [DetailsPanel](../../packages/geoview-core/src/core/components/details/details-panel.tsx) records
   `focusItem.escapeReturn` (app-bar Details container and map target IDs from `DomHelper`) before
-  showing its right panel and focusing the main Close button for a crosshair query. Keep this on
-  the existing focus item, not a parallel query-origin flag. Shell preserves the link through internal
-  focus moves and keyboard-generated clicks, including sub-panel Escape back to the layer item;
-  document focus leaving the container, pointerdown, a real mouse click, or window blur cancels it.
-  Mouse movement does not. Only main-panel Escape consumes it.
+  showing its right panel and focusing the main Close button for a crosshair query. The query's
+  input origin (`clickOrigin: 'crosshair' | 'other'`, set alongside click coordinates in
+  [map-state](../../packages/geoview-core/src/core/stores/states/map-state.ts) by
+  `performMapClickAction`/`setClickCoordinates`) gates this: the effect only arms the escape return
+  while `clickOrigin === 'crosshair'`, so a mouse-opened Details query cannot have Escape reactivate
+  the crosshair (#3779). Shell preserves the link through internal focus moves and keyboard-generated
+  clicks, including sub-panel Escape back to the layer item; document focus leaving the container,
+  pointerdown, a real mouse click, or window blur cancels it. Mouse movement does not. Only main-panel
+  Escape consumes it.
   Pass `focusOnEntry` through Layout to suppress automatic feature/guide focus during this handoff:
   map blur deactivates the crosshair and content or guide changes could otherwise schedule competing
   sub-panel focus. Read crosshair state when scheduling and executing that focus, not as an effect
@@ -297,7 +301,16 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
   trap's clipping boundary. Test final-content visibility with Exit shown, and scroll chaining with
   the page away from its scroll limits.
 - Follow [Layout](../../packages/geoview-core/src/core/components/common/layout.tsx) for selected-layer
-  focus restoration. Guide/lightbox handlers must take precedence over enclosing panel dismissal.
+  focus restoration. Its close-focus decision is a fallback chain: an active crosshair wins first
+  (focuses the map target), then the opening layer's `layerUniqueId`, then the consumer-supplied
+  `closeFocusFallbackId` prop when no layer opened the sub-panel (guide-only content), then `'no-focus'`.
+  DetailsPanel passes its app-bar panel's Close button id (`DomHelper.buildAppBarPanelCloseButtonId`)
+  as that fallback so closing a guide-only sub-panel (no layers/features) restores focus there instead
+  of losing it to `document.body` (#3798). [ResponsiveGridLayout](../../packages/geoview-core/src/core/components/common/responsive-grid-layout.tsx)
+  treats a guide-only Escape (no content behind the guide, but guide content configured) as a sub-panel
+  dismissal through the same path as Close, rather than only closing the guide — that previously let
+  Escape reopen the guide and strand focus; a second Escape then closes Details and returns to the map
+  via the normal path. Guide/lightbox handlers must take precedence over enclosing panel dismissal.
   [FullScreenDialog](../../packages/geoview-core/src/core/components/common/full-screen-dialog.tsx)
   relies on MUI `onClose` for Escape and the surrounding layout for restoration after exit.
 - [TimeSlider](../../packages/geoview-time-slider/src/time-slider.tsx) defers normal-mode Escape closing

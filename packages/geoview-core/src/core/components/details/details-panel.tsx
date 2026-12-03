@@ -788,6 +788,7 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
     logger.logTraceUseEffect(
       'DETAILS-PANEL - focus header close button after crosshair query',
       mapClickCoordinates,
+      clickOrigin,
       appBarTabId,
       appBarIsOpen
     );
