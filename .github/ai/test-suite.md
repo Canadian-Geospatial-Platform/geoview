@@ -72,6 +72,15 @@ Read only the linked section of each doc: search for its heading and read to the
 
 ### Gotchas & Pitfalls
 
+- Synthetic crosshair keyboard tests must focus the assigned map target immediately before each key dispatch,
+  after asynchronous React/layout waits. `dispatchEvent` does not transfer focus, and the production handler
+  intentionally ignores keys while any input/contenteditable owns document focus. Other suites may change
+  focus during those waits; do not bypass the production typing guard or treat missing points as coordinate drift.
+- Map-section scrolling uses the assigned viewer, not a second map. Add temporary sibling spacers without
+  moving its root; resize through `UIController.resizeMapHeight` and restore layout/panels/view/page scroll.
+  Constrain host min/max height during setup too: host resize synchronization otherwise measures the test
+  page's fixed CSS height and overwrites the requested controller height. Keep the page lock and verify
+  actual section bounds for fitting/oversized cases. See [scroll coverage](../../docs/programming/release-testing/01-global.md#map-section-scrolling).
 - Projection rendering tests use the real selector on the assigned viewer and subscribe to GeoJSON loaded
   events before clicking; the store EPSG value updates before asynchronous reinjection finishes.
   Transform geographic fixture extents into map units before `zoomToExtent`. Verify a completed frame with

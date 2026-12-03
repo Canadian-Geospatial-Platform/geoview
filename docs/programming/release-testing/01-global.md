@@ -48,6 +48,11 @@ Cross-cutting tests that apply to all panels and the viewer shell.
 | Reduced motion                      | Enable OS/browser reduced motion and repeat partial-map activation.                                                                                                                                                                                                                                                                | Immediate scrolling reveals the map section without smooth animation.                                                                                                                                                              | M    |
 | Resize and fullscreen               | Resize the viewport above/below the map height; repeat activation, enter viewer fullscreen, activate controls, exit, and repeat. In a short desktop window and on a phone, keep the bottom app-bar buttons visible while the map top is off-screen; open and close About/Version and Notifications and use their popover controls. | Fitting sections are visible; oversized sections settle with a top gap without repeated jumps; fullscreen controls retain their normal behavior. About/Version and Notifications stay by their buttons without scrolling the page. | M    |
 
+**Automation:** The four `testMapSectionScroll` scenarios use the suite's assigned viewer and its real
+app-bar, footer and map-info controls under the page lock. Temporary scroll clearance and viewer-height
+changes provide fitting and oversized layouts without creating another map or removing existing layers.
+Cleanup restores the incoming layout, view, panels, focus and page position.
+
 ## Guide Access
 
 | Test                  | Description                            | Steps                                                                      | Expected Result                            | Auto |
