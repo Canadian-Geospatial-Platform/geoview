@@ -49,7 +49,10 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
       <b>Nav bar</b> — Default controls, empty array fallback<br/>
       <b>Initial extent</b> — Initial view fits configured layer IDs<br/>
       <b>Overlays</b> — Point markers from config<br/>
-      <b>View settings</b> — Zoom constraints, initialView vs homeView and home button navigation<br/>
+      <b>View settings</b> — Zoom constraints, initialView vs homeView, home navigation and rotation (degrees) across projections<br/>
+      <b>Basemap</b> — Labels without geometry from map config and tile metadata across projections<br/>
+      <b>Coordinate info</b> — Defaults, manual activation and all initial-state/switch-visibility combinations<br/>
+      <b>Initial click</b> — Configured initialClickCoordinate opens Details, or keeps a configured selectedTab<br/>
       <b>Components</b> — Overview map (present/absent/hideOnZoom/reprojection), North arrow<br/>
       <b>initialSettings</b> — All-false controls; visible, opacity, queryable and hoverable states; query/hover control combinations; removal and visibility cascade;<br/>
       &nbsp;&nbsp;opacity parent-child capping and runtime parent changes; legend collapsed; control cascade and group overrides;<br/>
@@ -65,7 +68,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 61;
+    return 73;
   }
 
   /**
@@ -137,6 +140,30 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
 
     // Test home button navigates to homeView center coordinates
     await this.#mapConfigTester.testViewSettingsHomeButtonNavigatesToHomeView();
+
+    // Test the configured 45 degree rotation, its constraints and controls across projections for both enabled states
+    await this.#mapConfigTester.testViewSettingsRotation(false);
+    await this.#mapConfigTester.testViewSettingsRotation(true);
+
+    // Test labels-only basemap metadata and attribution in LCC, Web Mercator, and polar projections
+    await this.#mapConfigTester.testNoGeometryBasemapLabels();
+
+    // Test a map configured with a labels-only basemap renders exactly its label layer
+    await this.#mapConfigTester.testNoGeometryBasemapLabelsFromConfig();
+
+    // Test coordinate info defaults (disabled, switch visible) and manual activation before any map click
+    await this.#mapConfigTester.testCoordinateInfoConfig();
+    await this.#mapConfigTester.testCoordinateInfoManualActivationBeforeClick();
+
+    // Test every explicit coordinate info initial state and switch visibility combination
+    await this.#mapConfigTester.testCoordinateInfoConfig(false, false);
+    await this.#mapConfigTester.testCoordinateInfoConfig(false, true);
+    await this.#mapConfigTester.testCoordinateInfoConfig(true, false);
+    await this.#mapConfigTester.testCoordinateInfoConfig(true, true);
+
+    // Test a configured initial click opens Details at startup, and keeps the panel chosen by a configured selectedTab
+    await this.#mapConfigTester.testInitialClickCoordinateOpensDetails();
+    await this.#mapConfigTester.testInitialClickCoordinateOpensDetails('legend');
 
     // Test overview map is present when configured
     await this.#mapConfigTester.testOverviewMapPresent();

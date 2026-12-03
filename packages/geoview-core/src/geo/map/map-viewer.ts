@@ -8,6 +8,7 @@ import OLMap, { type FrameState } from 'ol/Map';
 import type { ViewOptions } from 'ol/View';
 import View from 'ol/View';
 import type { Coordinate } from 'ol/coordinate';
+import { toRadians } from 'ol/math';
 import type { Pixel } from 'ol/pixel';
 import MultiPoint from 'ol/geom/MultiPoint';
 import type { Extent } from 'ol/extent';
@@ -444,11 +445,13 @@ export class MapViewer {
         extent: extentProjected || undefined,
         minZoom: mapViewSettings.minZoom || VALID_ZOOM_LEVELS[0],
         maxZoom: mapViewSettings.maxZoom || VALID_ZOOM_LEVELS[1],
-        rotation: mapViewSettings.rotation || 0,
+        enableRotation: mapViewSettings.enableRotation,
+        // The config rotation is in degrees, OpenLayers expects radians
+        rotation: toRadians(mapViewSettings.rotation || 0),
         padding: [0, 0, mapInfoInitialHeight, 0],
       }),
       controls: [],
-      interactions: MapViewer.#createDefaultInteractions(),
+      interactions: MapViewer.#createDefaultInteractions(mapViewSettings.enableRotation),
       keyboardEventTarget: keyboardTarget,
     });
 
@@ -754,7 +757,7 @@ export class MapViewer {
   }
 
   /**
-   * Set the map viewSettings (coordinate values in lon/lat).
+   * Set the map viewSettings (coordinate values in lon/lat, rotation in degrees like the map config).
    *
    * @param mapViewSettings - Map viewSettings object
    */
@@ -774,7 +777,9 @@ export class MapViewer {
         );
     viewOptions.minZoom = mapViewSettings.minZoom ? mapViewSettings.minZoom : currentView.getMinZoom();
     viewOptions.maxZoom = mapViewSettings.maxZoom ? mapViewSettings.maxZoom : currentView.getMaxZoom();
-    viewOptions.rotation = mapViewSettings.rotation ? mapViewSettings.rotation : currentView.getRotation();
+    viewOptions.enableRotation = mapViewSettings.enableRotation ?? this.mapFeaturesConfig.map.viewSettings.enableRotation;
+    // The settings rotation is in degrees; the current View rotation is already in radians
+    viewOptions.rotation = mapViewSettings.rotation ? toRadians(mapViewSettings.rotation) : currentView.getRotation();
 
     if (mapViewSettings.maxExtent) {
       const projObj = Projection.getProjectionFromStringOrNumber(mapViewSettings.projection);
@@ -2199,10 +2204,11 @@ export class MapViewer {
    * without focus (and stops the page scrolling). Mouse wheel zoom stays focus-only; `#registerMapHandlers` focuses the map
    * on hover when keyboard navigation is inactive, or the map can be focused by click or Tab.
    *
+   * @param enableRotation - Whether rotation interactions are enabled
    * @returns The default interactions collection
    */
-  static #createDefaultInteractions(): Collection<Interaction> {
-    const interactions = defaultInteractions({ onFocusOnly: true });
+  static #createDefaultInteractions(enableRotation = true): Collection<Interaction> {
+    const interactions = defaultInteractions({ onFocusOnly: true, altShiftDragRotate: enableRotation, pinchRotate: enableRotation });
     const dragPanIndex = interactions.getArray().findIndex((interaction) => interaction instanceof DragPan);
 
     // Same kinetic settings as the OpenLayers defaults
@@ -2665,14 +2671,25 @@ export class MapViewer {
    * Function called to monitor when the map has its layers in loaded state and then repeat last query if any.
    *
    * This is done after the layers are loaded to ensure that the map features depending on the layers (details, geochart) are properly updated with the repeated query.
+   * When the config provides an initialClickCoordinate and does not select a tab, the Details panel opens like after a map click.
    */
   #initLastQuery(): void {
+    // The repeated query does not open Details by itself (unlike a map click), so open it for a configured initial click.
+    // An appBar/footerBar selectedTab, set by the user or by a restored map state, already decides which panel opens: keep it.
+    const shouldOpenDetails =
+      !!this.mapFeaturesConfig.map.viewSettings.initialClickCoordinate &&
+      !this.mapFeaturesConfig.appBar?.selectedTab &&
+      !this.mapFeaturesConfig.footerBar?.selectedTab;
+
     this.layer
       .waitForLayersLoaded()
       .then(() => {
         this.controllers.layerSetController
           .repeatLastQueryIfAny(false)
-          .then(() => {
+          .then((resultSet) => {
+            // Open Details without trapping focus, like a panel opened from the config, so loading the page does not move keyboard focus
+            if (resultSet && shouldOpenDetails) this.controllers.layerSetController.openDetailsPanelOnMapClick(false);
+
             // Set selected layer paths for details if available in the config.
             if (this.mapFeaturesConfig.appBar?.selectedDetailsLayerPath || this.mapFeaturesConfig.footerBar?.selectedDetailsLayerPath) {
               this.controllers.detailsController.setSelectedLayerPath(

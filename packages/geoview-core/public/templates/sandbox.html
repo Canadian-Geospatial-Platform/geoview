@@ -354,7 +354,10 @@
 
         <div class="option-item">
           <p><strong>initialClickCoordinate</strong> <code>array</code> <em style="color: #6c757d">optional</em></p>
-          <p>The initial coordinate for the map click interaction. Called with [longitude, latitude] coordinates.</p>
+          <p>
+            The initial coordinate for the map click interaction. Called with [longitude, latitude] coordinates. Once the layers are loaded,
+            the features at this coordinate are queried and the Details panel opens, unless appBar or footerBar sets selectedTab.
+          </p>
         </div>
 
         <div class="option-item">
@@ -943,14 +946,16 @@
               </ul>
             </li>
             <li>
-              <code>coordinateInfoEnabled</code> <em style="color: #6c757d">optional</em> - Initial state of the coordinate info tool
+              <code>coordinateInfoEnabled</code> <em style="color: #6c757d">optional</em> - Whether the coordinate information tool is
+              initially enabled.
               <ul>
                 <li>Type: <code>boolean</code></li>
                 <li>Default: <code>false</code></li>
               </ul>
             </li>
             <li>
-              <code>hideCoordinateInfoSwitch</code> <em style="color: #6c757d">optional</em> - Remove coordinate info tool from UI
+              <code>hideCoordinateInfoSwitch</code> <em style="color: #6c757d">optional</em> - Whether to hide the coordinate info switch
+              without changing the tool's enabled state.
               <ul>
                 <li>Type: <code>boolean</code></li>
                 <li>Default: <code>false</code></li>

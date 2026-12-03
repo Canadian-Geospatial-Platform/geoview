@@ -1,4 +1,7 @@
 import type { Coordinate } from 'ol/coordinate';
+import { toDegrees } from 'ol/math';
+import DragRotate from 'ol/interaction/DragRotate';
+import PinchRotate from 'ol/interaction/PinchRotate';
 
 import { TestConstants } from './constants';
 import { Test } from '../core/test';
@@ -34,16 +37,24 @@ import {
   getStoreLayerItemVisibility,
 } from 'geoview-core/core/stores/states/layer-state';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
-import { deepMerge } from 'geoview-core/core/utils/utilities';
+import { deepMerge, whenThisThen } from 'geoview-core/core/utils/utilities';
 import {
   getStoreMapPointMarkers,
   getStoreMapConfigOverviewMap,
   getStoreMapConfigComponents,
   getStoreMapStateJson,
   getStoreMapNorthArrow,
+  getStoreMapRotation,
 } from 'geoview-core/core/stores/states/map-state';
+import {
+  getStoreDetailsCoordinateInfoEnabled,
+  getStoreDetailsLayerDataArrayFeature,
+  getStoreDetailsQueryStatus,
+  LAYER_PATH_COORDINATE_INFO,
+} from 'geoview-core/core/stores/states/feature-info-state';
 import type { AbstractGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-gv-layer';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
+import type { TypeBasemapProps } from 'geoview-core/geo/layer/basemap/basemap-types';
 import { Projection } from 'geoview-core/geo/utils/projection';
 
 /** Fixed map height used by map config layout tests. */
@@ -808,6 +819,433 @@ export class MapConfigTester extends GVAbstractTester {
         newMapViewer.setMapZoomLevel(10);
         const zoomAt10 = view.getZoom();
         Test.assertIsEqual(zoomAt10, 8); // Should be constrained to maxZoom
+      }
+    );
+  }
+
+  /**
+   * Tests rotation configuration (degrees in config, radians at runtime) and its preservation across projection changes.
+   *
+   * @param enabled - Whether rotation should be enabled
+   * @returns The observed rotation behavior
+   */
+  testViewSettingsRotation(enabled: boolean): Promise<Test<RotationConfigResult>> {
+    const mapId = this.getMapId();
+    return this.test(
+      `Test rotation ${enabled ? 'enabled' : 'disabled'} before and after reprojection`,
+      async (test): Promise<RotationConfigResult> => {
+        // Configure the same documented 45 degree angle in both cases. When enabled, the viewer must convert it to PI/4 radians
+        // (not use 45 radians, about 2578 degrees); when disabled, the View's zero-rotation constraint must clamp it back to 0.
+        const viewer = await this.#helperCreateMapConfig(test, mapId, {
+          map: { viewSettings: { enableRotation: enabled, rotation: 45 } },
+        });
+
+        // Wait for the navbar and map info to render so the DOM checks reflect the final UI, not a pending render.
+        await DomHelper.waitForReactIdle();
+
+        // Capture the initial angle from both the OpenLayers View and the store to verify they were synchronized at startup.
+        const initialRotation = viewer.getView().getRotation();
+        const storedRotation = getStoreMapRotation(mapId);
+
+        // The map info indicator label starts with the map rotation in degrees (an LCC projection angle may follow it).
+        // Read the first degree value only, so the check works in both languages and ignores the projection part.
+        const rotationLabel = DomHelper.queryGVSelector(mapId, `.map-info-rotation-${mapId}`)?.parentElement?.getAttribute('aria-label');
+        const labelMatch = rotationLabel?.match(/(-?\d+)°/);
+        const displayedRotation = labelMatch ? Number(labelMatch[1]) : undefined;
+
+        // Exporting the current state (used by the language reload) must write the angle back to the config in degrees.
+        const exportedRotation = this.getControllersRegistry().mapController.createMapConfigFromMapState()?.map.viewSettings.rotation;
+
+        // The rotation button and the drag/pinch gestures must all follow enableRotation (present only when enabled).
+        const buttonPresent = !!DomHelper.getGVElementById(mapId, 'mapRotation-navbar-button');
+        const interactions = viewer.map.getInteractions().getArray();
+        const dragRotate = interactions.some((interaction) => interaction instanceof DragRotate);
+        const pinchRotate = interactions.some((interaction) => interaction instanceof PinchRotate);
+
+        // Programmatic rotation checks the View constraint independently of the gesture interactions.
+        viewer.getView().setRotation(0.7);
+        const rotationBeforeProjection = viewer.getView().getRotation();
+
+        // Projection changes construct a replacement View, so verify the config constraint survives that lifecycle too.
+        await this.getControllersRegistry().mapController.setProjection(3857);
+        viewer.getView().setRotation(0.7);
+        const rotationAfterProjection = viewer.getView().getRotation();
+
+        // Return observations only; assertions run in the assertion callback.
+        return {
+          initialRotation,
+          storedRotation,
+          displayedRotation,
+          exportedRotation,
+          buttonPresent,
+          dragRotate,
+          pinchRotate,
+          rotationBeforeProjection,
+          rotationAfterProjection,
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying rotation units, controls, interactions, and view constraints...');
+
+        // The View and the store hold radians: 45 degrees becomes PI/4 when enabled, and a disabled map ignores the angle (0).
+        // Radian values are compared with a tolerance because OpenLayers normalizes them as floating-point numbers.
+        const expectedRadians = enabled ? Math.PI / 4 : 0;
+        Test.assertIsEqualWithinTolerance(result.initialRotation, expectedRadians, 0.00001);
+        Test.assertIsEqualWithinTolerance(result.storedRotation, expectedRadians, 0.00001);
+
+        // The user-facing label and the exported config both use degrees, so they must show the configured 45 (or 0 when disabled).
+        // Before the units fix, the label read 2578 degrees because the config value was used as radians.
+        const expectedDegrees = enabled ? 45 : 0;
+        Test.assertIsEqual(result.displayedRotation, expectedDegrees);
+        Test.assertIsEqual(result.exportedRotation, expectedDegrees);
+
+        // The UI control and both gesture interactions are installed only when rotation is enabled.
+        Test.assertIsEqual(result.buttonPresent, enabled);
+        Test.assertIsEqual(result.dragRotate, enabled);
+        Test.assertIsEqual(result.pinchRotate, enabled);
+
+        // Programmatic rotation is accepted when enabled and clamped to 0 when disabled, before and after reprojection.
+        Test.assertIsEqualWithinTolerance(result.rotationBeforeProjection, enabled ? 0.7 : 0, 0.00001);
+        Test.assertIsEqualWithinTolerance(result.rotationAfterProjection, enabled ? 0.7 : 0, 0.00001);
+      }
+    );
+  }
+
+  /**
+   * Tests the coordinate info initial state independently of switch visibility.
+   *
+   * @param enabled - Whether coordinate info is enabled initially, or undefined to use the default
+   * @param hidden - Whether the switch is hidden, or undefined to use the default
+   * @returns The observed state and switch visibility
+   */
+  testCoordinateInfoConfig(enabled?: boolean, hidden?: boolean): Promise<Test<CoordinateInfoConfigResult>> {
+    const mapId = this.getMapId();
+    const expectedEnabled = enabled ?? false;
+    const expectedHidden = hidden ?? false;
+    return this.test(
+      `Test coordinate info enabled=${enabled}, switch hidden=${hidden}`,
+      async (test): Promise<CoordinateInfoConfigResult> => {
+        // Leave both keys out in the default case to verify the runtime defaults rather than explicit overrides.
+        const overrides =
+          enabled === undefined && hidden === undefined
+            ? {}
+            : { globalSettings: { coordinateInfoEnabled: enabled, hideCoordinateInfoSwitch: hidden } };
+        await this.#helperCreateMapConfig(test, mapId, overrides);
+
+        // The synthetic layer's presence is initialized with the setting; it doesn't require a map click.
+        // Read it before opening the panel so the observation reflects map creation, not a UI side effect.
+        const initialized = getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) !== undefined;
+
+        // Open Details and let React render so the switch and the layer list reflect the configured state.
+        await this.toggleAppbarTabDetails(test, true);
+        await DomHelper.waitForReactIdle();
+
+        // Capture the configured state from the store, the switch (absent when hidden), and the rendered layer list.
+        const toggle = DomHelper.Details.getCoordinateInfoToggle(mapId);
+        const initialEnabled = getStoreDetailsCoordinateInfoEnabled(mapId);
+        const toggleChecked = toggle?.checked;
+        const layerListItemPresent = !!DomHelper.Details.getLayerListItem(mapId, LAYER_PATH_COORDINATE_INFO);
+        let featurePresent = false;
+
+        if (expectedEnabled && expectedHidden) {
+          // With no switch available, a click verifies the enabled setting still produces coordinate information.
+          // Then wait for the coordinate-info entry itself to reach 'processed' before reading its feature.
+          await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.OTTAWA_LONLAT);
+          await whenThisThen(
+            () => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed',
+            TestConstants.UI_STATE_TIMEOUT_MS,
+            50
+          );
+          featurePresent = !!getStoreDetailsLayerDataArrayFeature(mapId);
+        }
+
+        // Return observations only; assertions run in the assertion callback.
+        return {
+          enabled: initialEnabled,
+          initialized,
+          togglePresent: !!toggle,
+          toggleChecked,
+          layerListItemPresent,
+          featurePresent,
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying the initial state and switch visibility...');
+
+        // Defaults are disabled and visible; the synthetic layer exists only when coordinate info starts enabled.
+        Test.assertIsEqual(result.enabled, expectedEnabled);
+        Test.assertIsEqual(result.initialized, expectedEnabled);
+
+        // Hiding the switch removes it from the panel; when visible, its checked state must match the configured value.
+        Test.assertIsEqual(result.togglePresent, !expectedHidden);
+        if (!expectedHidden) Test.assertIsEqual(result.toggleChecked, expectedEnabled);
+
+        // The Details list shows the coordinate-info entry before any click whenever the setting is enabled.
+        Test.assertIsEqual(result.layerListItemPresent, expectedEnabled);
+
+        // Enabled with a hidden switch must still produce a coordinate feature, since the user cannot turn it on manually.
+        if (expectedEnabled && expectedHidden) Test.assertIsEqual(result.featurePresent, true);
+      }
+    );
+  }
+
+  /**
+   * Tests enabling coordinate info before a map click.
+   *
+   * @returns The observed toggle, placeholder, and feature state
+   */
+  testCoordinateInfoManualActivationBeforeClick(): Promise<Test<CoordinateInfoManualActivationResult>> {
+    const mapId = this.getMapId();
+    return this.test(
+      'Test coordinate info can be enabled before a map click',
+      async (test): Promise<CoordinateInfoManualActivationResult> => {
+        // Start from the default config (coordinate info disabled, switch visible) and open Details to reach the switch.
+        await this.#helperCreateMapConfig(test, mapId, {});
+        await this.toggleAppbarTabDetails(test, true);
+        await DomHelper.waitForReactIdle();
+        const toggle = DomHelper.Details.getCoordinateInfoToggle(mapId);
+        if (!toggle) throw new Error('Coordinate information toggle was not rendered');
+
+        // No map click has happened yet: the switch must already be usable, and clicking the real input
+        // exercises the UI handler rather than writing the store directly.
+        test.addStep('Enabling coordinate info before any map click...');
+        const toggleAvailableBeforeClick = !toggle.disabled;
+        toggle.click();
+        await DomHelper.waitForReactIdle();
+
+        // Enabling must create the synthetic entry in its 'init' state, since there is no clicked location to query yet.
+        const enabled = getStoreDetailsCoordinateInfoEnabled(mapId);
+        const queryStatusBeforeClick = getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO);
+
+        // Select the entry so the right panel renders coordinate info, then capture the list item and placeholder text.
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(LAYER_PATH_COORDINATE_INFO);
+        await DomHelper.waitForReactIdle();
+        const layerListItemPresentBeforeClick = !!DomHelper.Details.getLayerListItem(mapId, LAYER_PATH_COORDINATE_INFO);
+        const coordinateInfoBeforeClick = DomHelper.Details.getCoordinateInfoContent(mapId)?.textContent ?? '';
+
+        // Turning the setting off before the first click must remove its synthetic layer-list entry.
+        // Re-read the switch from the DOM in case the panel re-rendered it after the selection change.
+        test.addStep('Disabling coordinate info before the first map click...');
+        const toggleBeforeDisable = DomHelper.Details.getCoordinateInfoToggle(mapId);
+        if (!toggleBeforeDisable) throw new Error('Coordinate information toggle disappeared before disabling');
+        toggleBeforeDisable.click();
+        await DomHelper.waitForReactIdle();
+
+        // Capture removal at every level: store setting, query status, rendered list item, and backing feature.
+        const disabledBeforeClick = !getStoreDetailsCoordinateInfoEnabled(mapId);
+        const queryStatusAfterDisable = getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO);
+        const layerListItemPresentAfterDisable = !!DomHelper.Details.getLayerListItem(mapId, LAYER_PATH_COORDINATE_INFO);
+        const featurePresentAfterDisable = !!getStoreDetailsLayerDataArrayFeature(mapId);
+
+        // Re-enable through the switch to prove the enable -> disable -> enable cycle still works before any click.
+        test.addStep('Re-enabling coordinate info and clicking the map...');
+        const toggleAfterDisable = DomHelper.Details.getCoordinateInfoToggle(mapId);
+        if (!toggleAfterDisable) throw new Error('Coordinate information toggle disappeared after disabling');
+        toggleAfterDisable.click();
+        await DomHelper.waitForReactIdle();
+        const reenabledBeforeClick = getStoreDetailsCoordinateInfoEnabled(mapId);
+
+        // The first real click must now query coordinate info; wait for its own entry to reach 'processed'
+        // so the feature read in the return statement is the result of this click.
+        await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.OTTAWA_LONLAT);
+        await whenThisThen(
+          () => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed',
+          TestConstants.UI_STATE_TIMEOUT_MS,
+          50
+        );
+
+        // Return observations only. The four '-' placeholders are the decimal and DMS latitude/longitude values,
+        // and '0.000000' would mean a missing click was rendered as a fabricated 0,0 coordinate.
+        return {
+          toggleAvailableBeforeClick,
+          enabled,
+          queryStatusBeforeClick,
+          placeholdersVisible: (coordinateInfoBeforeClick.match(/: -/g) ?? []).length === 4,
+          containsZeroCoordinates: coordinateInfoBeforeClick.includes('0.000000'),
+          layerListItemPresentBeforeClick,
+          disabledBeforeClick,
+          queryStatusAfterDisable,
+          layerListItemPresentAfterDisable,
+          featurePresentAfterDisable,
+          reenabledBeforeClick,
+          featurePresent: !!getStoreDetailsLayerDataArrayFeature(mapId),
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying coordinate info can be enabled before a click and shows placeholders...');
+
+        // Before any click: the switch is usable, enabling succeeds, and the entry waits in 'init' with no query.
+        Test.assertIsEqual(result.toggleAvailableBeforeClick, true);
+        Test.assertIsEqual(result.enabled, true);
+        Test.assertIsEqual(result.queryStatusBeforeClick, 'init');
+
+        // With no clicked location, the panel shows '-' for every coordinate instead of a fabricated 0,0 position,
+        // and the coordinate-info entry is already listed in Details.
+        Test.assertIsEqual(result.placeholdersVisible, true);
+        Test.assertIsEqual(result.containsZeroCoordinates, false);
+        Test.assertIsEqual(result.layerListItemPresentBeforeClick, true);
+
+        // Disabling before the first click removes the entry completely: store status, list item, and feature.
+        Test.assertIsEqual(result.disabledBeforeClick, true);
+        Test.assertIsUndefined('queryStatusAfterDisable', result.queryStatusAfterDisable);
+        Test.assertIsEqual(result.layerListItemPresentAfterDisable, false);
+        Test.assertIsEqual(result.featurePresentAfterDisable, false);
+
+        // The switch re-enables before a click, and the first real map click then produces the coordinate feature.
+        Test.assertIsEqual(result.reenabledBeforeClick, true);
+        Test.assertIsEqual(result.featurePresent, true);
+      }
+    );
+  }
+
+  /**
+   * Tests that a configured initialClickCoordinate opens the Details panel once its startup query ends,
+   * unless the config already selects an app bar tab.
+   *
+   * @param selectedTab - Optional app bar tab selected by the config, which must stay active instead of Details
+   * @returns The startup query status and the resulting app bar tab state
+   */
+  testInitialClickCoordinateOpensDetails(selectedTab?: string): Promise<Test<InitialClickCoordinateDetailsResult>> {
+    const mapId = this.getMapId();
+    const layerPath = 'geojsonLYR5/polygons.json';
+    const expectedTabId = selectedTab ?? 'details';
+    return this.test(
+      `Test initialClickCoordinate ${selectedTab ? `keeps selectedTab=${selectedTab}` : 'opens Details'}`,
+      async (test): Promise<InitialClickCoordinateDetailsResult> => {
+        // The base fixture hosts Details in the app bar only and selects no tab, so the app bar starts closed.
+        // Add the initial click (and optionally a selected tab): the map runs that query by itself once its layers are loaded,
+        // with no simulated click from the test, which is exactly the startup path that used to leave the panel closed.
+        const overrides = {
+          map: { viewSettings: { initialClickCoordinate: TestConstants.OTTAWA_LONLAT } },
+          ...(selectedTab ? { appBar: { selectedTab } } : {}),
+        };
+        await this.#helperCreateMapConfig(test, mapId, overrides);
+
+        // The startup query starts after the layers load, so the map can be returned before it ends.
+        // Wait for the fixture layer's query to be processed, then let the query promise chain and React settle
+        // so the panel decision taken right after the query is visible in the store.
+        test.addStep('Waiting for the configured initial click query to finish...');
+        await whenThisThen(() => getStoreDetailsQueryStatus(mapId, layerPath) === 'processed', TestConstants.UI_STATE_TIMEOUT_MS, 50);
+        await DomHelper.waitForReactIdle();
+
+        // Return observations only; assertions run in the assertion callback.
+        const activeTab = getStoreUIActiveAppBarTab(mapId);
+        return {
+          queryStatus: getStoreDetailsQueryStatus(mapId, layerPath),
+          activeTabId: activeTab.tabId,
+          isOpen: activeTab.isOpen,
+          isFocusTrapped: !!activeTab.isFocusTrapped,
+        };
+      },
+      (test, result): void => {
+        test.addStep(`Verifying the app bar shows '${expectedTabId}' after the initial click query...`);
+
+        // The configured coordinate was queried at startup, whichever panel ends up open.
+        Test.assertIsEqual(result.queryStatus, 'processed');
+
+        // Without a selected tab, Details opens like after a map click; a configured selectedTab stays active and open instead.
+        Test.assertIsEqual(result.activeTabId, expectedTabId);
+        Test.assertIsEqual(result.isOpen, true);
+
+        // Nothing traps focus at page load: Details opens without a focus trap, like any panel opened from the config.
+        Test.assertIsEqual(result.isFocusTrapped, false);
+      }
+    );
+  }
+
+  /**
+   * Tests labels-only basemaps and their tile metadata across supported projections.
+   *
+   * @returns The created basemaps
+   */
+  testNoGeometryBasemapLabels(): Promise<Test<TypeBasemapProps[]>> {
+    return this.test(
+      'Test no-geometry basemap labels',
+      (): Promise<TypeBasemapProps[]> => {
+        // Build the basemap objects without applying them to the map, so the current map state is untouched.
+        const { basemap } = this.getMapViewer();
+
+        // With no geometry layer, labels must also supply the basemap's extent, origin, and resolution metadata.
+        // Cover LCC (3978), Web Mercator (3857), and Arctic polar (3573), then add a labels-off control case.
+        return Promise.all([
+          basemap.createCoreBasemap({ basemapId: 'nogeom', shaded: false, labeled: true }, 3978),
+          basemap.createCoreBasemap({ basemapId: 'nogeom', shaded: false, labeled: true }, 3857),
+          basemap.createCoreBasemap({ basemapId: 'nogeom', shaded: false, labeled: true }, 3573),
+          basemap.createCoreBasemap({ basemapId: 'nogeom', shaded: false, labeled: false }, 3978),
+        ]);
+      },
+      (test, results): void => {
+        test.addStep('Verifying label layers, tile metadata, and attribution across projections...');
+
+        // The first three results are the labels-on cases, one per projection.
+        results.slice(0, 3).forEach((result): void => {
+          // Labels must be the only layer in a no-geometry basemap.
+          Test.assertIsArrayEqual(
+            result.layers.map((layer) => layer.basemapId),
+            ['label']
+          );
+
+          // The basemap's tile grid (origin, extent, resolutions) must be taken from the label layer,
+          // because there is no geometry layer to provide it.
+          const label = result.layers[0];
+          Test.assertIsArrayEqual(result.defaultOrigin ?? [], label.origin);
+          Test.assertIsArrayEqual(result.defaultExtent ?? [], label.extent);
+          Test.assertIsArrayEqual(result.defaultResolutions ?? [], label.resolutions);
+          Test.assertIsEqual(label.resolutions.length > 0, true);
+
+          // Zoom limits and attribution must also fall back to the label layer's values.
+          Test.assertIsEqual(result.zoomLevels.min, label.minScale);
+          Test.assertIsEqual(result.zoomLevels.max, label.maxScale);
+          Test.assertIsEqual(result.attribution[0], label.copyright ?? '');
+        });
+
+        // Control case: with labels off, a no-geometry basemap has no layers at all.
+        Test.assertIsEqual(results[3].layers.length, 0);
+      }
+    );
+  }
+
+  /**
+   * Tests that a labels-only no-geometry basemap from map configuration renders its label layer.
+   *
+   * @returns The active basemap layer ids and rendered basemap layer count
+   */
+  testNoGeometryBasemapLabelsFromConfig(): Promise<Test<NoGeometryBasemapConfigResult>> {
+    const mapId = this.getMapId();
+    return this.test(
+      'Test no-geometry basemap labels from map config',
+      async (test): Promise<NoGeometryBasemapConfigResult> => {
+        // Reproduce the issue's config: no geometry, labels on, shading off. An empty layer list ensures
+        // the basemap is the only thing rendered, so a missing label layer cannot be hidden by thematic layers.
+        test.addStep('Loading a map configured with no geometry, labels enabled, and shading disabled...');
+        const viewer = await this.#helperCreateMapConfig(test, mapId, {
+          map: {
+            basemapOptions: { basemapId: 'nogeom', shaded: false, labeled: true },
+            listOfGeoviewLayerConfig: [],
+          },
+        });
+
+        // Compare the configured basemap with what OpenLayers actually renders; basemap layers are tagged with mapId 'basemap'.
+        const { activeBasemap } = viewer.basemap;
+        const renderedBasemapLayerCount = viewer.map.getAllLayers().filter((layer) => layer.get('mapId') === 'basemap').length;
+
+        // Return observations only; assertions run in the assertion callback.
+        return {
+          activeLayerIds: activeBasemap?.layers.map((layer) => layer.basemapId) ?? [],
+          renderedBasemapLayerCount,
+          attribution: activeBasemap?.attribution ?? [],
+          labelCopyright: activeBasemap?.layers.find((layer) => layer.basemapId === 'label')?.copyright,
+        };
+      },
+      (test, result): void => {
+        test.addStep('Verifying the configured no-geometry basemap renders its label layer and attribution...');
+
+        // The active basemap contains only the label layer, and exactly that one layer is added to the map.
+        Test.assertIsArrayEqual(result.activeLayerIds, ['label']);
+        Test.assertIsEqual(result.renderedBasemapLayerCount, 1);
+
+        // With no geometry layer, the attribution comes from the label layer's copyright.
+        Test.assertIsEqual(result.attribution[0], result.labelCopyright ?? '');
       }
     );
   }
@@ -2235,7 +2673,8 @@ export class MapConfigTester extends GVAbstractTester {
           viewer.map.updateSize();
         }
         if (change === 'projection') {
-          viewer.setView({ projection: 3857, initialView: { zoomAndCenter: [5, MAP_CENTER[3857]] }, rotation });
+          // setView takes the config rotation in degrees, while this test tracks the View rotation in radians.
+          viewer.setView({ projection: 3857, initialView: { zoomAndCenter: [5, MAP_CENTER[3857]] }, rotation: toDegrees(rotation) });
         }
         const view = viewer.getView();
         view.setRotation(rotation + 0.7);
@@ -2937,10 +3376,11 @@ export class MapConfigTester extends GVAbstractTester {
     });
 
     // Remove extent constraints so edge/polar fixtures test the requested center rather than a clamped Canada view.
+    // setView takes the config rotation in degrees, the fixture receives radians.
     viewer.setView({
       projection,
       initialView: { zoomAndCenter: [zoom, [center[0], center[1]]] },
-      rotation,
+      rotation: toDegrees(rotation),
     });
 
     viewer.map.updateSize();
@@ -3066,6 +3506,96 @@ export class MapConfigTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Rotation configuration observations before and after reprojection. */
+type RotationConfigResult = {
+  /** Initial view rotation in radians. */
+  initialRotation: number;
+  /** Initial rotation copied into map state. */
+  storedRotation: number;
+  /** First rotation value, in degrees, read from the map info indicator label. */
+  displayedRotation: number | undefined;
+  /** Rotation, in degrees, written by createMapConfigFromMapState. */
+  exportedRotation: number | undefined;
+  /** Whether the rotation navbar control is rendered. */
+  buttonPresent: boolean;
+  /** Whether the drag-rotate interaction is installed. */
+  dragRotate: boolean;
+  /** Whether the pinch-rotate interaction is installed. */
+  pinchRotate: boolean;
+  /** Rotation accepted by the view before reprojection. */
+  rotationBeforeProjection: number;
+  /** Rotation accepted by the view after reprojection. */
+  rotationAfterProjection: number;
+};
+
+/** Coordinate info state and switch observations. */
+type CoordinateInfoConfigResult = {
+  /** Whether coordinate info is enabled initially. */
+  enabled: boolean;
+  /** Whether the synthetic coordinate-info entry was initialized. */
+  initialized: boolean;
+  /** Whether the coordinate-info switch is present. */
+  togglePresent: boolean;
+  /** Initial checked state of the switch, when present. */
+  toggleChecked: boolean | undefined;
+  /** Whether coordinate info appears as an item in the rendered Details layer list. */
+  layerListItemPresent: boolean;
+  /** Whether the coordinate-info feature is present after a click. */
+  featurePresent: boolean;
+};
+
+/** Coordinate info observations when manually enabled before a click. */
+type CoordinateInfoManualActivationResult = {
+  /** Whether the switch is available before any map click. */
+  toggleAvailableBeforeClick: boolean;
+  /** Whether coordinate info became enabled after toggling. */
+  enabled: boolean;
+  /** Synthetic coordinate-info layer status before a click. */
+  queryStatusBeforeClick: string | undefined;
+  /** Whether all four coordinate values display placeholders. */
+  placeholdersVisible: boolean;
+  /** Whether placeholder content contains a fabricated zero coordinate. */
+  containsZeroCoordinates: boolean;
+  /** Whether the coordinate-info item is rendered before a map click. */
+  layerListItemPresentBeforeClick: boolean;
+  /** Whether coordinate info is disabled before a map click after being enabled. */
+  disabledBeforeClick: boolean;
+  /** Coordinate-info layer status after disabling before a map click. */
+  queryStatusAfterDisable: string | undefined;
+  /** Whether the coordinate-info item remains in the Details list after disabling. */
+  layerListItemPresentAfterDisable: boolean;
+  /** Whether a coordinate feature remains after disabling before a map click. */
+  featurePresentAfterDisable: boolean;
+  /** Whether coordinate info is enabled again before the map click. */
+  reenabledBeforeClick: boolean;
+  /** Whether a coordinate feature appears after clicking the map. */
+  featurePresent: boolean;
+};
+
+/** Startup query and app bar observations for a configured initial click coordinate. */
+type InitialClickCoordinateDetailsResult = {
+  /** Query status of the fixture layer after the startup query. */
+  queryStatus: string | undefined;
+  /** Active app bar tab after the startup query. */
+  activeTabId: string;
+  /** Whether the active app bar panel is open. */
+  isOpen: boolean;
+  /** Whether focus is trapped in the active app bar panel. */
+  isFocusTrapped: boolean;
+};
+
+/** Active and rendered layers for a no-geometry basemap created from map configuration. */
+type NoGeometryBasemapConfigResult = {
+  /** Basemap layer ids in the configured active basemap. */
+  activeLayerIds: string[];
+  /** Number of basemap layers actually added to the map. */
+  renderedBasemapLayerCount: number;
+  /** Active basemap attribution entries. */
+  attribution: string[];
+  /** Copyright returned for the active label layer, if present. */
+  labelCopyright: string | undefined;
+};
 
 /** Query and zoom results from the Ontario/Alberta visibility scenarios. */
 type DetailsVisibilityAndZoomResult = Pick<

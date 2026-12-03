@@ -240,11 +240,11 @@ TypeMapViewSettings: {
   - **layerIds**: Geoview layer ID(s) or layer path(s) to use as initial map focus. If empty, will use all layers
 - **homeView** (Optional): Settings for the home nav bar button (same structure as initialView)
 
-- **enableRotation** (Optional): Enable rotation. If false, a rotation constraint that always sets the rotation to zero is used (default: true)
+- **enableRotation** (Optional): Enable rotation. If false, rotation is constrained to zero and the rotation control is hidden (default: true).
 
-- **rotation** (Optional): The initial rotation for the view in **degrees** (positive rotation clockwise, 0 means North). Will be converted to radians by the viewer. Domain = [0..360] (default: 0)
+- **rotation** (Optional): The initial rotation for the view in **degrees** (positive rotation clockwise, 0 means North). Will be converted to radians by the viewer. Domain = [-360..360] (default: 0)
 
-- **initialClickCoordinate** (Optional): The initial coordinate for the map click interaction. Called with [longitude, latitude] coordinates.
+- **initialClickCoordinate** (Optional): The initial coordinate for the map click interaction. Called with [longitude, latitude] coordinates. Once the layers are loaded, the features at this coordinate are queried and the Details panel opens, unless `appBar` or `footerBar` sets `selectedTab`.
 
 - **maxExtent** (Optional): The extent that constrains the view. Called with [minX, minY, maxX, maxY] extent coordinates (default: [-135, 25, -50, 89])
 
@@ -327,7 +327,7 @@ basemapOptions: {
   - `"labeled"` - Labeled basemap
 
 - **shaded** (Required): Enable or disable shaded basemap (if basemap id is set to shaded then this should be false)
-- **labeled** (Required): Enable or disable basemap labels
+- **labeled** (Required): Enable or disable basemap labels, including when `basemapId` is `"nogeom"` and shading is disabled.
 - **labelZIndex** (Optional): Used to set the zIndex of the basemap's label layer. A value of 10 will put it under the very first layer, so if you have two layers, you will need to set it to 12 or higher for it to be above all layers. Setting it to an arbitrarily large number, like 999, will work to ensure that it ends up above all the layers in the map.
 
 **Examples:**
@@ -775,10 +775,10 @@ TypeGlobalSettings = {
 - **showLayerHighlightLayerBbox** (Optional): Whether to display bbox when layer is highlighted
   - **Type** `boolean`
 
-- **coordinateInfoEnabled** (Optional): Whether the initial state of the coordinate info tool should be enabled
+- **coordinateInfoEnabled** (Optional): Whether the coordinate info tool is initially enabled (default: false).
   - **Type:** `boolean`
 
-- **hideCoordinateInfoSwitch** (Optional): Whether the coordinate info tool should be removed from the UI
+- **hideCoordinateInfoSwitch** (Optional): Hide the coordinate info switch without changing the tool's enabled state (default: false). The switch can be used before a map click; coordinate values show `-` until a location is clicked. Set both flags to `true` to enable coordinate info without a switch.
   - **Type:** `boolean`
 
 **Example:**

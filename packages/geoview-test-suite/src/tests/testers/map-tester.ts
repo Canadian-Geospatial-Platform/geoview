@@ -8,7 +8,7 @@ import { TestConstants } from './constants';
 import { TestError } from '../core/exceptions';
 import { Test } from '../core/test';
 import { GVAbstractTester } from './abstract-gv-tester';
-import { delay, generateId, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { delay, generateId, getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
 import type {
   Extent,
   TypeBasemapId,
@@ -1132,6 +1132,7 @@ export class MapTester extends GVAbstractTester {
    */
   testVectorTileProjectionWarning(): Promise<Test<MapViewer>> {
     let rootLayerPath: string | undefined;
+    let layerName = '';
 
     return this.test<MapViewer>(
       'Test vector tile projection warning on projection switch',
@@ -1149,6 +1150,7 @@ export class MapTester extends GVAbstractTester {
             rootLayerPath = rootPath;
           },
         });
+        layerName = layer.getLayerName();
 
         // Verify the layer appears in ordered layers
         test.addStep('Verifying the layer is present in ordered layers...');
@@ -1174,9 +1176,13 @@ export class MapTester extends GVAbstractTester {
         test.addStep('Verifying warning notification was emitted about vector tiles...');
         const notificationsAfter = getStoreAppNotifications(this.getMapId());
 
-        // Check that at least one notification mentions vector tile projection
+        const expectedMessage = getLocalizedMessage(
+          getStoreAppDisplayLanguage(this.getMapId()),
+          'warning.layer.vectorTileUnsupportedProjection',
+          { layerName }
+        );
         const vtWarning = notificationsAfter.find(
-          (n) => n.notificationType === 'warning' && n.message.toLowerCase().includes('vector tile')
+          (notification) => notification.notificationType === 'warning' && notification.message === expectedMessage
         );
         Test.assertIsDefined('vtWarning', vtWarning);
       },

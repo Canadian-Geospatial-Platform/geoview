@@ -2,6 +2,7 @@
 
 import type { Coordinate } from 'ol/coordinate';
 import type { Extent } from 'ol/extent';
+import { toRadians } from 'ol/math';
 import type { Size } from 'ol/size';
 
 import type {
@@ -202,7 +203,8 @@ export function initializeMapState(set: TypeSetStore, get: TypeGetStore): IMapSt
           overviewMap: geoviewConfig.components!.indexOf('overview-map') >= 0 || false, // Was defaulted so can use '!'
           overviewMapHideZoom: geoviewConfig.overviewMap?.hideOnZoom ?? 0,
           pointMarkers: geoviewConfig.map.overlayObjects?.pointMarkers ?? {},
-          rotation: geoviewConfig.map.viewSettings.rotation ?? 0,
+          // The store keeps radians like the OpenLayers View, the config rotation is in degrees
+          rotation: geoviewConfig.map.viewSettings.enableRotation === false ? 0 : toRadians(geoviewConfig.map.viewSettings.rotation ?? 0),
           zoom: geoviewConfig.map.viewSettings.initialView?.zoomAndCenter?.[0] ?? 4.5,
         },
       });
@@ -948,6 +950,10 @@ export const getStoreMapConfigMeta = (mapId: string): TypeConfigMeta | undefined
 
 /** Returns the view settings from the map config. */
 export const getStoreMapConfigViewSettings = (mapId: string): TypeViewSettings => getStoreMapConfigState(mapId).map.viewSettings;
+
+/** Selects whether map rotation is enabled in the configuration. */
+export const useStoreMapConfigEnableRotation = (): boolean =>
+  useStore(useGeoViewStore(), (state) => state.mapConfig?.map.viewSettings.enableRotation ?? true);
 
 /**
  * Returns the current projection code from the map config state for the given map.

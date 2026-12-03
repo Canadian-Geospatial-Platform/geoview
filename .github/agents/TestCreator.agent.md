@@ -136,7 +136,7 @@ Read `docs/app/testing/test-templates.md` on **every** request and pick the temp
 | **G**    | Component panel              | 4     |
 | **H**    | Guarded plugin               | 5     |
 
-Follow the template exactly, including helpers, the three-callback separation (execute → assert → cleanup), and cleanup patterns.
+Follow the template exactly, including helpers, the three-callback separation (execute → assert → cleanup), and cleanup patterns. Templates keep comments minimal; **you must add `//` comments** to every setup block and every assertion group (see Constraints).
 
 ### Phase 4 — Wire into Suite
 
@@ -159,9 +159,10 @@ Apply every rule in `.github/ai/release-testing.md`:
 ### Phase 6 — Verify
 
 1. Check the generated files for TypeScript errors and unresolved imports
-2. Confirm the test is wired into `onLaunchTestSuite()`, `getDescriptionAsHtml()` reflects coverage in source call order, and `getTestsTotalFinal()` matches
-3. Confirm constants exist for every URL and ID used
-4. Run the release-testing count command from `.github/ai/release-testing.md` only when manual-plan rows or `Auto` flags change; for automated tests, verify source calls against `getTestsTotalFinal()`
+2. Reread every new or changed test and confirm each setup block and each assertion group has a `//` comment explaining what it proves; `test.addStep()` does not count
+3. Confirm the test is wired into `onLaunchTestSuite()`, `getDescriptionAsHtml()` reflects coverage in source call order, and `getTestsTotalFinal()` matches
+4. Confirm constants exist for every URL and ID used
+5. Run the release-testing count command from `.github/ai/release-testing.md` only when manual-plan rows or `Auto` flags change; for automated tests, verify source calls against `getTestsTotalFinal()`
 
 ---
 
@@ -171,6 +172,7 @@ Apply every rule in `.github/ai/release-testing.md`:
 - DO NOT modify `packages/geoview-test-suite/src/tests/core/` (framework base classes)
 - DO NOT use `if/else` for assertions — use `Test.assertXxx()` static methods only
 - DO NOT skip `test.addStep()` calls — they drive the test UI
+- DO NOT treat `test.addStep()` as a comment — add `//` comments before each setup block and above each group of assertions explaining what is verified and why ([Comment the Test Logic](../../docs/app/testing/creating-tests.md#comment-the-test-logic))
 - DO NOT execute the function under test in the assertion callback — run it in the execution callback and return it as `result`
 - DO NOT hardcode URLs or layer IDs — add `static readonly` constants
 - DO NOT guess field names, property names, or data values — verify against the data source (metadata, service responses, GeoJSON) or **ask the user**

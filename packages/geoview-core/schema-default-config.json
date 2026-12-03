@@ -4,6 +4,7 @@
   },
   "map": {
     "viewSettings": {
+      "enableRotation": true,
       "zoomAndCenter": [4.5, [-90, 60]],
       "projection": 3978
     },
@@ -35,7 +36,9 @@
   "globalSettings": {
     "canRemoveSublayers": true,
     "disabledLayerTypes": [],
-    "showUnsymbolizedFeatures": true
+    "showUnsymbolizedFeatures": true,
+    "coordinateInfoEnabled": false,
+    "hideCoordinateInfoSwitch": false
   },
   "serviceUrls": {
     "geocoreUrl": "https://geocore.api.geo.ca",

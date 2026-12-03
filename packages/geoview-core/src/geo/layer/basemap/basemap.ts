@@ -602,7 +602,7 @@ export class BasemapApi {
         }
       }
 
-      if (basemapLayers.length && coreBasemapOptions.labeled) {
+      if ((basemapLayers.length || coreBasemapOptions.basemapId === 'nogeom') && coreBasemapOptions.labeled) {
         // Read the style url
         const { styleUrl } = this.basemapsList[projectionCode].label;
         let styleUrlReal: string;
@@ -625,12 +625,21 @@ export class BasemapApi {
         if (labelLayer) {
           basemapLayers.push(labelLayer);
           basemaplayerTypes.push('label');
+
+          if (coreBasemapOptions.basemapId === 'nogeom') {
+            defaultOrigin = labelLayer.origin;
+            defaultExtent = labelLayer.extent;
+            defaultResolutions = labelLayer.resolutions;
+            minZoom = labelLayer.minScale;
+            maxZoom = labelLayer.maxScale;
+          }
         }
       }
     }
 
     if (basemapLayers.length > 0 || (basemapLayers.length === 0 && coreBasemapOptions.basemapId === 'nogeom')) {
       // Id and type are derived from the basemap type composition (shaded, label, transport, simple)
+      const attributionLayerId = coreBasemapOptions.basemapId === 'nogeom' ? 'label' : coreBasemapOptions.basemapId;
       const basemap = {
         basemapId: basemaplayerTypes.join(''),
         layers: basemapLayers,
@@ -640,7 +649,7 @@ export class BasemapApi {
           coreBasemapOptions.basemapId === 'osm'
             ? ['© OpenStreetMap', getLocalizedMessage(this.#mapViewer.getDisplayLanguage(), 'mapctrl.attribution.defaultnrcan')]
             : [
-                basemapLayers.find((layer) => coreBasemapOptions.basemapId === layer.basemapId)?.copyright || '',
+                basemapLayers.find((layer) => attributionLayerId === layer.basemapId)?.copyright ?? '',
                 getLocalizedMessage(this.#mapViewer.getDisplayLanguage(), 'mapctrl.attribution.defaultnrcan'),
               ],
         zoomLevels: {

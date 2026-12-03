@@ -10,6 +10,7 @@ import { Typography } from '@/ui/typography/typography';
 import { Switch } from '@/ui/switch/switch';
 import { Tooltip } from '@/ui/tooltip/tooltip';
 import { CircularProgressBase } from '@/ui/circular-progress/circular-progress-base';
+import type { TypeFeatureInfoEntry, TypeMapMouseInfo } from '@/api/types/map-schema-types';
 import {
   useStoreDetailsLayerDataArrayFeature,
   useStoreDetailsCoordinateInfoEnabled,
@@ -23,10 +24,10 @@ import { useMapController } from '@/core/controllers/use-controllers';
 
 /** Coordinate data extracted from the feature info. */
 type CoordinateData = {
-  /** The latitude value. */
-  lat: number;
-  /** The longitude value. */
-  lng: number;
+  /** The latitude value, if a map location has been clicked. */
+  lat?: number;
+  /** The longitude value, if a map location has been clicked. */
+  lng?: number;
   /** Optional UTM zone string. */
   utmZone?: string;
   /** Optional easting value. */
@@ -39,19 +40,60 @@ type CoordinateData = {
   elevation?: string;
 };
 
-/** Properties for the CoordinateInfoSwitch component. */
-interface CoordinateInfoSwitchProps {
-  /** Optional flag to disable the switch. */
-  disabled?: boolean;
+/**
+ * Extracts coordinate data from the map click and coordinate feature.
+ *
+ * @param feature - The coordinate feature
+ * @param clickCoordinates - The most recent map click coordinates
+ * @returns The coordinate data used by the panel
+ */
+function getCoordinateData(feature: TypeFeatureInfoEntry | undefined, clickCoordinates: TypeMapMouseInfo | undefined): CoordinateData {
+  return {
+    lat: clickCoordinates ? parseFloat(clickCoordinates.lonlat[1]?.toString() || '0') : undefined,
+    lng: clickCoordinates ? parseFloat(clickCoordinates.lonlat[0]?.toString() || '0') : undefined,
+    utmZone: feature?.fieldInfo['utmZone']?.value?.toString(),
+    easting: feature?.fieldInfo['easting']?.value?.toString(),
+    northing: feature?.fieldInfo['northing']?.value?.toString(),
+    ntsMapsheet: feature?.fieldInfo['ntsMapsheet']?.value?.toString(),
+    elevation: feature?.fieldInfo['elevation']?.value?.toString(),
+  };
+}
+
+/**
+ * Formats a decimal coordinate with its hemisphere marker.
+ *
+ * @param value - The coordinate value
+ * @param positiveDirection - The marker for non-negative values
+ * @param negativeDirection - The marker for negative values
+ * @param absolute - Whether to format the absolute coordinate value
+ * @returns The formatted coordinate or a placeholder when no coordinate is available
+ */
+function formatDecimalCoordinate(
+  value: number | undefined,
+  positiveDirection: string,
+  negativeDirection: string,
+  absolute = false
+): string {
+  if (value === undefined) return '-';
+  return `${(absolute ? Math.abs(value) : value).toFixed(6)}° ${value >= 0 ? positiveDirection : negativeDirection}`;
+}
+
+/**
+ * Formats a DMS coordinate or a placeholder when no coordinate is available.
+ *
+ * @param value - The coordinate value
+ * @returns The formatted coordinate or a placeholder when no coordinate is available
+ */
+function formatDmsCoordinate(value: number | undefined): string {
+  return value !== undefined ? GeoUtilities.coordFormatDMS(value) : '-';
 }
 
 /**
  * Creates the coordinate info toggle switch component.
  *
- * @param props - Properties defined in CoordinateInfoSwitchProps interface
  * @returns The coordinate info switch
  */
-export function CoordinateInfoSwitch({ disabled }: CoordinateInfoSwitchProps): JSX.Element {
+export function CoordinateInfoSwitch(): JSX.Element {
   // Log
   logger.logTraceRender('components/details/coordinate-info');
 
@@ -100,7 +142,6 @@ export function CoordinateInfoSwitch({ disabled }: CoordinateInfoSwitchProps): J
           checked={coordinateInfoEnabled}
           onChange={handleCoordinateInfoToggle}
           label={t('details.showCoordinateInfo')}
-          disabled={disabled}
         />
       </span>
     </Tooltip>
@@ -133,16 +174,8 @@ export function CoordinateInfo(): JSX.Element {
    * Memoizes the parsed coordinate data from the feature.
    */
   const memoCoordinateData = useMemo((): CoordinateData => {
-    logger.logTraceUseMemo('COORDINATE-INFO - memoCoordinateData', clickCoordinates);
-    return {
-      lat: parseFloat(clickCoordinates?.lonlat[1]?.toString() || '0'),
-      lng: parseFloat(clickCoordinates?.lonlat[0]?.toString() || '0'),
-      utmZone: feature?.fieldInfo.utmZone?.value?.toString(),
-      easting: feature?.fieldInfo.easting?.value?.toString(),
-      northing: feature?.fieldInfo.northing?.value?.toString(),
-      ntsMapsheet: feature?.fieldInfo.ntsMapsheet?.value?.toString(),
-      elevation: feature?.fieldInfo.elevation?.value?.toString(),
-    };
+    logger.logTraceUseMemo('COORDINATE-INFO - memoCoordinateData', feature, clickCoordinates);
+    return getCoordinateData(feature, clickCoordinates);
   }, [feature, clickCoordinates]);
 
   const { lat, lng, utmZone, easting, northing, ntsMapsheet, elevation } = memoCoordinateData;
@@ -159,19 +192,19 @@ export function CoordinateInfo(): JSX.Element {
               <Typography>{t('details.degreesDecimal')}:</Typography>
               <Box sx={memoSxClasses.coordinateInfoSubContent}>
                 <Typography>
-                  {t('details.latitude')}: {lat.toFixed(6)}° {lat >= 0 ? 'N' : 'S'}
+                  {t('details.latitude')}: {formatDecimalCoordinate(lat, 'N', 'S')}
                 </Typography>
                 <Typography>
-                  {t('details.longitude')}: {Math.abs(lng).toFixed(6)}° {lng >= 0 ? 'E' : 'W'}
+                  {t('details.longitude')}: {formatDecimalCoordinate(lng, 'E', 'W', true)}
                 </Typography>
               </Box>
               <Typography>{t('details.degreesMinutesSeconds')}:</Typography>
               <Box sx={memoSxClasses.coordinateInfoSubContent}>
                 <Typography>
-                  {t('details.latitude')}: {GeoUtilities.coordFormatDMS(lat)}
+                  {t('details.latitude')}: {formatDmsCoordinate(lat)}
                 </Typography>
                 <Typography>
-                  {t('details.longitude')}: {GeoUtilities.coordFormatDMS(lng)}
+                  {t('details.longitude')}: {formatDmsCoordinate(lng)}
                 </Typography>
               </Box>
             </Box>

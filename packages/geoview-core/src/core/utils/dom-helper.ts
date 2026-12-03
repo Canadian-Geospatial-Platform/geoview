@@ -1608,6 +1608,17 @@ export abstract class DomHelper {
 
   static readonly Details = class Details {
     /**
+     * Gets a layer list item in this map's Details panel.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The layer path used to build the list item's id
+     * @returns The layer list item, if rendered
+     */
+    static getLayerListItem(mapId: string, layerPath: string): HTMLElement | undefined {
+      return DomHelper.getGVElementById(mapId, `details-${layerPath}`);
+    }
+
+    /**
      * Gets the coordinate information toggle in this map's Details panel.
      *
      * @param mapId - The map identifier

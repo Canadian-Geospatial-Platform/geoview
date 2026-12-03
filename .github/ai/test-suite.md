@@ -27,6 +27,10 @@ Read only the linked section of each doc: search for its heading and read to the
 
 - Put `Test.assert*` calls in `callbackAssert`, never in the execution `callback`; return observations for assertion, use `callbackFinalize` for cleanup, and match `Test<T>` to the result.
 - Use `test.addStep`, generated IDs, shared constants, instance helpers and `testError` for expected errors.
+- **Comment the test logic** in all three callbacks; `test.addStep()` does not count as a comment. Every setup
+  block and every group of assertions needs a `//` comment saying what it proves and why the expected value is
+  correct ([Comment the Test Logic](../../docs/app/testing/creating-tests.md#comment-the-test-logic)).
+  Before finishing, reread each new or changed test and fill gaps; reviewers have repeatedly flagged this.
 - Shared readonly test constants live in `TestConstants` in `testers/constants.ts`; tester-specific constants stay with their tester.
 - Map-state-changing tests run sequentially after independent parallel tests.
 - When `onLaunchTestSuite()` calls change, review and update `getDescriptionAsHtml()` to reflect the

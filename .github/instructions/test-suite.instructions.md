@@ -9,6 +9,7 @@ Canonical sections (search the named heading and read only that section):
 Task routing: [test-suite.md](../ai/test-suite.md) → **Enforcement reminders**.
 
 - Custom in-browser framework, not Jest; do not change tests/core for ordinary feature tests.
+- **Comment every test (required, often missed):** `test.addStep()` is a UI progress label, NOT a code comment. Add `//` comments before each setup/trigger block in `callback`, above each group of related assertions in `callbackAssert` (state the expected behavior and why), and for cleanup order in `callbackFinalize`. Explain non-obvious inputs and magic values. See [Comment the Test Logic](../../docs/app/testing/creating-tests.md#comment-the-test-logic).
 - Execute the subject in `callback` (return observations for `test()`, throw the expected error for `testError()`); put `Test.assert*` calls in `callbackAssert`, never in `callback`.
 - Use `callbackFinalize` for cleanup and use shared helpers/constants.
 - Never replace or monkey-patch shared methods, module singletons, prototypes, or globals just to observe test behavior. Prefer existing read-only instrumentation or observable behavior; if a patch is genuinely unavoidable, document why, isolate it from concurrent tests, and restore the original in `callbackFinalize`.

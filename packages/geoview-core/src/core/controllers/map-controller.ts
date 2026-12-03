@@ -1,6 +1,7 @@
 import type { Root } from 'react-dom/client';
 import type { Pixel } from 'ol/pixel';
 import type { Coordinate } from 'ol/coordinate';
+import { toDegrees } from 'ol/math';
 import type { OverviewMap as OLOverviewMap } from 'ol/control';
 import type { Type as OLGeomType } from 'ol/geom/Geometry';
 import DragPan from 'ol/interaction/DragPan';
@@ -1094,10 +1095,11 @@ export class MapController extends AbstractMapViewerController {
    * Toggles the coordinate info display on or off.
    *
    * When toggled on, clicking the map will display coordinate information such as UTM zone, NTS sheet, and altitude.
+   * Enabling before the first map click adds a placeholder entry to the Details panel.
    * When toggled off, any existing details coordinate info is removed from the details store.
    * The clicked coordinates themselves remain in the map store.
    *
-   * @param abortSignal - Optional AbortSignal to cancel the fetch requests if needed
+   * @param abortSignal - Signal to cancel any in-flight coordinate info fetch
    */
   toggleCoordinateInfoEnabled(abortSignal: AbortSignal): void {
     // Get the state value
@@ -1118,11 +1120,14 @@ export class MapController extends AbstractMapViewerController {
       return;
     }
 
-    // If toggling it off
-    if (!newCoordinateInfoEnabledState) {
-      // Remove coordinate info layer when disabled
-      this.getControllersRegistry().detailsController.deleteFeatureInfo(LAYER_PATH_COORDINATE_INFO);
+    // If activating before any map click, add the empty entry so it is listed and shows placeholders until a click
+    if (newCoordinateInfoEnabledState) {
+      updateStoreCoordinateInfoLayer(this.getMapId(), [], 'init');
+      return;
     }
+
+    // Toggling it off, remove coordinate info layer
+    this.getControllersRegistry().detailsController.deleteFeatureInfo(LAYER_PATH_COORDINATE_INFO);
   }
 
   /**
@@ -1381,7 +1386,8 @@ export class MapController extends AbstractMapViewerController {
         homeView: getStoreMapHomeView(mapId),
         enableRotation: storeViewSettings?.enableRotation !== undefined ? storeViewSettings.enableRotation : undefined,
         initialClickCoordinate: this.getControllersRegistry().layerSetController.getLastQueryLonLat(),
-        rotation: getStoreMapRotation(mapId),
+        // The store keeps radians, the config expects whole degrees within ]-360, 360[ (schema integer range)
+        rotation: Math.round(toDegrees(getStoreMapRotation(mapId))) % 360,
         minZoom: currentView.getMinZoom(),
         maxZoom: currentView.getMaxZoom(),
         maxExtent: storeViewSettings?.maxExtent,
@@ -1820,7 +1826,7 @@ export class MapController extends AbstractMapViewerController {
         // Get the data projection
         const dataProjection = layer.getDataProjection();
 
-        // If the projection of the layer isn't the same of the map projection, it means the vector tile layer won't be reprojected, show a warning
+        // Reprojected vector tiles may render differently from their source projection.
         if (dataProjection && dataProjection.getCode() !== event.projection.getCode()) {
           // Log
           this.getMapViewer().notifications.showWarning('warning.layer.vectorTileUnsupportedProjection', {
