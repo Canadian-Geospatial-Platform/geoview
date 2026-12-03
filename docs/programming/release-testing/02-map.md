@@ -26,12 +26,18 @@ Other layer types retain their dedicated checks in [08 — Layers](08-layers.md#
 
 | Test                            | Description                            | Steps                                                             | Expected Result                                      | Auto |
 | ------------------------------- | -------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------- | ---- |
-| 3978 — North pole visible       | Pole icon shown when visible           | 1. On Map 1, zoom out fully                                       | North pole icon is visible (not the arrow)           | M    |
-| 3978 — Arrow on zoom in         | Arrow appears when pole exits viewport | 1. On Map 1, zoom in until the north pole is outside the viewport | North arrow appears pointing toward the pole         | M    |
-| 3978 — Pole returns on zoom out | Pole icon reappears                    | 1. Zoom back out on Map 1                                         | North pole icon reappears; arrow disappears          | M    |
-| 3857 — No north pole            | WM cannot display pole                 | 1. Check Map 2                                                    | North pole is never shown                            | C    |
-| 3857 — Arrow always up          | Arrow points up without rotation       | 1. On Map 2, check north arrow without rotation                   | Arrow points up (or is hidden if north is always up) | C    |
-| 3573 — No north pole or arrow   | Pole is center of projection           | 1. Check Map 3                                                    | Neither north pole icon nor arrow is displayed       | C    |
+| 3978 — North pole visible       | Pole icon shown when visible           | 1. On Map 1, zoom out fully                                       | North pole icon is visible (not the arrow)           | A    |
+| 3978 — Arrow on zoom in         | Arrow appears when pole exits viewport | 1. On Map 1, zoom in until the north pole is outside the viewport | North arrow appears pointing toward the pole         | A    |
+| 3978 — Pole returns on zoom out | Pole icon reappears                    | 1. Zoom back out on Map 1                                         | North pole icon reappears; arrow disappears          | A    |
+| 3857 — No north pole            | WM cannot display pole                 | 1. Check Map 2                                                    | North pole is never shown                            | A    |
+| 3857 — Arrow always up          | Arrow points up without rotation       | 1. On Map 2, check north arrow without rotation                   | Arrow points up (or is hidden if north is always up) | A    |
+| 3573 — No north pole or arrow   | Pole is center of projection           | 1. Check Map 3                                                    | Neither north pole icon nor arrow is displayed       | A    |
+
+**Automation:** Map Functions runs `testNorthPoleAndArrow(3978 / 3857 / 3573)` sequentially on its
+assigned viewer. It checks rendered LCC pole/arrow transitions and the arrow's screen-space direction,
+then checks two views in each other projection, including the polar pole inside the canvas. It restores
+the incoming projection, view and Fix North state. The non-LCC checks sample views rather than proving
+visibility for every possible view or testing separate map initializations.
 
 ## Map Rotation
 

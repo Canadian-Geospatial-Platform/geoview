@@ -87,6 +87,11 @@ Read only the linked section of each doc: search for its heading and read to the
   layer-filtered feature hit detection at the independently projected pixel, not only canvas presence or
   loaded status. Restore the current View after switching back (projection changes replace the View object).
   See the [projection coverage and limits](../../docs/programming/release-testing/02-map.md#projections).
+- North indicator tests must distinguish the pole marker's CSS visibility from clipping by the map viewport:
+  the LCC overlay can be CSS-visible but off-screen. Compare the rendered arrow transform with the projected
+  pole direction in screen pixels, and restore the current View after projection changes.
+  See [north indicator coverage](../../docs/programming/release-testing/02-map.md#north-pole--north-arrow)
+  and `MapTester.testNorthPoleAndArrow`.
 - Notification tests must stay on the assigned viewer. The badge sums repetition counts, not just errors,
   and opening the panel acknowledges that displayed count. Check the badge before opening when testing delivery.
   Panel rows use `li`, severity SVGs and repetition spans; the popover is in the viewer shell.
