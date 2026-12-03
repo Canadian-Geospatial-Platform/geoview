@@ -131,16 +131,23 @@ Use the buttons above Map 1 to test both paths.
 
 | Test               | Description                   | Steps                                                                                                     | Expected Result                                                    | Auto |
 | ------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---- |
-| Badge count        | Badge shows error count       | 1. On Map 1, check notification badge (bad layer generates error on load)                                 | Notification badge shows a count                                   | C    |
-| Panel opens        | Click icon opens panel        | 1. Click the notifications icon in the app bar                                                            | Panel opens with listed notifications                              | M    |
-| Message types      | Correct icons per type        | 1. Click each "Message" button (Success, Info, Warning, Error)<br>2. Open the notifications panel         | Correct icons: success=green, error=red, warning=orange, info=blue | M    |
-| Snackbar appears   | Transient popup shown         | 1. Click a "Message" button                                                                               | Snackbar popup appears at the bottom and auto-dismisses            | M    |
-| Notification only  | No snackbar for silent notif  | 1. Click a "Notification only" button<br>2. Verify no snackbar appears<br>3. Open the notifications panel | No snackbar shown; entry appears in notifications panel            | M    |
-| Stacking           | Repeated messages stack       | 1. Click the same button multiple times                                                                   | Repetition count badge shown (no duplicates)                       | C    |
-| Remove individual  | Single notification removable | 1. Click the X on a notification                                                                          | Notification removed, count updates                                | M    |
-| Remove all         | Bulk removal works            | 1. Click "Remove All"                                                                                     | List clears and button disables                                    | M    |
-| Persistence        | Notifications survive close   | 1. Close and reopen the panel                                                                             | Notifications are still listed                                     | C    |
+| Badge count        | Badge shows notification count | 1. On Map 1, check notification badge (bad layer generates error on load)                                 | Notification badge shows a count                                   | A    |
+| Panel opens        | Click icon opens panel        | 1. Click the notifications icon in the app bar                                                            | Panel opens with listed notifications                              | A    |
+| Message types      | Correct icons per type        | 1. Click each "Message" button (Success, Info, Warning, Error)<br>2. Open the notifications panel         | Correct icons and theme severity colors: success, error, warning, info | A    |
+| Snackbar appears   | Transient popup shown         | 1. Click a "Message" button                                                                               | Snackbar popup appears at the bottom and auto-dismisses            | A    |
+| Notification only  | No snackbar for silent notif  | 1. Click a "Notification only" button<br>2. Verify no snackbar appears<br>3. Open the notifications panel | No snackbar shown; entry appears in notifications panel            | A    |
+| Stacking           | Repeated messages stack       | 1. Click the same button multiple times                                                                   | Repetition count badge shown (no duplicates)                       | A    |
+| Remove individual  | Single notification removable | 1. Click Remove on a notification                                                                        | Notification removed, count updates                                | A    |
+| Remove all         | Bulk removal works            | 1. Click "Remove All"                                                                                     | List clears and button disables                                    | A    |
+| Persistence        | Notifications survive close   | 1. Close and reopen the panel                                                                             | Notifications are still listed                                     | A    |
 | Multi-map snackbar | Snackbar shows on correct map | 1. On this page (Map 1 + Map 2), trigger a snackbar on Map 1<br>2. Trigger a snackbar on Map 2            | Each snackbar appears on its own map, not on the other             | M    |
+
+Automated by `MapTester.testNotificationPanel` and `testNotificationMessage` in the map-functions suite.
+Tests use known unique messages on their assigned Map 4, not an external layer failure. They check
+the rendered badge, rows, severity icons and semantic color classes, real snackbar appearance and
+natural dismissal, notification-only event/queue/DOM absence, repetition counts, actual removal
+controls and close/reopen persistence. Existing history, panel state and focus are restored afterward.
+The cross-viewer snackbar comparison remains manual; each suite inspects only its assigned viewer.
 
 ## Footer Bar Resize (full screen mode only)
 

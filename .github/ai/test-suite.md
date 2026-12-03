@@ -67,6 +67,23 @@ Read only the linked section of each doc: search for its heading and read to the
 
 ### Gotchas & Pitfalls
 
+- Notification tests must stay on the assigned viewer. The badge sums repetition counts, not just errors,
+  and opening the panel acknowledges that displayed count. Check the badge before opening when testing delivery.
+  Panel rows use `li`, severity SVGs and repetition spans; the popover is in the viewer shell.
+  Preserve copied history entries, incoming focus/panel state and unrelated
+  new warnings. Let the real snackbar queue drain instead of truncating it or mocking timers; notification-only
+  absence checks use the existing snackbar event plus queue and DOM observations.
+  See the [Notifications Panel scenarios](../../docs/programming/release-testing/01-global.md#notifications-panel).
+  Duplicate delivery must replace the updated notification object, not mutate it: `NotificationItem` is memoized
+  and otherwise keeps a stale repetition badge while the bell and store counts update. The stacking scenario
+  exercises repeats with the panel already open to catch that identity regression.
+  Read the latest app state after awaiting store availability; capturing it inside a preceding promise callback
+  lets rapid duplicate deliveries overwrite one another when notification updates are immutable.
+  Do not manually replay stranded startup queues as browser setup: the shell must resume its queue when
+  its listener connects. Such a workaround masks a runtime defect and makes focused tests pass while normal
+  runs time out in preparation. See the [shell lifecycle notes](ui-style-a11y-i18n.md#source-navigation-and-translation-workflow).
+  Keep the browser document focused and the pointer off snackbars when checking MUI's own auto-hide behavior;
+  its timer pauses on window blur and snackbar hover, while the shell also owns a delivery-scoped fallback timer.
 - Language-switch tests must check rendered text, not just the store flag. GeoCore name checks use
   `setLanguage(language, true)` and wait for replacement config identity plus loading before reading names.
   Button tooltips portal to the document body: use `DomHelper.waitForButtonTooltip` with exclusive page access

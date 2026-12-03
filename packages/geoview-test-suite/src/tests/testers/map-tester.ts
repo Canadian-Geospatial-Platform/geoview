@@ -36,6 +36,7 @@ import {
   setStoreMapPointerPosition,
 } from 'geoview-core/core/stores/states/map-state';
 import { getStoreLayerOrderedLayerPaths } from 'geoview-core/core/stores/states/layer-state';
+import type { NotificationType } from 'geoview-core/core/components/notifications/notifications';
 import type { GeolocatorSearchDelegate, GeolocatorSearchEvent } from 'geoview-core/core/controllers/map-controller';
 import { cleanPostalCode } from 'geoview-core/core/components/geolocator/utilities';
 import { getGeoViewStore } from 'geoview-core/core/stores/stores-managers';
@@ -1339,6 +1340,222 @@ export class MapTester extends GVAbstractTester {
 
   // #endregion PUBLIC METHODS - SHARE URL
 
+  // #region PUBLIC METHODS - NOTIFICATIONS
+
+  /**
+   * Tests notification badge, panel entry, repetition, removal or close/reopen persistence.
+   *
+   * @param scenario - The notification-panel behavior to exercise
+   * @returns Named observations captured before cleanup restores incoming history
+   */
+  testNotificationPanel(scenario: NotificationPanelScenario): Promise<Test<NotificationCheck[]>> {
+    // Unique text prevents existing warnings or another test's messages from satisfying the fixture checks.
+    const message = `Notification panel test ${generateId(8)}`;
+    const { uiController } = this.getControllersRegistry();
+    return this.test(
+      `Test Notifications Panel ${scenario}...`,
+      async (test): Promise<NotificationCheck[]> => {
+        // Start with isolated history on this assigned viewer, after existing snackbars have completed naturally.
+        test.addStep('Waiting for map readiness and existing snackbars to finish before preparing Notifications Panel...');
+        await this.#prepareNotifications();
+
+        test.addStep('Adding a known error notification without relying on a failed external layer...');
+        uiController.addNotification({ key: generateId(18), notificationType: 'error', message, count: 1 });
+        await this.#waitForNotificationCount(message, 1);
+        await DomHelper.waitForReactIdle();
+        const checks: NotificationCheck[] = [];
+
+        // Read the badge before opening: opening acknowledges notifications and resets its displayed count.
+        if (scenario === 'badge') {
+          checks.push({ label: 'Closed-panel badge displays one notification', passed: this.#getNotificationBadgeCount() === 1 });
+        }
+
+        const panel = await this.#openNotifications();
+        checks.push({ label: 'Panel opens with the fixture entry', passed: this.#getNotificationRows(panel, message).length === 1 });
+
+        if (scenario === 'stacking') {
+          // Repeat the same severity/text via the real message path, not by manufacturing a count in the store.
+          test.addStep('Sending the same Message twice more and waiting for its grouped repetition count...');
+          uiController.addMessage('error', message);
+          uiController.addMessage('error', message);
+          await this.#waitForNotificationCount(message, 3);
+          await DomHelper.waitForReactIdle();
+          const rows = this.#getNotificationRows(panel, message);
+          const count = rows[0]?.querySelector<HTMLElement>('span[aria-label]');
+          checks.push(
+            { label: 'Repeated messages have one row', passed: rows.length === 1 },
+            { label: 'Repetition badge displays three', passed: count?.textContent?.trim() === '3' },
+            { label: 'Notification badge reflects the repeated total', passed: this.#getNotificationBadgeCount() === 3 }
+          );
+        }
+
+        if (scenario === 'remove' || scenario === 'remove-all') {
+          // A second distinct entry makes individual removal distinguishable from clearing the entire list.
+          test.addStep('Adding a second entry before exercising the real removal control...');
+          const secondMessage = `${message} second`;
+          uiController.addNotification({ key: generateId(18), notificationType: 'info', message: secondMessage, count: 1 });
+          await this.#waitForNotificationCount(secondMessage, 1);
+          await DomHelper.waitForReactIdle();
+          if (scenario === 'remove') {
+            const row = this.#getNotificationRows(panel, message).find((entry): boolean => !entry.textContent?.includes(secondMessage));
+            const remove = row?.querySelector<HTMLButtonElement>('button[aria-describedby]');
+            if (!remove) throw new TestError('The notification row must contain its Remove button');
+
+            // Click the entry's own control and wait for both history and rendered list to update.
+            remove.click();
+            await whenThisThen(
+              (): boolean => !getStoreAppNotifications(this.getMapId()).some((entry): boolean => entry.message === message),
+              TestConstants.UI_STATE_TIMEOUT_MS
+            );
+            await DomHelper.waitForReactIdle();
+            checks.push(
+              { label: 'Only the selected notification is removed', passed: getStoreAppNotifications(this.getMapId()).length === 1 },
+              { label: 'Other notification remains rendered', passed: this.#getNotificationRows(panel, secondMessage).length === 1 },
+              { label: 'Badge updates to one', passed: this.#getNotificationBadgeCount() === 1 }
+            );
+          } else {
+            const removeAll = DomHelper.getGVElementById<HTMLButtonElement>(this.getMapId(), 'notification-remove-all-button');
+            if (!removeAll) throw new TestError('Notifications Panel must contain Remove All');
+            checks.push({ label: 'Remove All is enabled with entries', passed: !removeAll.disabled });
+
+            // Verify the empty UI state as well as the cleared store; bulk removal must disable its own button.
+            removeAll.click();
+            await whenThisThen((): boolean => getStoreAppNotifications(this.getMapId()).length === 0, TestConstants.UI_STATE_TIMEOUT_MS);
+            await DomHelper.waitForReactIdle();
+            checks.push(
+              { label: 'Remove All clears rendered rows', passed: panel.querySelectorAll('li').length === 0 },
+              { label: 'Remove All disables when empty', passed: removeAll.disabled },
+              { label: 'Badge clears when empty', passed: this.#getNotificationBadgeCount() === 0 }
+            );
+          }
+        }
+        if (scenario === 'persistence') {
+          // Closing should acknowledge the panel, not delete its history or replace the entry identity.
+          test.addStep('Closing and reopening Notifications Panel...');
+          const key = getStoreAppNotifications(this.getMapId()).find((entry): boolean => entry.message === message)?.key;
+          await this.#closeNotifications();
+          const reopened = await this.#openNotifications();
+          checks.push(
+            { label: 'Notification survives close/reopen', passed: this.#getNotificationRows(reopened, message).length === 1 },
+            {
+              label: 'Entry identity and count survive close/reopen',
+              passed: getStoreAppNotifications(this.getMapId()).some(
+                (entry): boolean => entry.key === key && entry.message === message && entry.count === 1
+              ),
+            }
+          );
+        }
+        return checks;
+      },
+      (test, checks): void => {
+        // Each named observation is asserted separately so the failing control/state is visible in the test output.
+        checks.forEach((check): void => {
+          test.addStep(`Verifying ${check.label}...`);
+          Test.assertIsEqual(check.passed, true);
+        });
+      }
+    );
+  }
+
+  /**
+   * Tests Message severity icons and natural snackbar dismissal, or notification-only delivery.
+   *
+   * @param type - The severity sent through the notification API
+   * @param snackbar - Whether to use Message delivery instead of a panel-only notification
+   * @returns Named icon, delivery and dismissal observations
+   */
+  testNotificationMessage(type: NotificationType, snackbar: boolean): Promise<Test<NotificationCheck[]>> {
+    const message = `Notification message test ${type} ${generateId(8)}`;
+    const { uiController } = this.getControllersRegistry();
+    const { notifications } = this.getMapViewer();
+    let observedOpen = 0;
+
+    // Use the existing read-only event rather than replacing clipboard, timers, notification methods or globals.
+    const onOpen: Parameters<typeof notifications.onSnackbarOpen>[0] = (): void => {
+      observedOpen += 1;
+    };
+    return this.test(
+      `Test ${snackbar ? 'Message' : 'Notification only'} ${type} icon and snackbar delivery...`,
+      async (test): Promise<NotificationCheck[]> => {
+        // Make incoming-queue waits visible before fixture delivery, rather than appearing to hang without a step.
+        test.addStep('Waiting for map readiness and existing snackbars to finish before sending the fixture...');
+        await this.#prepareNotifications();
+
+        // Attach after old snackbars drain so unrelated startup warnings cannot count as this test's delivery.
+        notifications.onSnackbarOpen(onOpen);
+        test.addStep(`Sending ${type} through the ${snackbar ? 'Message' : 'notification-only'} API...`);
+        if (snackbar) uiController.addMessage(type, message);
+        else {
+          // Exercise the public panel-only method family, not a fabricated store update.
+          const addNotification = {
+            success: (): void => notifications.addNotificationSuccess(message),
+            info: (): void => notifications.addNotificationMessage(message),
+            warning: (): void => notifications.addNotificationWarning(message),
+            error: (): void => notifications.addNotificationError(message),
+          };
+          addNotification[type]();
+        }
+        await this.#waitForNotificationCount(message, 1);
+        const checks: NotificationCheck[] = [];
+        if (snackbar) {
+          // Observe the rendered popup before opening the panel; opening must not be mistaken for snackbar delivery.
+          const popup = await whenThisThen((): HTMLElement | undefined => {
+            const element = DomHelper.getGVElementById(this.getMapId(), 'snackbar');
+            return element?.textContent?.includes(message) ? element : undefined;
+          }, TestConstants.UI_STATE_TIMEOUT_MS);
+          if (!popup) throw new TestError('Message must render its snackbar');
+          checks.push({ label: 'Message renders its snackbar', passed: popup.textContent?.includes(message) === true });
+          checks.push({
+            label: 'Snackbar uses the bottom-center viewer anchor',
+            passed: popup.classList.contains('MuiSnackbar-anchorOriginBottomCenter') && window.getComputedStyle(popup).bottom === '40px',
+          });
+
+          // Let production timers dismiss it; clicking Close would not verify auto-dismissal.
+          test.addStep('Waiting for the real snackbar to auto-dismiss without clicking Close...');
+          await this.#waitForSnackbarIdle();
+          checks.push({ label: 'Message emitted exactly one snackbar', passed: observedOpen === 1 });
+        } else {
+          // Store readiness and React idle settle the synchronous panel-only path; inspect event, queue and DOM absence together.
+          await DomHelper.waitForReactIdle();
+          checks.push({
+            label: 'Notification-only delivery produces no snackbar',
+            passed:
+              observedOpen === 0 &&
+              notifications.snackbarMessageQueue.length === 0 &&
+              !DomHelper.getGVElementById(this.getMapId(), 'snackbar'),
+          });
+        }
+        const panel = await this.#openNotifications();
+        const row = this.#getNotificationRows(panel, message)[0];
+        const icons = { success: 'CheckCircleIcon', info: 'InfoIcon', warning: 'WarningIcon', error: 'ErrorIcon' };
+        const icon = row?.querySelector<SVGElement>(`svg[data-testid="${icons[type]}"]`);
+
+        // MUI severity classes select the current theme's semantic color, rather than a hard-coded hex that breaks other themes.
+        checks.push(
+          { label: 'Delivery persists one panel entry', passed: this.#getNotificationRows(panel, message).length === 1 },
+          {
+            label: `${type} has its correct icon and theme severity color`,
+            passed: !!icon?.classList.contains(`MuiSvgIcon-color${type[0].toUpperCase()}${type.slice(1)}`),
+          }
+        );
+        return checks;
+      },
+      (test, checks): void => {
+        // Verify popup behavior and persistent panel behavior independently; neither substitutes for the other.
+        checks.forEach((check): void => {
+          test.addStep(`Verifying ${check.label}...`);
+          Test.assertIsEqual(check.passed, true);
+        });
+      },
+      (): void => {
+        // Stop observing before restoration, and always remove the fixture even when delivery or rendering failed.
+        notifications.offSnackbarOpen(onOpen);
+      }
+    );
+  }
+
+  // #endregion PUBLIC METHODS - NOTIFICATIONS
+
   /**
    * Tests creating a custom footer bar tab.
    *
@@ -1926,6 +2143,115 @@ export class MapTester extends GVAbstractTester {
   }
 
   // #endregion PRIVATE METHODS - MEASUREMENT
+
+  // #region PRIVATE METHODS - NOTIFICATIONS
+
+  /**
+   * Settles incoming UI activity and temporarily clears notification history for deterministic fixtures.
+   *
+   * @returns A promise resolving when the assigned viewer has empty settled history
+   */
+  async #prepareNotifications(): Promise<void> {
+    await this.getMapViewer().waitForMapReady();
+    await this.#waitForSnackbarIdle();
+    await this.#closeNotifications();
+    // An existing panel focus owner can immediately dismiss the notification popover; release it for this fixture.
+    this.getControllersRegistry().uiController.disableFocusTrap('no-focus');
+    this.getControllersRegistry().uiController.removeAllNotifications();
+    await DomHelper.waitForReactIdle();
+  }
+
+  /**
+   * Waits for the assigned viewer's snackbar queue and rendered popup to finish naturally.
+   *
+   * @returns A promise resolving when no snackbar remains
+   */
+  async #waitForSnackbarIdle(): Promise<void> {
+    await whenThisThen(
+      (): boolean =>
+        this.getMapViewer().notifications.snackbarMessageQueue.length === 0 && !DomHelper.getGVElementById(this.getMapId(), 'snackbar')
+    );
+  }
+
+  /**
+   * Waits for a fixture message's persistent repetition count.
+   *
+   * @param message - The exact fixture text
+   * @param count - The expected repetition count
+   * @returns A promise resolving when the asynchronous controller/store operation has completed
+   */
+  async #waitForNotificationCount(message: string, count: number): Promise<void> {
+    await whenThisThen(
+      (): boolean => getStoreAppNotifications(this.getMapId()).some((entry): boolean => entry.message === message && entry.count === count),
+      TestConstants.UI_STATE_TIMEOUT_MS
+    );
+  }
+
+  /**
+   * Reads this viewer's visible notification badge count.
+   *
+   * @returns The numeric badge count, or zero when its empty badge is hidden
+   */
+  #getNotificationBadgeCount(): number {
+    const button = DomHelper.getGVElementById(this.getMapId(), 'appBar-notifications-btn');
+    if (!button) throw new TestError('The notification bell must be mounted');
+    const badge = button.querySelector<HTMLElement>('.MuiBadge-badge');
+    if (!badge) throw new TestError('The notification bell must contain its badge');
+    return badge.classList.contains('MuiBadge-invisible') ? 0 : Number(badge.textContent);
+  }
+
+  /**
+   * Finds rendered fixture rows within the assigned viewer's notification panel.
+   *
+   * @param panel - The assigned viewer's open panel
+   * @param message - The fixture text to find
+   * @returns Matching list rows
+   */
+  #getNotificationRows(panel: HTMLElement, message: string): HTMLElement[] {
+    if (!DomHelper.getGVRootElement(this.getMapId()).contains(panel)) {
+      throw new TestError('Notification rows must belong to the assigned viewer');
+    }
+    return [...panel.querySelectorAll<HTMLElement>('li')].filter((row): boolean => row.textContent?.includes(message) === true);
+  }
+
+  /**
+   * Opens the assigned viewer's notification popover through its bell.
+   *
+   * @returns The mounted notification panel
+   */
+  async #openNotifications(): Promise<HTMLElement> {
+    const mapId = this.getMapId();
+    const existing = DomHelper.getGVElementById(mapId, 'notification-dialog');
+    if (existing) return existing;
+    const bell = DomHelper.getGVElementById<HTMLButtonElement>(mapId, 'appBar-notifications-btn');
+    if (!bell) throw new TestError('The notification bell must be mounted');
+
+    // The popover portal lives in this viewer's shell, so no page-wide dialog lookup is needed.
+    bell.click();
+    const panel = await whenThisThen(
+      (): HTMLElement | undefined => DomHelper.getGVElementById(mapId, 'notification-dialog'),
+      TestConstants.UI_STATE_TIMEOUT_MS
+    );
+    if (!panel) throw new TestError('Notification panel did not open');
+    await DomHelper.waitForReactIdle();
+    return panel;
+  }
+
+  /**
+   * Closes the assigned viewer's notification popover through its header control.
+   *
+   * @returns A promise resolving when the popover has unmounted
+   */
+  async #closeNotifications(): Promise<void> {
+    const mapId = this.getMapId();
+    if (!DomHelper.getGVElementById(mapId, 'notification-dialog')) return;
+    const close = DomHelper.getGVElementById<HTMLButtonElement>(mapId, 'notification-close-button');
+    if (!close) throw new TestError('The open notification panel must contain Close');
+    close.click();
+    await whenThisThen((): boolean => !DomHelper.getGVElementById(mapId, 'notification-dialog'), TestConstants.UI_STATE_TIMEOUT_MS);
+  }
+
+  // #endregion PRIVATE METHODS - NOTIFICATIONS
 
   // #region PRIVATE METHODS - SHARE URL
 
@@ -2715,6 +3041,12 @@ type TypeMeasurementReprojectionResult = {
   /** Whether the active measurement sketch stopped on the first switch. */
   isSketchStopped: boolean;
 };
+
+/** Supported notification-panel checklist scenarios. */
+type NotificationPanelScenario = 'badge' | 'open' | 'stacking' | 'remove' | 'remove-all' | 'persistence';
+
+/** A named observation verified in the test assertion callback. */
+type NotificationCheck = { label: string; passed: boolean };
 
 /** Host sharing configuration and rendered button observations. */
 type ShareButtonResult = { attribute: boolean; sharedMode: boolean; button: boolean };
