@@ -41,18 +41,6 @@ type CoordinateData = {
 };
 
 /**
- * Returns a field value from a coordinate feature.
- *
- * @param feature - The coordinate feature
- * @param fieldName - The coordinate field name
- * @returns The field value as a string, when available
- */
-function getCoordinateFeatureField(feature: TypeFeatureInfoEntry | undefined, fieldName: string): string | undefined {
-  const field = feature?.fieldInfo[fieldName];
-  return field?.value?.toString();
-}
-
-/**
  * Extracts coordinate data from the map click and coordinate feature.
  *
  * @param feature - The coordinate feature
@@ -63,11 +51,11 @@ function getCoordinateData(feature: TypeFeatureInfoEntry | undefined, clickCoord
   return {
     lat: clickCoordinates ? parseFloat(clickCoordinates.lonlat[1]?.toString() || '0') : undefined,
     lng: clickCoordinates ? parseFloat(clickCoordinates.lonlat[0]?.toString() || '0') : undefined,
-    utmZone: getCoordinateFeatureField(feature, 'utmZone'),
-    easting: getCoordinateFeatureField(feature, 'easting'),
-    northing: getCoordinateFeatureField(feature, 'northing'),
-    ntsMapsheet: getCoordinateFeatureField(feature, 'ntsMapsheet'),
-    elevation: getCoordinateFeatureField(feature, 'elevation'),
+    utmZone: feature?.fieldInfo['utmZone']?.value?.toString(),
+    easting: feature?.fieldInfo['easting']?.value?.toString(),
+    northing: feature?.fieldInfo['northing']?.value?.toString(),
+    ntsMapsheet: feature?.fieldInfo['ntsMapsheet']?.value?.toString(),
+    elevation: feature?.fieldInfo['elevation']?.value?.toString(),
   };
 }
 
