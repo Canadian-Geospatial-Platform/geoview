@@ -63,6 +63,7 @@ These are the most commonly missed issues:
 - [ ] Class/interface/type properties use single-line `/** */` comments, NOT `//` line comments
 - [ ] No multi-line `/** */` on properties that need only a one-liner
 - [ ] Module-level constants use `/** */`, not `//`
+- [ ] **Test files** (`geoview-test-suite`): every setup block and every assertion group has a `//` comment explaining what it proves; `test.addStep()` messages do not count ([Comment the Test Logic](../../docs/app/testing/creating-tests.md#comment-the-test-logic))
 
 #### 6. JSDoc Tag Quality
 

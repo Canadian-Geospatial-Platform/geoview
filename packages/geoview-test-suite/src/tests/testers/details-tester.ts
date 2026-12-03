@@ -69,6 +69,7 @@ export class DetailsTester extends GVAbstractTester {
         await this.toggleAppbarTabDetails(test, true);
         const toggle = DomHelper.Details.getCoordinateInfoToggle(mapId);
         if (!toggle) throw new Error('Coordinate information toggle was not rendered');
+
         // The switch remains available before a map click so users can opt in ahead of time.
         const toggleAvailableBeforeClick = !toggle.disabled;
 
@@ -94,6 +95,7 @@ export class DetailsTester extends GVAbstractTester {
         await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.QUEBEC_LONLAT);
         const second = await this.#readCoordinateInfo(TestConstants.QUEBEC_LONLAT, toggle);
 
+        // Turn the tool off through the real input; the next checks prove the panel and feature are cleared.
         test.addStep('Disabling coordinate information and clicking while it is disabled...');
         toggle.click();
         await DomHelper.waitForReactIdle();
@@ -140,6 +142,7 @@ export class DetailsTester extends GVAbstractTester {
         Test.assertIsEqual(result.featureAbsentAfterDisabledClick, true);
 
         test.addStep('Verifying decimal and DMS coordinates match each clicked location...');
+
         // Pair each captured state with the click that should have produced it.
         const coordinates = [TestConstants.OTTAWA_LONLAT, TestConstants.QUEBEC_LONLAT, TestConstants.ALBERTA_CENTER_LONLAT];
         [result.first, result.second, result.reenabled].forEach((observation, index) => {
