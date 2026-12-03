@@ -12,6 +12,7 @@ Cross-feature interactions between projection switches and other features (geome
 | ----------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
 | Draw geometry           | Geometry created on map       | 1. On Map 1, use the drawer to draw a point, line, or polygon                                    | Geometry appears on the map at the drawn location                                                                                                       | M    |
 | Reproject with geometry | Geometry reprojects correctly | 1. On Map 1, draw a geometry in LCC (3978)<br>2. Switch to WM (3857) using the projection button | Drawn geometry reprojects correctly and remains at the same geographic location (DrawerController transforms all geometries via `geometry.transform()`) | M    |
+| Drawer measurements | Geodesic labels survive projection changes | 1. On Map 1, draw a line, polygon, and circle in EPSG:3978 and note their labels<br>2. Compare matching line and polygon measurements with Measure<br>3. Switch to EPSG:3857 and back<br>4. Undo/redo a drawing | Length, perimeter, and area labels remain consistent within displayed rounding in both projections and after history restoration | M |
 
 ## Data Table & Projection
 

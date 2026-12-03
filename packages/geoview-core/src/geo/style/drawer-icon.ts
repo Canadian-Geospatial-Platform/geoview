@@ -21,13 +21,19 @@ export interface DrawerIconOptions extends IconOptions {
  */
 export class DrawerIcon extends OLIcon {
   /** The stroke color used in the icon's SVG */
-  #strokeColor?: string;
+  #strokeColor: string;
 
   /** The stroke width used in the icon's SVG */
-  #strokeWidth?: number;
+  #strokeWidth: number;
 
   /** The fill color used in the icon's SVG */
-  #fillColor?: string;
+  #fillColor: string;
+
+  /** Icon options not exposed by OpenLayers getters. */
+  #iconOptions: Pick<
+    IconOptions,
+    'anchor' | 'anchorOrigin' | 'anchorXUnits' | 'anchorYUnits' | 'crossOrigin' | 'referrerPolicy' | 'offset' | 'offsetOrigin' | 'size'
+  >;
 
   /** Base icon size used for scale calculations */
   static readonly BASE_ICON_SIZE: number = 24;
@@ -44,6 +50,60 @@ export class DrawerIcon extends OLIcon {
     this.#strokeColor = strokeColor || '#000000';
     this.#strokeWidth = strokeWidth || 1.3;
     this.#fillColor = fillColor || '#ffffff';
+    this.#iconOptions = {
+      anchor: iconOptions.anchor?.slice(),
+      anchorOrigin: iconOptions.anchorOrigin,
+      anchorXUnits: iconOptions.anchorXUnits,
+      anchorYUnits: iconOptions.anchorYUnits,
+      crossOrigin: iconOptions.crossOrigin,
+      referrerPolicy: iconOptions.referrerPolicy,
+      offset: iconOptions.offset?.slice(),
+      offsetOrigin: iconOptions.offsetOrigin,
+      size: iconOptions.size?.slice(),
+    };
+  }
+
+  /**
+   * Clones the icon while preserving its drawing metadata and OpenLayers options.
+   *
+   * @returns An independent DrawerIcon instance
+   */
+  override clone(): DrawerIcon {
+    const currentScale = this.getScale();
+    const scale = Array.isArray(currentScale) ? currentScale.slice() : currentScale;
+
+    // OpenLayers retains requested width/height here until the image loads, as used by Icon.clone().
+    // eslint-disable-next-line no-underscore-dangle
+    const pendingSize = this.initialOptions_;
+    return new DrawerIcon({
+      ...this.#iconOptions,
+      anchor: this.#iconOptions.anchor?.slice(),
+      offset: this.#iconOptions.offset?.slice(),
+      size: this.#iconOptions.size?.slice(),
+      src: this.getSrc(),
+      color: this.getColor()?.slice(),
+      opacity: this.getOpacity(),
+      rotateWithView: this.getRotateWithView(),
+      rotation: this.getRotation(),
+      scale: pendingSize ? undefined : scale,
+      width: pendingSize?.width,
+      height: pendingSize?.height,
+      displacement: this.getDisplacement().slice(),
+      declutterMode: this.getDeclutterMode(),
+      strokeColor: this.#strokeColor,
+      strokeWidth: this.#strokeWidth,
+      fillColor: this.#fillColor,
+    });
+  }
+
+  /**
+   * Sets the icon anchor and retains its original units for cloning.
+   *
+   * @param anchor - The anchor coordinates
+   */
+  override setAnchor(anchor: number[]): void {
+    super.setAnchor(anchor);
+    this.#iconOptions.anchor = anchor.slice();
   }
 
   /**

@@ -759,6 +759,12 @@ const mapViewer = cgpv.api.getMapViewer('mapId');
 }
 ```
 
+### Measurements and History
+
+Drawer labels show geodesic lengths, perimeters, and areas in the current map projection. Drawing history preserves styles and the
+measurement visibility setting when features are restored. For implementation notes, see
+[Drawer runtime](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/packages.md#drawer-runtime).
+
 ### Keyboard Shortcuts
 
 The Drawer package provides comprehensive keyboard shortcuts for efficient drawing and editing. These shortcuts (except undo/redo/escape) can be toggled on/off via the shortcuts button in the drawer toolbar, with the backtick key \`, or programmatically via `DrawerController.setShortcutsEnabled()`.
@@ -789,7 +795,8 @@ When keyboard navigation is enabled (crosshair mode), the Drawer tool provides e
 
 - **Multi-vertex geometries** (LineString, Polygon): Press **Enter** or **Spacebar** to add a vertex at the crosshair position. Press **Shift+Enter** or **Shift+Spacebar** to finish the geometry.
 - **Two-coordinate geometries** (Circle, Rectangle, Star): Press **Enter** or **Spacebar** to set the first coordinate (center or first corner). A marker visualizes the pending coordinate. Press **Enter** or **Spacebar** again to set the second coordinate (edge or opposite corner), completing the geometry automatically.
-- **Point and Text geometries**: Press **Enter** or **Spacebar** to place the feature at the crosshair position.
+- **Point geometries**: Press **Enter** or **Spacebar** to place the feature at the crosshair position.
+- **Text geometries**: Press **Enter** or **Spacebar** to place text at the crosshair and open its editor. Type your text and press **Shift+Enter** to add a line. Finishing takes two steps: press **Enter** to finish entering the text (the text stays selected, so you can move or resize it), then **Esc** to finish creating the feature. There is no one-step finish: pressing **Esc** before **Enter** closes the editor without applying your typing, so the feature keeps the default text (or its previous text when editing existing text). The crosshair stays active, so the next feature can be placed right away. The on-map hint (mouse and keyboard versions) describes the complete sequence and is announced by screen readers.
 - **Text geometry behavior**: Text features default to horizontal orientation (rotation=0) when created via keyboard, regardless of the style state.
 
 #### Editing with Crosshairs

@@ -22,6 +22,7 @@ Config: `configs/navigator/demos/15-package-drawer.json`
 | Draw Rectangle  | Rectangle created on the map    | 1. Select Rectangle<br>2. Draw a rectangle on the map | Rectangle is created                       | M    |
 | Draw Circle     | Circle created on the map       | 1. Select Circle<br>2. Draw a circle on the map       | Circle is created                          | M    |
 | Draw Star       | Star shape created              | 1. Select Star geometry<br>2. Click the map           | A star shape is created                    | M    |
+| Cancel Star sketch | Undo the first Star point | 1. Click once to start a Star<br>2. Press Ctrl+Z<br>3. Repeat with Backspace<br>4. Draw another Star | Each key cancels the sketch without an error; the next Star can be drawn normally | M |
 | Draw Text       | Text can be placed on map       | 1. Select Text<br>2. Click the map                    | Text can be placed at the clicked location | M    |
 | Stop draw mode  | Drawing mode deactivates        | 1. Click Draw again to stop                           | Drawing mode deactivates                   | M    |
 
@@ -35,6 +36,7 @@ Config: `configs/navigator/demos/15-package-drawer.json`
 | Snap         | Drawn geometries snap to nearby features       | 1. Toggle Snap<br>2. Draw near an existing feature   | Drawn geometries snap to nearby features/vertices   | M    |
 | Undo / Redo  | Undo reverts, Redo restores                    | 1. Draw a geometry<br>2. Click Undo<br>3. Click Redo | Undo reverts the action; Redo restores it           | M    |
 | Measurements | Length/area labels match Measure totals | 1. Draw a line and polygon and toggle Measurements<br>2. Compare with Measure totals on light/dark map content<br>3. Hide/show, edit and undo/redo<br>4. Import a line/polygon into a static map | Labels use bold 14px sans-serif, white text, 70%-black backing, 4px/8px padding, 4px rounded corners and a 6px downward pointer; tool-specific placement remains; styling persists without navbar controls | M |
+| Measurement history | Visibility and overlay ownership survive history | 1. Draw a line and polygon and hide measurements<br>2. Undo/redo, delete/undo, clear/undo, and edit/undo/redo<br>3. Show measurements again<br>4. Repeat the history operations while inspecting the map overlay collection | Restored labels stay hidden until measurements are shown; each drawing has one overlay, and removing a drawing removes its overlay from the map | M |
 | Clear all    | All drawings are removed                       | 1. Draw multiple geometries<br>2. Click Clear        | All drawings are removed                            | M    |
 
 ## Style
@@ -49,7 +51,7 @@ Config: `configs/navigator/demos/15-package-drawer.json`
 
 | Test              | Description                        | Steps                                                 | Expected Result              | Auto |
 | ----------------- | ---------------------------------- | ----------------------------------------------------- | ---------------------------- | ---- |
-| Download drawings | GeoJSON file is saved              | 1. Draw geometries<br>2. Click Download               | A GeoJSON file is saved      | M    |
+| Download drawings | GeoJSON and styles survive history | 1. Draw a line, point, and styled Text<br>2. Download them<br>3. Undo/redo each drawing and edit/undo/redo the Text<br>4. Download again and compare the style properties | Both GeoJSON files download without errors; restored drawings retain their line, icon, and text style properties | M |
 | Upload drawings   | Geometries from file appear on map | 1. Click Upload<br>2. Load a previously exported file | Geometries appear on the map | M    |
 
 ## Config Options
@@ -67,6 +69,8 @@ Shortcuts are toggled on/off with the `` ` `` (backtick) key or the Shortcuts to
 | Test                | Description                           | Steps                                                                 | Expected Result                              | Auto |
 | ------------------- | ------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------- | ---- |
 | Toggle shortcuts    | Shortcuts help activates              | 1. Press `` ` `` to enable optional shortcuts                         | Shortcuts help dialog or indicator activates | M    |
+| Ctrl+M — Focus map  | Viewer shortcut focuses the map       | 1. Focus a drawer control and press `Ctrl+M`<br>2. Return focus to the control and press `Ctrl+Alt+M` (or AltGr+M)<br>3. Check Firefox and macOS where available | Ctrl+M focuses the map and shows the crosshair; Alt-modified input does not trigger map focus | M |
+| Keyboard Text placement | Completion instructions are visible and announced | 1. Enable keyboard navigation and select Text<br>2. Use `Ctrl+M`, then `Enter` or `Space` to place text<br>3. Type text, press `Shift+Enter`, type a second line, press `Enter`, then `Escape`<br>4. Place another text without `Ctrl+M`, type, then press `Escape` without `Enter`<br>5. Press `Escape` with nothing selected<br>6. Repeat with the mouse, then in French with a screen reader | The mouse and keyboard hints explain typing, Shift+Enter for a new line, Enter to finish entering the text, Escape to finish the feature, and that Escape before Enter keeps the default text; the screen reader announces the same instructions; after `Enter` the text keeps both lines with handles surrounding them, and `Escape` finishes the feature and is ready for the next text; `Escape` without `Enter` finishes with the default text; the crosshair stays active throughout; Escape with nothing selected returns focus to Toggle Drawing | M |
 | D — Toggle Draw     | Draw mode toggles on/off              | 1. Press `D`                                                          | Draw mode toggles on/off                     | M    |
 | E — Toggle Edit     | Edit mode toggles on/off              | 1. Press `E`                                                          | Edit mode toggles on/off                     | M    |
 | G — Cycle Geometry  | Geometry type cycles forward/backward | 1. Press `G` to cycle forward<br>2. Press `Shift+G` to cycle backward | Geometry type cycles through available types | M    |
@@ -84,6 +88,6 @@ Shortcuts are toggled on/off with the `` ` `` (backtick) key or the Shortcuts to
 
 | Test                 | Description                                   | Steps                                                              | Expected Result                                                 | Auto |
 | -------------------- | --------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------- | ---- |
-| Switch with drawings | Drawings reproject correctly                  | 1. Draw geometries<br>2. Switch projection                         | All drawings reproject correctly and remain in correct location | M    |
+| Switch with drawings | Drawings and measurements reproject correctly | 1. Draw a line, polygon, and circle in EPSG:3978<br>2. Note their measurements and compare with Measure<br>3. Switch to EPSG:3857 and back<br>4. Undo/redo and check the labels again | Drawings remain in the same geographic location; geodesic lengths, perimeters, and areas remain consistent within displayed rounding | M |
 | Switch while drawing | In-progress drawing handles switch gracefully | 1. Start drawing a geometry (mid-draw)<br>2. Switch projection     | No crash; geometry is either preserved or reset cleanly         | M    |
 | Switch while editing | Edit state handles switch gracefully          | 1. Enter Edit mode on an existing geometry<br>2. Switch projection | Edit state handles the switch gracefully                        | M    |
