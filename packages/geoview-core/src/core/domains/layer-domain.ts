@@ -533,12 +533,12 @@ export class LayerDomain {
   /**
    * Waits for a layer to be registered and returns the GeoView layer associated to a specific layer path.
    *
-   * Resolves immediately if the layer is already registered; otherwise waits for registration and rejects if its config enters the error state.
+   * Resolves immediately if the layer is already registered; otherwise rejects if its config is already in or enters the error state.
    *
    * @param layerPath - The layer path to the layer's configuration
    * @param timeout - Optional timeout in milliseconds. When provided, the promise will reject if the layer is not registered within the specified time
    * @returns A promise that resolves to a GeoView layer associated to the layer path
-   * @throws {LayerStatusErrorError} When the layer config enters the error state before registration
+   * @throws {LayerStatusErrorError} As a rejected promise when the layer config is already in error or enters error before registration
    * @throws {Error} When the optional timeout expires before registration
    */
   waitForLayerRegistered(layerPath: string, timeout?: number): Promise<AbstractBaseGVLayer> {
@@ -549,7 +549,7 @@ export class LayerDomain {
     // A config can fail before its GeoView layer is added to the registry.
     const existingConfig = this.getLayerEntryConfigIfExists(layerPath);
     if (existingConfig?.layerStatus === 'error') {
-      throw new LayerStatusErrorError(layerPath, existingConfig.getLayerName());
+      return Promise.reject(new LayerStatusErrorError(layerPath, existingConfig.getLayerName()));
     }
 
     return new Promise<AbstractBaseGVLayer>((resolve, reject) => {
