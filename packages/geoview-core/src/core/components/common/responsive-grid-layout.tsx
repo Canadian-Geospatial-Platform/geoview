@@ -454,7 +454,13 @@ const ResponsiveGridLayout = forwardRef(
           if (isGuideOpen) {
             event.stopPropagation();
             event.preventDefault();
-            handleCloseGuide();
+
+            // Closing an auto-opened guide with no content would reopen it, so dismiss the sub-panel as Close does.
+            if (!hasContent && !!guideContentIds?.length) {
+              handleClosePanel();
+            } else {
+              handleCloseGuide();
+            }
             return;
           }
 
@@ -467,7 +473,7 @@ const ResponsiveGridLayout = forwardRef(
           }
         }
       },
-      [isFullScreen, isGuideOpen, isFocusTrap, hasContent, handleEscapeKeyCallback, handleCloseGuide]
+      [isFullScreen, isGuideOpen, isFocusTrap, hasContent, guideContentIds, handleEscapeKeyCallback, handleCloseGuide, handleClosePanel]
     );
 
     // #endregion Handlers
