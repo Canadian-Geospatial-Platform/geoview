@@ -107,7 +107,7 @@
     "focusMap": "Press Ctrl+M to focus the map.",
     "mouse": {
       "point": "Click to place a point.",
-      "text": "Click to place text.",
+      "text": "Click to place text, then type your text. Press Shift+Enter to add a line. Press Enter to finish entering the text (you can then move or resize it), then Esc to finish the feature. Esc before Enter keeps the default text.",
       "center": "Click to set the center.",
       "radius": "Click to set the size and finish. Press Esc to cancel.",
       "firstCorner": "Click to set the first corner.",
@@ -118,7 +118,7 @@
     },
     "keyboard": {
       "point": "Press Enter or Space to place a point at the crosshair.",
-      "text": "Press Enter or Space to place text at the crosshair.",
+      "text": "Press Enter or Space to place text at the crosshair, then type your text. Press Shift+Enter to add a line. Press Enter to finish entering the text (you can then move or resize it), then Esc to finish the feature. Esc before Enter keeps the default text.",
       "center": "Press Enter or Space to set the center at the crosshair.",
       "radius": "Move the crosshair, then press Enter or Space to set the size and finish. Press Esc to cancel.",
       "firstCorner": "Press Enter or Space to set the first corner at the crosshair.",

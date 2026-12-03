@@ -37,6 +37,14 @@ for automated tests rather than treating the test engine as a normal viewer plug
 For packages without a dedicated public section, inspect their entry point and record verified
 shared behavior in the appropriate public doc before adding a routing link here.
 
+### Drawer runtime
+
+Public contract: [Measurements and History](../../docs/app/packages/geoview-core-packages.md#measurements-and-history).
+
+- History snapshots omit measurement overlays; removal detaches them from the map, and updates reuse an already-registered overlay (#3772).
+- `DrawerStyle`, `DrawerText`, and `DrawerIcon` must retain their subclasses and independent metadata when cloned for history (#3772).
+- Drawer measurements use the current map projection; see [measurement projection switches](map-architecture.md#measurement-geometries-and-projection-switches).
+
 ### Swiper runtime
 
 Read [Swiper runtime integration](../../docs/app/packages/geoview-core-packages.md#swiper-runtime-integration).

@@ -1,3 +1,7 @@
+import Feature from 'ol/Feature';
+import Point from 'ol/geom/Point';
+import { Fill, Stroke } from 'ol/style';
+
 import { TestConstants } from './constants';
 import type { TypeLayerStyleConfig, TypePolygonVectorConfig } from 'geoview-core/api/types/map-schema-types';
 import type {
@@ -11,6 +15,9 @@ import { validateAndPingUrl, validateAndPingUrlOGC } from 'geoview-core/core/uti
 import { ResponseError } from 'geoview-core/core/exceptions/core-exceptions';
 import { EsriRenderer, type EsriUniqueValueRenderer } from 'geoview-core/geo/utils/renderer/esri-renderer';
 import { GeoviewRenderer } from 'geoview-core/geo/utils/renderer/geoview-renderer';
+import { DrawerIcon } from 'geoview-core/geo/style/drawer-icon';
+import { DrawerStyle } from 'geoview-core/geo/style/drawer-style';
+import { DrawerText } from 'geoview-core/geo/style/drawer-text';
 import { WfsRenderer } from 'geoview-core/geo/utils/renderer/wfs-renderer';
 import { GeoUtilities, type FetchWithProxyResult } from 'geoview-core/geo/utils/utilities';
 
@@ -32,6 +39,155 @@ export class CoreTester extends GVAbstractTester {
    */
   override getName(): string {
     return 'CoreTester';
+  }
+
+  /**
+   * Tests that history-style clones preserve Drawer text and icon styles independently.
+   *
+   * @returns A promise that resolves with the cloned styles and exported properties
+   */
+  testDrawerStyleHistoryClone(): Promise<Test<TypeDrawerStyleCloneResult>> {
+    return this.test(
+      'Test Drawer history clones preserve drawing styles...',
+      (test) => {
+        test.addStep('Cloning text and icon styles as history and restoring them...');
+        const text = new DrawerText({
+          text: 'History text',
+          fill: new Fill({ color: '#123456' }),
+          stroke: new Stroke({ color: '#abcdef', width: 2 }),
+          bold: true,
+          italic: true,
+          size: 22,
+          fontFamily: 'serif',
+          rotation: 0.5,
+          offsetX: 4,
+          backgroundFill: new Fill({ color: '#fedcba' }),
+        });
+        const hitRenderer = (): void => {};
+        const geometry = new Point([10, 20]);
+        const textStyle = new DrawerStyle({
+          text,
+          geometry,
+          fill: new Fill({ color: '#111111' }),
+          stroke: new Stroke({ color: '#222222', width: 4 }),
+          zIndex: 7,
+          hitDetectionRenderer: hitRenderer,
+        });
+        const textSnapshot = DrawerStyle.cloneStyle(textStyle);
+        if (!(textSnapshot instanceof DrawerStyle)) throw new Error('Expected a single text style snapshot');
+        const restoredText = DrawerStyle.cloneStyle(textSnapshot);
+        if (!(restoredText instanceof DrawerStyle)) throw new Error('Expected a single restored text style');
+        const textFeature = new Feature(new Point([0, 0]));
+        textFeature.setStyle(restoredText);
+
+        const icon = new DrawerIcon({
+          src: `data:image/svg+xml;base64,${CoreTester.PICTURE_FILL_IMAGE_DATA}`,
+          size: [2, 2],
+          anchor: [0.25, 0.75],
+          anchorXUnits: 'fraction',
+          anchorYUnits: 'fraction',
+          scale: 2,
+          rotation: 0.25,
+          strokeColor: '#112233',
+          strokeWidth: 3,
+          fillColor: '#445566',
+        });
+        icon.setAnchor([0.75, 0.25]);
+        const iconSnapshot = DrawerStyle.cloneStyle(new DrawerStyle({ image: icon }));
+        if (!(iconSnapshot instanceof DrawerStyle)) throw new Error('Expected a single icon style snapshot');
+        const restoredIcon = DrawerStyle.cloneStyle(iconSnapshot);
+        if (!(restoredIcon instanceof DrawerStyle)) throw new Error('Expected a single restored icon style');
+        const iconFeature = new Feature(new Point([0, 0]));
+        iconFeature.setStyle(restoredIcon);
+
+        // History snapshots must not share mutable styles with the drawing or another restoration.
+        text.setText('Changed original');
+        text.getFill()?.setColor('#000000');
+        text.getBackgroundFill()?.setColor('#000000');
+        textSnapshot.getDrawerText()?.setBold(false);
+        geometry.setCoordinates([30, 40]);
+        icon.setAnchor([0, 0]);
+        icon.setScale(1);
+        icon.setStrokeColor('#000000');
+        iconSnapshot.getDrawerIcon()?.setFillColor('#ffffff');
+
+        return {
+          restoredText,
+          restoredIcon,
+          textProperties: DrawerStyle.getFeatureStyleProperties(textFeature),
+          iconProperties: DrawerStyle.getFeatureStyleProperties(iconFeature),
+          hitRendererPreserved: restoredText.getHitDetectionRenderer() === hitRenderer,
+        };
+      },
+      (test, result) => {
+        test.addStep('Verifying restored text metadata, style, and geometry...');
+        Test.assertIsInstance(result.restoredText, DrawerStyle);
+        Test.assertIsInstance(result.restoredText.getText(), DrawerText);
+        Test.assertIsEqual(result.textProperties.text, 'History text');
+        Test.assertIsEqual(result.textProperties.textBold, true);
+        Test.assertIsEqual(result.textProperties.textItalic, true);
+        Test.assertIsEqual(result.textProperties.textSize, 22);
+        Test.assertIsEqual(result.textProperties.textFont, 'serif');
+        Test.assertIsEqual(result.textProperties.textColor, '#123456');
+        Test.assertIsEqual(result.textProperties.textHaloColor, '#abcdef');
+        Test.assertIsEqual(result.textProperties.textHaloWidth, 2);
+        Test.assertIsEqual(result.textProperties.textRotation, 0.5);
+        Test.assertIsEqual(result.restoredText.getDrawerText()?.getOffsetX(), 4);
+        Test.assertIsEqual(result.restoredText.getDrawerText()?.getBackgroundFill()?.getColor(), '#fedcba');
+        Test.assertIsEqual(result.restoredText.getFill()?.getColor(), '#111111');
+        Test.assertIsEqual(result.restoredText.getStroke()?.getWidth(), 4);
+        Test.assertIsEqual(result.restoredText.getZIndex(), 7);
+        Test.assertIsEqual(result.hitRendererPreserved, true);
+        const geometry = result.restoredText.getGeometry();
+        Test.assertIsInstance(geometry, Point);
+        Test.assertIsArrayEqual(geometry.getCoordinates(), [10, 20]);
+
+        test.addStep('Verifying restored icon metadata and anchor...');
+        const restoredIcon = result.restoredIcon.getDrawerIcon();
+        Test.assertIsInstance(restoredIcon, DrawerIcon);
+        Test.assertIsEqual(result.iconProperties.iconSrc, `data:image/svg+xml;base64,${CoreTester.PICTURE_FILL_IMAGE_DATA}`);
+        Test.assertIsEqual(result.iconProperties.strokeColor, '#112233');
+        Test.assertIsEqual(result.iconProperties.strokeWidth, 3);
+        Test.assertIsEqual(result.iconProperties.fillColor, '#445566');
+        Test.assertIsEqual(result.iconProperties.iconSize, 48);
+        Test.assertIsEqual(restoredIcon.getRotation(), 0.25);
+        const anchor = restoredIcon.getAnchor();
+        Test.assertIsDefined('restored icon anchor', anchor);
+        Test.assertIsArrayEqual(anchor, [1.5, 0.5]);
+      }
+    );
+  }
+
+  /**
+   * Tests the one-coordinate Star geometry update used when undoing a sketch.
+   *
+   * @returns A promise that resolves with the collapsed and resumed sketch observations
+   */
+  testStarSketchUndoGeometry(): Promise<Test<TypeStarSketchUndoResult>> {
+    return this.test(
+      'Test Star sketch geometry survives undoing its first point...',
+      (test) => {
+        test.addStep('Updating a Star sketch with only its center and then another edge...');
+        const center = [10, 20];
+        const sketch = GeoviewRenderer.getStarGeometryFromSVG([center, [20, 25]]);
+        const collapsed = GeoviewRenderer.getStarGeometryFromSVG([center], sketch);
+        const collapsedCoordinates = collapsed.getCoordinates()[0];
+        const resumed = GeoviewRenderer.getStarGeometryFromSVG([center, [30, 20]], collapsed);
+        const extent = resumed.getExtent();
+        return {
+          reusedGeometry: sketch === collapsed && collapsed === resumed,
+          collapsedCoordinates,
+          resumedHasArea: extent[0] < extent[2] && extent[1] < extent[3],
+        };
+      },
+      (test, result) => {
+        test.addStep('Verifying a degenerate centered sketch can be updated again...');
+        Test.assertIsEqual(result.reusedGeometry, true);
+        Test.assertIsNotEqual(result.collapsedCoordinates.length, 0);
+        result.collapsedCoordinates.forEach((coordinate) => Test.assertIsArrayEqual(coordinate, [10, 20]));
+        Test.assertIsEqual(result.resumedHasArea, true);
+      }
+    );
   }
 
   // #region VALIDATE AND PING URL (SIMPLE)
@@ -593,6 +749,30 @@ export class CoreTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Cloned Drawer styles and their exported properties. */
+interface TypeDrawerStyleCloneResult {
+  /** Restored text style. */
+  restoredText: DrawerStyle;
+  /** Restored icon style. */
+  restoredIcon: DrawerStyle;
+  /** Exported text style properties. */
+  textProperties: ReturnType<typeof DrawerStyle.getFeatureStyleProperties>;
+  /** Exported icon style properties. */
+  iconProperties: ReturnType<typeof DrawerStyle.getFeatureStyleProperties>;
+  /** Whether the custom hit-detection renderer was retained. */
+  hitRendererPreserved: boolean;
+}
+
+/** Observations from collapsing and resuming a Star sketch. */
+interface TypeStarSketchUndoResult {
+  /** Whether each update retained the same geometry instance. */
+  reusedGeometry: boolean;
+  /** Coordinates of the sketch with only its center. */
+  collapsedCoordinates: number[][];
+  /** Whether the resumed sketch has a nonzero extent. */
+  resumedHasArea: boolean;
+}
 
 /** Represents the outcomes of the ESRI picture fill legend regression test. */
 interface TypePictureFillLegendTestResult {

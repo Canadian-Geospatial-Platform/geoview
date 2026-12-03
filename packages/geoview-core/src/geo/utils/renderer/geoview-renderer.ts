@@ -243,7 +243,9 @@ export abstract class GeoviewRenderer {
    */
   static svgPathToGeometry(svgPath: string, coordinates: SketchCoordType, geometry?: SimpleGeometry): Polygon {
     const center = coordinates[0] as number[];
-    const last = coordinates[1] as number[];
+
+    // Circle-mode undo updates the sketch with only its center before aborting.
+    const last = (coordinates[1] as number[] | undefined) ?? center;
     const radius = Math.sqrt((last[0] - center[0]) ** 2 + (last[1] - center[1]) ** 2);
     const angle = Math.atan2(last[1] - center[1], last[0] - center[0]);
 
