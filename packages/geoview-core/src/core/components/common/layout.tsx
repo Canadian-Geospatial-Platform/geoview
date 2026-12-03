@@ -199,7 +199,7 @@ const Layout = forwardRef(
     }));
 
     /**
-     * Restores focus to the map in keyboard navigation mode, or to the selected layer otherwise.
+     * Restores focus to the active crosshair, selected layer, optional fallback, or default no-focus target.
      */
     const handleRightPanelClosed = useCallback((): void => {
       onRightPanelClosed?.();

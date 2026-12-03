@@ -309,8 +309,9 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
   of losing it to `document.body` (#3798). [ResponsiveGridLayout](../../packages/geoview-core/src/core/components/common/responsive-grid-layout.tsx)
   treats a guide-only Escape (no content behind the guide, but guide content configured) as a sub-panel
   dismissal through the same path as Close, rather than only closing the guide — that previously let
-  Escape reopen the guide and strand focus; a second Escape then closes Details and returns to the map
-  via the normal path. Guide/lightbox handlers must take precedence over enclosing panel dismissal.
+  Escape reopen the guide and strand focus. A second Escape closes Details and returns to the map only
+  while the crosshair query's scoped Escape return is preserved; otherwise it returns to the Details
+  app-bar button. Guide/lightbox handlers must take precedence over enclosing panel dismissal.
   [FullScreenDialog](../../packages/geoview-core/src/core/components/common/full-screen-dialog.tsx)
   relies on MUI `onClose` for Escape and the surrounding layout for restoration after exit.
 - [TimeSlider](../../packages/geoview-time-slider/src/time-slider.tsx) defers normal-mode Escape closing

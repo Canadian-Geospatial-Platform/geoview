@@ -42,6 +42,7 @@ Add the test-suite package to your GeoView map configuration:
 The test page's **6 - A11Y and UX** section uses a dedicated map with the local polygon fixture.
 Keep the browser page in the foreground when running keyboard-focus tests.
 Run Group 6 on its own with the page in front, the pointer off the maps, and a real click on Launch to cover navBar fullscreen.
+The reverse-Enable test is skipped in tall windows; to include it, make the window shorter or zoom in, then run Group 6 again.
 
 Tests are triggered from HTML pages. Each map div specifies which suites to run:
 
