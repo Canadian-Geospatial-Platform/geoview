@@ -1329,6 +1329,17 @@ export abstract class DomHelper {
   }
 
   /**
+   * Builds the DOM id for an app bar panel's close button.
+   *
+   * @param mapId - The map identifier
+   * @param panelId - The optional app bar panel identifier
+   * @returns The map-scoped app bar panel close button id
+   */
+  static buildAppBarPanelCloseButtonId(mapId: string, panelId?: string): string {
+    return this.buildGVElementId(mapId, `${CONTAINER_TYPE.APP_BAR}${panelId ? `-${panelId}` : ''}-panel-close-btn`);
+  }
+
+  /**
    * Gets an app bar panel element.
    *
    * @param mapId - The map identifier
@@ -1357,7 +1368,7 @@ export abstract class DomHelper {
    * @returns The app bar panel close button element, if found
    */
   static getAppBarPanelCloseButton(mapId: string, tabId: string): HTMLButtonElement | undefined {
-    return this.getGVElementById<HTMLButtonElement>(mapId, `${CONTAINER_TYPE.APP_BAR}-${tabId}-panel-close-btn`);
+    return this.getGVElementByFullId<HTMLButtonElement>(mapId, this.buildAppBarPanelCloseButtonId(mapId, tabId));
   }
 
   /**

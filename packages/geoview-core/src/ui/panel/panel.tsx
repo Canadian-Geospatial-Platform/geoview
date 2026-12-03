@@ -23,6 +23,7 @@ import { doTimeout } from '@/core/utils/utilities';
 import { logger } from '@/core/utils/logger';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { CONTAINER_TYPE } from '@/core/utils/constant';
+import { DomHelper } from '@/core/utils/dom-helper';
 
 /** Extra milliseconds added to transition duration to ensure CSS transitions fully complete before callbacks fire. */
 const TRANSITION_BUFFER_MS = 50;
@@ -231,7 +232,7 @@ function PanelUI(props: TypePanelAppProps): JSX.Element {
             action={
               open ? (
                 <IconButton
-                  id={`${mapId}-${CONTAINER_TYPE.APP_BAR}${panelId ? `-${panelId}` : ''}-panel-close-btn`}
+                  id={DomHelper.buildAppBarPanelCloseButtonId(mapId, panelId)}
                   aria-label={t('general.close')}
                   tooltipPlacement="right"
                   size="small"
