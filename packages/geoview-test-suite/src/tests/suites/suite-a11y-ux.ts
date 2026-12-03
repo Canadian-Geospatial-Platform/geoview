@@ -55,7 +55,9 @@ export class GVTestSuiteA11yUx extends GVAbstractTestSuite {
       Close and Escape return from guide-only Details sub-panels to the panel close button;
       Escape returns from query-opened Details to the map only while focus ownership remains there<br/>
       <b>Modal shortcut</b> — Ctrl+M is ignored while dialogs are open<br/>
-      <b>Two-map entry</b> — entry prompt actions, Settings, and shortcut isolation with Group 6 visible in the foreground`;
+      <b>Two-map entry</b> — Settings, forward and static Enable, Skip destination focus and visibility,
+      reverse Enable revealing an off-screen map skip link when the viewport permits its setup,
+      stationary-pointer focus, and shortcut isolation with Group 6 visible in the foreground`;
   }
 
   /**
@@ -64,7 +66,7 @@ export class GVTestSuiteA11yUx extends GVAbstractTestSuite {
    * @returns The full-suite test count
    */
   override getTestsTotalFinal(): number {
-    return 32;
+    return 33;
   }
 
   /**
@@ -115,6 +117,7 @@ export class GVTestSuiteA11yUx extends GVAbstractTestSuite {
     await this.#a11yEntryTester.testForwardEntryEnable();
     await this.#a11yEntryTester.testStaticEntryEnable();
     await this.#a11yEntryTester.testForwardAndReverseEntrySkip();
+    await this.#a11yEntryTester.testReverseEntryEnableRevealsMapLink();
     await this.#a11yEntryTester.testSkipKeepsFocusUnderStationaryPointer();
 
     // Tab activation schedules upstream's uncancellable delayed footer scroll; run after scroll-sensitive tests.

@@ -1513,6 +1513,7 @@ export class A11yUxTester extends GVAbstractTester {
           throw new TestError('Keyboard focus tests require the browser page to be in the foreground');
         }
 
+        // Reset Details and keyboard ownership before registering the query listener for the guide-only case.
         test.addStep('Preparing the map13 ocean query...');
         await querySet.waitForLayerToGetRegistered(layerPath);
         uiController.setCrosshairActive(false);
@@ -1521,6 +1522,7 @@ export class A11yUxTester extends GVAbstractTester {
         uiController.setActiveTrapGeoView(true);
         querySet.onQueryEnded(recordQuery);
 
+        // Query outside the configured polygon fixture so Details opens its guide instead of a feature sub-panel.
         test.addStep('Querying the ocean coordinate with dispatched Enter...');
         const emptyQuery = await queryAt(GUIDE_ONLY_QUERY_COORDINATE);
         test.addStep('Waiting for the guide-only sub-panel, its Close selection button, and focus inside Details...');
@@ -1540,6 +1542,7 @@ export class A11yUxTester extends GVAbstractTester {
         const guideSelectedPathEmpty = getStoreDetailsSelectedLayerPath(mapId) === '';
         const guideCrosshairInactive = !getStoreAppIsCrosshairsActive(mapId);
 
+        // Tab and Enter reproduce the user's path to Close selection; the resulting focus is the behavior under test.
         const detailsPanel = DomHelper.getAppBarPanel(mapId, 'details');
         const detailsCloseButton = DomHelper.getAppBarPanelCloseButton(mapId, 'details');
         const guideCloseButton = detailsPanel?.querySelector<HTMLButtonElement>('button[aria-label="Close selection"]');
@@ -1551,12 +1554,16 @@ export class A11yUxTester extends GVAbstractTester {
         const guideFocusReturned = guideActiveElement === detailsCloseButton;
         const guideFocusVisible = !!detailsCloseButton?.matches(':focus-visible');
 
+        // Dismiss the guide-only result before issuing the feature query that supplies an opening layer.
         test.addStep('Closing Details before the layer-opened case...');
         uiController.setActiveAppBarTab(undefined, false, false);
         await DomHelper.waitForReactIdle();
 
+        // This fixture extent must return features so the selected layer can be the focus-return target.
         test.addStep('Querying the existing polygon fixture for the layer-opened case...');
         const featureQuery = await queryAt(MULTI_FEATURE_QUERY_EXTENT);
+
+        // Wait for query propagation to select the fixture layer and render its feature navigation controls.
         test.addStep('Waiting for the selected polygon layer, feature navigation, and focus inside Details...');
         await whenThisThen(() => {
           const nextButton = DomHelper.getAppBarPanel(mapId, 'details')?.querySelector<HTMLButtonElement>(
@@ -1606,29 +1613,46 @@ export class A11yUxTester extends GVAbstractTester {
         };
       },
       (test, result): void => {
+        // The ocean coordinate must produce an empty processed result, not a failed query.
         test.addStep('Verifying the map13 ocean query has no features from any configured layer...');
         Test.assertIsEqual(result.emptyQueryHasNoFeatures, true);
+
+        // With no matching feature, Details should have no selected layer and should relinquish the crosshair.
         test.addStep('Verifying the guide-only Details state has an empty selectedLayerPath...');
         Test.assertIsEqual(result.guideSelectedPathEmpty, true);
         test.addStep('Verifying the crosshair is inactive after focus enters Details...');
         Test.assertIsEqual(result.guideCrosshairInactive, true);
+
+        // Keyboard navigation must reach the nested Close control in both guide-only and layer-backed content.
         test.addStep('Verifying Tab reaches the guide-only sub-panel Close button...');
         Test.assertIsEqual(result.guideCloseButtonReachedByTab, true);
+
+        // Feature results are required to create the layer-backed sub-panel and its opening-layer focus target.
         test.addStep('Verifying the layer-opened query returns features...');
         Test.assertIsEqual(result.layerQueryHasFeatures, true);
+
+        // Tab must also reach Close selection when a feature layer is selected.
         test.addStep('Verifying Tab reaches Close selection for the layer-opened sub-panel...');
         Test.assertIsEqual(result.layerCloseButtonReachedByTab, true);
+
+        // Closing layer-backed content should restore focus to the layer that opened it.
         test.addStep('Verifying layer-opened Close restores focus to the opening layer...');
         Test.assertIsEqual(result.layerFocusReturned, true);
 
         // Report the original lost-focus-to-body regression separately from an incorrect return target.
         test.addStep('Verifying guide-only Close does not leave focus on document.body...');
         Test.assertIsEqual(result.guideFocusIsBody, false);
+
+        // Without an opening layer, the configured fallback is the Details panel's main Close button.
         test.addStep('Verifying guide-only Close restores focus to the Details panel close button...');
         Test.assertIsEqual(result.guideFocusReturned, true);
+
+        // The fallback must remain visibly keyboard-focused so users can continue navigating.
         test.addStep('Verifying the keyboard-mode fallback focus is visible...');
         Test.assertIsEqual(result.guideFocusVisible, true);
       },
+
+      // The shared finalizer removes the query listener before restoring the captured viewer and focus state.
       (test): Promise<void> => this.#finalizeDetailsSubPanelTest(test, originalState, recordQuery)
     );
   }
@@ -1671,6 +1695,7 @@ export class A11yUxTester extends GVAbstractTester {
           throw new TestError('Keyboard focus tests require the browser page to be in the foreground');
         }
 
+        // Start both cases from the same registered fixture and keyboard-owned map state.
         test.addStep('Preparing the map13 ocean query for both Escape starting points...');
         await querySet.waitForLayerToGetRegistered(layerPath);
         uiController.setCrosshairActive(false);
@@ -1686,6 +1711,7 @@ export class A11yUxTester extends GVAbstractTester {
         const runCase = async (
           startingFocus: TypeDetailsSubPanelEscapeFocusResult['startingFocus']
         ): Promise<TypeDetailsSubPanelEscapeFocusResult> => {
+          // Reset the panel and query state so each starting point exercises an independent guide-only result.
           test.addStep(`${startingFocus}: querying the ocean with dispatched Enter...`);
           uiController.setCrosshairActive(false);
           uiController.setActiveAppBarTab(undefined, false, false);
@@ -1707,9 +1733,8 @@ export class A11yUxTester extends GVAbstractTester {
             query.resultSet[layerPath]?.queryStatus === 'processed' &&
             (query.resultSet[layerPath]?.features?.length ?? 0) === 0;
 
+          // Wait for entry focus to settle before navigating into the guide from the main Details Close button.
           test.addStep(`${startingFocus}: waiting for the visible guide, Close selection button, and Details entry focus...`);
-
-          // Queries move focus to the Details close button; let entry focus settle before tabbing.
           await whenThisThen(() => {
             const panel = DomHelper.getAppBarPanel(mapId, 'details');
             const guide = panel?.querySelector<HTMLElement>('.responsive-layout-right-main-content.guide-container');
@@ -1734,9 +1759,11 @@ export class A11yUxTester extends GVAbstractTester {
           }
 
           const selectedLayerPathEmpty = getStoreDetailsSelectedLayerPath(mapId) === '';
+          // Reproduce keyboard traversal from the main panel Close button to the requested guide target.
           test.addStep(`${startingFocus}: reaching the starting element by dispatched Tab...`);
           const startingFocusReachedByTab = this.#tabTo(startingElement, root);
 
+          // The first Escape should dismiss only the guide sub-panel and return focus to Details Close.
           test.addStep(`${startingFocus}: dispatching the first Escape inside the guide-only sub-panel...`);
           if (startingFocusReachedByTab) pressEscape();
           await DomHelper.waitForReactIdle();
@@ -1745,6 +1772,7 @@ export class A11yUxTester extends GVAbstractTester {
           const detailsCloseFocusedAfterFirstEscape = DomHelper.getActiveElement() === detailsCloseButton;
           const detailsCloseFocusVisible = detailsCloseButton.matches(':focus-visible');
 
+          // Once the sub-panel is gone, the second Escape should close Details and return focus to the map.
           test.addStep(`${startingFocus}: dispatching the second Escape from the resulting focus target...`);
           if (startingFocusReachedByTab) pressEscape();
           await DomHelper.waitForReactIdle();
@@ -1767,12 +1795,17 @@ export class A11yUxTester extends GVAbstractTester {
       },
       (test, results): void => {
         results.forEach((result): void => {
+          // Each starting point must use the empty guide state rather than a feature-backed selection.
           test.addStep(`${result.startingFocus}: verifying the ocean query returns no features from any map13 layer...`);
           Test.assertIsEqual(result.queryHasNoFeatures, true);
           test.addStep(`${result.startingFocus}: verifying the guide-only selection is empty...`);
           Test.assertIsEqual(result.selectedLayerPathEmpty, true);
+
+          // Tab must reach the intended starting target before either Escape assertion is meaningful.
           test.addStep(`${result.startingFocus}: verifying Tab reaches the starting element...`);
           Test.assertIsEqual(result.startingFocusReachedByTab, true);
+
+          // First Escape closes only the nested panel and leaves its parent Details panel focused and open.
           test.addStep(`${result.startingFocus}: verifying the first Escape hides the sub-panel...`);
           Test.assertIsEqual(result.subPanelHiddenAfterFirstEscape, true);
           test.addStep(`${result.startingFocus}: verifying the first Escape leaves Details open...`);
@@ -1781,6 +1814,8 @@ export class A11yUxTester extends GVAbstractTester {
           Test.assertIsEqual(result.detailsCloseFocusedAfterFirstEscape, true);
           test.addStep(`${result.startingFocus}: verifying the Details close button focus is visible...`);
           Test.assertIsEqual(result.detailsCloseFocusVisible, true);
+
+          // The next Escape closes Details and restores keyboard focus and the crosshair to the map.
           test.addStep(`${result.startingFocus}: verifying the second Escape closes Details...`);
           Test.assertIsEqual(result.detailsClosedAfterSecondEscape, true);
           test.addStep(`${result.startingFocus}: verifying the second Escape focuses the map target...`);
@@ -1789,6 +1824,8 @@ export class A11yUxTester extends GVAbstractTester {
           Test.assertIsEqual(result.crosshairActiveAfterSecondEscape, true);
         });
       },
+
+      // The shared finalizer removes the query listener before restoring the captured viewer and focus state.
       (test): Promise<void> => this.#finalizeDetailsSubPanelTest(test, originalState, recordQuery)
     );
   }
