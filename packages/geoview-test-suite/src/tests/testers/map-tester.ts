@@ -43,6 +43,7 @@ import { getGeoViewStore } from 'geoview-core/core/stores/stores-managers';
 import type { TypeGetStore } from 'geoview-core/core/stores/geoview-store';
 import { Projection } from 'geoview-core/geo/utils/projection';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
+import type { GVGeoJSON } from 'geoview-core/geo/layer/gv-layers/vector/gv-geojson';
 
 /**
  * Main Map testing class.
@@ -664,6 +665,146 @@ export class MapTester extends GVAbstractTester {
         if (this.getMapViewer().getProjection().getCode() !== initialProjectionCode) {
           test.addStep('Restoring the initial projection...');
           await mapController.setProjection(initialProjection);
+        }
+      }
+    );
+  }
+
+  /**
+   * Tests the projection selector and actual feature rendering in one supported projection.
+   *
+   * @param projection - The destination selected through the navbar
+   * @returns Named observations of projection, selection, coordinates and rendered feature survival
+   */
+  testProjectionRendering(projection: TypeValidMapProjectionCodes): Promise<Test<ProjectionRenderingCheck[]>> {
+    const mapViewer = this.getMapViewer();
+    const { mapController, layerController } = this.getControllersRegistry();
+    const originalProjection = mapViewer.getProjectionNumber();
+    const originalView = mapViewer.getView();
+    const originalCenter = originalView.getCenter()?.slice();
+    const originalResolution = originalView.getResolution();
+    const originalRotation = originalView.getRotation();
+    const originalFocus = DomHelper.getActiveElement();
+    let rootLayerPath: string | undefined;
+    let layer: GVGeoJSON | undefined;
+    let loadedEvents = 0;
+    let selectorWasOpen = false;
+    const loaded = (): void => {
+      loadedEvents += 1;
+    };
+
+    return this.test(
+      `Test projection selector and rendered layer survival in EPSG:${projection}...`,
+      async (test): Promise<ProjectionRenderingCheck[]> => {
+        // A different starting projection guarantees that clicking the destination exercises a real transition.
+        // All changes stay on this tester's assigned viewer; initialization coverage belongs to the config suite.
+        await mapViewer.waitForMapReady();
+        selectorWasOpen = !!DomHelper.getGVElementById(this.getMapId(), 'proj-3978');
+        const startingProjection = projection === 3978 ? 3857 : 3978;
+        test.addStep(`Preparing EPSG:${startingProjection} before selecting EPSG:${projection}...`);
+        if (mapViewer.getProjectionNumber() !== startingProjection) await mapController.setProjection(startingProjection);
+
+        // Inject a known point through the supported controller API. This gives every projection the same
+        // geographic target and avoids accepting an empty layer, cached status or basemap canvas as rendering proof.
+        layer = await this.addLayerGeoJSONBlank(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+        await layerController.setGeojsonSource(layerPath, {
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              id: 'projection-rendering-point',
+              properties: {},
+              geometry: { type: 'Point', coordinates: [-73.5, 45.5] },
+            },
+          ],
+        });
+        layer.onLayerLoaded(loaded);
+        const originalLayer = layer.getOLLayer();
+
+        // Subscribe before clicking: reinjection can finish before the next React/polling turn.
+        // The selector uses a fire-and-forget controller call, so its selected state alone is not completion.
+        test.addStep(`Selecting EPSG:${projection} through the navbar and waiting for GeoJSON reinjection...`);
+        const choice = await this.#openProjectionChoice(projection);
+        choice.click();
+        await whenThisThen(
+          (): boolean => mapViewer.getProjectionNumber() === projection && loadedEvents > 0,
+          TestConstants.UI_STATE_TIMEOUT_MS
+        );
+
+        // Fit a small geographic neighbourhood after reinjection so the point has a predictable visible pixel.
+        // zoomToExtent takes map units, not longitude/latitude: explicitly transform this WGS84 fixture extent.
+        const extent = Projection.transformExtentFromProj([-74, 45, -73, 46], Projection.getProjectionLonLat(), mapViewer.getProjection());
+        await mapController.zoomToExtent(extent, false);
+
+        // Force a real completed frame before hit detection, rather than only testing the source's coordinates.
+        await mapViewer.waitForRender();
+        await DomHelper.waitForReactIdle();
+        const coordinate = Projection.transformFromLonLat([-73.5, 45.5], mapViewer.getProjection());
+        const pixel = mapViewer.map.getPixelFromCoordinate(coordinate);
+        const size = mapViewer.map.getSize();
+        const feature = layer.getOLLayer().getSource()?.getFeatureById('projection-rendering-point');
+        const geometryExtent = feature?.getGeometry()?.getExtent();
+        const renderedFeature = mapViewer.map.forEachFeatureAtPixel(
+          pixel,
+          (candidate): boolean => candidate.getId() === 'projection-rendering-point',
+          { layerFilter: (candidate): boolean => candidate === originalLayer, hitTolerance: 3 }
+        );
+
+        // Read the current popover, reopening if necessary, to inspect accessible selection state.
+        // Scope every control lookup to this viewer, including when several suites are present on the same page.
+        const selected = await this.#openProjectionChoice(projection);
+        const checks: ProjectionRenderingCheck[] = [
+          { label: 'View projection matches destination', passed: mapViewer.getView().getProjection().getCode() === `EPSG:${projection}` },
+          { label: 'Store projection matches destination', passed: getStoreMapStateJson(this.getMapId()).currentProjection === projection },
+          { label: 'Selector acknowledges the destination', passed: selected.getAttribute('aria-pressed') === 'true' },
+          { label: 'Layer identity survives the switch', passed: layer.getOLLayer() === originalLayer },
+          { label: 'Layer finishes loaded and visible', passed: layer.getLayerStatus() === 'loaded' && originalLayer.getVisible() },
+          {
+            label: 'Feature coordinates are reprojected correctly',
+            passed:
+              !!geometryExtent && Math.abs(geometryExtent[0] - coordinate[0]) < 0.01 && Math.abs(geometryExtent[1] - coordinate[1]) < 0.01,
+          },
+          {
+            label: 'Expected feature pixel is inside the viewport',
+            passed: !!size && pixel.every(Number.isFinite) && pixel[0] >= 0 && pixel[0] < size[0] && pixel[1] >= 0 && pixel[1] < size[1],
+          },
+          { label: 'Surviving layer actually renders the point at its expected pixel', passed: renderedFeature === true },
+        ];
+        return checks;
+      },
+      (test, checks): void => {
+        // Keep projection flags separate from rendering assertions: a changed EPSG value is not a rendered map.
+        checks.forEach((check): void => {
+          test.addStep(`Verifying ${check.label}...`);
+          Test.assertIsEqual(check.passed, true);
+        });
+      },
+      async (test): Promise<void> => {
+        // Remove the fixture before restoring projection, avoiding unnecessary reinjection of a disposable layer.
+        // Restore the newly created current View, not the pre-switch View object that OpenLayers has replaced.
+        if (layer) layer.offLayerLoaded(loaded);
+        try {
+          if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        } finally {
+          if (mapViewer.getProjectionNumber() !== originalProjection) await mapController.setProjection(originalProjection);
+          const restored = mapViewer.getView();
+          restored.setRotation(originalRotation);
+          if (originalResolution !== undefined) restored.setResolution(originalResolution);
+          if (originalCenter) restored.setCenter(originalCenter);
+
+          // Return the selector to its incoming open/closed state without manufacturing React or store events.
+          const isOpen = !!DomHelper.getGVElementById(this.getMapId(), 'proj-3978');
+          if (isOpen !== selectorWasOpen) {
+            DomHelper.getGVElementById<HTMLButtonElement>(this.getMapId(), 'projection-navbar-button')?.click();
+          }
+          mapViewer.map.renderSync();
+          await DomHelper.waitForReactIdle();
+          if (originalFocus instanceof HTMLElement && originalFocus.isConnected) originalFocus.focus({ preventScroll: true });
         }
       }
     );
@@ -2107,42 +2248,30 @@ export class MapTester extends GVAbstractTester {
 
   // #endregion PUBLIC METHODS - MAP FUNCTIONS
 
-  // #region PRIVATE METHODS - MEASUREMENT
+  // #region PRIVATE METHODS - PROJECTIONS
 
   /**
-   * Gets the projection, longitude/latitude coordinates and geodesic measures of a line or polygon measurement.
+   * Opens the assigned viewer's projection selector and returns its requested choice.
    *
-   * @param featureId - The measurement feature id
-   * @returns The measurement snapshot in the current map projection
-   * @throws {TestError} When the feature is neither a line nor a polygon
+   * @param projection - The supported destination whose button is required
+   * @returns The mounted choice button
    */
-  #getMeasurementSnapshot(featureId: string): TypeMeasurementSnapshot {
-    const projection = this.getMapViewer().getProjection().getCode();
-    const geometry = this.getGeometryApi().getGeometry(featureId).getGeometry();
-
-    if (geometry instanceof LineString) {
-      return {
-        geometryType: 'LineString',
-        projection,
-        lonLatCoordinates: geometry.clone().transform(projection, Projection.PROJECTION_NAMES.LONLAT).getCoordinates().flat(),
-        length: GeoUtilities.getLength(geometry, projection),
-      };
-    }
-
-    if (geometry instanceof Polygon) {
-      return {
-        geometryType: 'Polygon',
-        projection,
-        lonLatCoordinates: geometry.clone().transform(projection, Projection.PROJECTION_NAMES.LONLAT).getCoordinates()[0].flat(),
-        length: GeoUtilities.getLength(geometry, projection),
-        area: GeoUtilities.getArea(geometry, projection),
-      };
-    }
-
-    throw new TestError(`Measurement feature ${featureId} is not a line or polygon`);
+  async #openProjectionChoice(projection: TypeValidMapProjectionCodes): Promise<HTMLButtonElement> {
+    const mapId = this.getMapId();
+    const existing = DomHelper.getGVElementById<HTMLButtonElement>(mapId, `proj-${projection}`);
+    if (existing) return existing;
+    const button = DomHelper.getGVElementById<HTMLButtonElement>(mapId, 'projection-navbar-button');
+    if (!button) throw new TestError('Projection rendering tests require the projection navbar control');
+    button.click();
+    const choice = await whenThisThen(
+      (): HTMLButtonElement | undefined => DomHelper.getGVElementById<HTMLButtonElement>(mapId, `proj-${projection}`),
+      TestConstants.UI_STATE_TIMEOUT_MS
+    );
+    if (!choice) throw new TestError(`Projection selector must offer EPSG:${projection}`);
+    return choice;
   }
 
-  // #endregion PRIVATE METHODS - MEASUREMENT
+  // #endregion PRIVATE METHODS - PROJECTIONS
 
   // #region PRIVATE METHODS - NOTIFICATIONS
 
@@ -3047,6 +3176,9 @@ type NotificationPanelScenario = 'badge' | 'open' | 'stacking' | 'remove' | 'rem
 
 /** A named observation verified in the test assertion callback. */
 type NotificationCheck = { label: string; passed: boolean };
+
+/** Projection selection and actual feature-rendering observations captured before restoration. */
+type ProjectionRenderingCheck = { label: string; passed: boolean };
 
 /** Host sharing configuration and rendered button observations. */
 type ShareButtonResult = { attribute: boolean; sharedMode: boolean; button: boolean };

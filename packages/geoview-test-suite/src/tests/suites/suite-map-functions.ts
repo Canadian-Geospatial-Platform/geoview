@@ -58,10 +58,11 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       <b>Guide access</b> — Open Guide from Legend, Layers, Data Table, and Details; verify it persists across panel switches<br/>
       <b>Geolocator</b> — Live searches and loading; province/type filters and French results; Tab navigation; click and Enter result zooms<br/>
       <b>Fullscreen</b> — Restore the original view without interaction; preserve the current view after interaction<br/>
-      <b>Language inventory</b> — French then English navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
-      <b>Share URL</b> — Button presence with data-shared; readonly dialog, current map state and loaded GeoCore UUID keys<br/>
       <b>Notifications</b> — Badge and panel; Message severity icons and snackbar auto-dismissal; notification-only delivery;<br/>
       &nbsp;&nbsp;repetition stacking, individual/bulk removal and close/reopen persistence on this viewer<br/>
+      <b>Projections</b> — Select LCC, Web Mercator and North Pole LAEA; verify reprojected GeoJSON coordinates and rendered feature survival<br/>
+      <b>Language inventory</b> — French then English navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
+      <b>Share URL</b> — Button presence with data-shared; readonly dialog, current map state and loaded GeoCore UUID keys<br/>
       <b>Page scrolling</b> — Partially visible, transitioning, already visible, and oversized map sections, run with exclusive page access`;
   }
 
@@ -71,7 +72,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 46;
+    return 49;
   }
 
   /**
@@ -170,21 +171,8 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     // Test fullscreen view restoration and interaction preservation
     await this.#mapTester.testFullscreenViewRestoration();
 
-    // All earlier parallel work is settled. Own the page through the remaining portal/scroll tests and suite cleanup.
-    // Other suites requesting the lock queue safely; newly launched suites cannot enter until this suite unlocks.
-    await this.lockPageExclusivityForSuiteExecution();
-
-    // Language changes affect every rendered panel; do not overlap other UI tests.
-    await this.#mapTester.testLanguageSwitchUI('fr');
-    await this.#mapTester.testLanguageSwitchUI('en');
-
-    // Share uses a body-portal modal; retain page exclusivity so other viewers cannot interfere with focus or dialog lookup.
-    await this.#mapTester.testShareButtonVisibility(true);
-    await this.#mapTester.testShareUrl('dialog');
-    await this.#mapTester.testShareUrl('state');
-    await this.#mapTester.testShareUrl('layers');
-
-    // Notification cases mutate this viewer's history and popup queue; execute sequentially and restore each fixture.
+    // Notification history, popovers and snackbar queues belong to this viewer, so these cases need no page lock.
+    // Keep them sequential within this suite because they share its notification history and delivery queue.
     await this.#mapTester.testNotificationPanel('badge');
     await this.#mapTester.testNotificationPanel('open');
     await this.#mapTester.testNotificationMessage('success', true);
@@ -196,6 +184,28 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     await this.#mapTester.testNotificationPanel('remove');
     await this.#mapTester.testNotificationPanel('remove-all');
     await this.#mapTester.testNotificationPanel('persistence');
+
+    // All earlier parallel work is settled. Own the page through the remaining portal/scroll tests and suite cleanup.
+    // Other suites requesting the lock queue safely; newly launched suites cannot enter until this suite unlocks.
+    await this.lockPageExclusivityForSuiteExecution();
+
+    // Projection state is map-scoped, but the selector focuses buttons and cleanup restores document focus.
+    // Keep these cases after the page lock so they cannot steal focus from another suite's focus assertions.
+    // Each execution restores this viewer's incoming projection/view and removes only its own GeoJSON fixture.
+    await this.#mapTester.testProjectionRendering(3978);
+    await this.#mapTester.testProjectionRendering(3857);
+    await this.#mapTester.testProjectionRendering(3573);
+
+    // Language state is map-scoped, but the tooltip helper searches for newly opened tooltips across the document.
+    // Keep these cases after the page lock so another viewer's body-portal tooltip cannot be mistaken for this one's.
+    await this.#mapTester.testLanguageSwitchUI('fr');
+    await this.#mapTester.testLanguageSwitchUI('en');
+
+    // Share uses a body-portal modal; retain page exclusivity so other viewers cannot interfere with focus or dialog lookup.
+    await this.#mapTester.testShareButtonVisibility(true);
+    await this.#mapTester.testShareUrl('dialog');
+    await this.#mapTester.testShareUrl('state');
+    await this.#mapTester.testShareUrl('layers');
 
     // Map-section scrolling tests require page exclusivity and sequential execution to avoid interference with other UI elements.
     await this.#mapTester.testMapSectionScroll('partial');

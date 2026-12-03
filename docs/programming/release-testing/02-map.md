@@ -10,9 +10,17 @@ Map rendering, projections, north pole, and north arrow.
 
 | Test                         | Description                          | Steps                                                                                             | Expected Result                                                                                                   | Auto |
 | ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---- |
-| 3 projections supported      | Each projection renders correctly    | 1. Check Map 1 (LCC), Map 2 (WM), Map 3 (LAEA)                                                    | Map renders correctly in all three projections                                                                    | C    |
+| 3 projections supported      | Each projection renders correctly    | 1. Check Map 1 (LCC), Map 2 (WM), Map 3 (LAEA)                                                    | Map renders correctly in all three projections                                                                    | A    |
 | Projection switch            | Switching projections re-renders map | 1. On Map 1, switch between LCC, WM and North Pole LAEA (EPSG:3573) using the projection selector | Map re-renders correctly in each projection                                                                       | A    |
-| Layer rendering after switch | Layers survive projection switch     | 1. On Map 1, switch projection                                                                    | Layer re-renders correctly; see also [08 — Layers](08-layers.md#layer-type-edge-cases) for type-specific behavior | M    |
+| Layer rendering after switch | Layers survive projection switch     | 1. On Map 1, switch projection                                                                    | Layer re-renders correctly; see also [08 — Layers](08-layers.md#layer-type-edge-cases) for type-specific behavior | A    |
+
+**Automation:** Map Functions runs `testProjectionRendering(3978 / 3857 / 3573)` sequentially on its
+assigned viewer, selecting each destination from a different projection through the actual navbar.
+It checks view/store projection and selected-button state, then verifies a known GeoJSON point's
+reprojected coordinates and rendered hit detection at its expected visible pixel. Each execution
+restores the incoming view/projection and selector state and removes its fixture. This covers runtime
+rendering in all three projections, not three separate map initializations or visual basemap cartography.
+Other layer types retain their dedicated checks in [08 — Layers](08-layers.md#layer-type-edge-cases).
 
 ## North Pole & North Arrow
 

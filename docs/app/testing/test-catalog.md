@@ -695,6 +695,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testInitialMapState`                  | test | Test projection                                                                              |
 | `testMapZoom`                          | test | Test zoom                                                                                    |
 | `testSwitchProjectionAndExtent`        | test | Test switch projection back and forth, zoom and zoom to initial extent                       |
+| `testProjectionRendering(3978 / 3857 / 3573)` | test | Use the real projection selector on the assigned viewer; verify view/store/selection state, GeoJSON reinjection coordinates, layer identity and rendered feature hit detection; restore incoming projection/view and remove the fixture. |
 | `testGeometryGroupZIndex`              | test | Test geometry group z-index get/set operations                                               |
 | `testZoomToExtent`                     | test | Test zoom to lon/lat extent                                                                  |
 | `testZoomToCoordinate`                 | test | Test zoom to lon/lat coordinate                                                              |
