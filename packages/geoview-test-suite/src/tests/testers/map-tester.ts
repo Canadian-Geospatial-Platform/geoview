@@ -18,7 +18,7 @@ import type {
   TypeDisplayLanguage,
 } from 'geoview-core/api/types/map-schema-types';
 import type { TypeContainerBox } from 'geoview-core/core/types/global-types';
-import { PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
+import { NORTH_POLE_POSITION_LONLAT, PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab, getStoreUIFooterTabs } from 'geoview-core/core/stores/states/ui-state';
 import {
@@ -2147,6 +2147,132 @@ export class MapTester extends GVAbstractTester {
   }
 
   /**
+   * Tests rendered north pole and arrow behavior across LCC, Web Mercator and polar projections.
+   *
+   * @param projection - The supported projection to exercise on this viewer
+   * @returns Named observations of the rendered pole, arrow and viewport geometry
+   */
+  testNorthPoleAndArrow(projection: 3978 | 3857 | 3573): Promise<Test<NorthIndicatorCheck[]>> {
+    const viewer = this.getMapViewer();
+    const { mapController } = this.getControllersRegistry();
+    const originalProjection = viewer.getProjectionNumber();
+    const originalView = viewer.getView();
+    const originalCenter = originalView.getCenter()?.slice();
+    const originalResolution = originalView.getResolution();
+    const originalRotation = originalView.getRotation();
+    const originalPadding = originalView.padding?.slice();
+    const store: { getState: TypeGetStore } = getGeoViewStore(this.getMapId());
+    const originalFixNorth = store.getState().mapState.fixNorth;
+
+    return this.test(
+      `Test north pole and arrow in EPSG:${projection}...`,
+      async (test): Promise<NorthIndicatorCheck[]> => {
+        // A rendered map is essential: a projection flag alone cannot establish that an icon is on screen.
+        // Disable Fix North so it cannot change the intended unrotated camera while these scenarios execute.
+        await viewer.waitForMapReady();
+        mapController.setFixNorth(false);
+        if (viewer.getProjectionNumber() !== projection) await mapController.setProjection(projection);
+        viewer.getView().setRotation(0);
+        const checks: NorthIndicatorCheck[] = [];
+
+        if (projection === 3978) {
+          // Center near the pole and zoom out enough to place it comfortably within the viewport.
+          // Check the actual overlay's screen location and visibility, not merely the stored north-visible flag.
+          test.addStep('Zooming out near the pole and observing the visible marker and hidden arrow...');
+          await mapController.zoomToLonLatExtentOrCoordinate([-110, 75, -80, 89], false);
+          await mapController.zoomMap(3, false);
+          let indicator = await this.#readNorthIndicator();
+          checks.push(
+            { label: 'Pole is inside the viewport when zoomed out', passed: indicator.poleInside },
+            { label: 'Pole flag is rendered when visible', passed: indicator.poleRendered },
+            { label: 'Arrow is hidden while the pole is visible', passed: !indicator.arrowVisible }
+          );
+
+          // The BC extent moves the pole outside the canvas and produces a nonzero screen-space bearing.
+          // Comparing the rendered CSS transform with the pole pixel catches wrong arrow direction, not just visibility.
+          test.addStep('Zooming to British Columbia and checking the visible arrow points toward the off-screen pole...');
+          await mapController.zoomToLonLatExtentOrCoordinate([-139, 48, -114, 60], false);
+          indicator = await this.#readNorthIndicator();
+          checks.push(
+            { label: 'Pole is outside the viewport when zoomed in', passed: !indicator.poleInside },
+            { label: 'Pole flag is clipped outside the viewport', passed: !indicator.poleRendered },
+            { label: 'North arrow is visible when the pole is outside', passed: indicator.arrowVisible },
+            { label: 'North arrow points toward the off-screen pole', passed: indicator.arrowPointsToPole }
+          );
+
+          // Return to the same broad polar view: the transition back must restore the marker and hide the arrow.
+          test.addStep('Zooming back out and observing the pole marker return...');
+          await mapController.zoomToLonLatExtentOrCoordinate([-110, 75, -80, 89], false);
+          await mapController.zoomMap(3, false);
+          indicator = await this.#readNorthIndicator();
+          checks.push(
+            { label: 'Pole returns inside the viewport', passed: indicator.poleInside },
+            { label: 'Pole flag returns after zooming out', passed: indicator.poleRendered },
+            { label: 'Arrow hides again after zooming out', passed: !indicator.arrowVisible }
+          );
+        } else {
+          // Test two geographically distinct views to avoid treating a single off-screen pole as projection-wide proof.
+          // The marker is always hidden in both non-LCC projections even when a polar pixel falls inside the canvas.
+          const extents: Extent[] = [[-110, 45, -80, 60], projection === 3573 ? [-110, 75, -80, 89] : [-110, 65, -80, 80]];
+          for (const extent of extents) {
+            test.addStep(`Checking indicator visibility in EPSG:${projection} at extent ${JSON.stringify(extent)}...`);
+            // eslint-disable-next-line no-await-in-loop -- Each observation requires its own completed camera and React update.
+            await mapController.zoomToLonLatExtentOrCoordinate(extent, false);
+            if (projection === 3573 && extent[1] === 75) {
+              // eslint-disable-next-line no-await-in-loop -- Make the polar center visible, not merely hidden outside the canvas.
+              await mapController.zoomMap(3, false);
+            }
+            // eslint-disable-next-line no-await-in-loop -- Read each projection state after the preceding view has settled.
+            const indicator = await this.#readNorthIndicator();
+            checks.push(
+              { label: `${extent[1]}° view hides the north pole flag even if on screen`, passed: !indicator.poleCssVisible },
+              { label: `${extent[1]}° view has no rendered north pole flag`, passed: !indicator.poleRendered }
+            );
+            if (projection === 3857) {
+              checks.push({
+                label: `${extent[1]}° Web Mercator arrow exists and is hidden or points up without rotation`,
+                passed: indicator.arrowPresent && (!indicator.arrowVisible || indicator.arrowPointsUp),
+              });
+            } else {
+              checks.push({ label: `${extent[1]}° polar projection hides the north arrow`, passed: !indicator.arrowVisible });
+              if (extent[1] === 75) {
+                checks.push({
+                  label: 'Polar projection hides the flag even with the pole inside the canvas',
+                  passed: indicator.poleInside,
+                });
+              }
+            }
+          }
+        }
+        return checks;
+      },
+      (test, checks): void => {
+        // Keep each expected UI behavior separately named so a failed transition or direction is diagnosable.
+        checks.forEach((check): void => {
+          test.addStep(`Verifying ${check.label}...`);
+          Test.assertIsEqual(check.passed, true);
+        });
+      },
+      async (): Promise<void> => {
+        // Projection switches replace the View, so restore the current view only after restoring its projection.
+        // Restore Fix North last; enabling it before the incoming camera is restored could rotate the test view.
+        try {
+          if (viewer.getProjectionNumber() !== originalProjection) await mapController.setProjection(originalProjection);
+          const view = viewer.getView();
+          view.padding = originalPadding;
+          view.setRotation(originalRotation);
+          if (originalResolution !== undefined) view.setResolution(originalResolution);
+          if (originalCenter) view.setCenter(originalCenter);
+          viewer.map.renderSync();
+          await DomHelper.waitForReactIdle();
+        } finally {
+          mapController.setFixNorth(originalFixNorth);
+        }
+      }
+    );
+  }
+
+  /**
    * Tests that switching projection with a vector tile layer loaded emits a warning notification.
    *
    * This test performs the following operations:
@@ -2312,6 +2438,65 @@ export class MapTester extends GVAbstractTester {
   }
 
   // #endregion PUBLIC METHODS - MAP FUNCTIONS
+
+  // #region PRIVATE METHODS - NORTH INDICATORS
+
+  /**
+   * Reads actual north indicator visibility and rendered direction after map and UI updates.
+   *
+   * @returns Pixel-space visibility and arrow-direction observations
+   */
+  async #readNorthIndicator(): Promise<NorthIndicatorSnapshot> {
+    const viewer = this.getMapViewer();
+    const mapId = this.getMapId();
+
+    // Let move-end state propagate to React, then allow the arrow's CSS rotation transition to finish.
+    // Reading the computed transform before the transition ends could report the previous view's direction.
+    await viewer.waitForRender();
+    await DomHelper.waitForReactIdle();
+    await delay(500);
+    const target = DomHelper.getMapTargetElement(mapId);
+    const pole = DomHelper.getNorthPole(mapId);
+    const size = viewer.map.getSize();
+    const poleCoordinate = Projection.transformFromLonLat(
+      [NORTH_POLE_POSITION_LONLAT[1], NORTH_POLE_POSITION_LONLAT[0]],
+      viewer.getProjection()
+    );
+    if (!target || !pole || !size || !poleCoordinate || size[0] <= 0 || size[1] <= 0) {
+      throw new TestError('North indicator checks require a rendered map, pole overlay and nonzero viewport');
+    }
+
+    // Use the independently measured pole pixel and viewport rectangle for clipping, rather than the store flag.
+    // A visible CSS flag outside the clipped map is not a visible pole marker.
+    const pixel = viewer.map.getPixelFromCoordinate(poleCoordinate);
+    if (!pixel || !pixel.every(Number.isFinite)) throw new TestError('North pole pixel must be finite');
+    const poleInside = pixel[0] >= 0 && pixel[0] <= size[0] && pixel[1] >= 0 && pixel[1] <= size[1];
+    const mapRect = target.getBoundingClientRect();
+    const poleRect = pole.getBoundingClientRect();
+    const poleCssVisible = window.getComputedStyle(pole).visibility === 'visible';
+    const poleRendered =
+      poleCssVisible &&
+      poleRect.width > 0 &&
+      poleRect.height > 0 &&
+      poleRect.right > mapRect.left &&
+      poleRect.left < mapRect.right &&
+      poleRect.bottom > mapRect.top &&
+      poleRect.top < mapRect.bottom;
+
+    // The SVG points up before CSS rotation. Its transformed up-vector should align with the vector from
+    // the viewport center to the pole; this remains valid away from the pole's geographic singularity.
+    const arrow = DomHelper.getNorthArrowSVG(mapId)?.parentElement;
+    const arrowVisible = !!arrow && window.getComputedStyle(arrow).visibility === 'visible' && arrow.checkVisibility();
+    const matrix = arrow ? new DOMMatrixReadOnly(window.getComputedStyle(arrow).transform) : undefined;
+    const dx = pixel[0] - size[0] / 2;
+    const dy = pixel[1] - size[1] / 2;
+    const distance = Math.hypot(dx, dy);
+    const arrowPointsToPole = !!matrix && distance > 0 && (matrix.c * -dx + matrix.d * -dy) / distance > 0.995;
+    const arrowPointsUp = !!matrix && Math.abs(matrix.c) < 0.01 && matrix.d > 0.999;
+    return { poleInside, poleCssVisible, poleRendered, arrowPresent: !!arrow, arrowVisible, arrowPointsToPole, arrowPointsUp };
+  }
+
+  // #endregion PRIVATE METHODS - NORTH INDICATORS
 
   // #region PRIVATE METHODS - PROJECTIONS
 
@@ -3170,6 +3355,20 @@ type NotificationPanelScenario = 'badge' | 'open' | 'stacking' | 'remove' | 'rem
 
 /** A named observation verified in the test assertion callback. */
 type NotificationCheck = { label: string; passed: boolean };
+
+/** A named observation from a north pole and arrow scenario. */
+type NorthIndicatorCheck = { label: string; passed: boolean };
+
+/** Rendered north indicator observations for a completed map view. */
+type NorthIndicatorSnapshot = {
+  poleInside: boolean;
+  poleCssVisible: boolean;
+  poleRendered: boolean;
+  arrowPresent: boolean;
+  arrowVisible: boolean;
+  arrowPointsToPole: boolean;
+  arrowPointsUp: boolean;
+};
 
 /** Projection selection and actual feature-rendering observations captured before restoration. */
 type ProjectionRenderingCheck = { label: string; passed: boolean };

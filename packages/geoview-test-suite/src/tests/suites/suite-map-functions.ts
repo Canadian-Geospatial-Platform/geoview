@@ -49,6 +49,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       <b>Navigation</b> — Extent and coordinate navigation<br/>
       <b>Basemap</b> — Runtime basemap creation and activation<br/>
       <b>North arrow</b> — Rotation computation under LCC projection<br/>
+      <b>North pole and arrow</b> — LCC pole/arrow transitions and direction; Web Mercator and polar projection visibility<br/>
       <b>Vector tiles</b> — Projection warning<br/>
       <b>Geometry</b> — Geometry group z-index updates<br/>
       <b>Language</b> — Runtime language flag<br/>
@@ -72,7 +73,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 49;
+    return 52;
   }
 
   /**
@@ -119,6 +120,11 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
 
     // Test north arrow rotation in LCC projection for BC
     await this.#mapTester.testNorthArrowRotationLCC();
+
+    // View and projection changes must finish before the following map tests use this viewer.
+    await this.#mapTester.testNorthPoleAndArrow(3978);
+    await this.#mapTester.testNorthPoleAndArrow(3857);
+    await this.#mapTester.testNorthPoleAndArrow(3573);
 
     // Test vector tile projection warning
     await this.#mapTester.testVectorTileProjectionWarning();
