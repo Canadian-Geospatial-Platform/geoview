@@ -3,10 +3,11 @@ import { GVAbstractTester } from './abstract-gv-tester';
 import {
   getStoreSwiperInteractive,
   getStoreSwiperLayerPaths,
+  getStoreSwiperLayerSides,
   getStoreSwiperOrientation,
   getStoreSwiperPosition,
 } from 'geoview-core/core/stores/states/swiper-state';
-import type { SwipeSide } from 'geoview-core/core/stores/states/swiper-state';
+import type { SwipeSide, TypeSwiperLayerEntry } from 'geoview-core/core/stores/states/swiper-state';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { whenThisThen } from 'geoview-core/core/utils/utilities';
 import type { AbstractBaseGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-base-layer';
@@ -259,6 +260,86 @@ export class SwiperTester extends GVAbstractTester {
         // Clear the layer from the map and assert it was removed
         if (rootLayerPathMSI) this.removeLayerConfigAndAssert(test, rootLayerPathMSI);
         if (rootLayerPathLakes) this.removeLayerConfigAndAssert(test, rootLayerPathLakes);
+      }
+    );
+  }
+
+  /**
+   * Tests default and repeated activation sides against both the store and the interactive settings.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testSwiperActivationSides(): Promise<Test<SwiperActivationResult[]>> {
+    let rootLayerPath: string | undefined;
+    const mapId = this.getMapId();
+    const originalOrientation = getStoreSwiperOrientation(mapId);
+    const originalInteractive = getStoreSwiperInteractive(mapId);
+    const originalSides = getStoreSwiperLayerSides(mapId);
+    const originalEntries = getStoreSwiperLayerPaths(mapId).map((layerPath): TypeSwiperLayerEntry => ({
+      layerPath,
+      side: originalSides[layerPath],
+    }));
+
+    return this.test(
+      'Test Swiper activation defaults and repeated side changes update interactive settings...',
+      async (test): Promise<SwiperActivationResult[]> => {
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+        const controller = this.getControllersRegistry().swiperController!;
+        controller.setInteractive(true);
+        controller.setOrientation('vertical');
+        controller.addLayerPath(layerPath);
+        this.getControllersRegistry().uiController.setActiveFooterBarTab('layers');
+        this.getControllersRegistry().layerController.setSelectedLayerPath(layerPath);
+        await DomHelper.Swiper.waitAndClickLayerSettingsButton(mapId);
+        await DomHelper.Swiper.waitForSwiperBarOption(mapId);
+
+        const results: SwiperActivationResult[] = [];
+        for (const orientation of ['vertical', 'horizontal'] as const) {
+          test.addStep(`Checking default, opposite, and reset sides for ${orientation} orientation...`);
+          controller.setOrientation(orientation);
+          controller.removeLayerPath(layerPath);
+          for (const side of [undefined, orientation === 'vertical' ? 'right' : 'down', undefined] as const) {
+            controller.addLayerPath(layerPath, side);
+
+            // Each activation must render before the next one changes the same layer.
+            // eslint-disable-next-line no-await-in-loop
+            await DomHelper.waitForReactIdle();
+            const input = DomHelper.getGVRootElement(mapId).querySelector<HTMLInputElement>('[role="combobox"] + input');
+            results.push({
+              storeSide: getStoreSwiperLayerSides(mapId)[layerPath],
+              settingsSide: input?.value,
+              occurrences: getStoreSwiperLayerPaths(mapId).filter((path): boolean => path === layerPath).length,
+            });
+          }
+        }
+        return results;
+      },
+      (test, results): void => {
+        test.addStep('Verifying both orientations use their default side and repeated activation updates without duplicates...');
+        Test.assertIsArrayEqual(
+          results.map((result): string => result.storeSide),
+          ['left', 'right', 'left', 'up', 'down', 'up']
+        );
+        Test.assertIsArrayEqual(
+          results.map((result): string | undefined => result.settingsSide),
+          ['left', 'right', 'left', 'up', 'down', 'up']
+        );
+        results.forEach((result): void => Test.assertIsEqual(result.occurrences, 1));
+      },
+      (test): void => {
+        const controller = this.getControllersRegistry().swiperController!;
+
+        // Restore the layer selection and plugin settings so this test cannot affect later suite cases.
+        this.getControllersRegistry().layerController.setSelectedLayerPath('');
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        controller.setOrientation(originalOrientation);
+        controller.setLayers(originalEntries);
+        controller.setInteractive(originalInteractive);
       }
     );
   }
@@ -540,6 +621,16 @@ export class SwiperTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Store and settings observations for one swiper activation. */
+type SwiperActivationResult = {
+  /** Side stored after activation. */
+  storeSide: SwipeSide;
+  /** Side rendered in the interactive settings selector. */
+  settingsSide: string | undefined;
+  /** Number of active entries for the layer. */
+  occurrences: number;
+};
 
 /** Listener counts and renderer state captured during the swiper render-isolation test. */
 type SwiperRenderIsolationResult = {

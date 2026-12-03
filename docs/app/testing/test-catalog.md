@@ -105,6 +105,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 | Method                                  | Type      | Description                                                                           |
 | --------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
+| `testLayerRegistrationErrorRejection` | test | Test registration failures reach promise rejection handlers before and during registration waits |
 | `testSimplePingValidReachable`          | test      | Test validateAndPingUrl (simple) with a directly reachable URL...                     |
 | `testSimplePingXyzTileUrl`              | test      | Test validateAndPingUrl (simple) with an XYZ tile URL template...                     |
 | `testSimplePingXyzTileUrlUnauthorized`  | test      | Test validateAndPingUrl (simple) with an XYZ tile URL returning 401...                |
@@ -972,6 +973,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testSwiperConfigPersistence`       | test | Test Swiper interactive configuration persistence...                                     |
 | `testSwiperHoverSuppression`        | test | Test Swiper hover-query suppression over the bar and handle...                           |
 | `testSwiperSettingsGating`          | test | Test Swiper settings-panel gating...                                                     |
+| `testSwiperActivationSides`        | test | Test Swiper activation defaults and repeated side changes update interactive settings... |
 
 ---
 
@@ -984,6 +986,8 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 
 | Method                                     | Type | Description                                                                                      |
 | ------------------------------------------ | ---- | ------------------------------------------------------------------------------------------------ |
+| `testGroupedLayerSelection`                | test | Test Time Slider selects the main slider for additional layer paths...                            |
+| `testFooterTabLifecycle`                   | test | Test footer visibility through temporal/non-temporal removal, deletion undo, and temporal re-addition |
 | `testResetValues`                          | test | Test Time Slider reset restores registered default values...                                     |
 | `testConstrainValues`                      | test | Test Time Slider prevents dual-handle overlap for discrete and continuous ranges...              |
 | `testWMSLayerLandcoverGroupDimensionFlags` | test | Test WMS Landcover group dimension flags are set in the store on the group and its sub-layers... |

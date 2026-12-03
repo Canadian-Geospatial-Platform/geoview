@@ -41,7 +41,8 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
    * @returns The description of the Test Suite
    */
   override getDescriptionAsHtml(): string {
-    return `Tests URL reachability, service metadata fetching, and legend/style regressions:<br/>
+    return `Tests layer registration, URL reachability, service metadata fetching, and legend/style regressions:<br/>
+      <b>Layer registration</b> — Promise rejection for configs that fail before or during registration waits<br/>
       <b>URL validation</b> — Simple ping, XYZ tiles including unauthorized responses, invalid format, unreachable, WMS service<br/>
       <b>Legends</b> — GeometryCollection and picture-fill legends<br/>
       <b>WMS/WFS metadata</b> — GetCapabilities fetching (happy path + bad URL)<br/>
@@ -56,7 +57,7 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 16;
+    return 17;
   }
 
   /**
@@ -78,6 +79,8 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
    * @returns A promise that resolves when tests are completed
    */
   protected override onLaunchTestSuite(): Promise<unknown> {
+    const pLayerRegistrationError = this.#coreTester.testLayerRegistrationErrorRejection();
+
     // Test validateAndPingUrl (simple)
     const pSimplePingValid = this.#coreTester.testSimplePingValidReachable();
 
@@ -113,6 +116,7 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
 
     // Resolve when all parallel tests are done
     return Promise.all([
+      pLayerRegistrationError,
       pSimplePingValid,
       pSimplePingXyz,
       pSimplePingXyz401,

@@ -5,6 +5,8 @@ import { TestSkippedError } from '../core/exceptions';
 import {
   addStoreTimeSliderLayer,
   getStoreTimeSliderLayer,
+  getStoreTimeSliderLayers,
+  getStoreTimeSliderSelectedLayerPath,
   removeStoreTimeSliderLayer,
   setStoreTimeSliderValues,
   type TypeTimeSliderValues,
@@ -13,6 +15,10 @@ import {
 import { getStoreLayerTimeDimension } from 'geoview-core/core/stores/states/layer-state';
 import type { TimeDimension } from 'geoview-core/core/utils/date-mgt';
 import type { AbstractBaseGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-base-layer';
+import { DomHelper } from 'geoview-core/core/utils/dom-helper';
+import { TIMEOUT } from 'geoview-core/core/utils/constant';
+import { whenThisThen } from 'geoview-core/core/utils/utilities';
+import type { GeoJSONLayerEntryConfig } from 'geoview-core/api/config/validation-classes/vector-validation-classes/geojson-layer-entry-config';
 
 /** Main Time Slider testing class. */
 export class TimeSliderTester extends GVAbstractTester {
@@ -37,6 +43,12 @@ export class TimeSliderTester extends GVAbstractTester {
   /** Minimum separation selected for absolute slider tests. */
   static readonly ABSOLUTE_STEP = 100;
 
+  /** Main path for the grouped-slider selection regression. */
+  static readonly GROUP_MAIN_LAYER_PATH = 'time-slider-test/group-main';
+
+  /** Additional paths represented by the grouped slider. */
+  static readonly GROUP_ADDITIONAL_LAYER_PATHS = ['time-slider-test/fire', 'time-slider-test/flood', 'time-slider-test/historical'];
+
   /**
    * Returns the name of the Tester.
    *
@@ -44,6 +56,174 @@ export class TimeSliderTester extends GVAbstractTester {
    */
   override getName(): string {
     return 'TimeSliderTester';
+  }
+
+  /**
+   * Tests selection of a grouped slider from each backing layer and preserves standalone selection and clearing.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testGroupedLayerSelection(): Promise<Test<string[]>> {
+    const mapId = this.getMapId();
+    const originalSelection = getStoreTimeSliderSelectedLayerPath(mapId);
+    const paths = [TimeSliderTester.GROUP_MAIN_LAYER_PATH, ...TimeSliderTester.GROUP_ADDITIONAL_LAYER_PATHS];
+    // The controller only needs these minimal entries to resolve main/additional paths; no map layers are involved.
+    const values: TypeTimeSliderValues = {
+      defaultValues: [0, 1000],
+      discreteValues: false,
+      field: 'date',
+      fieldAlias: 'Date',
+      filtering: true,
+      isMainLayerPath: true,
+      minAndMax: [0, 1000],
+      rangeItems: { type: 'discrete', range: ['1970-01-01T00:00:00Z', '1970-01-01T00:00:01Z'] },
+      singleHandle: false,
+      values: [0, 1000],
+    };
+
+    return this.test(
+      'Test Time Slider selects the main slider for additional layer paths...',
+      (test): string[] => {
+        test.addStep('Registering one grouped slider and a standalone slider...');
+        paths.forEach((path, index): void => {
+          addStoreTimeSliderLayer(mapId, path, {
+            ...values,
+            isMainLayerPath: index === 0,
+            additionalLayerpaths: index === 0 ? TimeSliderTester.GROUP_ADDITIONAL_LAYER_PATHS : undefined,
+          });
+        });
+        addStoreTimeSliderLayer(mapId, TimeSliderTester.CONTINUOUS_FALLBACK_LAYER_PATH, values);
+
+        test.addStep('Selecting the main path, each additional path, a standalone slider, and clearing...');
+        return [...paths, TimeSliderTester.CONTINUOUS_FALLBACK_LAYER_PATH, ''].map((path): string => {
+          this.getControllersRegistry().timeSliderController!.setSelectedLayerPathTimeSlider(path);
+          return getStoreTimeSliderSelectedLayerPath(mapId);
+        });
+      },
+      (test, result): void => {
+        test.addStep('Verifying grouped paths select their main entry without changing standalone or clear behavior...');
+        Test.assertIsArrayEqual(result, [
+          ...paths.map((): string => TimeSliderTester.GROUP_MAIN_LAYER_PATH),
+          TimeSliderTester.CONTINUOUS_FALLBACK_LAYER_PATH,
+          '',
+        ]);
+      },
+      (test): void => {
+        test.addStep('Removing synthetic slider entries and restoring selection...');
+        [...paths, TimeSliderTester.CONTINUOUS_FALLBACK_LAYER_PATH].forEach((path): void => {
+          removeStoreTimeSliderLayer(mapId, path, (): void => {});
+        });
+        this.getControllersRegistry().timeSliderController!.setSelectedLayerPathTimeSlider(originalSelection);
+      }
+    );
+  }
+
+  /**
+   * Tests footer visibility through temporal/non-temporal removal, deletion undo, and temporal re-addition.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testFooterTabLifecycle(): Promise<Test<{ visibility: boolean[]; preservedAfterUndo: boolean; deleted: boolean }>> {
+    const rootPaths: string[] = [];
+    const mapId = this.getMapId();
+    const { layerController, layerCreatorController } = this.getControllersRegistry();
+    const callbacks = {
+      onLayerPath: (rootPath: string): void => {
+        rootPaths.push(rootPath);
+      },
+    };
+    const temporalCallbacks = {
+      ...callbacks,
+      onConfig: (config: GeoJSONLayerEntryConfig): Promise<void> => {
+        // Inject a deterministic temporal dimension before the GeoJSON layer is constructed.
+        const layerConfig = config.getGeoviewLayerConfig();
+        layerConfig.isTimeAware = true;
+        config.setTimeDimension({
+          field: 'creationDate',
+          default: ['2000-01-01T00:00:00Z', '2030-01-01T00:00:00Z'],
+          rangeItems: { type: 'discrete', range: ['2000-01-01T00:00:00Z', '2030-01-01T00:00:00Z'] },
+          nearestValues: 'continuous',
+          singleHandle: false,
+          isValid: true,
+        });
+        return Promise.resolve();
+      },
+    };
+
+    return this.test(
+      'Test Time Slider footer visibility follows registered temporal layers...',
+      async (test): Promise<{ visibility: boolean[]; preservedAfterUndo: boolean; deleted: boolean }> => {
+        // Start from an empty time-slider registry so tab visibility changes are attributable to this fixture.
+        if (Object.keys(getStoreTimeSliderLayers(mapId)).length) {
+          throw new TestSkippedError('Footer lifecycle requires a map without existing time-slider layers.');
+        }
+
+        const visibility: boolean[] = [];
+
+        /**
+         * Records whether the rendered footer tab matches the expected visibility after React updates.
+         *
+         * @param expected - Whether the Time Slider tab should be visible
+         * @returns A promise that resolves when the rendered tab reaches the expected visibility
+         */
+        const recordVisibility = async (expected: boolean): Promise<void> => {
+          await whenThisThen(
+            (): boolean => !!DomHelper.getGVElementById(mapId, 'tab-time-slider') === expected,
+            TestConstants.UI_STATE_TIMEOUT_MS
+          );
+          visibility.push(!!DomHelper.getGVElementById(mapId, 'tab-time-slider'));
+        };
+
+        test.addStep('Adding two temporal layers and one non-temporal layer...');
+        const [first, second, nonTemporal] = await Promise.all([
+          this.addLayerGeoJSONWithMetadataPolygons(test, temporalCallbacks),
+          this.addLayerGeoJSONWithMetadataPolygons(test, temporalCallbacks),
+          this.addLayerGeoJSONWithMetadataPolygons(test, callbacks),
+        ]);
+        await Promise.all([
+          waitForStoreTimeSliderLayer(mapId, first.getLayerPath()),
+          waitForStoreTimeSliderLayer(mapId, second.getLayerPath()),
+        ]);
+        await recordVisibility(true);
+
+        test.addStep('Removing a non-temporal layer, then one of the two temporal layers...');
+        layerCreatorController.removeLayerUsingPath(nonTemporal.getLayerPath());
+        await recordVisibility(true);
+        layerCreatorController.removeLayerUsingPath(first.getLayerPath());
+        await recordVisibility(true);
+
+        test.addStep('Undoing pending deletion of the remaining temporal layer...');
+        const pendingDeletion = layerController.deleteLayerStartTimer(second.getLayerPath(), TIMEOUT.deleteLayerUndoWindow);
+        // Cancel immediately to exercise the controller's real undo path without waiting for the timer.
+        layerController.deleteLayerAbort(second.getLayerPath());
+        const aborted = !(await pendingDeletion);
+        const preservedAfterUndo =
+          aborted &&
+          !!layerController.getLayerEntryConfigIfExists(second.getLayerPath()) &&
+          !!getStoreTimeSliderLayer(mapId, second.getLayerPath());
+        await recordVisibility(true);
+
+        test.addStep('Completing deletion and waiting for the footer tab to disappear...');
+        const deleted = await layerController.deleteLayerStartTimer(second.getLayerPath(), TIMEOUT.deleteLayerUndoWindow);
+        await recordVisibility(false);
+
+        test.addStep('Adding another temporal layer and waiting for the footer tab to return...');
+        const readded = await this.addLayerGeoJSONWithMetadataPolygons(test, temporalCallbacks);
+        await waitForStoreTimeSliderLayer(mapId, readded.getLayerPath());
+        await recordVisibility(true);
+        return { visibility, preservedAfterUndo, deleted };
+      },
+      (test, result): void => {
+        test.addStep('Verifying the footer only disappears after the final temporal layer is permanently removed...');
+        Test.assertIsArrayEqual(result.visibility, [true, true, true, true, false, true]);
+        Test.assertIsEqual(result.preservedAfterUndo, true);
+        Test.assertIsEqual(result.deleted, true);
+      },
+      (test): void => {
+        // Earlier fixtures were deleted during the test; remove any remaining entries, including the re-added layer.
+        rootPaths.forEach((rootPath): void => this.removeLayerConfigAndAssert(test, rootPath));
+      }
+    );
   }
 
   /**

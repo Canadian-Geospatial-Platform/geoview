@@ -1080,6 +1080,16 @@ export const useStoreLayerAllLayersVisibleToggle = (): boolean =>
   );
 
 /**
+ * Selects whether any legend layer is not in an error state.
+ *
+ * @returns True when the visibility toggle has a non-error layer to control
+ */
+export const useStoreLayerHasNonErrorLayersToggle = (): boolean =>
+  useStore(useGeoViewStore(), (state) =>
+    Object.values(utilFindAllLayers(state.layerState.legendLayers)).some((layer): boolean => layer.layerStatus !== 'error')
+  );
+
+/**
  * Returns whether a layer is effectively hidden on the map (parent hidden, out of range, or not visible).
  *
  * @param mapId - The map identifier

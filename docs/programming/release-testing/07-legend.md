@@ -35,8 +35,8 @@ The ToggleAll component provides two controls at the top of the legend: an eye i
 | Toggle all visibility off | All layers hidden           | 1. On Map 1, click the "All Visibility OFF" button (or the eye icon in the ToggleAll bar)  | All layers turn off on the map; visibility icons update in legend           | C    |
 | Toggle all visibility on  | All layers shown            | 1. On Map 1, click the "All Visibility ON" button (or the eye icon again)                  | All layers turn back on; visibility icons update in legend                  | C    |
 | Controls with error layer | Controls still available    | 1. On Map 1 (has a mix of loaded and error layers)<br>2. Check toggle all and collapse all | Toggle all visibility and collapse all buttons are present and functional   | M    |
-| All layers error          | Controls hidden             | 1. On Map 1, delete all valid layers (let only error layers remain)<br>2. Check legend     | No toggle all visibility or collapse all buttons — legend shows empty state | M    |
-| Empty map                 | No controls on empty legend | 1. On Map 1, delete all layers<br>2. Check legend                                          | No toggle all visibility or collapse all buttons — legend shows empty state | M    |
+| All layers error          | Show All hidden             | 1. On Map 1, delete all valid layers (let only error layers remain)<br>2. Check Legend and Layers | Show All is absent in both panels; existing collapse-control behavior is unchanged | M |
+| Empty map                 | No Show All on empty map    | 1. On Map 1, delete all layers<br>2. Check Legend and Layers<br>3. Add a valid layer again | Show All is absent while empty and returns when a non-error layer is added | M |
 
 ## Visibility Toggle
 
