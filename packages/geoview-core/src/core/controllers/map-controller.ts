@@ -1,6 +1,7 @@
 import type { Root } from 'react-dom/client';
 import type { Pixel } from 'ol/pixel';
 import type { Coordinate } from 'ol/coordinate';
+import { toDegrees } from 'ol/math';
 import type { OverviewMap as OLOverviewMap } from 'ol/control';
 import type { Type as OLGeomType } from 'ol/geom/Geometry';
 import DragPan from 'ol/interaction/DragPan';
@@ -1385,7 +1386,8 @@ export class MapController extends AbstractMapViewerController {
         homeView: getStoreMapHomeView(mapId),
         enableRotation: storeViewSettings?.enableRotation !== undefined ? storeViewSettings.enableRotation : undefined,
         initialClickCoordinate: this.getControllersRegistry().layerSetController.getLastQueryLonLat(),
-        rotation: getStoreMapRotation(mapId),
+        // The store keeps radians, the config expects whole degrees within ]-360, 360[ (schema integer range)
+        rotation: Math.round(toDegrees(getStoreMapRotation(mapId))) % 360,
         minZoom: currentView.getMinZoom(),
         maxZoom: currentView.getMaxZoom(),
         maxExtent: storeViewSettings?.maxExtent,

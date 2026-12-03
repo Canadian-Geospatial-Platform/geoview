@@ -49,7 +49,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
       <b>Nav bar</b> — Default controls, empty array fallback<br/>
       <b>Initial extent</b> — Initial view fits configured layer IDs<br/>
       <b>Overlays</b> — Point markers from config<br/>
-      <b>View settings</b> — Zoom constraints, initialView vs homeView, home navigation and rotation across projections<br/>
+      <b>View settings</b> — Zoom constraints, initialView vs homeView, home navigation and rotation (degrees) across projections<br/>
       <b>Basemap</b> — Labels without geometry from map config and tile metadata across projections<br/>
       <b>Coordinate info</b> — Defaults, manual activation and all initial-state/switch-visibility combinations<br/>
       <b>Initial click</b> — Configured initialClickCoordinate opens Details, or keeps a configured selectedTab<br/>
@@ -141,7 +141,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
     // Test home button navigates to homeView center coordinates
     await this.#mapConfigTester.testViewSettingsHomeButtonNavigatesToHomeView();
 
-    // Test rotation constraints and controls across projections for both enabled states
+    // Test the configured 45 degree rotation, its constraints and controls across projections for both enabled states
     await this.#mapConfigTester.testViewSettingsRotation(false);
     await this.#mapConfigTester.testViewSettingsRotation(true);
 

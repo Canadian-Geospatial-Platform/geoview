@@ -782,7 +782,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testViewSettingsZoomConstraints`               | test | Test viewSettings minZoom and maxZoom constraints                                                                     |
 | `testViewSettingsInitialViewVsHomeView`         | test | Test initialView sets zoom = 7, zoomToInitialExtent() changes zoom to 4 (homeView)                                    |
 | `testViewSettingsHomeButtonNavigatesToHomeView` | test | Test zoomToInitialExtent() navigates center to homeView coordinates ≈ [-95, 60] with tolerance                        |
-| `testViewSettingsRotation`                      | test | Rotation controls and view constraints with configured non-zero rotation enabled and disabled, including reprojection |
+| `testViewSettingsRotation`                      | test | Rotation of 45° applied as π/4 radians (map info label and exported config in degrees), controls and view constraints with rotation enabled and disabled, including reprojection |
 | `testNoGeometryBasemapLabels`                   | test | Labels-only basemaps and tile metadata/attribution in LCC, Web Mercator, and North Pole LAEA; no labels when disabled |
 | `testNoGeometryBasemapLabelsFromConfig`         | test | A map configured with a labels-only no-geometry basemap renders its label layer and attribution                       |
 

@@ -8,6 +8,7 @@ import OLMap, { type FrameState } from 'ol/Map';
 import type { ViewOptions } from 'ol/View';
 import View from 'ol/View';
 import type { Coordinate } from 'ol/coordinate';
+import { toRadians } from 'ol/math';
 import type { Pixel } from 'ol/pixel';
 import MultiPoint from 'ol/geom/MultiPoint';
 import type { Extent } from 'ol/extent';
@@ -445,7 +446,8 @@ export class MapViewer {
         minZoom: mapViewSettings.minZoom || VALID_ZOOM_LEVELS[0],
         maxZoom: mapViewSettings.maxZoom || VALID_ZOOM_LEVELS[1],
         enableRotation: mapViewSettings.enableRotation,
-        rotation: mapViewSettings.rotation || 0,
+        // The config rotation is in degrees, OpenLayers expects radians
+        rotation: toRadians(mapViewSettings.rotation || 0),
         padding: [0, 0, mapInfoInitialHeight, 0],
       }),
       controls: [],
@@ -755,7 +757,7 @@ export class MapViewer {
   }
 
   /**
-   * Set the map viewSettings (coordinate values in lon/lat).
+   * Set the map viewSettings (coordinate values in lon/lat, rotation in degrees like the map config).
    *
    * @param mapViewSettings - Map viewSettings object
    */
@@ -776,7 +778,8 @@ export class MapViewer {
     viewOptions.minZoom = mapViewSettings.minZoom ? mapViewSettings.minZoom : currentView.getMinZoom();
     viewOptions.maxZoom = mapViewSettings.maxZoom ? mapViewSettings.maxZoom : currentView.getMaxZoom();
     viewOptions.enableRotation = mapViewSettings.enableRotation ?? this.mapFeaturesConfig.map.viewSettings.enableRotation;
-    viewOptions.rotation = mapViewSettings.rotation ? mapViewSettings.rotation : currentView.getRotation();
+    // The settings rotation is in degrees; the current View rotation is already in radians
+    viewOptions.rotation = mapViewSettings.rotation ? toRadians(mapViewSettings.rotation) : currentView.getRotation();
 
     if (mapViewSettings.maxExtent) {
       const projObj = Projection.getProjectionFromStringOrNumber(mapViewSettings.projection);

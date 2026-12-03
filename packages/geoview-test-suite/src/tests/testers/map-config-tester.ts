@@ -1,4 +1,5 @@
 import type { Coordinate } from 'ol/coordinate';
+import { toDegrees } from 'ol/math';
 import DragRotate from 'ol/interaction/DragRotate';
 import PinchRotate from 'ol/interaction/PinchRotate';
 
@@ -823,7 +824,7 @@ export class MapConfigTester extends GVAbstractTester {
   }
 
   /**
-   * Tests rotation configuration and its preservation across projection changes.
+   * Tests rotation configuration (degrees in config, radians at runtime) and its preservation across projection changes.
    *
    * @param enabled - Whether rotation should be enabled
    * @returns The observed rotation behavior
@@ -833,18 +834,27 @@ export class MapConfigTester extends GVAbstractTester {
     return this.test(
       `Test rotation ${enabled ? 'enabled' : 'disabled'} before and after reprojection`,
       async (test): Promise<RotationConfigResult> => {
-        // Configure a non-zero angle in both cases (radians). When enabled, the map must start at PI/4;
-        // when disabled, the View's zero-rotation constraint must clamp the configured 45 back to 0 on creation.
+        // Configure the same documented 45 degree angle in both cases. When enabled, the viewer must convert it to PI/4 radians
+        // (not use 45 radians, about 2578 degrees); when disabled, the View's zero-rotation constraint must clamp it back to 0.
         const viewer = await this.#helperCreateMapConfig(test, mapId, {
-          map: { viewSettings: { enableRotation: enabled, rotation: enabled ? Math.PI / 4 : 45 } },
+          map: { viewSettings: { enableRotation: enabled, rotation: 45 } },
         });
 
-        // Wait for the navbar to render so the rotation button check reflects the final UI, not a pending render.
+        // Wait for the navbar and map info to render so the DOM checks reflect the final UI, not a pending render.
         await DomHelper.waitForReactIdle();
 
         // Capture the initial angle from both the OpenLayers View and the store to verify they were synchronized at startup.
         const initialRotation = viewer.getView().getRotation();
         const storedRotation = getStoreMapRotation(mapId);
+
+        // The map info indicator label starts with the map rotation in degrees (an LCC projection angle may follow it).
+        // Read the first degree value only, so the check works in both languages and ignores the projection part.
+        const rotationLabel = DomHelper.queryGVSelector(mapId, `.map-info-rotation-${mapId}`)?.parentElement?.getAttribute('aria-label');
+        const labelMatch = rotationLabel?.match(/(-?\d+)°/);
+        const displayedRotation = labelMatch ? Number(labelMatch[1]) : undefined;
+
+        // Exporting the current state (used by the language reload) must write the angle back to the config in degrees.
+        const exportedRotation = this.getControllersRegistry().mapController.createMapConfigFromMapState()?.map.viewSettings.rotation;
 
         // The rotation button and the drag/pinch gestures must all follow enableRotation (present only when enabled).
         const buttonPresent = !!DomHelper.getGVElementById(mapId, 'mapRotation-navbar-button');
@@ -865,6 +875,8 @@ export class MapConfigTester extends GVAbstractTester {
         return {
           initialRotation,
           storedRotation,
+          displayedRotation,
+          exportedRotation,
           buttonPresent,
           dragRotate,
           pinchRotate,
@@ -873,13 +885,19 @@ export class MapConfigTester extends GVAbstractTester {
         };
       },
       (test, result): void => {
-        test.addStep('Verifying rotation controls, interactions, and view constraints...');
+        test.addStep('Verifying rotation units, controls, interactions, and view constraints...');
 
-        // A disabled map must ignore the configured angle, so the expected starting rotation is 0, not 45.
+        // The View and the store hold radians: 45 degrees becomes PI/4 when enabled, and a disabled map ignores the angle (0).
         // Radian values are compared with a tolerance because OpenLayers normalizes them as floating-point numbers.
-        const configuredRotation = enabled ? Math.PI / 4 : 0;
-        Test.assertIsEqualWithinTolerance(result.initialRotation, configuredRotation, 0.00001);
-        Test.assertIsEqualWithinTolerance(result.storedRotation, configuredRotation, 0.00001);
+        const expectedRadians = enabled ? Math.PI / 4 : 0;
+        Test.assertIsEqualWithinTolerance(result.initialRotation, expectedRadians, 0.00001);
+        Test.assertIsEqualWithinTolerance(result.storedRotation, expectedRadians, 0.00001);
+
+        // The user-facing label and the exported config both use degrees, so they must show the configured 45 (or 0 when disabled).
+        // Before the units fix, the label read 2578 degrees because the config value was used as radians.
+        const expectedDegrees = enabled ? 45 : 0;
+        Test.assertIsEqual(result.displayedRotation, expectedDegrees);
+        Test.assertIsEqual(result.exportedRotation, expectedDegrees);
 
         // The UI control and both gesture interactions are installed only when rotation is enabled.
         Test.assertIsEqual(result.buttonPresent, enabled);
@@ -2655,7 +2673,8 @@ export class MapConfigTester extends GVAbstractTester {
           viewer.map.updateSize();
         }
         if (change === 'projection') {
-          viewer.setView({ projection: 3857, initialView: { zoomAndCenter: [5, MAP_CENTER[3857]] }, rotation });
+          // setView takes the config rotation in degrees, while this test tracks the View rotation in radians.
+          viewer.setView({ projection: 3857, initialView: { zoomAndCenter: [5, MAP_CENTER[3857]] }, rotation: toDegrees(rotation) });
         }
         const view = viewer.getView();
         view.setRotation(rotation + 0.7);
@@ -3357,10 +3376,11 @@ export class MapConfigTester extends GVAbstractTester {
     });
 
     // Remove extent constraints so edge/polar fixtures test the requested center rather than a clamped Canada view.
+    // setView takes the config rotation in degrees, the fixture receives radians.
     viewer.setView({
       projection,
       initialView: { zoomAndCenter: [zoom, [center[0], center[1]]] },
-      rotation,
+      rotation: toDegrees(rotation),
     });
 
     viewer.map.updateSize();
@@ -3493,6 +3513,10 @@ type RotationConfigResult = {
   initialRotation: number;
   /** Initial rotation copied into map state. */
   storedRotation: number;
+  /** First rotation value, in degrees, read from the map info indicator label. */
+  displayedRotation: number | undefined;
+  /** Rotation, in degrees, written by createMapConfigFromMapState. */
+  exportedRotation: number | undefined;
   /** Whether the rotation navbar control is rendered. */
   buttonPresent: boolean;
   /** Whether the drag-rotate interaction is installed. */

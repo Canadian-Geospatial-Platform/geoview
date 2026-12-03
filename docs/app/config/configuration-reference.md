@@ -242,7 +242,7 @@ TypeMapViewSettings: {
 
 - **enableRotation** (Optional): Enable rotation. If false, rotation is constrained to zero and the rotation control is hidden (default: true).
 
-- **rotation** (Optional): The initial rotation for the view in **degrees** (positive rotation clockwise, 0 means North). Will be converted to radians by the viewer. Domain = [0..360] (default: 0)
+- **rotation** (Optional): The initial rotation for the view in **degrees** (positive rotation clockwise, 0 means North). Will be converted to radians by the viewer. Domain = [-360..360] (default: 0)
 
 - **initialClickCoordinate** (Optional): The initial coordinate for the map click interaction. Called with [longitude, latitude] coordinates. Once the layers are loaded, the features at this coordinate are queried and the Details panel opens, unless `appBar` or `footerBar` sets `selectedTab`.
 

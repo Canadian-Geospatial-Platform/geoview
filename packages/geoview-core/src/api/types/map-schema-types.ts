@@ -361,8 +361,8 @@ export type TypeViewSettings = {
   /** Lon lat to perform a click interaction at once layers are loaded. */
   initialClickCoordinate?: Coordinate;
   /**
-   * The initial rotation for the view in degree (positive rotation clockwise, 0 means North). Will be converted to radiant by
-   * the viewer. Domain = [0..360], default = 0.
+   * The initial rotation for the view in degrees (positive rotation clockwise, 0 means North). Will be converted to radians by
+   * the viewer. Domain = [-360..360], default = 0.
    */
   rotation?: number;
   /** The extent that constrains the view. Called with [minX, minY, maxX, maxY] extent coordinates.
