@@ -1,6 +1,6 @@
 import type { EventDelegateBase } from 'geoview-core/api/events/event-helper';
 import EventHelper from 'geoview-core/api/events/event-helper';
-import { formatDuration, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { formatDuration } from 'geoview-core/core/utils/utilities';
 import type { AbstractTester, FailureEvent, SkippedEvent, SuccessEvent, TestEvent, TestUpdatedEvent } from './abstract-tester';
 import { TestSuiteCannotExecuteError, TestSuiteRunningError } from './exceptions';
 import { TestStep } from './test-step';
@@ -51,8 +51,23 @@ export abstract class AbstractTestSuite<TTester extends AbstractTester = Abstrac
   /** Datetime when the latest test suite launch ended. */
   #launchEndedAt?: Date;
 
-  /** Number of test suite launches currently in progress across every map on the page. */
-  static #activeLaunchesOnPage = 0;
+  /** Shared execution slots currently held across the page. */
+  static #sharedPageExecutions = 0;
+
+  /** Whether a suite currently owns exclusive page access. */
+  static #pageExclusivityLocked = false;
+
+  /** FIFO admission requests; consecutive shared requests can execute together. */
+  static #pageExecutionQueue: PageExecutionRequest[] = [];
+
+  /** Guards the complete launch, including asynchronous admission and eligibility checks. */
+  #launchRequested = false;
+
+  /** Access held by this launch, released only after suite finalization. */
+  #pageExecutionAccess?: 'shared' | 'exclusive';
+
+  /** Reuses an outstanding upgrade request instead of queueing the same suite twice. */
+  #pageExclusivityPromise?: Promise<void>;
 
   // #region OVERRIDES
 
@@ -395,51 +410,44 @@ export abstract class AbstractTestSuite<TTester extends AbstractTester = Abstrac
    */
   async launchTestSuite(): Promise<unknown> {
     // Validates the Test Suite isn't already running tests
-    if (this.#suiteStatus === 'running' || this.getTestsRunning() > 0)
+    if (this.#launchRequested || this.#suiteStatus === 'running' || this.getTestsRunning() > 0)
       throw new TestSuiteRunningError('The Test Suite is already running, please wait to prevent errors.');
 
-    // Call overridable method to initialize the launch of the test suite
-    this.onInitializeLaunchTestSuite();
-
-    // Validates the Test Suite can execute
-    if (!(await this.onCanExecuteTestSuite())) throw new TestSuiteCannotExecuteError();
-
-    // Track launch timing for this execution.
-    this.#launchStartedAt = new Date();
-    this.#launchEndedAt = undefined;
-    AbstractTestSuite.#activeLaunchesOnPage++;
-    this.#suiteStatus = 'running';
-
+    this.#launchRequested = true;
     try {
-      // Emit that the suite has updated/started in fact
-      this.#emitSuiteUpdated({});
+      // Admission precedes every overridable hook: a newly launched suite cannot touch an exclusively owned page.
+      await this.#acquirePageExecution(false);
+      this.onInitializeLaunchTestSuite();
+      if (!(await this.onCanExecuteTestSuite())) throw new TestSuiteCannotExecuteError();
 
-      // Prepare to launch the test suite
-      await this.onPrepareLaunchTestSuite();
+      this.#launchStartedAt = new Date();
+      this.#launchEndedAt = undefined;
+      this.#suiteStatus = 'running';
 
-      // If only running the debug tests
-      if (this.DEBUG_RUN_ONLY_DEBUG_FUNCTION) {
-        // Launching the debug test suite first to see if we proceed with the full tests or not
-        return await this.onLaunchTestSuiteDEBUG();
+      try {
+        try {
+          this.#emitSuiteUpdated({});
+          await this.onPrepareLaunchTestSuite();
+
+          if (this.DEBUG_RUN_ONLY_DEBUG_FUNCTION) return await this.onLaunchTestSuiteDEBUG();
+          return await this.onLaunchTestSuite();
+        } finally {
+          // Cleanup still owns the page: restoring focus, scroll or dialogs must not overlap the next suite.
+          await this.onFinalizeLaunchTestSuite();
+        }
+      } catch (error: unknown) {
+        this.#suiteStatus = 'failed';
+        throw error;
+      } finally {
+        this.#launchEndedAt = new Date();
+        if (this.#suiteStatus === 'running') this.#suiteStatus = 'success';
+        this.#emitSuiteUpdated({});
       }
-
-      // Launching full test suite
-      return await this.onLaunchTestSuite();
-    } catch (error: unknown) {
-      // Flag the suite status to failed
-      this.#suiteStatus = 'failed';
-      throw error;
     } finally {
-      // Record the end time whether launch succeeded or failed.
-      this.#launchEndedAt = new Date();
-      AbstractTestSuite.#activeLaunchesOnPage--;
-      if (this.#suiteStatus === 'running') this.#suiteStatus = 'success';
-
-      // Emit that the suite has udpdated/terminated in fact
-      this.#emitSuiteUpdated({});
-
-      // Finalize the test suite execution
-      await this.onFinalizeLaunchTestSuite();
+      // Also release admission if initialization, eligibility, event listeners or finalization throw.
+      this.#pageExclusivityPromise = undefined;
+      this.#launchRequested = false;
+      this.#releasePageExecution();
     }
   }
 
@@ -448,7 +456,7 @@ export abstract class AbstractTestSuite<TTester extends AbstractTester = Abstrac
    */
   resetTestSuite(): void {
     // Validates the Test Suite isn't already running tests
-    if (this.#suiteStatus === 'running' || this.getTestsRunning() > 0)
+    if (this.#launchRequested || this.#suiteStatus === 'running' || this.getTestsRunning() > 0)
       throw new TestSuiteRunningError('The Test Suite is running, please wait to prevent errors.');
 
     // Resets tests in all testers
@@ -458,22 +466,73 @@ export abstract class AbstractTestSuite<TTester extends AbstractTester = Abstrac
   }
 
   /**
-   * Waits until this is the only test suite launch in progress on the page (e.g. when "Run all" launches every map).
+   * Locks exclusive page access for the remainder of this suite execution, including finalization.
    *
-   * Use before tests that mutate page-level state shared by all maps, such as window scroll. Only one suite on the
-   * page may wait this way at a time, otherwise each waits for the other until the timeout.
+   * Await all parallel work in this suite first. New launches wait behind the lock, and multiple suites can
+   * request it without deadlocking: each relinquishes its shared slot while waiting in the FIFO queue.
+   * The launch wrapper automatically unlocks on completion or failure; callers must await this method.
    *
-   * @param timeoutMs - Optional maximum wait in milliseconds (defaults to PAGE_EXCLUSIVE_WAIT_TIMEOUT_MS)
-   * @returns A promise resolving to true when the page became exclusive, or false when the timeout elapsed first
+   * @returns A promise resolving only when exclusive ownership has been acquired
    */
-  waitForPageExclusivity(): Promise<boolean> {
-    this.addStep('Waiting for exclusive page access before continuing tests...');
-    return whenThisThen((): boolean => AbstractTestSuite.#activeLaunchesOnPage <= 1, undefined, 500);
+  lockPageExclusivityForSuiteExecution(): Promise<void> {
+    if (!this.#pageExecutionAccess && !this.#pageExclusivityPromise)
+      throw new TestSuiteRunningError('Page exclusivity can only be locked by an executing suite.');
+    if (this.#pageExclusivityPromise) return this.#pageExclusivityPromise;
+    this.addStep('Locking exclusive page access for the remainder of this suite execution...');
+
+    // Drop the shared slot before queueing the upgrade, so two upgrading suites never wait on each other.
+    AbstractTestSuite.#sharedPageExecutions -= 1;
+    this.#pageExecutionAccess = undefined;
+    this.#pageExclusivityPromise = this.#acquirePageExecution(true);
+    return this.#pageExclusivityPromise;
   }
 
   // #endregion PUBLIC METHODS
 
   // #region PRIVATE METHODS
+
+  /**
+   * Queues shared admission or an exclusive upgrade for this suite.
+   *
+   * @param exclusive - Whether the request needs exclusive page ownership
+   * @returns A promise resolving when this suite owns the requested access
+   */
+  #acquirePageExecution(exclusive: boolean): Promise<void> {
+    return new Promise<void>((resolve): void => {
+      AbstractTestSuite.#pageExecutionQueue.push({
+        exclusive,
+        grant: (): void => {
+          this.#pageExecutionAccess = exclusive ? 'exclusive' : 'shared';
+          if (exclusive) AbstractTestSuite.#pageExclusivityLocked = true;
+          else AbstractTestSuite.#sharedPageExecutions += 1;
+          resolve();
+        },
+      });
+      AbstractTestSuite.#drainPageExecutionQueue();
+    });
+  }
+
+  /**
+   * Admits requests in arrival order without letting new shared launches bypass a queued exclusive owner.
+   */
+  static #drainPageExecutionQueue(): void {
+    while (!AbstractTestSuite.#pageExclusivityLocked && AbstractTestSuite.#pageExecutionQueue.length) {
+      const request = AbstractTestSuite.#pageExecutionQueue[0];
+      if (request.exclusive && AbstractTestSuite.#sharedPageExecutions > 0) return;
+      AbstractTestSuite.#pageExecutionQueue.shift();
+      request.grant();
+    }
+  }
+
+  /**
+   * Releases this suite's execution slot and wakes the next eligible requests.
+   */
+  #releasePageExecution(): void {
+    if (this.#pageExecutionAccess === 'exclusive') AbstractTestSuite.#pageExclusivityLocked = false;
+    else if (this.#pageExecutionAccess === 'shared') AbstractTestSuite.#sharedPageExecutions -= 1;
+    this.#pageExecutionAccess = undefined;
+    AbstractTestSuite.#drainPageExecutionQueue();
+  }
 
   /**
    * Handles the event indicating that a tester has started running a test,
@@ -724,6 +783,12 @@ export abstract class AbstractTestSuite<TTester extends AbstractTester = Abstrac
 
 /** Status of a suite launch. */
 export type SuiteStatus = 'new' | 'running' | 'success' | 'failed';
+
+/** One queued shared admission or exclusive upgrade. */
+interface PageExecutionRequest {
+  exclusive: boolean;
+  grant: () => void;
+}
 
 /** A suite progress update, optionally containing a newly added step. */
 export interface SuiteUpdatedEvent {

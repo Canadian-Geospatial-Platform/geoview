@@ -170,10 +170,9 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     // Test fullscreen view restoration and interaction preservation
     await this.#mapTester.testFullscreenViewRestoration();
 
-    // Page-scrolling fixtures must not run alongside other UI/map mutations, including other maps under "Run all".
-    // The language inventory already acquired page exclusivity; keep it for the scrolling fixtures.
-    // Tooltip portals are page-level; other maps must not interact while checking the language inventory.
-    await this.waitForPageExclusivity();
+    // All earlier parallel work is settled. Own the page through the remaining portal/scroll tests and suite cleanup.
+    // Other suites requesting the lock queue safely; newly launched suites cannot enter until this suite unlocks.
+    await this.lockPageExclusivityForSuiteExecution();
 
     // Language changes affect every rendered panel; do not overlap other UI tests.
     await this.#mapTester.testLanguageSwitchUI('fr');

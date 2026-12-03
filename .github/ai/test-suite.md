@@ -42,6 +42,11 @@ Read only the linked section of each doc: search for its heading and read to the
 - Map-state-changing tests run sequentially after independent parallel tests.
 - Registration lifecycle regressions use the map's existing layer controllers and shared domain, not a separate
   `LayerDomain`. Run them after parallel work settles and remove test-owned configurations in `callbackFinalize`.
+- Page-level mutations require `await this.lockPageExclusivityForSuiteExecution()` after settling all
+  parallel work in that suite. The FIFO shared/exclusive coordinator gates every suite's launch hooks,
+  relinquishes shared admission during upgrades, and unlocks only after finalization (including failures).
+  Never replace this ownership with a point-in-time active-suite count. Direct tester calls bypass admission.
+  See the [suite execution contract](../../docs/app/testing/creating-tests.md#step-2-create-a-test-suite).
 - When `onLaunchTestSuite()` calls change, review and update `getDescriptionAsHtml()` to reflect the
   current coverage in source call order. Group only adjacent related tests; split nonadjacent topics.
   Parallel calls follow launch order, not completion order

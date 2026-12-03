@@ -280,15 +280,21 @@ automated release checklist tracks pass status without test totals. Update catal
 methods are added, removed, or renamed; update checklist rows only when the suite list or execution
 variants change. There are no documentation totals to reconcile.
 
-For work performed by a suite outside an individual test, call `this.addStep(message, level, color)`.
+For work performed by a suite outside an individual test, call `this.addStep(message)`.
 Suite steps appear as separate rows among the test rows in the order they are reported, in both the map
 and Run All tables. They are cleared when the suite is reset and do not count as tests. For example:
 
 ```typescript
-this.addStep('Waiting for exclusive page access', 'major');
-const exclusive = await this.waitForPageExclusivity();
-this.addStep(exclusive ? 'Exclusive access acquired' : 'Timed out; continuing without exclusivity');
+await this.lockPageExclusivityForSuiteExecution();
+this.addStep("Exclusive page access acquired");
 ```
+
+For page-level changes such as scroll or body-portal dialogs, await this lock after settling the suite's
+parallel tests. Normal suite launches share page access. An exclusive request waits for existing shared
+executions and blocks later launches; multiple exclusive requests queue in arrival order without upgrade
+deadlocks. Ownership lasts through `onFinalizeLaunchTestSuite()` and is automatically unlocked on success
+or failure. Repeated lock calls within the same execution reuse its acquisition; there is no timeout that
+silently continues without ownership. Direct tester calls outside `launchTestSuite()` do not participate.
 
 Listeners can subscribe to `onSuiteUpdated` on the suite or the test-suite plugin; the plugin event
 includes the originating `suite`. The event also fires for suite launch status changes.
