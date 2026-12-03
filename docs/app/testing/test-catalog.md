@@ -721,6 +721,8 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testGeolocatorResultZoom(false / true)` | test | Click zoom; consecutive native result tab stops and Tab/Shift+Tab handling with simulated default focus movement, followed by Enter activation and coordinate-result bounding-box zoom. |
 | `testShareButtonVisibility(true)` | test | Verify data-shared, initialized shared mode and Share button presence on this suite's enabled Map 4. |
 | `testShareUrl('dialog' / 'state' / 'layers')` | test | Open the real readonly Share dialog; verify projection, zoom, lon/lat center and basemap values, then valid unique UUID roots including a live GeoCore fixture. Cancel and remove the fixture; clipboard and new-tab restoration remain manual. |
+| `testNotificationPanel('badge' / 'open' / 'stacking' / 'remove' / 'remove-all' / 'persistence')` | test | Verify the assigned viewer's badge, real panel, grouped repetition count, individual/bulk removal and close/reopen identity; restore incoming history and UI. |
+| `testNotificationMessage(type, snackbar)` | test | Send all four Message severities; verify real snackbar appearance/natural dismissal and persistent severity icons/color classes. Send info notification-only and verify no snackbar event, queue entry or popup. Multi-map comparison remains manual. |
 | `testControllerGetFooterHeight`       | test | Test `UIController.getFooterHeight()` from a non-React consumer                              |
 | `testCrosshairCoordinates`             | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation |
 

@@ -53,13 +53,15 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       <b>Geometry</b> — Geometry group z-index updates<br/>
       <b>Language</b> — Runtime language flag<br/>
       <b>UI tabs</b> — Footer bar selection, app bar selection, then footer bar tab creation<br/>
-      <b>Fullscreen</b> — Restore the original view without interaction; preserve the current view after interaction<br/>
       <b>UI</b> — Details panel guide Top anchor<br/>
       <b>UI</b> — Footer-height getter for non-React consumers<br/>
       <b>Guide access</b> — Open Guide from Legend, Layers, Data Table, and Details; verify it persists across panel switches<br/>
       <b>Geolocator</b> — Live searches and loading; province/type filters and French results; Tab navigation; click and Enter result zooms<br/>
+      <b>Fullscreen</b> — Restore the original view without interaction; preserve the current view after interaction<br/>
       <b>Language inventory</b> — French then English navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
       <b>Share URL</b> — Button presence with data-shared; readonly dialog, current map state and loaded GeoCore UUID keys<br/>
+      <b>Notifications</b> — Badge and panel; Message severity icons and snackbar auto-dismissal; notification-only delivery;<br/>
+      &nbsp;&nbsp;repetition stacking, individual/bulk removal and close/reopen persistence on this viewer<br/>
       <b>Page scrolling</b> — Partially visible, transitioning, already visible, and oversized map sections, run with exclusive page access`;
   }
 
@@ -69,7 +71,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 35;
+    return 46;
   }
 
   /**
@@ -183,6 +185,20 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     await this.#mapTester.testShareUrl('state');
     await this.#mapTester.testShareUrl('layers');
 
+    // Notification cases mutate this viewer's history and popup queue; execute sequentially and restore each fixture.
+    await this.#mapTester.testNotificationPanel('badge');
+    await this.#mapTester.testNotificationPanel('open');
+    await this.#mapTester.testNotificationMessage('success', true);
+    await this.#mapTester.testNotificationMessage('info', true);
+    await this.#mapTester.testNotificationMessage('warning', true);
+    await this.#mapTester.testNotificationMessage('error', true);
+    await this.#mapTester.testNotificationMessage('info', false);
+    await this.#mapTester.testNotificationPanel('stacking');
+    await this.#mapTester.testNotificationPanel('remove');
+    await this.#mapTester.testNotificationPanel('remove-all');
+    await this.#mapTester.testNotificationPanel('persistence');
+
+    // Map-section scrolling tests require page exclusivity and sequential execution to avoid interference with other UI elements.
     await this.#mapTester.testMapSectionScroll('partial');
     await this.#mapTester.testMapSectionScroll('transitions');
     await this.#mapTester.testMapSectionScroll('visible');

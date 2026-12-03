@@ -49,6 +49,11 @@ Verify wrapper props rather than assuming the MUI interface.
 Snackbar shares its close callback with the nested Alert. Keep `reason` optional for Alert close-button
 events, and accept MUI's `null` timeout event in both the wrapper and the shell callback. This external
 callback contract is an exception to preferring `undefined` over `null`.
+The shell's dedicated snackbar subscription effect replays the queue head on connection, so pre-mount
+warnings are not stranded. Keep the delivery handler stable and invalidate delayed dismissals with its
+sequence ref on replacement, close and unmount. Each delivery also keys a fresh Snackbar instance to
+reset MUI's own timer for identical consecutive messages. See the public
+[queue contract](../../docs/programming/notifications.md#snackbar-queue-behavior).
 
 Hidden-layer panels: follow panel list builders and selection effects into LayerList/LayerListItem
 for separate visible/hidden lists, eye controls, announcements, and focus restoration after remounts.

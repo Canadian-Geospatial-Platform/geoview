@@ -97,6 +97,8 @@ export function Shell(props: ShellProps): JSX.Element {
   const [snackbarMessage, setSnackbarMessage] = useState<string>('');
   const [snackbarOpen, setSnackbarOpen] = useState<boolean>(false);
   const [snackbarType, setSnackbarType] = useState<SnackbarType>('info');
+  const [snackbarKey, setSnackbarKey] = useState<number>(0);
+  const snackbarSequenceRef = useRef<number>(0);
 
   // State for transient status announcements
   const [mapLoadedAnnouncement, setMapLoadedAnnouncement] = useState<string>('');
@@ -301,6 +303,10 @@ export function Shell(props: ShellProps): JSX.Element {
    */
   const handleSnackBarOpen = useCallback(
     (sender: Notifications, payload: SnackBarOpenEvent): void => {
+      // Give each delivery its own timer, even when consecutive messages have identical text.
+      const sequence = ++snackbarSequenceRef.current;
+      setSnackbarKey(sequence);
+
       // Set message and type
       setSnackbarMessage(payload.message);
       setSnackbarType(payload.snackbarType);
@@ -311,7 +317,9 @@ export function Shell(props: ShellProps): JSX.Element {
       // Close snackbar after delay
       delay(mapViewer.notifications.snackbarMessageQueue.length > 1 ? QUEUED_SNACKBAR_DISPLAY_TIME : DEFAULT_SNACKBAR_DISPLAY_TIME).then(
         () => {
-          if (snackbarOpen) {
+          // A manual close or newer delivery invalidates this timer; captured React state is stale here.
+          if (snackbarSequenceRef.current === sequence) {
+            snackbarSequenceRef.current += 1;
             setSnackbarOpen(false);
 
             // Remove displayed message from queue
@@ -326,7 +334,7 @@ export function Shell(props: ShellProps): JSX.Element {
         }
       );
     },
-    [mapViewer.notifications, snackbarOpen]
+    [mapViewer.notifications]
   );
 
   /**
@@ -341,6 +349,9 @@ export function Shell(props: ShellProps): JSX.Element {
         mapViewer.notifications.displayNextSnackbarMessage();
         return;
       }
+
+      // Prevent the previous delivery's delayed callback from removing the next queued message.
+      snackbarSequenceRef.current += 1;
 
       // Hide the snackbar
       setSnackbarOpen(false);
@@ -434,13 +445,24 @@ export function Shell(props: ShellProps): JSX.Element {
   }, [isFullscreenFallback]);
 
   /**
+   * Connects snackbar delivery and resumes messages queued before the shell mounted.
+   */
+  useEffect(() => {
+    logger.logTraceUseEffect('SHELL - snackbar subscription');
+    mapViewer.notifications.onSnackbarOpen(handleSnackBarOpen);
+    mapViewer.notifications.displayNextSnackbarMessage();
+
+    return (): void => {
+      snackbarSequenceRef.current += 1;
+      mapViewer.notifications.offSnackbarOpen(handleSnackBarOpen);
+    };
+  }, [mapViewer.notifications, handleSnackBarOpen]);
+
+  /**
    * Registers map viewer event listeners on mount and cleans up on unmount.
    */
   useEffect(() => {
     logger.logTraceUseEffect('SHELL - mount');
-
-    // listen to Notifications event when app wants to show message
-    mapViewer.notifications.onSnackbarOpen(handleSnackBarOpen);
 
     // to open the modal
     mapViewer.modal.onModalOpened(handleModalOpen);
@@ -459,9 +481,8 @@ export function Shell(props: ShellProps): JSX.Element {
       mapViewer.offMapComponentAdded(handleMapAddComponent);
       mapViewer.modal.offModalClosed(handleModalClose);
       mapViewer.modal.offModalOpened(handleModalOpen);
-      mapViewer.notifications.offSnackbarOpen(handleSnackBarOpen);
     };
-  }, [mapViewer, handleMapRemoveComponent, handleModalOpen, handleSnackBarOpen, handleModalClose, handleMapAddComponent]);
+  }, [mapViewer, handleMapRemoveComponent, handleModalOpen, handleModalClose, handleMapAddComponent]);
 
   /**
    * Announces when the map finishes loading, then clears the announcement.
@@ -649,6 +670,7 @@ export function Shell(props: ShellProps): JSX.Element {
               )}
               <MapInfo onScrollShellIntoView={handleScrollShellIntoView} />
               <Snackbar
+                key={snackbarKey}
                 snackBarId={`${mapViewer.mapId}-snackbar`}
                 message={snackbarMessage}
                 open={snackbarOpen}
