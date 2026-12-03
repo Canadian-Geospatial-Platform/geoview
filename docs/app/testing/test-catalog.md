@@ -755,6 +755,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testDetailsForGeoJSONOntarioAlberta`           | test | Test Ontario/Alberta Details queries, layer/item visibility, feature zoom, nameField configuration, summary:false field exclusion, and custom field aliases... |
 | `testCoordinateInfoConfig`                      | test | Default settings and all initial-state/switch combinations; verifies the entry is rendered when enabled                                                         |
 | `testCoordinateInfoManualActivationBeforeClick` | test | Enables coordinate info before a click, checks rendered entry/placeholders, verifies off removes it, then checks a post-click feature                           |
+| `testInitialClickCoordinateOpensDetails`        | test | A configured `initialClickCoordinate` is queried at startup and opens Details without a focus trap; a configured app bar `selectedTab` stays active instead    |
 
 #### 3.2.2 Initial View
 

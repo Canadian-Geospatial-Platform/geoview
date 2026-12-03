@@ -1081,6 +1081,61 @@ export class MapConfigTester extends GVAbstractTester {
   }
 
   /**
+   * Tests that a configured initialClickCoordinate opens the Details panel once its startup query ends,
+   * unless the config already selects an app bar tab.
+   *
+   * @param selectedTab - Optional app bar tab selected by the config, which must stay active instead of Details
+   * @returns The startup query status and the resulting app bar tab state
+   */
+  testInitialClickCoordinateOpensDetails(selectedTab?: string): Promise<Test<InitialClickCoordinateDetailsResult>> {
+    const mapId = this.getMapId();
+    const layerPath = 'geojsonLYR5/polygons.json';
+    const expectedTabId = selectedTab ?? 'details';
+    return this.test(
+      `Test initialClickCoordinate ${selectedTab ? `keeps selectedTab=${selectedTab}` : 'opens Details'}`,
+      async (test): Promise<InitialClickCoordinateDetailsResult> => {
+        // The base fixture hosts Details in the app bar only and selects no tab, so the app bar starts closed.
+        // Add the initial click (and optionally a selected tab): the map runs that query by itself once its layers are loaded,
+        // with no simulated click from the test, which is exactly the startup path that used to leave the panel closed.
+        const overrides = {
+          map: { viewSettings: { initialClickCoordinate: TestConstants.OTTAWA_LONLAT } },
+          ...(selectedTab ? { appBar: { selectedTab } } : {}),
+        };
+        await this.#helperCreateMapConfig(test, mapId, overrides);
+
+        // The startup query starts after the layers load, so the map can be returned before it ends.
+        // Wait for the fixture layer's query to be processed, then let the query promise chain and React settle
+        // so the panel decision taken right after the query is visible in the store.
+        test.addStep('Waiting for the configured initial click query to finish...');
+        await whenThisThen(() => getStoreDetailsQueryStatus(mapId, layerPath) === 'processed', TestConstants.UI_STATE_TIMEOUT_MS, 50);
+        await DomHelper.waitForReactIdle();
+
+        // Return observations only; assertions run in the assertion callback.
+        const activeTab = getStoreUIActiveAppBarTab(mapId);
+        return {
+          queryStatus: getStoreDetailsQueryStatus(mapId, layerPath),
+          activeTabId: activeTab.tabId,
+          isOpen: activeTab.isOpen,
+          isFocusTrapped: !!activeTab.isFocusTrapped,
+        };
+      },
+      (test, result): void => {
+        test.addStep(`Verifying the app bar shows '${expectedTabId}' after the initial click query...`);
+
+        // The configured coordinate was queried at startup, whichever panel ends up open.
+        Test.assertIsEqual(result.queryStatus, 'processed');
+
+        // Without a selected tab, Details opens like after a map click; a configured selectedTab stays active and open instead.
+        Test.assertIsEqual(result.activeTabId, expectedTabId);
+        Test.assertIsEqual(result.isOpen, true);
+
+        // Nothing traps focus at page load: Details opens without a focus trap, like any panel opened from the config.
+        Test.assertIsEqual(result.isFocusTrapped, false);
+      }
+    );
+  }
+
+  /**
    * Tests labels-only basemaps and their tile metadata across supported projections.
    *
    * @returns The created basemaps
@@ -3492,6 +3547,18 @@ type CoordinateInfoManualActivationResult = {
   reenabledBeforeClick: boolean;
   /** Whether a coordinate feature appears after clicking the map. */
   featurePresent: boolean;
+};
+
+/** Startup query and app bar observations for a configured initial click coordinate. */
+type InitialClickCoordinateDetailsResult = {
+  /** Query status of the fixture layer after the startup query. */
+  queryStatus: string | undefined;
+  /** Active app bar tab after the startup query. */
+  activeTabId: string;
+  /** Whether the active app bar panel is open. */
+  isOpen: boolean;
+  /** Whether focus is trapped in the active app bar panel. */
+  isFocusTrapped: boolean;
 };
 
 /** Active and rendered layers for a no-geometry basemap created from map configuration. */

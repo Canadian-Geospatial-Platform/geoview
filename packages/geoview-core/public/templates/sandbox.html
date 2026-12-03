@@ -354,7 +354,10 @@
 
         <div class="option-item">
           <p><strong>initialClickCoordinate</strong> <code>array</code> <em style="color: #6c757d">optional</em></p>
-          <p>The initial coordinate for the map click interaction. Called with [longitude, latitude] coordinates.</p>
+          <p>
+            The initial coordinate for the map click interaction. Called with [longitude, latitude] coordinates. Once the layers are loaded,
+            the features at this coordinate are queried and the Details panel opens, unless appBar or footerBar sets selectedTab.
+          </p>
         </div>
 
         <div class="option-item">

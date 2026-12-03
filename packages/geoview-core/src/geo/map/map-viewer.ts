@@ -2668,14 +2668,25 @@ export class MapViewer {
    * Function called to monitor when the map has its layers in loaded state and then repeat last query if any.
    *
    * This is done after the layers are loaded to ensure that the map features depending on the layers (details, geochart) are properly updated with the repeated query.
+   * When the config provides an initialClickCoordinate and does not select a tab, the Details panel opens like after a map click.
    */
   #initLastQuery(): void {
+    // The repeated query does not open Details by itself (unlike a map click), so open it for a configured initial click.
+    // An appBar/footerBar selectedTab, set by the user or by a restored map state, already decides which panel opens: keep it.
+    const shouldOpenDetails =
+      !!this.mapFeaturesConfig.map.viewSettings.initialClickCoordinate &&
+      !this.mapFeaturesConfig.appBar?.selectedTab &&
+      !this.mapFeaturesConfig.footerBar?.selectedTab;
+
     this.layer
       .waitForLayersLoaded()
       .then(() => {
         this.controllers.layerSetController
           .repeatLastQueryIfAny(false)
-          .then(() => {
+          .then((resultSet) => {
+            // Open Details without trapping focus, like a panel opened from the config, so loading the page does not move keyboard focus
+            if (resultSet && shouldOpenDetails) this.controllers.layerSetController.openDetailsPanelOnMapClick(false);
+
             // Set selected layer paths for details if available in the config.
             if (this.mapFeaturesConfig.appBar?.selectedDetailsLayerPath || this.mapFeaturesConfig.footerBar?.selectedDetailsLayerPath) {
               this.controllers.detailsController.setSelectedLayerPath(
