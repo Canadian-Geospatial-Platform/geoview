@@ -1490,6 +1490,19 @@ export abstract class DomHelper {
     return this.waitForClass(`#${mapId}-tab-${tabId}:not(.Mui-selected)`, this.getGVRootElement(mapId));
   }
 
+  /**
+   * Waits for the footer Time Slider tab to match the requested visibility.
+   *
+   * @param mapId - The map identifier
+   * @param shouldBeVisible - Whether the tab should be visible
+   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+   * @returns A promise that resolves when the tab reaches the requested visibility
+   * @throws {Error} When the root element is not found or the tab does not reach the requested visibility before the timeout
+   */
+  static async waitForTabTimeSlider(mapId: string, shouldBeVisible: boolean, timeout?: number): Promise<void> {
+    await whenThisThen((): boolean => !!this.getGVElementById(mapId, 'tab-time-slider') === shouldBeVisible, timeout);
+  }
+
   // #endregion MAP SPECIFIC
 
   // #region MAP DOM FUNCTIONS

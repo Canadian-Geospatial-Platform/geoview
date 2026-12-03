@@ -2172,9 +2172,9 @@ export const setStoreLayerTextVisibility = (mapId: string, layerPath: string, te
  * Sets the selected layer path in the layers tab.
  *
  * @param mapId - The map identifier
- * @param layerPath - The layer path to select
+ * @param layerPath - The layer path to select, or undefined to clear the selection
  */
-export const setStoreLayerSelectedLayersTabLayer = (mapId: string, layerPath: string): void => {
+export const setStoreLayerSelectedLayersTabLayer = (mapId: string, layerPath: string | undefined): void => {
   // Save in store
   getStoreLayerState(mapId).actions.setSelectedLayerPath(layerPath);
 };

@@ -643,7 +643,7 @@ if (swiperPlugin) {
 
 > **Interactive mode:** When `interactive` is `true`, a **Swiper** section appears in each layer's right panel (settings gear). Users can toggle a layer in/out of the swiper and pick its visible side. The side options follow the current orientation (left/right for vertical, up/down for horizontal). When `interactive` is `false` (default) the swiper stays static and author-defined. Each `layers` entry is an object `{ layerPath, side }`; `side` names the visible side of the divider.
 
-For API activation, `side` is optional: `activateForLayer(layerPath)` defaults to `left` for vertical orientation or `up` for horizontal orientation. Calling it again updates the active layer's side and its interactive settings without adding another entry. See [Swiper API access](../events/controllers.md#swiper-plugin).
+For API activation and default-side behavior, see [Swiper API access](../events/controllers.md#swiper-plugin).
 
 ### API Methods
 
