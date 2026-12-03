@@ -48,8 +48,6 @@ Zoom constraints, extent overrides, initial view modes, home view, rotation, and
 
 ## Initial Click Coordinate
 
-> **Known issue:** `initialClickCoordinate` does not trigger on initial load with GeoCore layers (race condition — layers not yet registered in featureInfoLayerSet when the query fires). Works on page refresh with saved state.
-
 | Test                 | Description                | Steps                  | Expected Result                                                                                                            | Auto |
 | -------------------- | -------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---- |
 | Initial click marker | Marker and details on load | 1. Check Map 5 on load | Map loads with a click marker at the specified coordinate and the Details panel opens with query results for that location | M    |
