@@ -61,6 +61,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       <b>Fullscreen</b> — Restore the original view without interaction; preserve the current view after interaction<br/>
       <b>Notifications</b> — Badge and panel; Message severity icons and snackbar auto-dismissal; notification-only delivery;<br/>
       &nbsp;&nbsp;repetition stacking, individual/bulk removal and close/reopen persistence on this viewer<br/>
+      <b>Map rotation</b> — Rendered LCC and Web Mercator arrow direction, reset, and Fix North<br/>
       <b>Projections</b> — Select LCC, Web Mercator and North Pole LAEA; verify reprojected GeoJSON coordinates and rendered feature survival<br/>
       <b>Language inventory</b> — French then English navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
       <b>Share URL</b> — Button presence with data-shared; readonly dialog, current map state and loaded GeoCore UUID keys<br/>
@@ -73,7 +74,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 52;
+    return 56;
   }
 
   /**
@@ -118,8 +119,12 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     // Test create and set basemap
     await this.#mapTester.testCreateAndSetBasemap();
 
-    // Test north arrow rotation in LCC projection for BC
-    await this.#mapTester.testNorthArrowRotationLCC();
+    // Test map rotation: programmatic bearing, rendered arrow direction, and the rotation panel controls
+    await this.#mapTester.testMapRotation('lcc-bearing');
+    await this.#mapTester.testMapRotation('lcc-arrow');
+    await this.#mapTester.testMapRotation('wm-arrow');
+    await this.#mapTester.testMapRotation('reset');
+    await this.#mapTester.testMapRotation('fix-north');
 
     // View and projection changes must finish before the following map tests use this viewer.
     await this.#mapTester.testNorthPoleAndArrow(3978);

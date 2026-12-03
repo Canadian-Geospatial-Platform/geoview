@@ -1920,6 +1920,32 @@ export abstract class DomHelper {
     await whenThisThen((): boolean => !!this.getGVElementById(mapId, 'tab-time-slider') === shouldBeVisible, timeout);
   }
 
+  /**
+   * Gets the reset button of the map's rotation panel.
+   *
+   * @param mapId - The map identifier
+   * @returns The rotation reset button, or undefined when the rotation panel is not open
+   */
+  static getRotationResetButton(mapId: string): HTMLButtonElement | undefined {
+    return this.getGVElementById<HTMLButtonElement>(mapId, 'rotation-reset');
+  }
+
+  /**
+   * Waits for the rotation panel's reset button to render.
+   *
+   * @param mapId - The map identifier
+   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+   * @returns A promise that resolves with the rotation reset button
+   * @throws {Error} When the button is not rendered before the timeout
+   */
+  static waitForRotationResetButton(mapId: string, timeout?: number): Promise<HTMLButtonElement> {
+    // whenThisThen only resolves with a truthy value, so the element is never undefined
+    return whenThisThen(
+      (): HTMLButtonElement | undefined => DomHelper.getRotationResetButton(mapId),
+      timeout
+    ) as Promise<HTMLButtonElement>;
+  }
+
   // #endregion MAP SPECIFIC
 
   // #region MAP DOM FUNCTIONS

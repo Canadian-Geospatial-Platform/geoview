@@ -92,6 +92,10 @@ Read only the linked section of each doc: search for its heading and read to the
   pole direction in screen pixels, and restore the current View after projection changes.
   See [north indicator coverage](../../docs/programming/release-testing/02-map.md#north-pole--north-arrow)
   and `MapTester.testNorthPoleAndArrow`.
+- Rotation tests compare LCC's rendered arrow and Fix North correction against the projected pole in
+  screen pixels. Fix North uses a geographic bearing, so the BC case allows six degrees rather than
+  requiring exact screen alignment. Reset focuses its slider; keep these control tests under the page lock
+  and restore the incoming panel and focus. See [rotation coverage](../../docs/programming/release-testing/02-map.md#map-rotation).
 - Notification tests must stay on the assigned viewer. The badge sums repetition counts, not just errors,
   and opening the panel acknowledges that displayed count. Check the badge before opening when testing delivery.
   Panel rows use `li`, severity SVGs and repetition spans; the popover is in the viewer shell.

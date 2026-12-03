@@ -706,7 +706,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testLanguageSwitchUI('fr')`            | test | Switch English to French and verify the defined control/tab label inventory plus actual button tooltips. |
 | `testLanguageSwitchUI('en')`            | test | Switch French to English using the same inventory; restore the incoming language and remove the fixture. |
 | `testCreateAndSetBasemap`              | test | Test create and set basemap                                                                  |
-| `testNorthArrowRotationLCC`            | test | Test north arrow rotation in LCC projection for British Columbia                             |
+| `testMapRotation('lcc-bearing' / 'lcc-arrow' / 'wm-arrow' / 'reset' / 'fix-north')` | test | Check rendered arrow direction for two rotations in LCC and Web Mercator, and exercise Reset and Fix North on the rotation panel. |
 | `testNorthPoleAndArrow(3978 / 3857 / 3573)` | test | Check rendered LCC pole/arrow transitions and direction, and indicator visibility in two Web Mercator and polar views; restore the incoming projection and view. |
 | `testNonQueryableLayerNotInDetails`    | test | Test non-queryable layer not in details after map click                                      |
 | `testLayerHoverableState`              | test | Test layer hoverable state in hoverFeatureInfoLayerSet                                       |

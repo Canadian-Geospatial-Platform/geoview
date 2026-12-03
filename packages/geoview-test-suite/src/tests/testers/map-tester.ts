@@ -2087,61 +2087,151 @@ export class MapTester extends GVAbstractTester {
   }
 
   /**
-   * Tests north arrow rotation in LCC projection when zoomed to British Columbia.
+   * Tests rotation indicators or the rotation panel controls on the assigned viewer.
    *
-   * This test performs the following operations:
-   * 1. Switches to LCC projection (3978)
-   * 2. Zooms to British Columbia extent
-   * 3. Gets the north arrow rotation from DOM element
-   * 4. Verifies the rotation matches expected value
+   * 'lcc-bearing' checks the programmatic north arrow angle over British Columbia, while the other scenarios
+   * check the rendered arrow direction or exercise the rotation panel controls.
    *
-   * @returns A promise that resolves with the Test containing the north arrow angle
+   * @param scenario - The map rotation behavior to exercise
+   * @returns Named observations made before restoring the incoming viewer state
    */
-  testNorthArrowRotationLCC(): Promise<Test<number>> {
-    // British Columbia approximate extent in lon/lat (EPSG:4326)
-    // West: -139°, South: 48°, East: -114°, North: 60°
-    const bcExtent: Extent = [-139, 48, -114, 60];
-    const expectedArrowAngle = 33; // Expected north arrow angle over BC in LCC
+  testMapRotation(scenario: MapRotationScenario): Promise<Test<NorthIndicatorCheck[]>> {
+    const viewer = this.getMapViewer();
+    const { mapController } = this.getControllersRegistry();
+    const originalProjection = viewer.getProjectionNumber();
+    const originalView = viewer.getView();
+    const originalCenter = originalView.getCenter()?.slice();
+    const originalResolution = originalView.getResolution();
+    const originalRotation = originalView.getRotation();
+    const originalPadding = originalView.padding?.slice();
+    const store: { getState: TypeGetStore } = getGeoViewStore(this.getMapId());
+    const originalFixNorth = store.getState().mapState.fixNorth;
+    const originalFocus = DomHelper.getActiveElement();
+    let panelInitiallyOpen = false;
+    let panelObserved = false;
 
     return this.test(
-      'Test north arrow rotation in LCC projection for British Columbia',
-      async (test) => {
-        // Get current projection
-        const { currentProjection } = getStoreMapStateJson(this.getMapId());
+      `Test map rotation: ${scenario}...`,
+      async (test): Promise<NorthIndicatorCheck[]> => {
+        // Use an unpadded BC view away from LCC's central meridian, so its north direction is visibly nonzero.
+        // Disable Fix North before changing the view; otherwise its automatic corrections compete with setup.
+        await viewer.waitForMapReady();
+        const rotationButton = DomHelper.getGVElementById<HTMLButtonElement>(this.getMapId(), 'mapRotation-navbar-button');
+        if (!rotationButton) throw new TestError('Map rotation tests require the rotation navbar control');
+        panelInitiallyOpen = rotationButton.getAttribute('aria-expanded') === 'true';
+        panelObserved = true;
+        mapController.setFixNorth(false);
+        const projection = scenario === 'wm-arrow' ? 3857 : 3978;
+        if (viewer.getProjectionNumber() !== projection) await mapController.setProjection(projection);
+        viewer.getView().padding = [0, 0, 0, 0];
+        mapController.rotate(0, false);
+        await mapController.zoomToLonLatExtentOrCoordinate([-139, 48, -114, 60], false);
+        await DomHelper.waitForReactIdle();
+        const checks: NorthIndicatorCheck[] = [];
 
-        // Switch to LCC projection if not already there
-        if (currentProjection !== 3978) {
-          test.addStep('Switching to LCC projection (3978)...');
-          await this.getControllersRegistry().mapController.setProjection(3978);
+        if (scenario === 'lcc-bearing') {
+          // Force OL to recalculate viewport dimensions (needed when the map tab is hidden, e.g., during "Run All Tests")
+          viewer.map.updateSize();
+          await viewer.waitForRender();
+
+          // getNorthArrowAngle returns a geographic bearing (0-360, 180 = north up); the arrow's CSS rotation is bearing - 180.
+          const bearing = viewer.getNorthArrowAngle();
+          const angle = Math.round(bearing - 180);
+          test.addStep(`North arrow rotation: ${angle}° (bearing: ${bearing}°)`);
+          // Expected north arrow angle over BC in LCC is 33° (±1)
+          checks.push({ label: `Programmatic arrow angle ${angle}° is within 1° of 33° over BC`, passed: Math.abs(angle - 33) <= 1 });
+        } else if (scenario === 'lcc-arrow' || scenario === 'wm-arrow') {
+          // Check both directions of rotation and allow the React/CSS transition to settle for each frame.
+          // LCC is compared with the projected pole pixel; Web Mercator has no finite visible pole direction.
+          for (const rotation of [0.6, -0.5]) {
+            test.addStep(`Checking the rendered arrow at ${rotation} radians...`);
+            mapController.rotate(rotation, false);
+            // eslint-disable-next-line no-await-in-loop -- Each direction needs its own completed render and CSS transition.
+            const indicator = await this.#readNorthIndicator();
+            checks.push(
+              { label: `Arrow is visible at ${rotation} radians`, passed: indicator.arrowVisible },
+              {
+                label: `Arrow follows ${rotation} radians in EPSG:${projection}`,
+                passed:
+                  scenario === 'lcc-arrow'
+                    ? indicator.arrowPointsToPole
+                    : indicator.arrowRotation !== undefined && Math.cos(indicator.arrowRotation - rotation) > 0.999,
+              }
+            );
+          }
+        } else {
+          // Open the real rotation panel and let React mount the reset button and Fix North switch.
+          // These controls can move document focus, but the incoming focus is restored in cleanup.
+          if (!panelInitiallyOpen) rotationButton.click();
+          const reset = await DomHelper.waitForRotationResetButton(this.getMapId(), TestConstants.UI_STATE_TIMEOUT_MS);
+          const fixNorthSwitch = reset.parentElement?.querySelector<HTMLInputElement>('input[role="switch"]');
+          if (!fixNorthSwitch) throw new TestError('LCC rotation panel must contain the Fix North switch');
+
+          // Start from a known rotated camera, and wait until the enabled control reflects the new view.
+          mapController.rotate(0.7, false);
+          await whenThisThen((): boolean => !reset.disabled && !fixNorthSwitch.checked, TestConstants.UI_STATE_TIMEOUT_MS);
+          checks.push({ label: 'Rotated view enables reset and leaves Fix North off', passed: !reset.disabled && !fixNorthSwitch.checked });
+          if (scenario === 'reset') {
+            test.addStep('Clicking the rotation reset button...');
+            reset.click();
+
+            // Reset animates asynchronously and focuses the slider on the next frame.
+            await whenThisThen(
+              (): boolean => Math.abs(viewer.getView().getRotation()) < 0.001 && !viewer.getView().getAnimating() && reset.disabled,
+              TestConstants.UI_STATE_TIMEOUT_MS
+            );
+            checks.push({ label: 'Reset restores zero map rotation', passed: Math.abs(viewer.getView().getRotation()) < 0.001 });
+            checks.push({ label: 'Reset is disabled at the default orientation', passed: reset.disabled });
+          } else {
+            test.addStep('Enabling Fix North in the rotation panel...');
+            fixNorthSwitch.click();
+
+            // The switch triggers an animated correction from the north-arrow hook. Wait for the view to
+            // move and settle, then independently compare the projected pole direction with screen-up.
+            await whenThisThen(
+              (): boolean =>
+                fixNorthSwitch.checked && Math.abs(viewer.getView().getRotation() - 0.7) > 0.05 && !viewer.getView().getAnimating(),
+              TestConstants.UI_STATE_TIMEOUT_MS
+            );
+            const indicator = await this.#readNorthIndicator();
+            checks.push({ label: 'Fix North is enabled and disables reset', passed: fixNorthSwitch.checked && reset.disabled });
+            checks.push({ label: 'Fix North corrects the incoming rotation', passed: Math.abs(viewer.getView().getRotation()) > 0.05 });
+            checks.push({ label: 'Projected north is within six degrees of screen-up', passed: indicator.polePointsUp });
+          }
         }
-
-        test.addStep('Zooming to British Columbia extent...');
-        await this.getControllersRegistry().mapController.zoomToLonLatExtentOrCoordinate(bcExtent, TestConstants.USE_ZOOM_ANIMATION);
-
-        // Wait for render
-        await this.getMapViewer().waitForRender();
-
-        // Force OL to recalculate viewport dimensions (needed when the map tab is hidden, e.g., during "Run All Tests")
-        test.addStep('Updating map size and getting north arrow angle...');
-        this.getMapViewer().map.updateSize();
-
-        // Wait for render after size update
-        await this.getMapViewer().waitForRender();
-
-        // Get the angle directly from MapViewer's programmatic calculation (returns a geographic bearing 0-360, where 180 = north up)
-        const bearing = this.getMapViewer().getNorthArrowAngle();
-
-        // Convert bearing to the visual CSS rotation used by the north arrow component: bearing - 180
-        const angleValue = Math.round(bearing - 180);
-
-        test.addStep(`North arrow rotation: ${angleValue}° (bearing: ${bearing}°)`);
-
-        return angleValue;
+        return checks;
       },
-      (test, result) => {
-        // In LCC projection over BC, the north arrow should match expected rotation
-        test.addStep('Verifying north arrow rotation is calculated...');
-        Test.assertIsEqualWithinTolerance(result, expectedArrowAngle, 1);
+      (test, checks): void => {
+        // Report each independent control or rendered-direction observation by name on failure.
+        checks.forEach((check): void => {
+          test.addStep(`Verifying ${check.label}...`);
+          Test.assertIsEqual(check.passed, true);
+        });
+      },
+      async (): Promise<void> => {
+        // Stop Fix North and any remaining animation before restoring the replacement View after projection changes.
+        // Restore panel visibility and focus as well: Reset deliberately focuses its slider.
+        try {
+          mapController.setFixNorth(false);
+          viewer.getView().cancelAnimations();
+          if (viewer.getProjectionNumber() !== originalProjection) await mapController.setProjection(originalProjection);
+          const view = viewer.getView();
+          view.padding = originalPadding;
+          view.setRotation(originalRotation);
+          if (originalResolution !== undefined) view.setResolution(originalResolution);
+          if (originalCenter) view.setCenter(originalCenter);
+          viewer.map.renderSync();
+          await DomHelper.waitForReactIdle();
+          if (panelObserved) {
+            const button = DomHelper.getGVElementById<HTMLButtonElement>(this.getMapId(), 'mapRotation-navbar-button');
+            if (!button) throw new TestError('Rotation navbar control disappeared during cleanup');
+            if ((button.getAttribute('aria-expanded') === 'true') !== panelInitiallyOpen) button.click();
+            await DomHelper.waitForReactIdle();
+          }
+          if (originalFocus instanceof HTMLElement && originalFocus.isConnected) originalFocus.focus({ preventScroll: true });
+        } finally {
+          mapController.setFixNorth(originalFixNorth);
+        }
       }
     );
   }
@@ -2493,7 +2583,19 @@ export class MapTester extends GVAbstractTester {
     const distance = Math.hypot(dx, dy);
     const arrowPointsToPole = !!matrix && distance > 0 && (matrix.c * -dx + matrix.d * -dy) / distance > 0.995;
     const arrowPointsUp = !!matrix && Math.abs(matrix.c) < 0.01 && matrix.d > 0.999;
-    return { poleInside, poleCssVisible, poleRendered, arrowPresent: !!arrow, arrowVisible, arrowPointsToPole, arrowPointsUp };
+    const polePointsUp = distance > 0 && -dy / distance > 0.995;
+    const arrowRotation = matrix ? Math.atan2(matrix.b, matrix.a) : undefined;
+    return {
+      poleInside,
+      poleCssVisible,
+      poleRendered,
+      arrowPresent: !!arrow,
+      arrowVisible,
+      arrowPointsToPole,
+      arrowPointsUp,
+      polePointsUp,
+      arrowRotation,
+    };
   }
 
   // #endregion PRIVATE METHODS - NORTH INDICATORS
@@ -3359,6 +3461,9 @@ type NotificationCheck = { label: string; passed: boolean };
 /** A named observation from a north pole and arrow scenario. */
 type NorthIndicatorCheck = { label: string; passed: boolean };
 
+/** Map rotation checklist scenarios. */
+type MapRotationScenario = 'lcc-bearing' | 'lcc-arrow' | 'wm-arrow' | 'reset' | 'fix-north';
+
 /** Rendered north indicator observations for a completed map view. */
 type NorthIndicatorSnapshot = {
   poleInside: boolean;
@@ -3368,6 +3473,8 @@ type NorthIndicatorSnapshot = {
   arrowVisible: boolean;
   arrowPointsToPole: boolean;
   arrowPointsUp: boolean;
+  polePointsUp: boolean;
+  arrowRotation: number | undefined;
 };
 
 /** Projection selection and actual feature-rendering observations captured before restoration. */
