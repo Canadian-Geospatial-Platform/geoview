@@ -7,7 +7,10 @@ import type {
   TypeStylesWMS,
 } from 'geoview-core/api/types/layer-schema-types';
 import type { PingResult } from 'geoview-core/core/utils/utilities';
-import { validateAndPingUrl, validateAndPingUrlOGC } from 'geoview-core/core/utils/utilities';
+import { generateId, validateAndPingUrl, validateAndPingUrlOGC } from 'geoview-core/core/utils/utilities';
+import { LayerDomain } from 'geoview-core/core/domains/layer-domain';
+import { LayerStatusErrorError } from 'geoview-core/core/exceptions/layer-exceptions';
+import { GeoJSONLayerEntryConfig } from 'geoview-core/api/config/validation-classes/vector-validation-classes/geojson-layer-entry-config';
 import { ResponseError } from 'geoview-core/core/exceptions/core-exceptions';
 import { EsriRenderer, type EsriUniqueValueRenderer } from 'geoview-core/geo/utils/renderer/esri-renderer';
 import { GeoviewRenderer } from 'geoview-core/geo/utils/renderer/geoview-renderer';
@@ -32,6 +35,53 @@ export class CoreTester extends GVAbstractTester {
    */
   override getName(): string {
     return 'CoreTester';
+  }
+
+  /**
+   * Tests that registration failures reach promise rejection handlers regardless of when a config fails.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testLayerRegistrationErrorRejection(): Promise<Test<unknown[]>> {
+    // Use an isolated domain so the regression exercises registration events without changing the map under test.
+    const domain = new LayerDomain();
+    const configs = ['before.json', 'during.json'].map(
+      (layerId): GeoJSONLayerEntryConfig =>
+        new GeoJSONLayerEntryConfig({
+          layerId,
+          geoviewLayerConfig: {
+            geoviewLayerId: generateId(),
+            geoviewLayerType: 'GeoJSON',
+            metadataAccessPath: TestConstants.GEOJSON_METADATA_META,
+            listOfLayerEntryConfig: [],
+          },
+        })
+    );
+
+    return this.test(
+      'Test layer registration errors reject promises...',
+      (test): Promise<unknown[]> => {
+        configs.forEach((config): void => domain.registerLayerEntryConfig(config));
+
+        test.addStep('Waiting for a config that already failed...');
+        configs[0].setLayerStatusError(false);
+        const alreadyFailed = domain.waitForLayerRegistered(configs[0].layerPath).catch((error: unknown): unknown => error);
+
+        test.addStep('Failing another config while registration is pending...');
+        const failsWhileWaiting = domain.waitForLayerRegistered(configs[1].layerPath).catch((error: unknown): unknown => error);
+        configs[1].setLayerStatusError(false);
+        return Promise.all([alreadyFailed, failsWhileWaiting]);
+      },
+      (test, result): void => {
+        test.addStep('Verifying both failures reached the promise rejection handlers...');
+        Test.assertIsArrayLengthEqual(result, 2);
+        result.forEach((error): void => Test.assertIsInstance(error, LayerStatusErrorError));
+      },
+      (): void => {
+        // Release the domain's status-change subscriptions after both promise paths settle.
+        configs.forEach((config): void => domain.unregisterLayerEntryConfig(config));
+      }
+    );
   }
 
   // #region VALIDATE AND PING URL (SIMPLE)

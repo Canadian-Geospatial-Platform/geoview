@@ -945,6 +945,10 @@ Manages layer registrations, lifecycle, and property change events. Owns three r
 
 When a layer is registered via `registerGVLayer()`, the domain subscribes to the layer's own events (name changed, visibility changed, opacity changed, queryable changed, etc.) and re-emits them as domain-level events. Controllers then subscribe to these domain events.
 
+`waitForLayerRegistered()` returns a promise that rejects if the layer configuration has already
+failed or fails while waiting. Callers can handle either case with the same rejection handler;
+one failed layer does not need to prevent other layers from registering.
+
 **Event flow example:**
 
 ```

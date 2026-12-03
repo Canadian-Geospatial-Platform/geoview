@@ -38,6 +38,10 @@ This document provides comprehensive API reference and configuration details for
 - Automatic synchronization of direct sibling layers for supported grouped WMS time dimensions
 - Automatic timezone handling (UTC)
 
+The footer tab is available while at least one time-slider layer is registered. Permanently removing
+the final temporal layer hides the tab; adding a temporal layer shows it again. Undoing a pending
+deletion preserves the layer and its Time Slider availability.
+
 **Dependencies:**
 
 - `geoview-core`: ^2.0.0
@@ -639,6 +643,8 @@ if (swiperPlugin) {
 
 > **Interactive mode:** When `interactive` is `true`, a **Swiper** section appears in each layer's right panel (settings gear). Users can toggle a layer in/out of the swiper and pick its visible side. The side options follow the current orientation (left/right for vertical, up/down for horizontal). When `interactive` is `false` (default) the swiper stays static and author-defined. Each `layers` entry is an object `{ layerPath, side }`; `side` names the visible side of the divider.
 
+For API activation, `side` is optional: `activateForLayer(layerPath)` defaults to `left` for vertical orientation or `up` for horizontal orientation. Calling it again updates the active layer's side and its interactive settings without adding another entry. See [Swiper API access](../events/controllers.md#swiper-plugin).
+
 ### API Methods
 
 ```typescript
@@ -685,7 +691,7 @@ Swiper behavior spans the package UI and core controllers; it is not owned by Ma
   remounts so diagonal drag streams are not destroyed. MapController supplies generic map operations;
   rendered components must not access MapViewer or the raw OpenLayers map directly.
 
-**See Also:** [Controllers API](app/events/controllers.md)
+**See Also:** [Controllers API](app/events/controllers.md), [Swiper implementation notes](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/packages.md#swiper-runtime).
 
 ---
 

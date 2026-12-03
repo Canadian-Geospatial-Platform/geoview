@@ -32,6 +32,9 @@ Read only the linked section of each doc: search for its heading and read to the
 - Add a dedicated missing getter and move the matched pair out of OTHERS; never read a JSON snapshot as a workaround.
 - Subscribe/unsubscribe symmetrically; EventHelper callbacks use `(sender, event)`, even when unused.
 - Explicitly sync derived filters and item state after suppressed-event batches (#3447).
+- Preserve the [LayerDomain registration promise contract](../../docs/programming/controller-architecture.md#layerdomain):
+  already-failed configs must return a rejected promise, not throw synchronously before callers
+  such as Swiper can attach their terminal `.catch()` handlers.
 
 ## Source navigation
 

@@ -230,7 +230,9 @@ if (swiperPlugin) {
 }
 ```
 
-The plugin façade covers common operations, including the optional side when activating a layer. For bulk layer updates, interactive-mode state, or other advanced controller operations, use the swiper controller from the map's controller registry:
+The plugin façade covers common operations, including the optional side when activating a layer. Omitting `side` selects `left` for vertical orientation or `up` for horizontal orientation. Activating an already-active layer updates its side without adding a duplicate; omitting `side` again resets it to the orientation's default. Interactive layer settings reflect API changes immediately. See the [SwiperController TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/SwiperController.html) for full controller method details.
+
+For bulk layer updates, interactive-mode state, or other advanced controller operations, use the swiper controller from the map's controller registry:
 
 ```typescript
 const { swiperController } = mapViewer.controllers;
