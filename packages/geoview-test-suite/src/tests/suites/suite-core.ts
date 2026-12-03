@@ -41,14 +41,14 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
    * @returns The description of the Test Suite
    */
   override getDescriptionAsHtml(): string {
-    return `Tests layer registration, URL reachability, service metadata fetching, and legend/style regressions:<br/>
-      <b>Layer registration</b> — Promise rejection for configs that fail before or during registration waits<br/>
+    return `Tests URL reachability, service metadata fetching, legend/style regressions, and layer registration:<br/>
       <b>URL validation</b> — Simple ping, XYZ tiles including unauthorized responses, invalid format, unreachable, WMS service<br/>
       <b>Legends</b> — GeometryCollection and picture-fill legends<br/>
       <b>WMS/WFS metadata</b> — GetCapabilities fetching (happy path + bad URL)<br/>
       <b>WFS styles</b> — SLD conversion with a text-only rule<br/>
       <b>WMTS metadata</b> — GetCapabilities fetching (happy path + bad URL)<br/>
-      <b>Proxy fallback</b> — Expected failure when JSON fetching with proxy fallback uses a bad URL`;
+      <b>Proxy fallback</b> — Expected failure when JSON fetching with proxy fallback uses a bad URL<br/>
+      <b>Layer registration</b> — After parallel tests settle, verify promise rejection for map-owned configs that fail before or during registration waits`;
   }
 
   /**
@@ -78,9 +78,7 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
    *
    * @returns A promise that resolves when tests are completed
    */
-  protected override onLaunchTestSuite(): Promise<unknown> {
-    const pLayerRegistrationError = this.#coreTester.testLayerRegistrationErrorRejection();
-
+  protected override async onLaunchTestSuite(): Promise<unknown> {
     // Test validateAndPingUrl (simple)
     const pSimplePingValid = this.#coreTester.testSimplePingValidReachable();
 
@@ -115,8 +113,7 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
     const pFetchJsonProxyBadUrl = this.#coreTester.testFetchJsonWithProxyFallbackBadUrl();
 
     // Resolve when all parallel tests are done
-    return Promise.all([
-      pLayerRegistrationError,
+    await Promise.all([
       pSimplePingValid,
       pSimplePingXyz,
       pSimplePingXyz401,
@@ -135,5 +132,8 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
       // pFetchJsonProxy,
       pFetchJsonProxyBadUrl,
     ]);
+
+    // Registration failures use the map's shared layer domain and must not overlap other tests.
+    return this.#coreTester.testLayerRegistrationErrorRejection();
   }
 }

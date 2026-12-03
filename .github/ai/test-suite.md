@@ -33,6 +33,8 @@ Read only the linked section of each doc: search for its heading and read to the
   Before finishing, reread each new or changed test and fill gaps; reviewers have repeatedly flagged this.
 - Shared readonly test constants live in `TestConstants` in `testers/constants.ts`; tester-specific constants stay with their tester.
 - Map-state-changing tests run sequentially after independent parallel tests.
+- Registration lifecycle regressions use the map's existing layer controllers and shared domain, not a separate
+  `LayerDomain`. Run them after parallel work settles and remove test-owned configurations in `callbackFinalize`.
 - When `onLaunchTestSuite()` calls change, review and update `getDescriptionAsHtml()` to reflect the
   current coverage in source call order. Group only adjacent related tests; split nonadjacent topics.
   Parallel calls follow launch order, not completion order

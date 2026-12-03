@@ -76,7 +76,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 | Group             | Suite                   | Tester(s)                                                                                       | Execution                     |
 | ----------------- | ----------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------- |
-| 1. Core / Utility | `suite-core`            | `CoreTester`                                                                                    | Parallel                      |
+| 1. Core / Utility | `suite-core`            | `CoreTester`                                                                                    | Parallel, then registration   |
 | 1. Core / Utility | `suite-config`          | `ConfigTester`                                                                                  | Parallel                      |
 | 1. Core / Utility | `suite-utilities`       | `UtilitiesCoreTester`, `UtilitiesDateTester`, `UtilitiesGeoTester`, `UtilitiesProjectionTester` | Parallel                      |
 | 2. Layers         | `suite-layer`           | `LayerTester`                                                                                   | Mixed parallel + sequential   |
@@ -101,11 +101,10 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 [↑ Back to top](#table-of-contents)
 
 **Suite:** `suite-core` · **File:** `tests/suites/suite-core.ts` · **Tester:** `CoreTester` (`tests/testers/core-tester.ts`)
-**Execution:** Fully parallel (`Promise.all`) · **Guard:** None
+**Execution:** Parallel (`Promise.all`), followed by sequential map-owned registration failure checks · **Guard:** None
 
 | Method                                  | Type      | Description                                                                           |
 | --------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
-| `testLayerRegistrationErrorRejection` | test | Test registration failures reach promise rejection handlers before and during registration waits |
 | `testSimplePingValidReachable`          | test      | Test validateAndPingUrl (simple) with a directly reachable URL...                     |
 | `testSimplePingXyzTileUrl`              | test      | Test validateAndPingUrl (simple) with an XYZ tile URL template...                     |
 | `testSimplePingXyzTileUrlUnauthorized`  | test      | Test validateAndPingUrl (simple) with an XYZ tile URL returning 401...                |
@@ -122,6 +121,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testProxyGetWMTSServiceMetadata`       | test      | Test GeoUtilities.getWMTSServiceMetadata with Taiwan WMTS service (proxy fallback)... |
 | `testProxyGetWMTSServiceMetadataBadUrl` | testError | Test GeoUtilities.getWMTSServiceMetadata with bad URL...                              |
 | `testFetchJsonWithProxyFallbackBadUrl`  | testError | Test GeoUtilities.fetchJsonWithProxyFallback with bad URL...                          |
+| `testLayerRegistrationErrorRejection` | test | Test map-owned registration failures reject before and during waits; runs after parallel tests and removes its fixtures |
 
 ---
 

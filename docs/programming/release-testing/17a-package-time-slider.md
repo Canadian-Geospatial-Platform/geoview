@@ -2,7 +2,7 @@
 
 > **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
-> **Test page**: [rt-17a-time-slider.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-17a-time-slider.html) — Map 1 (GeoCore HFE + NAPL with time slider in footer bar).
+> **Test page**: [rt-17a-time-slider.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-17a-time-slider.html) — Map 1 (GeoCore HFE + NAPL with time slider in footer bar); Map 2 is the empty harness for the automated Time Slider suite.
 >
 > **Navigator configs:** `demos/11-package-time-slider.json`, `demos/12-package-time-slider-custom.json`
 
@@ -12,16 +12,19 @@ Time slider plugin for time-aware layers. The time slider is a core package plug
 
 Config: `configs/navigator/demos/11-package-time-slider.json`
 
-| Test                    | Description                      | Steps                                                          | Expected Result                                  | Auto |
-| ----------------------- | -------------------------------- | -------------------------------------------------------------- | ------------------------------------------------ | ---- |
-| WMS time-aware layer    | Time slider loads for WMS        | 1. Load the config<br>2. Check a WMS layer with time dimension | Time slider appears in footer bar for that layer | M    |
-| Esri Dynamic time-aware | Time slider follows registered temporal layers | 1. Check an Esri Dynamic layer with time info<br>2. Perform the footer lifecycle checks below | Correct time range; tab remains available only while temporal layers remain | C |
-| Esri Feature time-aware | Time slider loads for Esri Feat  | 1. Check an Esri Feature layer with time info                  | Time slider appears and shows correct time range | M    |
-| Esri Image time-aware   | Time slider loads for Esri Image | 1. Check an Esri Image layer with time info                    | Time slider appears and shows correct time range | M    |
+| Test                    | Description                                    | Steps                                                                                         | Expected Result                                                             | Auto |
+| ----------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---- |
+| WMS time-aware layer    | Time slider loads for WMS                      | 1. Load the config<br>2. Check a WMS layer with time dimension                                | Time slider appears in footer bar for that layer                            | M    |
+| Esri Dynamic time-aware | Time slider follows registered temporal layers | 1. Check an Esri Dynamic layer with time info<br>2. Perform the footer lifecycle checks below | Correct time range; tab remains available only while temporal layers remain | C    |
+| Esri Feature time-aware | Time slider loads for Esri Feat                | 1. Check an Esri Feature layer with time info                                                 | Time slider appears and shows correct time range                            | M    |
+| Esri Image time-aware   | Time slider loads for Esri Image               | 1. Check an Esri Image layer with time info                                                   | Time slider appears and shows correct time range                            | M    |
 
 ### Footer lifecycle
 
 Use navigator `layers/esri-dynamic.json` or the sandbox with Historical Flood Events:
+
+For automated coverage, run the Time Slider suite on Map 2 of the test page. Map 1 remains the service-backed manual test
+map.
 
 - Delete a non-temporal layer while a temporal layer remains; keep Time Slider visible. With two
   temporal layers, deleting the first keeps the tab visible; deleting the final one hides it after
@@ -35,10 +38,10 @@ Use navigator `layers/esri-dynamic.json` or the sandbox with Historical Flood Ev
 
 Config: `configs/navigator/demos/12-package-time-slider-custom.json`
 
-| Test                 | Description                 | Steps                                                 | Expected Result                                                    | Auto |
-| -------------------- | --------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ | ---- |
-| Custom slider config | Custom range/defaults and shortcuts apply | 1. Load the custom time slider config<br>2. In Layers, use the time-slider shortcut for `fire_perimeters/1`, `floods_canada/1` and `historical-flood/0` | Each shortcut selects "Progression and Perimeters of Fires and Floods" with its configured range/defaults | M |
-| Custom description   | Custom text appears         | 1. Check the time slider panel for custom description | Custom description text appears below or above the slider          | M    |
+| Test                 | Description                               | Steps                                                                                                                                                   | Expected Result                                                                                           | Auto |
+| -------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---- |
+| Custom slider config | Custom range/defaults and shortcuts apply | 1. Load the custom time slider config<br>2. In Layers, use the time-slider shortcut for `fire_perimeters/1`, `floods_canada/1` and `historical-flood/0` | Each shortcut selects "Progression and Perimeters of Fires and Floods" with its configured range/defaults | M    |
+| Custom description   | Custom text appears                       | 1. Check the time slider panel for custom description                                                                                                   | Custom description text appears below or above the slider                                                 | M    |
 
 ## Slider Controls
 
