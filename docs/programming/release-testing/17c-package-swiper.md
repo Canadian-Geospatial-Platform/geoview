@@ -29,7 +29,7 @@ cgpv.api.getMapViewer("mapId").plugins["swiper"].deActivateAll();
 
 | Test              | Description               | Steps                                                  | Expected Result                                      | Auto |
 | ----------------- | ------------------------- | ------------------------------------------------------ | ---------------------------------------------------- | ---- |
-| Activate swiper   | Split view appears        | 1. Call `activateForLayer` with a valid layer path     | Split view appears on the map with swiper divider    | A    |
+| Activate swiper   | Split view and settings stay synchronized | 1. Call `activateForLayer(layerPath)`<br>2. Open interactive layer settings<br>3. Repeat with the opposite side, then without `side`<br>4. Repeat for horizontal orientation | Map and settings use left/up by default, update to the requested side, then reset to the default; no duplicate layer entry | A |
 | Deactivate swiper | Map returns to normal     | 1. Call `deActivateForLayer`                           | Map returns to normal single view                    | A    |
 | Deactivate all    | All swiper layers removed | 1. Activate multiple layers<br>2. Call `deActivateAll` | All swiper layers are removed; map returns to normal | A    |
 
@@ -39,7 +39,7 @@ Demo: `templates/demos/package-swiper.html`
 
 | Test                   | Description                | Steps                                   | Expected Result                           | Auto |
 | ---------------------- | -------------------------- | --------------------------------------- | ----------------------------------------- | ---- |
-| Add layer to swiper    | Layer appears on one side  | 1. Add a layer to the swiper comparison | Layer appears on one side of the split    | C    |
+| Add layer to swiper    | Healthy layers attach independently | 1. Add a layer to the swiper comparison<br>2. Select an already-failed layer before a healthy layer | Healthy layer appears on its configured side; the failed layer is logged without an uncaught error or blocking attachment | C |
 | Remove layer           | Layer removed from split   | 1. Remove a layer from the swiper       | Layer is removed from the comparison      | C    |
 | Remove all layers      | Swiper handles empty state | 1. Remove all layers from the swiper    | Swiper handles empty state gracefully     | C    |
 | Add layer after remove | Swiper resumes working     | 1. After removing all, add a new layer  | Swiper resumes working with the new layer | C    |

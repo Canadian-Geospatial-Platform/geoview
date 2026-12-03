@@ -573,7 +573,7 @@ export const removeStoreTimeSliderLayer = (mapId: string, layerPath: string, cal
   timeSliderState.actions.removeTimeSliderLayer(layerPath);
 
   // If there are no more layers with time dimension
-  if (!Object.keys(timeSliderState.timeSliderLayers).length) {
+  if (!Object.keys(getStoreTimeSliderLayers(mapId)).length) {
     // Call the callback function
     callbackWhenEmpty();
   }
