@@ -113,6 +113,8 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testValidateAndPingUrlWmsService`      | test      | Test validateAndPingUrl with a WMS service URL...                                     |
 | `testGeometryCollectionLegendStyles`    | test      | Test GeometryCollection legend style generation...                                    |
 | `testEsriPictureFillLegendStyles`       | test      | Test ESRI picture fill legend style generation...                                     |
+| `testDrawerStyleHistoryClone`           | test      | Verify independent text and icon history clones retain their exported styles           |
+| `testStarSketchUndoGeometry`            | test      | Verify a one-coordinate Star sketch can collapse and resume without errors            |
 | `testWfsStyleWithTextOnlyRule`          | test      | Test WFS SLD conversion with a text-only rule...                                      |
 | `testProxyGetWMSServiceMetadata`        | test      | Test GeoUtilities.getWMSServiceMetadata with Forest Burn (proxy fallback)...          |
 | `testProxyGetWMSServiceMetadataBadUrl`  | testError | Test GeoUtilities.getWMSServiceMetadata with bad URL...                               |
