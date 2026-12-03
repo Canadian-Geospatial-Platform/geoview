@@ -20,7 +20,7 @@ These tests from the release plan are already covered by the existing test suite
 
 | Release Plan Item                  | Existing Test                                                          |
 | ---------------------------------- | ---------------------------------------------------------------------- |
-| North arrow rotation (LCC)         | `suite-map` → `testNorthArrowRotationLCC`                              |
+| North arrow rotation (LCC)         | `suite-map` → `testMapRotation('lcc-bearing')`                              |
 | Projection switch                  | `suite-map` → `testSwitchProjectionAndExtent`                          |
 | Map zoom                           | `suite-map` → `testMapZoom`                                            |
 | Zoom to extent                     | `suite-map` → `testZoomToExtent`                                       |
