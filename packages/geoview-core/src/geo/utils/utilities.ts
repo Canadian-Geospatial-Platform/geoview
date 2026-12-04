@@ -51,6 +51,9 @@ import { Projection } from '@/geo/utils/projection';
 // available layer types
 export const layerTypes = CONST_LAYER_TYPES;
 
+/** Number of segments used to approximate circles in geometry measurements and exports. */
+export const CIRCLE_MEASUREMENT_SEGMENTS = 64;
+
 /** Formatted geodesic measurement of a line, polygon or circle. */
 export type TypeGeometryMeasurement = {
   /** Formatted length for lines, or perimeter for polygons and circles */
@@ -2152,7 +2155,7 @@ export abstract class GeoUtilities {
     }
 
     if (geometry instanceof Polygon || geometry instanceof CircleGeom) {
-      const polygon = geometry instanceof CircleGeom ? fromCircle(geometry, 64) : geometry;
+      const polygon = geometry instanceof CircleGeom ? fromCircle(geometry, CIRCLE_MEASUREMENT_SEGMENTS) : geometry;
       return {
         length: formatLength(GeoUtilities.getLength(polygon, projection), displayLanguage),
         area: formatArea(GeoUtilities.getArea(polygon, projection), displayLanguage),

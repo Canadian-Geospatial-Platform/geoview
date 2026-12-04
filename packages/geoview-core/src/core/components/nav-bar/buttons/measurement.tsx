@@ -223,7 +223,6 @@ export default function Measurement(): JSX.Element {
         }
 
         // Keep totals canvas-based so the text, rounded backing and pointer appear in map exports.
-        if (!(geometry instanceof LineString || geometry instanceof Polygon)) return styles;
         const measurement = GeoUtilities.getGeometryMeasurement(geometry, mapProjection, displayLanguage);
         if (!measurement) return styles;
 

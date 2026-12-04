@@ -222,6 +222,7 @@ export class DrawerStyle extends Style {
       fill: clone.getFill() ?? undefined,
       image: clone.getImage() ?? undefined,
       renderer: clone.getRenderer() ?? undefined,
+      // OpenLayers Style.clone() omits hitDetectionRenderer.
       hitDetectionRenderer: this.getHitDetectionRenderer() ?? undefined,
       stroke: clone.getStroke() ?? undefined,
       text: clone.getText() ?? undefined,
