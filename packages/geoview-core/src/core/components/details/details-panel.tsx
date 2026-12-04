@@ -30,7 +30,7 @@ import {
   useStoreLayerOrderedLayerPaths,
 } from '@/core/stores/states/layer-state';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
-import { useStoreMapClickCoordinates } from '@/core/stores/states/map-state';
+import { useStoreMapClickCoordinates, useStoreMapClickOrigin } from '@/core/stores/states/map-state';
 import type { TypeFeatureInfoEntry, TypeMapMouseInfo, TypeQueryStatus } from '@/api/types/map-schema-types';
 
 import type { LayerListEntry } from '@/core/components/common/layer-list';
@@ -120,6 +120,7 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
   const visibleInRangeLayers = useStoreLayerAllVisibleAndInRangeLayers();
   const orderedLayers = useStoreLayerOrderedLayerPaths();
   const mapClickCoordinates = useStoreMapClickCoordinates();
+  const clickOrigin = useStoreMapClickOrigin();
   const { tabId: appBarTabId, isOpen: appBarIsOpen } = useStoreUIActiveAppBarTab();
   const { tabId: footerBarTabId, isOpen: footerBarIsOpen } = useStoreUIActiveFooterBarTab();
   const focusItem = useStoreUIActiveFocusItem();
@@ -601,22 +602,12 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
 
   /**
    * Handles when the right panel is closed in responsive layout.
-   * Removes the currently selected feature highlight (but keeps checked features).
+   * Records explicit guide dismissal; the shared Layout restores focus.
    */
   const handleRightPanelClosed = useCallback((): void => {
     // Remember the explicit close so the no-features guide effect doesn't immediately force the panel back open
     userDismissedGuideRef.current = true;
-
-    // Return focus to the layer list item that opened this panel
-    if (selectedLayerPath) {
-      // Construct the layer list item ID
-      const layerListItemId = `${mapId}-${TABS.DETAILS}-${selectedLayerPath}`;
-      uiController.disableFocusTrap(layerListItemId);
-    } else {
-      // No layer selected, don't move focus
-      uiController.disableFocusTrap('no-focus');
-    }
-  }, [selectedLayerPath, mapId, uiController]);
+  }, []);
 
   /**
    * Handles when the right panel visibility changes.
@@ -797,12 +788,15 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
     logger.logTraceUseEffect(
       'DETAILS-PANEL - focus header close button after crosshair query',
       mapClickCoordinates,
+      clickOrigin,
       appBarTabId,
       appBarIsOpen
     );
 
+    // Escape returns to the map only for a crosshair query while the keyboard cursor remains active.
     if (
       mapClickCoordinates &&
+      clickOrigin === 'crosshair' &&
       isCrosshairsActive &&
       containerType === CONTAINER_TYPE.APP_BAR &&
       appBarIsOpen &&
@@ -815,7 +809,7 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       layoutRef.current?.showRightPanel(true);
       DomHelper.getAppBarPanelCloseButton(mapId, appBarTabId)?.focus({ focusVisible: true });
     }
-  }, [mapClickCoordinates, isCrosshairsActive, containerType, appBarIsOpen, appBarTabId, mapId, uiController]);
+  }, [mapClickCoordinates, clickOrigin, isCrosshairsActive, containerType, appBarIsOpen, appBarTabId, mapId, uiController]);
 
   /**
    * Selects a layer after a map click.
@@ -1085,6 +1079,9 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       layerList={memoLayersList}
       onLayerListClicked={handleLayerChange}
       onRightPanelClosed={handleRightPanelClosed}
+      closeFocusFallbackId={
+        containerType === CONTAINER_TYPE.APP_BAR ? DomHelper.buildAppBarPanelCloseButtonId(mapId, TABS.DETAILS) : undefined
+      }
       onRightPanelVisibilityChanged={handleRightPanelVisibilityChanged}
       guideContentIds={[TABS.DETAILS]}
       hideEnlargeBtn={containerType === CONTAINER_TYPE.APP_BAR}

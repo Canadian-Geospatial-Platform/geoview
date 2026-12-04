@@ -85,6 +85,7 @@ import {
   setStoreMapZoom,
   setStoreMapScale,
 } from '@/core/stores/states/map-state';
+import type { TypeMapClickOrigin } from '@/core/stores/states/map-state';
 import { getStoreDataTableSelectedLayerPath } from '@/core/stores/states/data-table-state';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab } from '@/core/stores/states/ui-state';
 import { getStoreAppDisplayTheme } from '@/core/stores/states/app-state';
@@ -932,10 +933,11 @@ export class MapController extends AbstractMapViewerController {
    *
    * @param clickCoordinates - The click coordinate information
    * @param abortSignal - Optional abort signal to cancel the coordinate info fetch requests
+   * @param clickOrigin - The query input origin, defaults to other
    */
-  setClickCoordinates(clickCoordinates: TypeMapMouseInfo, abortSignal?: AbortSignal): void {
+  setClickCoordinates(clickCoordinates: TypeMapMouseInfo, abortSignal?: AbortSignal, clickOrigin: TypeMapClickOrigin = 'other'): void {
     // Save in store
-    setStoreMapClickCoordinates(this.getMapId(), clickCoordinates);
+    setStoreMapClickCoordinates(this.getMapId(), clickCoordinates, clickOrigin);
 
     // If the coordinate info is enabled
     if (getStoreDetailsCoordinateInfoEnabled(this.getMapId())) {

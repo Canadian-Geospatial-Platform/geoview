@@ -162,32 +162,46 @@ export class A11yEntryTester extends GVAbstractTester {
   }
 
   /**
-   * Tests that Skip hands focus to the opposite outer link in both entry directions, and that reverse Enable reveals the map skip link.
+   * Tests that Skip focuses the opposite outer link in both entry directions and that the destination ends up visible in the viewport.
    *
-   * @returns A promise that resolves with the reverse and forward Skip destinations and the reverse Enable destination
+   * @returns A promise that resolves with the reverse and forward Skip destination focus and visibility observations
    */
   testForwardAndReverseEntrySkip(): Promise<Test<EntryCheck[]>> {
     return this.#runEntryTest(
-      'Test Skip returns to the opposite outer link for reverse and forward entry, and reverse Enable reveals the map skip link',
+      'Test Skip focuses the opposite outer link for reverse and forward entry and leaves the destination visible',
       async (entry): Promise<void> => {
         const b = A11yEntryTester.COMPANION_ID;
 
-        // Exercise both boundary links before checking reverse entry's Enable destination.
         await this.#skipPrompt(entry, b, true);
         await this.#skipPrompt(entry, this.getMapId(), false);
-
-        // Park the bottom link at the top edge so the viewer's top, and its map skip link, are off-screen.
-        const mapLink = A11yEntryTester.#requireControl(b, 'wcag-link-to-map');
-        A11yEntryTester.#requireControl(b, 'wcag-bottomlink').scrollIntoView({ block: 'start', inline: 'nearest' });
-        entry.check(`wcag-link-to-map off-screen before reverse Enable ${b}`, A11yEntryTester.#isWithinViewport(mapLink), false);
-        await A11yEntryTester.#openPrompt(entry, b, true);
-        await entry.activate(A11yEntryTester.#requireControl(b, 'enable-focus'), `Enable ${b} after reverse entry`);
-        entry.focus(b, 'wcag-link-to-map');
-        entry.mode(b, true);
-        entry.check(`wcag-link-to-map within the viewport after reverse Enable ${b}`, A11yEntryTester.#isWithinViewport(mapLink), true);
-        entry.prompt();
       }
     );
+  }
+
+  /**
+   * Tests that reverse Enable focuses and reveals the map skip link when it starts above the viewport.
+   *
+   * @returns A promise that resolves with the reverse Enable focus, mode and viewport observations
+   */
+  testReverseEntryEnableRevealsMapLink(): Promise<Test<EntryCheck[]>> {
+    return this.#runEntryTest('Test reverse Enable focuses and reveals the map skip link', async (entry): Promise<void> => {
+      const b = A11yEntryTester.COMPANION_ID;
+
+      // The link must start above the viewport to verify that Enable reveals it, not just focuses an already-visible destination.
+      const mapLink = A11yEntryTester.#requireControl(b, 'wcag-link-to-map');
+      A11yEntryTester.#requireControl(b, 'wcag-bottomlink').scrollIntoView({ block: 'start', inline: 'nearest' });
+      if (mapLink.getBoundingClientRect().bottom > 0) {
+        throw new TestSkippedError(
+          'This check needs a shorter browser window to set itself up. Make the window shorter or zoom in, then run Group 6 again to include it.'
+        );
+      }
+      await A11yEntryTester.#openPrompt(entry, b, true);
+      await entry.activate(A11yEntryTester.#requireControl(b, 'enable-focus'), `Enable ${b} after reverse entry`);
+      entry.focus(b, 'wcag-link-to-map');
+      entry.mode(b, true);
+      entry.check(`wcag-link-to-map within the viewport after reverse Enable ${b}`, A11yEntryTester.#isWithinViewport(mapLink), true);
+      entry.prompt();
+    });
   }
 
   /**
@@ -360,7 +374,7 @@ export class A11yEntryTester extends GVAbstractTester {
   }
 
   /**
-   * Opens the prompt from an outer link at the far viewport edge, skips it, and records the handoff and its visibility.
+   * Opens the prompt from an outer link, skips it, and records the destination focus and its visibility.
    *
    * @param entry - The observation and interaction helpers for this case
    * @param mapId - The viewer whose prompt should be skipped
@@ -371,12 +385,11 @@ export class A11yEntryTester extends GVAbstractTester {
     const suffix = reverse ? 'wcag-toplink' : 'wcag-bottomlink';
     const destination = A11yEntryTester.#requireControl(mapId, suffix);
 
-    // Park the entry link at the far edge so the opposite outer link is off-screen at any viewport size.
+    // Scroll toward the entry boundary; page edges can prevent the opposite link from leaving the viewport.
     A11yEntryTester.#requireControl(mapId, reverse ? 'wcag-bottomlink' : 'wcag-toplink').scrollIntoView({
       block: reverse ? 'start' : 'end',
       inline: 'nearest',
     });
-    entry.check(`${suffix} off-screen before Skip ${mapId}`, A11yEntryTester.#isWithinViewport(destination), false);
     await A11yEntryTester.#openPrompt(entry, mapId, reverse);
     await entry.activate(A11yEntryTester.#requireControl(mapId, 'skip-focus'), `Skip ${mapId}`);
     entry.focus(mapId, suffix);

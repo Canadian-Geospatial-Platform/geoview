@@ -45,6 +45,13 @@ import { OVERVIEW_MAP_MIN_CONTAINER_WIDTH, OVERVIEW_MAP_MIN_CONTAINER_HEIGHT } f
 // #region INTERFACE DEFINITION
 
 /**
+ * Input origin of the map click query.
+ * 'crosshair' = keyboard query at the active crosshair;
+ * 'other' = any other source (mouse click, pointer-position keyboard query, programmatic or configured click).
+ */
+export type TypeMapClickOrigin = 'crosshair' | 'other';
+
+/**
  * Represents the Map Zustand store slice.
  *
  * Manages state for the map including center coordinates, zoom level,
@@ -55,6 +62,7 @@ export interface IMapState {
   basemapOptions: TypeBasemapOptions;
   centerCoordinates: Coordinate;
   clickCoordinates?: TypeMapMouseInfo;
+  clickOrigin: TypeMapClickOrigin;
   clickMarker: TypeClickMarker | undefined;
   currentBasemapOptions: TypeBasemapOptions;
   currentProjection: TypeValidMapProjectionCodes;
@@ -110,7 +118,7 @@ export interface IMapState {
     ) => void;
     setPointerPosition: (pointerPosition: TypeMapMouseInfo) => void;
     setPointMarkers: (pointMarkers: Record<string, TypePointMarker[]>) => void;
-    setClickCoordinates: (clickCoordinates: TypeMapMouseInfo) => void;
+    setClickCoordinates: (clickCoordinates: TypeMapMouseInfo, clickOrigin?: TypeMapClickOrigin) => void;
     setCurrentBasemapOptions: (basemapOptions: TypeBasemapOptions) => void;
     setFixNorth: (ifFix: boolean) => void;
     setHighlightedFeatures: (highlightedFeatures: TypeFeatureInfoEntry[]) => void;
@@ -135,6 +143,7 @@ export function initializeMapState(set: TypeSetStore, get: TypeGetStore): IMapSt
     attribution: [],
     basemapOptions: { basemapId: 'transport', shaded: true, labeled: true },
     centerCoordinates: [0, 0] as Coordinate,
+    clickOrigin: 'other',
     clickMarker: undefined,
     currentBasemapOptions: { basemapId: 'transport', shaded: true, labeled: true },
     currentProjection: 3857,
@@ -189,6 +198,7 @@ export function initializeMapState(set: TypeSetStore, get: TypeGetStore): IMapSt
                 dragging: false,
               }
             : undefined,
+          clickOrigin: 'other',
           currentProjection: geoviewConfig.map.viewSettings.projection,
           currentBasemapOptions: geoviewConfig.map.basemapOptions,
           featureHighlightColor: geoviewConfig.map.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR,
@@ -499,12 +509,14 @@ export function initializeMapState(set: TypeSetStore, get: TypeGetStore): IMapSt
        * Sets the click coordinates of the map.
        *
        * @param clickCoordinates - The click coordinates
+       * @param clickOrigin - The query input origin, defaults to other
        */
-      setClickCoordinates: (clickCoordinates: TypeMapMouseInfo): void => {
+      setClickCoordinates: (clickCoordinates: TypeMapMouseInfo, clickOrigin: TypeMapClickOrigin = 'other'): void => {
         set({
           mapState: {
             ...get().mapState,
             clickCoordinates,
+            clickOrigin,
           },
         });
       },
@@ -659,6 +671,12 @@ export const getStoreMapClickCoordinates = (mapId: string): TypeMapMouseInfo | u
 /** Selects the click coordinates from the store. */
 export const useStoreMapClickCoordinates = (): TypeMapMouseInfo | undefined =>
   useStore(useGeoViewStore(), (state) => state.mapState.clickCoordinates);
+
+/** Returns the click query's input origin. */
+export const getStoreMapClickOrigin = (mapId: string): TypeMapClickOrigin => getStoreMapState(mapId).clickOrigin;
+
+/** Selects the click query's input origin from the store. */
+export const useStoreMapClickOrigin = (): TypeMapClickOrigin => useStore(useGeoViewStore(), (state) => state.mapState.clickOrigin);
 
 /** Returns the current basemap options. */
 export const getStoreMapCurrentBasemapOptions = (mapId: string): TypeBasemapOptions => {
@@ -1026,8 +1044,12 @@ export const setStoreMapExtent = (mapId: string, mapExtent: Extent): void => {
 };
 
 /** Sets the click coordinates in the store. */
-export const setStoreMapClickCoordinates = (mapId: string, clickCoordinates: TypeMapMouseInfo): void => {
-  getStoreMapState(mapId).actions.setClickCoordinates(clickCoordinates);
+export const setStoreMapClickCoordinates = (
+  mapId: string,
+  clickCoordinates: TypeMapMouseInfo,
+  clickOrigin: TypeMapClickOrigin = 'other'
+): void => {
+  getStoreMapState(mapId).actions.setClickCoordinates(clickCoordinates, clickOrigin);
 };
 
 /** Sets the point markers in the store. */
