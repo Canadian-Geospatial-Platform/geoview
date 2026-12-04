@@ -101,6 +101,7 @@ Public contract: [State Change Events](../../docs/app/api/map-viewer-api.md#stat
   means the projection was not passed to `GeoUtilities.getLength`/`getArea`. Measure totals and completion announcements, and Drawer tooltips,
   share `GeoUtilities.getGeometryMeasurement()` (formatted length/area plus label anchor, circles measured as 64-sided polygons) and
   `formatGeometryMeasurementLabel()` (canvas text for Measure, HTML for Drawer); Measure segment labels still call `getLength` per segment (#3772).
+  Both center area totals on the interior point and place line totals above the last vertex; keep Drawer overlay positioning/offset in sync with Measure's `labelOffsetY`.
 
 Sources: [`map-controller.ts`](../../packages/geoview-core/src/core/controllers/map-controller.ts),
 [`measurement.tsx`](../../packages/geoview-core/src/core/components/nav-bar/buttons/measurement.tsx),

@@ -701,6 +701,7 @@ export class CoreTester extends GVAbstractTester {
     return this.test(
       'Test Drawer history clones preserve drawing styles...',
       (test) => {
+        // EXECUTION: snapshot and restore styles, then mutate their sources to expose shared references.
         test.addStep('Cloning text and icon styles as history and restoring them...');
         const text = new DrawerText({
           text: 'History text',
@@ -724,6 +725,7 @@ export class CoreTester extends GVAbstractTester {
           zIndex: 7,
           hitDetectionRenderer: hitRenderer,
         });
+        // Clone twice to model saving a history snapshot and restoring it without reusing the snapshot's style.
         const textSnapshot = DrawerStyle.cloneStyle(textStyle);
         if (!(textSnapshot instanceof DrawerStyle)) throw new Error('Expected a single text style snapshot');
         const restoredText = DrawerStyle.cloneStyle(textSnapshot);
@@ -743,6 +745,7 @@ export class CoreTester extends GVAbstractTester {
           strokeWidth: 3,
           fillColor: '#445566',
         });
+        // Use an anchor changed after construction to verify cloning preserves the current icon state.
         icon.setAnchor([0.75, 0.25]);
         const iconSnapshot = DrawerStyle.cloneStyle(new DrawerStyle({ image: icon }));
         if (!(iconSnapshot instanceof DrawerStyle)) throw new Error('Expected a single icon style snapshot');
@@ -771,6 +774,7 @@ export class CoreTester extends GVAbstractTester {
         };
       },
       (test, result) => {
+        // ASSERTIONS: restored styles and exported properties must retain their values despite source mutations.
         test.addStep('Verifying restored text metadata, style, and geometry...');
         Test.assertIsInstance(result.restoredText, DrawerStyle);
         Test.assertIsInstance(result.restoredText.getText(), DrawerText);
@@ -818,10 +822,13 @@ export class CoreTester extends GVAbstractTester {
     return this.test(
       'Test Star sketch geometry survives undoing its first point...',
       (test) => {
+        // EXECUTION: reproduce undoing back to the center, then adding an edge to the same sketch.
         test.addStep('Updating a Star sketch with only its center and then another edge...');
         const center = [10, 20];
         const sketch = GeoviewRenderer.getStarGeometryFromSVG([center, [20, 25]]);
         const collapsed = GeoviewRenderer.getStarGeometryFromSVG([center], sketch);
+
+        // Capture the collapsed coordinates before the next update mutates the reused geometry.
         const collapsedCoordinates = collapsed.getCoordinates()[0];
         const resumed = GeoviewRenderer.getStarGeometryFromSVG([center, [30, 20]], collapsed);
         const extent = resumed.getExtent();
@@ -832,6 +839,7 @@ export class CoreTester extends GVAbstractTester {
         };
       },
       (test, result) => {
+        // ASSERTIONS: undo must leave a centered geometry that can regain area without replacing the sketch.
         test.addStep('Verifying a degenerate centered sketch can be updated again...');
         Test.assertIsEqual(result.reusedGeometry, true);
         Test.assertIsNotEqual(result.collapsedCoordinates.length, 0);
