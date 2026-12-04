@@ -38,7 +38,6 @@ import { useLayerZoomButtonState } from '@/core/components/common/hooks/use-laye
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { useLayerController } from '@/core/controllers/use-controllers';
 
-// TODO: WCAG Issue #3332 - Consider disabling Zoom to Layer button when it's already zoomed to that layer's extent
 // TODO: WCAG - Consider showing Show in Time Slider button in WCAG mode (requires re-working WCAG UX)
 
 interface SecondaryControlsProps {
@@ -175,22 +174,6 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
     layerController.setSelectedLayerPath(lyrPath);
   });
 
-  // #region Handlers
-
-  /**
-   * Handles navigating to the layers panel and selecting the layer.
-   */
-  const handleNavigateToLayers = useCallback(
-    (event: React.MouseEvent): void => {
-      // Stop propagation to prevent AppBar's onScrollShellIntoView from firing
-      event.stopPropagation();
-      navigateToLayers({ layerPath });
-    },
-    [navigateToLayers, layerPath]
-  );
-
-  // #endregion
-
   // Log
   logger.logTraceRender('components/legend/legend-layer-ctrl', layerPath);
 
@@ -235,6 +218,18 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
   const subTitle = useSubtitle(layerPath, layerChildPaths || [], layerItems || []);
 
   // #region Handlers
+
+  /**
+   * Handles navigating to the layers panel and selecting the layer.
+   */
+  const handleNavigateToLayers = useCallback(
+    (event: React.MouseEvent): void => {
+      // Stop propagation to prevent AppBar's onScrollShellIntoView from firing
+      event.stopPropagation();
+      navigateToLayers({ layerPath });
+    },
+    [navigateToLayers, layerPath]
+  );
 
   /**
    * Handles zooming to the layer's geographic extent.
