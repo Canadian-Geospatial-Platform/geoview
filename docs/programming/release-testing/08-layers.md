@@ -197,7 +197,7 @@ Config (table disabled): `configs/navigator/demos/23b-initial-settings-states-co
 | Test                 | Description          | Steps                                                                | Expected Result                                                                     | Auto |
 | -------------------- | -------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---- |
 | Highlight layer      | Opacity boost on map | 1. On Map 1, click the highlight button<br>2. Click again to remove  | Layer is visually highlighted (opacity boost); clicking again removes the highlight | M    |
-| Zoom to layer extent | Map zooms to bounds  | 1. On Map 1, click the zoom-to-extent button                         | Map zooms to that layer's geographic extent                                         | C    |
+| Zoom to layer extent | Map zooms to bounds  | 1. On Map 1, click the zoom-to-extent button<br>2. Check the button, then pan/zoom the map and click it again | Map zooms to that layer's geographic extent; the button is unavailable (`aria-disabled`) right after, until the map view or selected layer changes, then becomes available again (#3332) | C    |
 | Reload layer         | Layer re-renders     | 1. On Map 1, click the reload button                                 | Progress indicator appears, layer re-renders after reload                           | M    |
 | Remove layer         | Layer removed        | 1. On Map 1, click the remove button<br>2. Let the undo timer expire | Layer removed from map and all panels                                               | C    |
 
