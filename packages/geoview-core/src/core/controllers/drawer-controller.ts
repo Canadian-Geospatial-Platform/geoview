@@ -12,7 +12,6 @@ import type { DrawEvent, GeometryFunction, SketchCoordType } from 'ol/interactio
 import { createBox } from 'ol/interaction/Draw';
 import Overlay from 'ol/Overlay';
 import { Fill, Stroke } from 'ol/style';
-import type { StyleLike } from 'ol/style/Style';
 
 import { DrawerIcon } from '@/geo/style/drawer-icon';
 import { DrawerText } from '@/geo/style/drawer-text';
@@ -83,7 +82,7 @@ import {
 } from '@/geo/interaction/transform/transform';
 import type { Draw } from '@/geo/interaction/draw';
 import type { Snap } from '@/geo/interaction/snap';
-import { GeoUtilities } from '@/geo/utils/utilities';
+import { CIRCLE_MEASUREMENT_SEGMENTS, GeoUtilities, type TypeGeometryMeasurement } from '@/geo/utils/utilities';
 import { GeoviewRenderer } from '@/geo/utils/renderer/geoview-renderer';
 
 // GV Controllers shouldn't import DomHelper
@@ -132,7 +131,7 @@ export class DrawerController extends AbstractMapViewerController {
   #selectedFeatureState?: {
     feature: Feature;
     originalGeometry: Geometry;
-    originalStyle?: StyleLike;
+    originalStyle?: DrawerStyle | DrawerStyle[];
   };
 
   /** History stack for undo/redo functionality */
@@ -1130,7 +1129,7 @@ export class DrawerController extends AbstractMapViewerController {
     } else {
       // Convert Circle to Polygon for GeoJSON compatibility
       if (geomType === 'Circle' && geom instanceof CircleGeom) {
-        geom = fromCircle(geom, 64);
+        geom = fromCircle(geom, CIRCLE_MEASUREMENT_SEGMENTS);
         feature.setGeometry(geom);
       }
 
@@ -1149,11 +1148,7 @@ export class DrawerController extends AbstractMapViewerController {
     feature.setStyle(featureStyle);
     DrawerController.#setFeatureProperties(feature);
 
-    // Add measurement tooltip for non-point features
-    if (!(geom instanceof Point)) {
-      const hideMeasurements = getStoreDrawerHideMeasurements(mapId);
-      this.#createMeasureTooltip(feature, hideMeasurements, this.#uiDomain.getLanguage());
-    }
+    this.#createMeasureTooltip(feature, getStoreDrawerHideMeasurements(mapId));
 
     // Add to map
     this.getGeometryApi().geometries.push(feature);
@@ -1698,7 +1693,7 @@ export class DrawerController extends AbstractMapViewerController {
     return this.#shortcutsEnabled;
   }
 
-  // #endregion PUBLIC METHODS - KEYBOARD / CROSSHAIR DRAWING
+  // #endregion PUBLIC METHODS - KEYBOARD / CROSSHAIR
 
   // #region PUBLIC METHODS - HISTORY
 
@@ -1987,12 +1982,8 @@ export class DrawerController extends AbstractMapViewerController {
           // Setup necessary properties for each feature: id and geometry group
           DrawerController.#setFeatureProperties(feature, featureId);
 
-          // Add overlays to non-point features
-          if (!(olGeometry instanceof Point)) {
-            // GV hideMeasurements has to be here, otherwise the value can be stale, unlike style and geomType which restart the interaction
-            const hideMeasurements = getStoreDrawerHideMeasurements(mapId);
-            this.#createMeasureTooltip(feature, hideMeasurements, this.#uiDomain.getLanguage());
-          }
+          // GV hideMeasurements has to be here, otherwise the value can be stale, unlike style and geomType which restart the interaction
+          this.#createMeasureTooltip(feature, getStoreDrawerHideMeasurements(mapId));
 
           // Add to map
           this.getGeometryApi().geometries.push(feature);
@@ -2089,10 +2080,10 @@ export class DrawerController extends AbstractMapViewerController {
       const overlay: unknown = feature.get('measureTooltip');
       if (overlay instanceof Overlay) {
         const element = overlay.getElement();
-        const { output, tooltipCoord } = this.#getFeatureMeasurements(geom, displayLanguage);
-        if (element && output && tooltipCoord) {
-          element.innerHTML = output;
-          overlay.setPosition(tooltipCoord);
+        const measurement = this.#getFeatureMeasurements(geom, displayLanguage);
+        if (element && measurement) {
+          element.innerHTML = GeoUtilities.formatGeometryMeasurementLabel(measurement, false);
+          overlay.setPosition(measurement.anchor);
         }
       }
     });
@@ -2103,15 +2094,10 @@ export class DrawerController extends AbstractMapViewerController {
    *
    * @param geom - The geometry to measure
    * @param displayLanguage - The display language
-   * @returns The formatted measurement and tooltip coordinates
+   * @returns The geometry measurement, or undefined when the geometry is not measurable
    */
-  #getFeatureMeasurements(
-    geom: Geometry,
-    displayLanguage: TypeDisplayLanguage
-  ): { output: string | undefined; tooltipCoord: number[] | undefined } {
-    const measurement = GeoUtilities.getGeometryMeasurement(geom, this.getMapViewer().getProjection(), displayLanguage);
-    if (!measurement) return { output: undefined, tooltipCoord: undefined };
-    return { output: GeoUtilities.formatGeometryMeasurementLabel(measurement, false), tooltipCoord: measurement.anchor };
+  #getFeatureMeasurements(geom: Geometry, displayLanguage: TypeDisplayLanguage): TypeGeometryMeasurement | undefined {
+    return GeoUtilities.getGeometryMeasurement(geom, this.getMapViewer().getProjection(), displayLanguage);
   }
 
   /**
@@ -2119,19 +2105,18 @@ export class DrawerController extends AbstractMapViewerController {
    *
    * @param feature - The feature to create a tooltip for
    * @param hideMeasurements - Whether to hide the measurement tooltip
-   * @param displayLanguage - The display language
    */
-  #createMeasureTooltip(feature: Feature<Geometry>, hideMeasurements: boolean, displayLanguage: TypeDisplayLanguage): void {
+  #createMeasureTooltip(feature: Feature<Geometry>, hideMeasurements: boolean): void {
     const geom = feature.getGeometry();
     if (!geom) return;
 
-    const { output, tooltipCoord } = this.#getFeatureMeasurements(geom, displayLanguage);
-    if (!output || !tooltipCoord) return;
+    const measurement = this.#getFeatureMeasurements(geom, this.#uiDomain.getLanguage());
+    if (!measurement) return;
 
     const measureTooltipElement = document.createElement('div');
     measureTooltipElement.className = 'drawer-tooltip drawer-tooltip-measure';
     measureTooltipElement.style.textAlign = 'center';
-    measureTooltipElement.innerHTML = output;
+    measureTooltipElement.innerHTML = GeoUtilities.formatGeometryMeasurementLabel(measurement, false);
     measureTooltipElement.hidden = hideMeasurements;
 
     const existingOverlay: unknown = feature.get('measureTooltip');
@@ -2145,12 +2130,22 @@ export class DrawerController extends AbstractMapViewerController {
             insertFirst: false,
           });
     measureTooltip.setElement(measureTooltipElement);
-    measureTooltip.setPosition(tooltipCoord);
+    measureTooltip.setPosition(measurement.anchor);
 
     if (!(existingOverlay instanceof Overlay)) {
       feature.set('measureTooltip', measureTooltip);
       this.getMapViewer().map.addOverlay(measureTooltip);
     }
+  }
+
+  /**
+   * Refreshes a restored feature's measurement tooltip using the current visibility state.
+   *
+   * @param feature - The restored feature
+   */
+  #refreshMeasureTooltip(feature: Feature<Geometry>): void {
+    const hideMeasurements = getStoreDrawerHideMeasurements(this.getMapId()) || this.#selectedFeatureState?.feature === feature;
+    this.#createMeasureTooltip(feature, hideMeasurements);
   }
 
   /**
@@ -2344,7 +2339,6 @@ export class DrawerController extends AbstractMapViewerController {
     action.features.forEach((feature) => {
       const clonedFeature = feature.clone();
       clonedFeature.setStyle(DrawerStyle.cloneStyle(feature.getStyle()!));
-      clonedFeature.unset('measureTooltip', true);
       clonedFeature.setId(feature.get('featureId'));
       this.getGeometryApi().geometries.push(clonedFeature);
       this.getGeometryApi().addToGeometryGroup(clonedFeature, DrawerController.DRAW_GROUP_KEY);
@@ -2356,11 +2350,7 @@ export class DrawerController extends AbstractMapViewerController {
       }
 
       // Recreate measurement overlay
-      const geom = clonedFeature.getGeometry();
-      if (geom && !(geom instanceof Point)) {
-        const hideMeasurements = getStoreDrawerHideMeasurements(this.getMapId());
-        this.#createMeasureTooltip(clonedFeature, hideMeasurements, this.#uiDomain.getLanguage());
-      }
+      this.#createMeasureTooltip(clonedFeature, getStoreDrawerHideMeasurements(this.getMapId()));
     });
   }
 
@@ -2415,13 +2405,7 @@ export class DrawerController extends AbstractMapViewerController {
         if (action.modifiedGeometries && action.modifiedGeometries[index]) {
           currentFeature.setGeometry(action.modifiedGeometries[index].clone());
 
-          // Recreate measurement overlay only if geometry changed
-          const geom = currentFeature.getGeometry();
-          if (geom && !(geom instanceof Point)) {
-            const hideMeasurements =
-              getStoreDrawerHideMeasurements(this.getMapId()) || this.#selectedFeatureState?.feature === currentFeature;
-            this.#createMeasureTooltip(currentFeature, hideMeasurements, this.#uiDomain.getLanguage());
-          }
+          this.#refreshMeasureTooltip(currentFeature);
         }
 
         // Restore modified style if it exists
@@ -2445,16 +2429,8 @@ export class DrawerController extends AbstractMapViewerController {
       const currentFeature = this.#getFeatureById(feature.get('featureId'));
       if (currentFeature) {
         if (action.originalGeometries && action.originalGeometries[index]) {
-          // Restore geometry
           currentFeature.setGeometry(action.originalGeometries[index].clone());
-
-          // Recreate overlay
-          const geom = currentFeature.getGeometry();
-          if (geom && !(geom instanceof Point)) {
-            const hideMeasurements =
-              getStoreDrawerHideMeasurements(this.getMapId()) || this.#selectedFeatureState?.feature === currentFeature;
-            this.#createMeasureTooltip(currentFeature, hideMeasurements, this.#uiDomain.getLanguage());
-          }
+          this.#refreshMeasureTooltip(currentFeature);
         }
 
         // Restore style
@@ -2513,7 +2489,7 @@ export class DrawerController extends AbstractMapViewerController {
     setStoreRedoDisabled(mapId, redoDisabled);
   }
 
-  // #endregion PRIVATE METHDOS - HISTORY
+  // #endregion PRIVATE METHODS - HISTORY
 
   // #region DOMAIN HANDLERS
   // GV Eventually, these should be moved to a store adaptor or similar construct that directly connects the domain to the store without going through the controller
@@ -2578,6 +2554,8 @@ export class DrawerController extends AbstractMapViewerController {
       }
     }
   }
+
+  // #endregion DOMAIN HANDLERS
 
   // #region DRAWING HANDLERS
 
@@ -2700,7 +2678,7 @@ export class DrawerController extends AbstractMapViewerController {
       if (geom instanceof Point) return;
 
       // Update the overlay with new values
-      this.#createMeasureTooltip(feature, true, this.#uiDomain.getLanguage());
+      this.#createMeasureTooltip(feature, true);
 
       // Update the undo redo state
       this.#updateUndoRedoState();
@@ -2773,10 +2751,11 @@ export class DrawerController extends AbstractMapViewerController {
                   originalGeometries: [savedState.originalGeometry.clone()],
                   modifiedGeometries: [currentGeometry.clone()],
                 }),
-                ...(styleChanged && {
-                  originalStyles: [savedState.originalStyle],
-                  modifiedStyles: [DrawerStyle.cloneStyle(previousFeature.getStyle()!)],
-                }),
+                ...(styleChanged &&
+                  savedState.originalStyle && {
+                    originalStyles: [savedState.originalStyle],
+                    modifiedStyles: [DrawerStyle.cloneStyle(previousFeature.getStyle()!)],
+                  }),
               });
             }
           }
@@ -2800,10 +2779,7 @@ export class DrawerController extends AbstractMapViewerController {
 
       // Only show the tooltip again if not hiding measurements
       if (previousFeature && !hideMeasurements) {
-        const geom = previousFeature.getGeometry();
-        if (geom && !(geom instanceof Point)) {
-          this.#createMeasureTooltip(previousFeature, false, this.#uiDomain.getLanguage());
-        }
+        this.#createMeasureTooltip(previousFeature, false);
       }
 
       if (newFeature) {
@@ -2902,7 +2878,7 @@ export class DrawerController extends AbstractMapViewerController {
     }
   }
 
-  // #endregion DOMAIN HANDLERS
+  // #endregion DRAWING HANDLERS
 
   // #region STATIC METHODS
 
@@ -2958,10 +2934,10 @@ interface DrawerHistoryAction {
   modifiedGeometries?: Geometry[];
 
   /** Optional original styles before modification */
-  originalStyles?: (StyleLike | undefined)[];
+  originalStyles?: (DrawerStyle | DrawerStyle[])[];
 
   /** Optional modified styles after modification */
-  modifiedStyles?: (StyleLike | undefined)[];
+  modifiedStyles?: (DrawerStyle | DrawerStyle[])[];
 }
 
 /** Style properties for GeoJSON feature serialization/deserialization */

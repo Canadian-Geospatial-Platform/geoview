@@ -164,7 +164,7 @@ labels: ["testing", "release"]
 
 ## 13 — Projection
 
-- [ ] [Geometry & Projection](../docs/programming/release-testing/13-projection.md#geometry--projection) (2 tests)
+- [ ] [Geometry & Projection](../docs/programming/release-testing/13-projection.md#geometry--projection) (3 tests)
 - [ ] [Data Table & Projection](../docs/programming/release-testing/13-projection.md#data-table--projection) (2 tests)
 - [ ] [North Pole Flag on Projection Switch](../docs/programming/release-testing/13-projection.md#north-pole-flag-on-projection-switch) (2 tests)
 - [ ] [Max Extent Override & Projection](../docs/programming/release-testing/13-projection.md#max-extent-override--projection) (3 tests)
@@ -233,12 +233,12 @@ labels: ["testing", "release"]
 
 ## 17e — Drawer
 
-- [ ] [Drawing Geometries](../docs/programming/release-testing/17e-package-drawer.md#drawing-geometries) (9 tests)
-- [ ] [Editing & Tools](../docs/programming/release-testing/17e-package-drawer.md#editing--tools) (5 tests)
+- [ ] [Drawing Geometries](../docs/programming/release-testing/17e-package-drawer.md#drawing-geometries) (11 tests)
+- [ ] [Editing & Tools](../docs/programming/release-testing/17e-package-drawer.md#editing--tools) (8 tests)
 - [ ] [Style](../docs/programming/release-testing/17e-package-drawer.md#style) (3 tests)
 - [ ] [Export / Import](../docs/programming/release-testing/17e-package-drawer.md#export--import) (2 tests)
 - [ ] [Config Options](../docs/programming/release-testing/17e-package-drawer.md#config-options) (3 tests)
-- [ ] [Keyboard Shortcuts](../docs/programming/release-testing/17e-package-drawer.md#keyboard-shortcuts) (13 tests)
+- [ ] [Keyboard Shortcuts](../docs/programming/release-testing/17e-package-drawer.md#keyboard-shortcuts) (15 tests)
 - [ ] [Projection Switch](../docs/programming/release-testing/17e-package-drawer.md#projection-switch) (3 tests)
 
 ## 18 — Global Settings

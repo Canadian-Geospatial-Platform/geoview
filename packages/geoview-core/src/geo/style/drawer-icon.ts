@@ -109,9 +109,9 @@ export class DrawerIcon extends OLIcon {
   /**
    * Gets the stroke color.
    *
-   * @returns The stroke color, or undefined if not set
+   * @returns The stroke color
    */
-  getStrokeColor(): string | undefined {
+  getStrokeColor(): string {
     return this.#strokeColor;
   }
 
@@ -127,9 +127,9 @@ export class DrawerIcon extends OLIcon {
   /**
    * Gets the stroke width.
    *
-   * @returns The stroke width, or undefined if not set
+   * @returns The stroke width
    */
-  getStrokeWidth(): number | undefined {
+  getStrokeWidth(): number {
     return this.#strokeWidth;
   }
 
