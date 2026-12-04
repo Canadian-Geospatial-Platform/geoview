@@ -78,7 +78,7 @@ Sources: [Details panel](../../packages/geoview-core/src/core/components/details
 Public contract: [LayerController](../../docs/programming/controller-architecture.md#layercontroller).
 
 - `useLayerZoomButtonState` wraps `useZoomButtonState` for the "Zoom to layer" button, shared by `LayerDetails` (layers right panel) and `SecondaryControls` (legend). It layers its own operation counter on top: `zoomToLayerExtent`'s fit `callback` only marks the layer zoomed when the fit reports `complete` **and** the operation is still current.
-- A `useLayoutEffect` keyed on `layerPath` bumps the counter in its **cleanup**, so a layer-path change (including A → B → A) or unmount supersedes a pending zoom before it can mark the wrong layer zoomed — the same guard family as the Details zoom's `isStale` check, but scoped to this hook's own instance instead of a panel-wide counter.
+- A `useLayoutEffect` keyed on `targetKey` (the layer path and bounds) bumps the counter in its **cleanup**, so a target change (including A → B → A), changed bounds, or unmount supersedes a pending zoom before it can mark the wrong layer zoomed — the same guard family as the Details zoom's `isStale` check, but scoped to this hook's own instance instead of a panel-wide counter.
 - The button's own `aria-disabled` condition OR-combines `isZoomed` with its existing visibility/parent-hidden/error checks; the click handler still early-returns when disabled, since `aria-disabled` never blocks activation by itself (#3332).
 
 Source: [layer zoom-button hook](../../packages/geoview-core/src/core/components/common/hooks/use-layer-zoom-button-state.ts).
