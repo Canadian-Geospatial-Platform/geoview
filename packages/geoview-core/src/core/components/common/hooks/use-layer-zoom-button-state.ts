@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef } from 'react';
 
 import { useZoomButtonState } from '@/core/components/common/hooks/use-zoom-button-state';
 import { useLayerController } from '@/core/controllers/use-controllers';
+import { useStoreLayerBounds } from '@/core/stores/states/layer-state';
 import { logger } from '@/core/utils/logger';
 
 /** The availability and zoom action for a layer zoom button. */
@@ -13,16 +14,19 @@ type TypeLayerZoomButtonState = {
 };
 
 /**
- * Tracks successful layer zooms without recording interrupted or superseded operations.
+ * Tracks successful layer zooms by path and bounds without recording interrupted or superseded operations.
  *
  * @param layerPath - The layer path identifying the zoom target
  * @returns The layer zoom state and action
  */
 export function useLayerZoomButtonState(layerPath: string): TypeLayerZoomButtonState {
   const layerController = useLayerController();
+  const bounds = useStoreLayerBounds(layerPath);
 
+  // Keep re-fitting available when the layer extent changes without a map movement.
+  const targetKey = `${layerPath}|${bounds?.join(',') ?? ''}`;
   const operationRef = useRef<number>(0);
-  const { isZoomed, markZoomed } = useZoomButtonState(layerPath);
+  const { isZoomed, markZoomed } = useZoomButtonState(targetKey);
 
   /**
    * Zooms to the layer and records a completed arrival for the current target.
@@ -42,19 +46,19 @@ export function useLayerZoomButtonState(layerPath: string): TypeLayerZoomButtonS
     });
 
     if (completed && operation === operationRef.current) {
-      markZoomed(layerPath);
+      markZoomed(targetKey);
     }
-  }, [layerController, layerPath, markZoomed]);
+  }, [layerController, layerPath, markZoomed, targetKey]);
 
   /** Supersedes pending zooms when the target changes or its control unmounts. */
   useLayoutEffect(() => {
-    logger.logTraceUseEffect('USE-LAYER-ZOOM-BUTTON-STATE - supersede layer zooms', layerPath);
+    logger.logTraceUseEffect('USE-LAYER-ZOOM-BUTTON-STATE - supersede layer zooms', targetKey);
 
-    // Cleanup also invalidates A -> B -> A navigation before an earlier zoom settles.
+    // Cleanup also invalidates a pending zoom when the layer or its bounds change before it settles.
     return (): void => {
       operationRef.current += 1;
     };
-  }, [layerPath]);
+  }, [targetKey]);
 
   return { isZoomed, zoomToLayer };
 }
