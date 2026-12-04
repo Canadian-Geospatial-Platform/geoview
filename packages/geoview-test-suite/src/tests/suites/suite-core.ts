@@ -44,6 +44,7 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
     return `Tests URL reachability, service metadata fetching, and legend/style regressions:<br/>
       <b>URL validation</b> — Simple ping, XYZ tiles including unauthorized responses, invalid format, unreachable, WMS service<br/>
       <b>Legends</b> — GeometryCollection and picture-fill legends<br/>
+      <b>Drawer</b> — Independent history style clones and Star sketch undo geometry<br/>
       <b>WMS/WFS metadata</b> — GetCapabilities fetching (happy path + bad URL)<br/>
       <b>WFS styles</b> — SLD conversion with a text-only rule<br/>
       <b>WMTS metadata</b> — GetCapabilities fetching (happy path + bad URL)<br/>
@@ -56,7 +57,7 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 16;
+    return 18;
   }
 
   /**
@@ -95,6 +96,10 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
 
     const pEsriPictureFillLegendStyles = this.#coreTester.testEsriPictureFillLegendStyles();
 
+    const pDrawerStyleHistoryClone = this.#coreTester.testDrawerStyleHistoryClone();
+
+    const pStarSketchUndoGeometry = this.#coreTester.testStarSketchUndoGeometry();
+
     const pWmsMetadata = this.#coreTester.testProxyGetWMSServiceMetadata();
 
     const pWmsMetadataBadUrl = this.#coreTester.testProxyGetWMSServiceMetadataBadUrl();
@@ -121,6 +126,8 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
       pPingWmsService,
       pGeometryCollectionLegendStyles,
       pEsriPictureFillLegendStyles,
+      pDrawerStyleHistoryClone,
+      pStarSketchUndoGeometry,
       pWmsMetadata,
       pWmsMetadataBadUrl,
       pWfsMetadata,

@@ -157,16 +157,16 @@ Lorsque le module drawer est activé, les outils de dessin et d'édition de géo
 
 ## Mode dessin
 
-Activez le mode dessin en cliquant sur le bouton **Dessiner** dans la barre de navigation ou en appuyant sur **Alt+D**. Sélectionnez un type de géométrie, puis :
+Activez le mode dessin en cliquant sur le bouton **Dessiner** dans la barre de navigation ou, lorsque les raccourcis sont activés, en appuyant sur **D**. Sélectionnez un type de géométrie, puis :
 
 Une indication sur la carte explique les étapes pour chaque géométrie, y compris la deuxième coordonnée des cercles, rectangles et étoiles. Lorsque la navigation au clavier est activée, l'indication présente les étapes au clavier, en commençant par **Ctrl+M** pour focaliser la carte.
 
-- **Souris** : Cliquez sur la carte pour placer des sommets. Double-cliquez pour terminer les géométries multi-sommets (lignes, polygones). Après le premier clic, vous pouvez aussi appuyer sur **Entrée** ou **Barre d'espace** pour placer un sommet à la position du pointeur de la souris, et sur **Maj.+Entrée** ou **Maj.+Barre d'espace** pour terminer.
+- **Souris** : Cliquez sur la carte pour placer des sommets. Double-cliquez pour terminer les géométries multi-sommets (lignes, polygones). Après le premier clic, vous pouvez aussi appuyer sur **Entrée** ou **Barre d'espace** pour placer un sommet à la position du pointeur de la souris, et sur **Maj.+Entrée** ou **Maj.+Barre d'espace** pour terminer. Pour le **Texte**, cliquez pour le placer, puis saisissez votre texte ; appuyez sur **Maj.+Entrée** pour ajouter une ligne. Cliquez sur la carte en dehors du texte pour appliquer vos modifications et terminer l'élément ; il n'est pas nécessaire d'appuyer sur **Entrée**.
 - **Pointeur en croix** (navigation au clavier) : Appuyez sur **Entrée** ou **Barre d'espace** pour placer un sommet à la position du pointeur en croix. Appuyez sur **Maj.+Entrée** ou **Maj.+Barre d'espace** pour terminer la géométrie.
 
 ## Mode édition
 
-Activez le mode édition en cliquant sur le bouton **Éditer** ou en appuyant sur **Alt+E**. En mode édition :
+Activez le mode édition en cliquant sur le bouton **Éditer** ou, lorsque les raccourcis sont activés, en appuyant sur **E**. En mode édition :
 
 Une indication sur la carte explique comment sélectionner une géométrie et utiliser ses poignées de modification.
 
@@ -212,7 +212,8 @@ Lorsque le pointeur en croix est actif, les outils de dessin offrent un contrôl
 
 - **Ligne, Polygone** : Appuyez sur **Entrée**/**Barre d'espace** pour chaque sommet, puis **Maj.+Entrée**/**Maj.+Barre d'espace** pour terminer.
 - **Cercle, Rectangle, Étoile** : Appuyez sur **Entrée**/**Barre d'espace** pour définir la première coordonnée (centre ou coin). Un marqueur apparaît. Appuyez à nouveau sur **Entrée**/**Barre d'espace** pour définir la deuxième coordonnée, complétant automatiquement la géométrie.
-- **Point, Texte** : Appuyez une fois sur **Entrée**/**Barre d'espace** pour placer l'élément.
+- **Point** : Appuyez une fois sur **Entrée**/**Barre d'espace** pour placer l'élément.
+- **Texte** : Appuyez sur **Entrée**/**Barre d'espace** pour placer le texte et ouvrir son éditeur. Saisissez votre texte et appuyez sur **Maj.+Entrée** pour ajouter une ligne. Appuyez sur **Entrée** pour terminer la saisie (vous pouvez ensuite déplacer ou redimensionner le texte), puis sur **Échap** pour terminer l'élément. Appuyer sur **Échap** avant **Entrée** conserve le texte par défaut.
 - **Éléments textuels** : Par défaut horizontaux lors de la création au clavier.
 
 Appuyez sur **Échap** pour annuler un tracé ou une première coordonnée en attente. Appuyez de nouveau sur **Échap**, lorsqu'il n'y a plus rien à annuler, pour ramener le focus sur le bouton **Basculer le dessin**.

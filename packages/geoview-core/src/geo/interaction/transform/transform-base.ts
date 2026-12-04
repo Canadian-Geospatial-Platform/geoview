@@ -15,6 +15,7 @@ import type { Extent } from 'ol/extent';
 import { getCenter } from 'ol/extent';
 
 import { TIMEOUT } from '@/core/utils/constant';
+import { DomHelper } from '@/core/utils/dom-helper';
 
 import type { MapViewer } from '@/geo/map/map-viewer';
 import { GeoUtilities } from '@/geo/utils/utilities';
@@ -1818,7 +1819,7 @@ export class OLTransform extends OLPointer {
     color: ${currentColor};
     outline: none;
     cursor: text;
-    white-space: nowrap;
+    white-space: pre;
     min-width: 50px;
   `;
 
@@ -1862,9 +1863,11 @@ export class OLTransform extends OLPointer {
         this.#applyTextChanges();
         this.onTransformEnd?.(new TransformEvent('transformend', this.selectedFeature));
       } else if (e.key === 'Escape') {
+        // Escape discards the typing (Enter applies it) and finishes the feature; deselecting saves history and, for new text, resumes drawing
         e.preventDefault();
         e.stopPropagation();
         this.#cancelTextEditing();
+        this.clearSelection();
       }
     });
 
@@ -1895,31 +1898,8 @@ export class OLTransform extends OLPointer {
   #calculateTextExtent(): Extent | null {
     if (!this.selectedFeature) return null;
 
-    const geometry = this.selectedFeature.getGeometry();
-    if (!(geometry instanceof Point)) return null;
-
-    const coords = geometry.getCoordinates();
-    const currentStyle = this.selectedFeature.getStyle() as DrawerStyle;
-    const text = currentStyle.getTextContent();
-    const fontSize = currentStyle.getTextSize();
-
     const resolution = this.mapViewer?.map?.getView().getResolution() || 1;
-
-    const charWidth = fontSize * 0.6;
-    const textWidth = text.length * charWidth;
-    const textHeight = fontSize * 1.2;
-
-    const mapWidth = textWidth * resolution;
-    const mapHeight = textHeight * resolution;
-
-    // Text is centered horizontally
-    const textCenterY = coords[1];
-    const textLeft = coords[0] - mapWidth / 2.5;
-    const textRight = coords[0] + mapWidth / 2.5;
-    const textBottom = textCenterY - mapHeight / 1.25;
-    const textTop = textCenterY + mapHeight / 1.25;
-
-    return [textLeft, textBottom, textRight, textTop];
+    return DrawerStyle.calculateTextExtent(this.selectedFeature, resolution);
   }
 
   /**
@@ -2080,6 +2060,17 @@ export class OLTransform extends OLPointer {
   }
 
   /**
+   * Discards the typed text, restores the text style from before editing and closes the editor.
+   */
+  #cancelTextEditing(): void {
+    if (!this.selectedFeature) return;
+    if (this.#originalTextStyle) {
+      this.selectedFeature.setStyle(this.#originalTextStyle);
+    }
+    this.#hideTextEditor();
+  }
+
+  /**
    * Creates handles around the text's visual extent
    */
   #createTextHandles(): void {
@@ -2162,21 +2153,15 @@ export class OLTransform extends OLPointer {
   }
 
   /**
-   * Cancels text editing and restores original
-   */
-  #cancelTextEditing(): void {
-    if (!this.selectedFeature) return;
-    if (this.#originalTextStyle) {
-      this.selectedFeature.setStyle(this.#originalTextStyle);
-    }
-    this.#hideTextEditor();
-  }
-
-  /**
-   * Hides and removes the text editor overlay
+   * Hides and removes the text editor overlay, returning focus to the map when the editor had it.
    */
   #hideTextEditor(): void {
     if (this.#textEditOverlay && this.mapViewer?.map) {
+      // Move focus to the map before removing the focused editor: removal drops focus to the body (where map shortcuts are ignored)
+      // and fires a blur without a related target, which deactivates the crosshair
+      if (this.#textEditorElement?.contains(DomHelper.getActiveElement() ?? null))
+        this.mapViewer.map.getTargetElement()?.focus({ preventScroll: true });
+
       this.mapViewer.map.removeOverlay(this.#textEditOverlay);
       this.#textEditOverlay = undefined;
       this.#textEditorElement = undefined;

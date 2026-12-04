@@ -74,7 +74,9 @@ export class DrawerStyle extends Style {
    * @returns The extracted style properties
    */
   static getFeatureStyleProperties(feature: Feature): DrawerStyleProperties {
-    return this.getStyleProperties(feature.getStyle() as DrawerStyle);
+    const style = feature.getStyle();
+    if (!(style instanceof DrawerStyle)) throw new Error('Expected a DrawerStyle on the drawing feature');
+    return this.getStyleProperties(style);
   }
 
   /**
@@ -160,9 +162,14 @@ export class DrawerStyle extends Style {
    * @throws {Error} When the style-like value cannot be cloned as a drawer style
    */
   static cloneStyle(styleLike: StyleLike): DrawerStyle | DrawerStyle[] {
-    if (styleLike instanceof Style) return (styleLike as DrawerStyle).clone();
-    if (Array.isArray(styleLike)) return styleLike.map((style) => (style as DrawerStyle).clone());
-    throw new Error('Unsupported StyleLike type');
+    if (styleLike instanceof DrawerStyle) return styleLike.clone();
+    if (Array.isArray(styleLike)) {
+      return styleLike.map((style) => {
+        if (!(style instanceof DrawerStyle)) throw new Error('Expected a DrawerStyle in the style array');
+        return style.clone();
+      });
+    }
+    throw new Error('Expected a DrawerStyle or an array of DrawerStyles');
   }
 
   /**
@@ -182,9 +189,12 @@ export class DrawerStyle extends Style {
 
     const text = style.getTextContent();
     const fontSize = style.getTextSize();
+    // Rich text is an OpenLayers [text, font, text, font, ...] array; only the text parts count
+    const plainText = Array.isArray(text) ? text.filter((_part, index) => index % 2 === 0).join('') : text;
+    const lines = plainText.split('\n');
     const charWidth = fontSize * 0.6;
-    const textWidth = text.length * charWidth;
-    const textHeight = fontSize * 1.2;
+    const textWidth = Math.max(...lines.map((line) => line.length)) * charWidth;
+    const textHeight = fontSize * 1.2 * lines.length;
 
     const mapWidth = textWidth * resolution;
     const mapHeight = textHeight * resolution;
@@ -201,12 +211,23 @@ export class DrawerStyle extends Style {
   // #region OVERRIDES
 
   /**
-   * Override the clone method to ensure proper type.
+   * Clones the OpenLayers style while preserving the DrawerStyle subclass.
    *
    * @returns A cloned DrawerStyle instance
    */
   override clone(): DrawerStyle {
-    return super.clone() as DrawerStyle;
+    const clone = super.clone();
+    return new DrawerStyle({
+      geometry: clone.getGeometry() ?? undefined,
+      fill: clone.getFill() ?? undefined,
+      image: clone.getImage() ?? undefined,
+      renderer: clone.getRenderer() ?? undefined,
+      // OpenLayers Style.clone() omits hitDetectionRenderer.
+      hitDetectionRenderer: this.getHitDetectionRenderer() ?? undefined,
+      stroke: clone.getStroke() ?? undefined,
+      text: clone.getText() ?? undefined,
+      zIndex: clone.getZIndex(),
+    });
   }
 
   // #endregion OVERRIDES

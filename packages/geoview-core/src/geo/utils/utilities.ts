@@ -11,7 +11,8 @@ import { containsCoordinate, buffer, isEmpty } from 'ol/extent';
 import type { OSM, VectorTile } from 'ol/source';
 import { XYZ } from 'ol/source';
 import TileLayer from 'ol/layer/Tile';
-import { LineString, Point, Polygon } from 'ol/geom';
+import { Circle as CircleGeom, LineString, Point, Polygon } from 'ol/geom';
+import { fromCircle } from 'ol/geom/Polygon';
 import type { Coordinate } from 'ol/coordinate';
 import GML3 from 'ol/format/GML3';
 
@@ -20,6 +21,7 @@ import {
   CONFIG_PROXY_URL,
   type TypeFeatureInfoEntry,
   type TypeMapMouseInfo,
+  type TypeDisplayLanguage,
   type TypeOutfields,
   type TypeStyleGeometry,
   type TypeValidMapProjectionCodes,
@@ -38,7 +40,7 @@ import type {
   TypeVectorLayerStyles,
 } from '@/api/types/layer-schema-types';
 import { NetworkError, NotSupportedError, ResponseEmptyError } from '@/core/exceptions/core-exceptions';
-import { findPropertyByRegexPath, parseXMLToJson } from '@/core/utils/utilities';
+import { findPropertyByRegexPath, formatArea, formatLength, parseXMLToJson } from '@/core/utils/utilities';
 import { encodeLayersParam, ensureServiceRequestUrl } from '@/core/utils/ogc-url-helper';
 import { Fetch } from '@/core/utils/fetch-helper';
 import type { TypeLegendItem, TypeLegendLayerItem } from '@/core/components/layers/types';
@@ -48,6 +50,9 @@ import { Projection } from '@/geo/utils/projection';
 
 // available layer types
 export const layerTypes = CONST_LAYER_TYPES;
+
+/** Number of segments used when converting a circle to a polygon for measurement or export. */
+export const CIRCLE_POLYGON_SEGMENTS = 64;
 
 interface EsriFeature {
   attributes?: Record<string, unknown>;
@@ -2117,6 +2122,54 @@ export abstract class GeoUtilities {
   }
 
   /**
+   * Measures a line, polygon or circle geodesically and formats the results for display.
+   *
+   * Lines are anchored at their last vertex, polygons at an interior point and circles at their center.
+   *
+   * @param geometry - The geometry to measure
+   * @param projection - The projection of the geometry coordinates
+   * @param displayLanguage - The display language used to format the values
+   * @returns The formatted length (or perimeter), the formatted area for polygons and circles, and the label anchor,
+   * or undefined when the geometry type is not measurable
+   */
+  static getGeometryMeasurement(
+    geometry: Geometry,
+    projection: ProjectionLike,
+    displayLanguage: TypeDisplayLanguage
+  ): TypeGeometryMeasurement | undefined {
+    if (geometry instanceof LineString) {
+      return {
+        length: formatLength(GeoUtilities.getLength(geometry, projection), displayLanguage),
+        anchor: geometry.getLastCoordinate(),
+      };
+    }
+
+    if (geometry instanceof Polygon || geometry instanceof CircleGeom) {
+      const polygon = geometry instanceof CircleGeom ? fromCircle(geometry, CIRCLE_POLYGON_SEGMENTS) : geometry;
+      return {
+        length: formatLength(GeoUtilities.getLength(polygon, projection), displayLanguage),
+        area: formatArea(GeoUtilities.getArea(polygon, projection), displayLanguage),
+        anchor: geometry instanceof CircleGeom ? geometry.getCenter() : geometry.getInteriorPoint().getCoordinates().slice(0, 2),
+      };
+    }
+
+    return undefined;
+  }
+
+  /**
+   * Joins a geometry measurement into a single label.
+   *
+   * @param measurement - The measurement returned by getGeometryMeasurement
+   * @param asCanvasText - True for OpenLayers canvas text (newline, Unicode superscript), false for HTML overlays
+   * @returns The measurement label
+   */
+  static formatGeometryMeasurementLabel(measurement: TypeGeometryMeasurement, asCanvasText: boolean): string {
+    if (!measurement.area) return measurement.length;
+    if (!asCanvasText) return `${measurement.length}<br>${measurement.area}`;
+    return `${measurement.length}\n${measurement.area.replace(/<sup>2<\/sup>/g, '²')}`;
+  }
+
+  /**
    * Calculates distance along a path define by array of Coordinates.
    *
    * @param coordinates - Array of coordinates
@@ -2375,4 +2428,14 @@ export type SourceFeaturesInfo = {
   features: Feature<Geometry>[];
   /** The projection the source data was in, or undefined if it could not be determined. */
   dataProjection: ProjectionLike;
+};
+
+/** Formatted geodesic measurement of a line, polygon or circle. */
+export type TypeGeometryMeasurement = {
+  /** Formatted length for lines, or perimeter for polygons and circles. */
+  length: string;
+  /** Formatted area (HTML superscript units) for polygons and circles. */
+  area?: string;
+  /** Coordinate where the measurement label is anchored. */
+  anchor: Coordinate;
 };

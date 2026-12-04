@@ -27,7 +27,7 @@ import { logger } from '@/core/utils/logger';
 import NavbarPanelButton from '@/core/components/nav-bar/nav-bar-panel-button';
 import { getSxClasses } from '@/core/components/nav-bar/nav-bar-style';
 import { createMeasurementLabelStyles } from '@/core/components/nav-bar/buttons/measurement-label-style';
-import { formatLength, formatArea } from '@/core/utils/utilities';
+import { formatLength } from '@/core/utils/utilities';
 import { DomHelper } from '@/core/utils/dom-helper';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { useStoreAppDisplayLanguage } from '@/core/stores/states/app-state';
@@ -223,33 +223,24 @@ export default function Measurement(): JSX.Element {
         }
 
         // Keep totals canvas-based so the text, rounded backing and pointer appear in map exports.
-        let labelCoord: number[];
-        let totalLabel = '';
-        // Line total sits above the end point: half the 29px label + 6px pointer + a 6px gap keeps the vertex and cursor visible
-        let labelOffsetY = -26;
+        const measurement = GeoUtilities.getGeometryMeasurement(geometry, mapProjection, displayLanguage);
+        if (!measurement) return styles;
 
-        if (geometry instanceof LineString) {
-          labelCoord = coordinates[coordinates.length - 1];
-          const length = GeoUtilities.getLength(geometry, mapProjection);
-          totalLabel = formatLength(length, displayLanguage);
-        } else if (geometry instanceof Polygon) {
-          // Position at an interior point so the total stays inside the polygon.
-          labelCoord = geometry.getInteriorPoint().getCoordinates();
-          labelCoord.pop(); // Remove the third coordinate
-          labelOffsetY = 0; // No offset for polygon - keep label inside
-          const area = GeoUtilities.getArea(geometry, mapProjection);
-          const length = GeoUtilities.getLength(geometry, mapProjection);
-          // Convert HTML <sup> tags to Unicode superscript for canvas rendering
-          const areaText = formatArea(area, displayLanguage).replace(/<sup>2<\/sup>/g, '²');
-          totalLabel = `${formatLength(length, displayLanguage)}\n${areaText}`;
-        } else {
-          return styles;
-        }
+        // Line total sits above the end point: half the 29px label + 6px pointer + a 6px gap keeps the vertex and cursor visible.
+        // Polygon total stays at its interior point with no offset to keep the label inside.
+        const labelOffsetY = geometry instanceof LineString ? -26 : 0;
 
         // A collinear polygon sketch has no interior point, skip its total until the polygon has an area
-        if (!labelCoord.every(Number.isFinite)) return styles;
+        if (!measurement.anchor.every(Number.isFinite)) return styles;
 
-        styles.push(...createMeasurementLabelStyles(feature, labelCoord, totalLabel, labelOffsetY));
+        styles.push(
+          ...createMeasurementLabelStyles(
+            feature,
+            measurement.anchor,
+            GeoUtilities.formatGeometryMeasurementLabel(measurement, true),
+            labelOffsetY
+          )
+        );
 
         return styles;
       };
@@ -329,21 +320,11 @@ export default function Measurement(): JSX.Element {
           setMeasurementFeatures((prev) => [...prev, feature]);
 
           // Announce measurement completion with actual values
-          if (geometry instanceof LineString) {
-            const length = GeoUtilities.getLength(geometry, mapProjection);
-            const distance = formatLength(length, displayLanguage);
-            setStatusMessage(t('measurement.status.completedLine', { distance }));
-          } else if (geometry instanceof Polygon) {
-            const perimeter = GeoUtilities.getLength(geometry, mapProjection);
-            const area = GeoUtilities.getArea(geometry, mapProjection);
-            const perimeterFormatted = formatLength(perimeter, displayLanguage);
-            const areaFormatted = formatArea(area, displayLanguage);
-            setStatusMessage(
-              t('measurement.status.completedArea', {
-                perimeter: perimeterFormatted,
-                area: areaFormatted,
-              })
-            );
+          const measurement = GeoUtilities.getGeometryMeasurement(geometry, mapProjection, displayLanguage);
+          if (measurement?.area) {
+            setStatusMessage(t('measurement.status.completedArea', { perimeter: measurement.length, area: measurement.area }));
+          } else if (measurement) {
+            setStatusMessage(t('measurement.status.completedLine', { distance: measurement.length }));
           }
         }
       });
