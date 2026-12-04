@@ -161,7 +161,7 @@ Activate drawing mode by clicking the **Draw** button in the navigation bar or, 
 
 An on-map hint explains the steps for every geometry, including the second coordinate for circles, rectangles, and stars. With keyboard navigation enabled, the hint shows the keyboard steps, starting with **Ctrl+M** to focus the map.
 
-- **Mouse**: Click on the map to place vertices. Double-click to finish multi-vertex geometries (lines, polygons). After the first click, you can also press **Enter** or **Spacebar** to place a vertex at the mouse pointer, and **Shift+Enter** or **Shift+Spacebar** to finish. For **Text**, click to place it, then type your text; press **Shift+Enter** to add a line. Press **Enter** to finish entering the text (you can then move or resize it), then **Esc** to finish the feature. Pressing **Esc** before **Enter** keeps the default text.
+- **Mouse**: Click on the map to place vertices. Double-click to finish multi-vertex geometries (lines, polygons). After the first click, you can also press **Enter** or **Spacebar** to place a vertex at the mouse pointer, and **Shift+Enter** or **Shift+Spacebar** to finish. For **Text**, click to place it, then type your text; press **Shift+Enter** to add a line. Click on the map outside the text to apply your changes and finish the feature; you do not need to press **Enter**.
 - **Crosshair** (keyboard navigation): Press **Enter** or **Spacebar** to place a vertex at the crosshair position. Press **Shift+Enter** or **Shift+Spacebar** to finish the geometry.
 
 ## Editing Mode

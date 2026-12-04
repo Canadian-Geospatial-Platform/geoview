@@ -44,6 +44,7 @@ Public contract: [Measurements and History](../../docs/app/packages/geoview-core
 - History snapshots omit measurement overlays; removal detaches them from the map, and updates reuse an already-registered overlay (#3772).
 - `DrawerStyle`, `DrawerText`, and `DrawerIcon` must retain their subclasses and independent metadata when cloned for history (#3772).
 - Drawer measurements use the current map projection; see [measurement projection switches](map-architecture.md#measurement-geometries-and-projection-switches).
+- Text completion in `OLTransform` differs by input: a map click outside the text applies changes before clearing selection; Enter applies changes without deselecting, whereas Esc cancels pending text edits and clears selection. Keep the EN/FR mouse and keyboard hints distinct; see [text entry](../../docs/app/packages/geoview-core-packages.md#drawing-with-crosshairs).
 
 ### Swiper runtime
 

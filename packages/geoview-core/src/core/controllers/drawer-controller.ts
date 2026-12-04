@@ -82,7 +82,7 @@ import {
 } from '@/geo/interaction/transform/transform';
 import type { Draw } from '@/geo/interaction/draw';
 import type { Snap } from '@/geo/interaction/snap';
-import { CIRCLE_MEASUREMENT_SEGMENTS, GeoUtilities, type TypeGeometryMeasurement } from '@/geo/utils/utilities';
+import { CIRCLE_POLYGON_SEGMENTS, GeoUtilities, type TypeGeometryMeasurement } from '@/geo/utils/utilities';
 import { GeoviewRenderer } from '@/geo/utils/renderer/geoview-renderer';
 
 // GV Controllers shouldn't import DomHelper
@@ -1129,7 +1129,7 @@ export class DrawerController extends AbstractMapViewerController {
     } else {
       // Convert Circle to Polygon for GeoJSON compatibility
       if (geomType === 'Circle' && geom instanceof CircleGeom) {
-        geom = fromCircle(geom, CIRCLE_MEASUREMENT_SEGMENTS);
+        geom = fromCircle(geom, CIRCLE_POLYGON_SEGMENTS);
         feature.setGeometry(geom);
       }
 
@@ -2124,11 +2124,12 @@ export class DrawerController extends AbstractMapViewerController {
       existingOverlay instanceof Overlay
         ? existingOverlay
         : new Overlay({
-            offset: [0, -15],
-            positioning: 'bottom-center',
             stopEvent: false,
             insertFirst: false,
           });
+    // Match Measure: area totals are centered on the interior point, line totals sit above the last vertex
+    measureTooltip.setPositioning(measurement.area ? 'center-center' : 'bottom-center');
+    measureTooltip.setOffset(measurement.area ? [0, 0] : [0, -15]);
     measureTooltip.setElement(measureTooltipElement);
     measureTooltip.setPosition(measurement.anchor);
 

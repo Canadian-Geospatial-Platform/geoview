@@ -51,18 +51,8 @@ import { Projection } from '@/geo/utils/projection';
 // available layer types
 export const layerTypes = CONST_LAYER_TYPES;
 
-/** Number of segments used to approximate circles in geometry measurements and exports. */
-export const CIRCLE_MEASUREMENT_SEGMENTS = 64;
-
-/** Formatted geodesic measurement of a line, polygon or circle. */
-export type TypeGeometryMeasurement = {
-  /** Formatted length for lines, or perimeter for polygons and circles */
-  length: string;
-  /** Formatted area (HTML superscript units) for polygons and circles */
-  area?: string;
-  /** Coordinate where the measurement label is anchored */
-  anchor: Coordinate;
-};
+/** Number of segments used when converting a circle to a polygon for measurement or export. */
+export const CIRCLE_POLYGON_SEGMENTS = 64;
 
 interface EsriFeature {
   attributes?: Record<string, unknown>;
@@ -2155,7 +2145,7 @@ export abstract class GeoUtilities {
     }
 
     if (geometry instanceof Polygon || geometry instanceof CircleGeom) {
-      const polygon = geometry instanceof CircleGeom ? fromCircle(geometry, CIRCLE_MEASUREMENT_SEGMENTS) : geometry;
+      const polygon = geometry instanceof CircleGeom ? fromCircle(geometry, CIRCLE_POLYGON_SEGMENTS) : geometry;
       return {
         length: formatLength(GeoUtilities.getLength(polygon, projection), displayLanguage),
         area: formatArea(GeoUtilities.getArea(polygon, projection), displayLanguage),
@@ -2438,4 +2428,14 @@ export type SourceFeaturesInfo = {
   features: Feature<Geometry>[];
   /** The projection the source data was in, or undefined if it could not be determined. */
   dataProjection: ProjectionLike;
+};
+
+/** Formatted geodesic measurement of a line, polygon or circle. */
+export type TypeGeometryMeasurement = {
+  /** Formatted length for lines, or perimeter for polygons and circles. */
+  length: string;
+  /** Formatted area (HTML superscript units) for polygons and circles. */
+  area?: string;
+  /** Coordinate where the measurement label is anchored. */
+  anchor: Coordinate;
 };
