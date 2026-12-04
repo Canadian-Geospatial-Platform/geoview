@@ -68,7 +68,7 @@ const useControlActions = (layerPath: string): ControlActions => {
   /**
    * Builds the memoized control action handlers.
    */
-  return useMemo(() => {
+  return useMemo((): ControlActions => {
     logger.logTraceUseMemo('LEGEND-LAYER-CTRL - useCtrlActions', layerPath, mapId);
     return {
       /**
@@ -161,6 +161,8 @@ const useSubtitle = (layerPath: string, childPaths: string[], items: TypeLegendI
  * @returns The secondary controls element
  */
 export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.Element {
+  logger.logTraceRender('components/legend/legend-layer-ctrl', layerPath);
+
   // Add store actions for selecting layer and UI
   const footerBarComponents = useStoreUIFooterBarComponents();
   const appBarComponents = useStoreUIAppbarComponents();
@@ -173,9 +175,6 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
   const navigateToLayers = useNavigateToTab('layers', (lyrPath) => {
     layerController.setSelectedLayerPath(lyrPath);
   });
-
-  // Log
-  logger.logTraceRender('components/legend/legend-layer-ctrl', layerPath);
 
   // Hooks
   const { t } = useTranslation();
