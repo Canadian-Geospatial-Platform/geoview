@@ -15,6 +15,7 @@ import type { Extent } from 'ol/extent';
 import { getCenter } from 'ol/extent';
 
 import { TIMEOUT } from '@/core/utils/constant';
+import { DomHelper } from '@/core/utils/dom-helper';
 
 import type { MapViewer } from '@/geo/map/map-viewer';
 import { GeoUtilities } from '@/geo/utils/utilities';
@@ -1897,34 +1898,8 @@ export class OLTransform extends OLPointer {
   #calculateTextExtent(): Extent | null {
     if (!this.selectedFeature) return null;
 
-    const geometry = this.selectedFeature.getGeometry();
-    if (!(geometry instanceof Point)) return null;
-
-    const coords = geometry.getCoordinates();
-    const currentStyle = this.selectedFeature.getStyle() as DrawerStyle;
-    const text = currentStyle.getTextContent();
-    const fontSize = currentStyle.getTextSize();
-
     const resolution = this.mapViewer?.map?.getView().getResolution() || 1;
-
-    const charWidth = fontSize * 0.6;
-    // Rich text is an OpenLayers [text, font, text, font, ...] array; only the text parts count
-    const plainText = Array.isArray(text) ? text.filter((_part, index) => index % 2 === 0).join('') : text;
-    const lines = plainText.split('\n');
-    const textWidth = Math.max(...lines.map((line) => line.length)) * charWidth;
-    const textHeight = fontSize * 1.2 * lines.length;
-
-    const mapWidth = textWidth * resolution;
-    const mapHeight = textHeight * resolution;
-
-    // Text is centered horizontally
-    const textCenterY = coords[1];
-    const textLeft = coords[0] - mapWidth / 2.5;
-    const textRight = coords[0] + mapWidth / 2.5;
-    const textBottom = textCenterY - mapHeight / 1.25;
-    const textTop = textCenterY + mapHeight / 1.25;
-
-    return [textLeft, textBottom, textRight, textTop];
+    return DrawerStyle.calculateTextExtent(this.selectedFeature, resolution);
   }
 
   /**
@@ -2184,7 +2159,8 @@ export class OLTransform extends OLPointer {
     if (this.#textEditOverlay && this.mapViewer?.map) {
       // Move focus to the map before removing the focused editor: removal drops focus to the body (where map shortcuts are ignored)
       // and fires a blur without a related target, which deactivates the crosshair
-      if (this.#textEditorElement?.contains(document.activeElement)) this.mapViewer.map.getTargetElement()?.focus({ preventScroll: true });
+      if (this.#textEditorElement?.contains(DomHelper.getActiveElement() ?? null))
+        this.mapViewer.map.getTargetElement()?.focus({ preventScroll: true });
 
       this.mapViewer.map.removeOverlay(this.#textEditOverlay);
       this.#textEditOverlay = undefined;
