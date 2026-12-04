@@ -360,6 +360,7 @@ _(WCAG fixes and improvements)_
 - Focus ring styling and accessibility documentation updates following the MUI 9.4 focus-indicator migration (tabs, slider and switch styles, guide/app-bar/data-table style clean-up, `docs/app/accessibility.md` and WCAG release-test page).
 - Fixed right-panel and Data Table scrolling: the panel scroller is keyboard-focusable and contains vertical scroll chaining, while flex sizing keeps the table and horizontal scrollbar visible below wrapped toolbar controls and the focus-trap Exit button (#3697).
 - Fixed non-semantic markup in the layer info panel: each section heading (Service Information, Active Filters, Temporal Settings, Temporal Dimension) now renders as an `<h3>` instead of a `<p>`, and each section's rows render as a semantic list (`<ul>`/`<li>`) instead of non-semantic `<div>`s; refined related header typography and spacing (reduced layer-title heading size, kept the Details panel clear-all button right-aligned when the coordinate switch is hidden, adjusted top-row and full-screen dialog header spacing) (#3781)
+- The "Zoom to layer" button (layer-details panel and legend secondary controls) now stays `aria-disabled` after a completed zoom to that layer's extent, instead of remaining clickable with no effect; it re-enables once the map view or the targeted layer changes. A shared `useLayerZoomButtonState` hook tracks per-layer zoom completion and supersedes stale/interrupted zooms (#3332)
 
 ## Documentation & Cleanup
 
