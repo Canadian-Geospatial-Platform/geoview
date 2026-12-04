@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Package - 3D Tiles (deck.gl, spike) - Canadian Geospatial Platform Viewer</title>
+    <link rel="shortcut icon" href="./favicon.ico" />
+    <meta name="msapplication-TileColor" content="#da532c" />
+    <meta name="msapplication-config" content="./img/browserconfig.xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <div id="page-header"></div>
+    <div>
+      <div class="back-to-main">
+        <a href="./index.html?tab=demos">← Back to Main</a>
+      </div>
+
+      <div class="demo-section">
+        <h4>Package - 3D Tiles (deck.gl, spike)</h4>
+        <p>This page showcases the tiles-3d package: click the 3D button in the app bar to show a deck.gl 3D Tiles view over the map. The tileset URL is read from configs/demo-3d-config-tiles-3d.json; it points to a sample tileset of Halifax hosted at ymoisan.github.io/geoview-3d-testdata, and can be replaced by the URL of any 3D Tiles 1.1 tileset.json served with CORS enabled.</p>
+        <form id="config-form" style="margin-top: 0.5rem">
+          <label for="config-url">Tileset URL (3D Tiles 1.1 tileset.json, CORS enabled)</label>
+          <input id="config-url" type="text" size="70" />
+          <button type="submit">Load</button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="map3D"
+      class="geoview-map"
+      data-lang="en"
+      data-config-url="./configs/demo-3d-config.json"
+    ></div>
+
+    <script src="./js/page-header.js"></script>
+    <script>
+      const MAP_CONFIG_URL = new URL('./configs/demo-3d-config.json', window.location.href).href;
+      const SIDE_CONFIG_URL = new URL('./configs/demo-3d-config-tiles-3d.json', window.location.href).href;
+
+      // Returns an absolute http(s) URL, or null if the value is empty or not usable
+      function resolveUrl(value) {
+        // An empty value would otherwise resolve to the page's own URL
+        if (!value) return null;
+        try {
+          const url = new URL(value, window.location.href);
+          return /^https?:$/.test(url.protocol) ? url.href : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // Reads the requested tileset from the query string, encoded or not: "?tileset=<url>" or a bare "?<url>".
+      // The value is taken verbatim (not split on & or ?) so a pasted URL keeps its own query string.
+      function getRequestedTileset() {
+        const query = window.location.search.slice(1);
+        const hasKey = query.startsWith('tileset=');
+        let value = hasKey ? query.slice('tileset='.length) : query;
+        try {
+          value = decodeURIComponent(value);
+        } catch (e) {
+          // Not percent-encoded (e.g. a literal %): keep it as pasted
+        }
+        // A bare query must be an absolute http(s) URL; anything else (e.g. "?lang=fr") is not a tileset
+        if (!hasKey && !/^https?:\/\//i.test(value)) return null;
+        return resolveUrl(value);
+      }
+
+      async function fetchJson(url) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+        return response.json();
+      }
+
+      async function start() {
+        const mapEl = document.getElementById('map3D');
+        const input = document.getElementById('config-url');
+        const requested = getRequestedTileset();
+
+        // The side file holds the plugin's default options, used as a base for a requested tileset
+        let sideOptions = {};
+        try {
+          const side = await fetchJson(SIDE_CONFIG_URL);
+          sideOptions = side['tiles-3d'] || side;
+        } catch (e) {
+          console.warn('Could not read the tiles-3d side config', e);
+        }
+
+        if (requested) {
+          // User-supplied tileset: inline plugin options take precedence over the side file
+          input.value = requested;
+          const mapConfig = await fetchJson(MAP_CONFIG_URL);
+          const others = (mapConfig.corePackagesConfig || []).filter((entry) => !('tiles-3d' in entry));
+          mapConfig.corePackagesConfig = [...others, { 'tiles-3d': { ...sideOptions, tilesetUrl: requested } }];
+          mapEl.removeAttribute('data-config-url');
+          mapEl.setAttribute('data-config', JSON.stringify(mapConfig));
+        }
+        // Otherwise the box stays empty, the map loads from data-config-url and the plugin reads the side file
+        cgpv.init();
+        if (requested) open3DPanelWhenMapSettled();
+      }
+
+      // Opens the 3D tab once the map has finished its startup zoom. Opening it earlier (e.g. with isOpen) lets that
+      // zoom move the 2D map after the tileset is framed, and the 2D-to-3D sync then pulls the camera away from it.
+      async function open3DPanelWhenMapSettled() {
+        const mapViewer = await cgpv.api.getMapViewerAsync('map3D');
+        await mapViewer.onceMapReadyZoomed();
+        mapViewer.controllers.uiController.setActiveAppBarTab('tiles-3d', true, false);
+      }
+
+      document.getElementById('config-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const resolved = resolveUrl(document.getElementById('config-url').value.trim());
+        if (!resolved) {
+          alert('Please enter a valid http(s) URL.');
+          return;
+        }
+        const next = new URL(window.location.href);
+        // Unencoded so the address bar stays readable; the search setter still escapes characters such as #
+        next.search = `tileset=${resolved}`;
+        next.hash = '';
+        window.location.href = next.toString();
+      });
+
+      start();
+    </script>  
+    </body>
+</html>
