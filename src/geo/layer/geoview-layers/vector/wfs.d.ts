@@ -53,6 +53,7 @@ export declare class WFS extends AbstractGeoViewVector {
      *
      * @param abortSignal - Optional {@link AbortSignal} used to cancel the layer creation process
      * @returns A promise that resolves once the layer entries have been initialized
+     * @throws {GeoViewError} When LAYERS is empty or contains an unadvertised identifier
      * @throws {LayerServiceMetadataUnableToFetchError} When the metadata fetch fails or contains an error
      * @throws {LayerNoCapabilitiesError} When the metadata is empty (no Capabilities)
      */

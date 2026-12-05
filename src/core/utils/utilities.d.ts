@@ -649,15 +649,6 @@ export declare function formatLength(length: number, displayLanguage: TypeDispla
  * @returns The formatted area string
  */
 export declare function formatArea(area: number, displayLanguage: TypeDisplayLanguage): string;
-/**
- * Normalizes a WMS accesspath if it is from datacube.
- *
- * Left as 'datacube' to check for both datacube.services.geo.ca and datacube-prod-data-public.s3.ca-central-1.amazonaws.com/
- *
- * @param path - The original access path
- * @returns The normalized access path
- */
-export declare function normalizeDatacubeAccessPath(path: string): string;
 /** Job returned by the doWhen function */
 export type DelayJob = {
     /** The promise representing the delay job */

@@ -9,6 +9,12 @@ import type { TypeClickMarker } from '@/core/components/click-marker/click-marke
 import type { TypeHoverFeatureInfo } from './feature-info-state';
 import type { TypeMapStateForExportLayout } from '@/core/components/export/utilities';
 /**
+ * Input origin of the map click query.
+ * 'crosshair' = keyboard query at the active crosshair;
+ * 'other' = any other source (mouse click, pointer-position keyboard query, programmatic or configured click).
+ */
+export type TypeMapClickOrigin = 'crosshair' | 'other';
+/**
  * Represents the Map Zustand store slice.
  *
  * Manages state for the map including center coordinates, zoom level,
@@ -19,6 +25,7 @@ export interface IMapState {
     basemapOptions: TypeBasemapOptions;
     centerCoordinates: Coordinate;
     clickCoordinates?: TypeMapMouseInfo;
+    clickOrigin: TypeMapClickOrigin;
     clickMarker: TypeClickMarker | undefined;
     currentBasemapOptions: TypeBasemapOptions;
     currentProjection: TypeValidMapProjectionCodes;
@@ -72,7 +79,7 @@ export interface IMapState {
         setMapMoveEnd: (centerCoordinates: Coordinate, pointerPosition: TypeMapMouseInfo, degreeRotation: number, isNorthVisible: boolean, zoom: number, mapExtent: Extent, scale: TypeScaleInfo) => void;
         setPointerPosition: (pointerPosition: TypeMapMouseInfo) => void;
         setPointMarkers: (pointMarkers: Record<string, TypePointMarker[]>) => void;
-        setClickCoordinates: (clickCoordinates: TypeMapMouseInfo) => void;
+        setClickCoordinates: (clickCoordinates: TypeMapMouseInfo, clickOrigin?: TypeMapClickOrigin) => void;
         setCurrentBasemapOptions: (basemapOptions: TypeBasemapOptions) => void;
         setFixNorth: (ifFix: boolean) => void;
         setHighlightedFeatures: (highlightedFeatures: TypeFeatureInfoEntry[]) => void;
@@ -118,6 +125,10 @@ export declare const useStoreMapPointerPosition: () => TypeMapMouseInfo | undefi
 export declare const getStoreMapClickCoordinates: (mapId: string) => TypeMapMouseInfo | undefined;
 /** Selects the click coordinates from the store. */
 export declare const useStoreMapClickCoordinates: () => TypeMapMouseInfo | undefined;
+/** Returns the click query's input origin. */
+export declare const getStoreMapClickOrigin: (mapId: string) => TypeMapClickOrigin;
+/** Selects the click query's input origin from the store. */
+export declare const useStoreMapClickOrigin: () => TypeMapClickOrigin;
 /** Returns the current basemap options. */
 export declare const getStoreMapCurrentBasemapOptions: (mapId: string) => TypeBasemapOptions;
 /** Selects the current basemap options from the store. */
@@ -264,6 +275,8 @@ export declare const useStoreMapConfigServiceUrlsProxyUrl: () => string | undefi
 export declare const getStoreMapConfigMeta: (mapId: string) => TypeConfigMeta | undefined;
 /** Returns the view settings from the map config. */
 export declare const getStoreMapConfigViewSettings: (mapId: string) => TypeViewSettings;
+/** Selects whether map rotation is enabled in the configuration. */
+export declare const useStoreMapConfigEnableRotation: () => boolean;
 /**
  * Returns the current projection code from the map config state for the given map.
  *
@@ -297,7 +310,7 @@ export declare const setStoreMapZoom: (mapId: string, zoom: number) => void;
 /** Sets the map extent in the store. */
 export declare const setStoreMapExtent: (mapId: string, mapExtent: Extent) => void;
 /** Sets the click coordinates in the store. */
-export declare const setStoreMapClickCoordinates: (mapId: string, clickCoordinates: TypeMapMouseInfo) => void;
+export declare const setStoreMapClickCoordinates: (mapId: string, clickCoordinates: TypeMapMouseInfo, clickOrigin?: TypeMapClickOrigin) => void;
 /** Sets the point markers in the store. */
 export declare const setStoreMapPointMarkers: (mapId: string, pointMarkers: Record<string, TypePointMarker[]>) => void;
 /** Sets the map attribution strings in the store. */

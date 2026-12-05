@@ -5,6 +5,7 @@ import type { TypeMapFeaturesConfig } from '@/core/types/global-types';
  * Does nothing when the configuration has no map id.
  *
  * @param config - The map features configuration used to initialize the store
+ * @param mapElement - The map element associated with the store
  */
 export declare const addGeoViewStore: (config: TypeMapFeaturesConfig, mapElement: HTMLElement) => void;
 /**

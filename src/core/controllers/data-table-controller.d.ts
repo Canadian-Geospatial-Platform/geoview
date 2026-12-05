@@ -15,14 +15,15 @@ export declare class DataTableController extends AbstractMapViewerController {
      */
     constructor(mapViewer: MapViewer, controllerRegistry: ControllerRegistry);
     /**
-     * Applies the current map filter strings to the selected data-table layer.
+     * Applies the current map filter strings to a data-table layer.
      *
      * If the layer already has a filtered record, the provided filter strings are applied;
      * otherwise the filter is cleared.
      *
+     * @param layerPath - The owning table's layer path; defaults to the current selection
      * @param filterStrings - The filter expression to apply
      */
-    applyMapFilters(filterStrings: string): void;
+    applyMapFilters(layerPath: string | undefined, filterStrings: string): void;
     /**
      * Sets the selected layer path in the store, which determines which layer's data is displayed in the data table.
      *

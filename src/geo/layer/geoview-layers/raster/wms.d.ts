@@ -62,6 +62,7 @@ export declare class WMS extends AbstractGeoViewRaster {
      * Overrides the way a geoview layer config initializes its layer entries.
      *
      * @returns A promise that resolves once the layer entries have been initialized
+     * @throws {GeoViewError} When LAYERS is empty or contains an unadvertised identifier
      * @throws {LayerServiceMetadataUnableToFetchError} When the metadata fetch fails or contains an error
      * @throws {LayerNoCapabilitiesError} When the metadata is empty (no Capabilities)
      */

@@ -1,6 +1,32 @@
 import type { GeoViewGeoChartConfig, GeoViewTimeSliderConfig } from '@/api/config/reader/uuid-config-reader';
+import type { ConfigClassOrType } from '@/api/types/layer-schema-types';
 import type { TypeDisplayLanguage } from '@/api/types/map-schema-types';
-import type { GeoCoreLayerConfig, TypeGeoviewLayerConfig } from '@/api/types/layer-schema-types';
+import type { GeoCoreLayerConfig, TypeGeoviewLayerConfig, TypeLayerEntryConfig } from '@/api/types/layer-schema-types';
+type GeoCoreLayerEntryInput = ConfigClassOrType & {
+    listOfLayerEntryConfig?: TypeLayerEntryConfig[];
+};
+/**
+ * Resolves the selected GeoCore entries and any empty inline group wrapper.
+ *
+ * @param inlineEntries - Optional inline entries supplied by the caller
+ * @param customEntries - Optional GeoCore custom entries
+ * @param rcsEntries - Default entries from the GeoCore response
+ * @returns The selected entries and the source used for fallback
+ */
+export declare function resolveGeoCoreLayerEntries(inlineEntries: GeoCoreLayerEntryInput[] | undefined, customEntries: TypeLayerEntryConfig[] | undefined, rcsEntries: TypeLayerEntryConfig[]): {
+    inlineGroup: GeoCoreLayerEntryInput | undefined;
+    resolvedEntries: TypeLayerEntryConfig[];
+    selectedListOfLayerEntryConfig: GeoCoreLayerEntryInput[];
+    useRcsFallback: boolean;
+};
+/**
+ * Attaches resolved GeoCore entries after schema-checking an empty inline wrapper.
+ *
+ * @param validatedConfig - The prevalidated GeoCore layer config
+ * @param inlineGroup - The inline empty group, if one was supplied
+ * @param resolvedEntries - The resolved GeoCore entries to attach
+ */
+export declare function attachGeoCoreResolvedEntries(validatedConfig: TypeGeoviewLayerConfig, inlineGroup: GeoCoreLayerEntryInput | undefined, resolvedEntries: TypeLayerEntryConfig[]): void;
 /** Class used to add GeoCore layers to the map. */
 export declare class GeoCore {
     /**
@@ -45,4 +71,5 @@ export type GeoCoreLayerConfigResponse = {
     /** The time-slider configurations from GeoCore. */
     timeSliderConfigs: GeoViewTimeSliderConfig[];
 };
+export {};
 //# sourceMappingURL=geocore.d.ts.map

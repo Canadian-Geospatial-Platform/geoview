@@ -7,6 +7,7 @@ import { type Extent, type TypeBasemapOptions, type TypeFeatureInfoEntry, type T
 import type { TypeMapFeaturesConfig } from '@/core/types/global-types';
 import { AbstractMapViewerController } from '@/core/controllers/base/abstract-map-viewer-controller';
 import type { ControllerRegistry } from '@/core/controllers/base/controller-registry';
+import type { TypeMapClickOrigin } from '@/core/stores/states/map-state';
 import { type GVFitOptions } from '@/core/utils/constant';
 import type { MapViewer } from '@/geo/map/map-viewer';
 import type { TypeFeatureStyle } from '@/geo/layer/geometry/geometry-types';
@@ -120,9 +121,10 @@ export declare class MapController extends AbstractMapViewerController {
      * @param coords - The lon/lat coordinates to zoom to
      * @param useAnimation - Indicates if a zoom animation should be used, default: true
      * @param bbox - Optional bounding box extent for the search result
+     * @param options - Optional fit options, including padding for the open geolocator panel
      * @returns A promise that resolves when the zoom is complete
      */
-    zoomToGeoLocatorLocation(searchItem: string, coords: Coordinate, useAnimation?: boolean, bbox?: Extent): Promise<void>;
+    zoomToGeoLocatorLocation(searchItem: string, coords: Coordinate, useAnimation?: boolean, bbox?: Extent, options?: GVFitOptions): Promise<void>;
     /**
      * Sets the home button view settings in the store for the map.
      *
@@ -251,8 +253,9 @@ export declare class MapController extends AbstractMapViewerController {
      *
      * @param clickCoordinates - The click coordinate information
      * @param abortSignal - Optional abort signal to cancel the coordinate info fetch requests
+     * @param clickOrigin - The query input origin, defaults to other
      */
-    setClickCoordinates(clickCoordinates: TypeMapMouseInfo, abortSignal?: AbortSignal): void;
+    setClickCoordinates(clickCoordinates: TypeMapMouseInfo, abortSignal?: AbortSignal, clickOrigin?: TypeMapClickOrigin): void;
     /**
      * Sets the reference to the click marker overlay element in the MapViewer.
      *
@@ -333,10 +336,11 @@ export declare class MapController extends AbstractMapViewerController {
      * Toggles the coordinate info display on or off.
      *
      * When toggled on, clicking the map will display coordinate information such as UTM zone, NTS sheet, and altitude.
+     * Enabling before the first map click adds a placeholder entry to the Details panel.
      * When toggled off, any existing details coordinate info is removed from the details store.
      * The clicked coordinates themselves remain in the map store.
      *
-     * @param abortSignal - Optional AbortSignal to cancel the fetch requests if needed
+     * @param abortSignal - Signal to cancel any in-flight coordinate info fetch
      */
     toggleCoordinateInfoEnabled(abortSignal: AbortSignal): void;
     /**

@@ -116,8 +116,11 @@ export declare class LayerSetController extends AbstractMapViewerController {
      * switches to 'details'. When the footer does not host details, the app-bar details tab
      * is opened instead. Only one details panel is activated so two focus traps never compete
      * (which caused a focus-trap loop in crosshair/WCAG mode when details was in both bars).
+     *
+     * @param isFocusTrapped - Optional whether to trap focus in the app-bar details panel, defaults to true.
+     * Pass false when no user interaction triggered the query (e.g. the configured initial click) so focus stays where it is.
      */
-    openDetailsPanelOnMapClick(): void;
+    openDetailsPanelOnMapClick(isFocusTrapped?: boolean): void;
     /**
      * Propagates the information stored in the legend layer set to the store.
      *
