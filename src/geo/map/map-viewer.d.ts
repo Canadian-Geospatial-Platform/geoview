@@ -215,7 +215,7 @@ export declare class MapViewer {
      */
     getView(): View;
     /**
-     * Set the map viewSettings (coordinate values in lon/lat).
+     * Set the map viewSettings (coordinate values in lon/lat, rotation in degrees like the map config).
      *
      * @param mapViewSettings - Map viewSettings object
      */

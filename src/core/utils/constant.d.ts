@@ -71,6 +71,8 @@ export declare const OVERVIEW_MAP_MIN_CONTAINER_WIDTH = 700;
  * Breakdown: overview map (150px) + info bar (40px or 80px) + Room for navBar and spacing (balance).
  */
 export declare const OVERVIEW_MAP_MIN_CONTAINER_HEIGHT = 361;
+/** The geometry group key for navbar measurement features. */
+export declare const MEASURE_GROUP_KEY = "geoview-measurement";
 /** Gap (in pixels) above the map section or below the footer when scrolling into view. */
 export declare const PAGE_SCROLL_GAP_PX = 25;
 /** Layer lifecycle status values. */

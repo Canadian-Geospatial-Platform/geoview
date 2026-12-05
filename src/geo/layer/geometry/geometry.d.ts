@@ -55,7 +55,7 @@ export declare class GeometryApi {
      * @param groupId - Optional group id in which we want to add the geometry
      * @returns The created polyline feature
      */
-    addPolyline(points: Coordinate, options?: {
+    addPolyline(points: Coordinate[], options?: {
         projection?: number;
         geometryLayout?: 'XY' | 'XYZ' | 'XYM' | 'XYZM';
         style?: TypeFeatureStyle;

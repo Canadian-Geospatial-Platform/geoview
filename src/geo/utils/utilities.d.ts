@@ -596,16 +596,18 @@ export declare abstract class GeoUtilities {
      * Gets the area of a given geometry.
      *
      * @param geometry - The geometry to calculate the area
-     * @returns The area of the given geometry
+     * @param projection - The projection of the geometry coordinates
+     * @returns The geodesic area of the given geometry in square meters
      */
-    static getArea(geometry: Geometry): number;
+    static getArea(geometry: Geometry, projection: ProjectionLike): number;
     /**
      * Gets the length of a given geometry.
      *
      * @param geometry - The geometry to calculate the length
-     * @returns The length of the given geometry
+     * @param projection - The projection of the geometry coordinates
+     * @returns The geodesic length of the given geometry in meters
      */
-    static getLength(geometry: Geometry): number;
+    static getLength(geometry: Geometry, projection: ProjectionLike): number;
     /**
      * Calculates distance along a path define by array of Coordinates.
      *
