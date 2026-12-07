@@ -175,7 +175,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testWMSLayerWithDatacubeMSI`                 | test      | Test a WMS with Datacube MSI                                                             |
 | `testWMSLayerWithDatacubeMSINoFullSubLayers`  | test      | Test a WMS with Datacube MSI                                                             |
 | `testWMSBadUrl`                               | testError | Test a WMS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
-| `testWmsLayerRestrictionFixture`              | test      | Test WMS LAYERS URL restrictions scope discovered and final Add Layer entries             |
+| `testWmsLayerRestrictionFixture`              | test      | Test WMS LAYERS URL restrictions scope discovered and final Add Layer entries            |
 
 #### 1.2.5 WFS
 
@@ -188,7 +188,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testWFSOkayUrlNoCap`                     | testError | Test a WFS config with a okay url but no capabilities... _(expects `LayerNoCapabilitiesError`)_ |
 | `testOgcLayerRestrictionFixtures`         | test      | Test WFS LAYERS URL parsing, discovery scoping, and final Add Layer configuration               |
 | `testOgcLayerRestrictionUnknownId`        | testError | Test an unadvertised WFS LAYERS identifier raises validation feedback                           |
-| `testOgcLayerRestrictionEmptyId`          | testError | Test an empty WFS LAYERS identifier is rejected                                                |
+| `testOgcLayerRestrictionEmptyId`          | testError | Test an empty WFS LAYERS identifier is rejected                                                 |
 
 #### 1.2.6 GeoJSON
 
@@ -254,7 +254,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | -------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------- |
 | `testStandaloneGeocoreWithAirborne`          | test | Test Geocore with Airborne                                                                                           |
 | `testInitGeocoreEsriFeaturePreservesLayerId` | test | Test Add Layer GeoCore initialization produces the expected configuration with only the selected FeatureServer layer |
-| `testGeocoreMissingOrEmptyEntriesFallback`  | test | Test missing and empty GeoCore sublayer lists use resolved entries and retain overrides                              |
+| `testGeocoreMissingOrEmptyEntriesFallback`   | test | Test missing and empty GeoCore sublayer lists use resolved entries and retain overrides                              |
 
 #### 1.2.13 Settings Cascade
 
@@ -698,6 +698,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testInitialMapState`                                                                                                      | test | Test projection                                                                                                                                                                                                                                       |
 | `testMapZoom`                                                                                                              | test | Test zoom                                                                                                                                                                                                                                             |
 | `testSwitchProjectionAndExtent`                                                                                            | test | Test switch projection back and forth, zoom and zoom to initial extent                                                                                                                                                                                |
+| `testMeasurementReprojection('LineString' / 'Polygon')`                                                                    | test | Switch projections with active line and polygon measurement sketches; verify sketches stop and geographic coordinates and geodesic length, perimeter and area are preserved.                                                                          |
 | `testProjectionRendering(3978 / 3857 / 3573)`                                                                              | test | Use the real projection selector on the assigned viewer; verify view/store/selection state, GeoJSON reinjection coordinates, layer identity and rendered feature hit detection; restore incoming projection/view and remove the fixture.              |
 | `testGeometryGroupZIndex`                                                                                                  | test | Test geometry group z-index get/set operations                                                                                                                                                                                                        |
 | `testZoomToExtent`                                                                                                         | test | Test zoom to lon/lat extent                                                                                                                                                                                                                           |
@@ -739,10 +740,23 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 [↑ Back to top](#table-of-contents)
 
 **Suite:** `suite-map-config` · **File:** `tests/suites/suite-map-config.ts` · **Testers:** `MapConfigTester` (`tests/testers/map-config-tester.ts`), `MapTester` (`tests/testers/map-tester.ts`)
-**Execution:** Fully sequential (`await` each test) — each test replaces the map in the suite's existing container using `replaceMap()`, without appending maps to the runner page · **Guard:** None
+**Execution:** Sequential (`await` each test); configuration tests replace the assigned viewer in its existing container using `replaceMap()`, without appending maps to the runner page · **Guard:** None
 
 Before configuration replacement, `MapTester.testShareButtonVisibility(false)` verifies the host
 attribute, initialized shared mode and absence of Share on this suite's own unshared Map 6.
+
+#### Fixed-height Layout
+
+| Method                                  | Type | Description                                                                                |
+| --------------------------------------- | ---- | ------------------------------------------------------------------------------------------ |
+| `testFixedHeightWithoutFooterBar`       | test | Verifies the requested map height without footer chrome.                                   |
+| `testFixedHeightWithCollapsedFooterBar` | test | Verifies the requested map height is maintained while collapsed footer chrome is rendered. |
+
+#### Share Configuration
+
+| Method                             | Type | Description                                                                                          |
+| ---------------------------------- | ---- | ---------------------------------------------------------------------------------------------------- |
+| `testShareButtonVisibility(false)` | test | Verifies the unshared Map 6 host configuration does not expose Share before config tests replace it. |
 
 #### Viewport Boundary and Fitting
 
@@ -786,12 +800,15 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 
 #### Feature Info Configuration
 
-| Method                                          | Type | Description                                                                                                                                                    |
-| ----------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `testDetailsForGeoJSONOntarioAlberta`           | test | Test Ontario/Alberta Details queries, layer/item visibility, feature zoom, nameField configuration, summary:false field exclusion, and custom field aliases... |
-| `testCoordinateInfoConfig`                      | test | Default settings and all initial-state/switch combinations; verifies the entry is rendered when enabled                                                         |
-| `testCoordinateInfoManualActivationBeforeClick` | test | Enables coordinate info before a click, checks rendered entry/placeholders, verifies off removes it, then checks a post-click feature                           |
-| `testInitialClickCoordinateOpensDetails`        | test | A configured `initialClickCoordinate` is queried at startup and opens Details without a focus trap; a configured app bar `selectedTab` stays active instead    |
+| Method                                          | Type | Description                                                                                                                                                 |
+| ----------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testDetailsForGeoJSONOntarioAlberta`           | test | Test Ontario/Alberta Details queries, layer/item visibility, feature zoom and nameField/summary/alias configuration                                         |
+| `testNameFieldAsLabel`                          | test | Verifies `nameField` supplies the display label in query results.                                                                                           |
+| `testSummaryFalseHidesField`                    | test | Verifies fields configured with `summary: false` are excluded from query results.                                                                           |
+| `testFieldAliasRenamesField`                    | test | Verifies a configured output-field alias appears in query results.                                                                                          |
+| `testCoordinateInfoConfig`                      | test | Default settings and all initial-state/switch combinations; verifies the entry is rendered when enabled                                                     |
+| `testCoordinateInfoManualActivationBeforeClick` | test | Enables coordinate info before a click, checks rendered entry/placeholders, verifies off removes it, then checks a post-click feature                       |
+| `testInitialClickCoordinateOpensDetails`        | test | A configured `initialClickCoordinate` is queried at startup and opens Details without a focus trap; a configured app bar `selectedTab` stays active instead |
 
 #### 3.2.2 Initial View
 
@@ -813,14 +830,14 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                          | Type | Description                                                                                                           |
-| ----------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- |
-| `testViewSettingsZoomConstraints`               | test | Test viewSettings minZoom and maxZoom constraints                                                                     |
-| `testViewSettingsInitialViewVsHomeView`         | test | Test initialView sets zoom = 7, zoomToInitialExtent() changes zoom to 4 (homeView)                                    |
-| `testViewSettingsHomeButtonNavigatesToHomeView` | test | Test zoomToInitialExtent() navigates center to homeView coordinates ≈ [-95, 60] with tolerance                        |
+| Method                                          | Type | Description                                                                                                                                                                      |
+| ----------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testViewSettingsZoomConstraints`               | test | Test viewSettings minZoom and maxZoom constraints                                                                                                                                |
+| `testViewSettingsInitialViewVsHomeView`         | test | Test initialView sets zoom = 7, zoomToInitialExtent() changes zoom to 4 (homeView)                                                                                               |
+| `testViewSettingsHomeButtonNavigatesToHomeView` | test | Test zoomToInitialExtent() navigates center to homeView coordinates ≈ [-95, 60] with tolerance                                                                                   |
 | `testViewSettingsRotation`                      | test | Rotation of 45° applied as π/4 radians (map info label and exported config in degrees), controls and view constraints with rotation enabled and disabled, including reprojection |
-| `testNoGeometryBasemapLabels`                   | test | Labels-only basemaps and tile metadata/attribution in LCC, Web Mercator, and North Pole LAEA; no labels when disabled |
-| `testNoGeometryBasemapLabelsFromConfig`         | test | A map configured with a labels-only no-geometry basemap renders its label layer and attribution                       |
+| `testNoGeometryBasemapLabels`                   | test | Labels-only basemaps and tile metadata/attribution in LCC, Web Mercator, and North Pole LAEA; no labels when disabled                                                            |
+| `testNoGeometryBasemapLabelsFromConfig`         | test | A map configured with a labels-only no-geometry basemap renders its label layer and attribution                                                                                  |
 
 #### 3.2.5 Overview Map
 
@@ -1051,31 +1068,31 @@ The existing fullscreen overlay cases use modal dialogs, not the Fullscreen API.
 All Group 6 tests are reported as skipped in the hidden Run All view or when the document is not focused. Native traversal and wrapping
 are checked separately in the [manual WCAG plan](../../programming/release-testing/21-wcag-accessibility.md#tab-order).
 
-| Method                                               | Type | Description                                                                                                                                         |
-| ---------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `testFullscreenPopoverFocusReturn`                   | test | Enter navBar fullscreen; check Resize Close and pointer-commit focus return, the committed value, and fullscreen-exit focus                         |
-| `testSettingsDoesNotScrollPage`                      | test | Open Settings on a scrollable page with the map clipped and verify the page position does not change                                                |
-| `testSettingsPointerClickAway`                       | test | Dispatch a Layers press with the Settings switch focused; verify Settings closes without opener focus before mouseup, then click opens Layers       |
-| `testLayersSubPanelYieldsToSettings`                 | test | Select a layer; verify Settings retains mousedown focus before mouseup, then opens and keeps focus on its keyboard-navigation switch                |
-| `testKeyboardQueryMapFocusReturn`                    | test | Test Ctrl+M closes query-opened Details, returns focus to the map, and allows Enter to query again                                                  |
-| `testKeyboardShortcutClosesPanelsAndPreservesFooter` | test | Test Ctrl+M closes app-bar panels and map popovers while preserving the open footer panel                                                           |
-| `testNavbarPanelFocusOwnership`                      | test | Verify Basemap and Rotation preserve content across focus ownership changes, use distinct owners and callbacks, and return focus on Escape          |
-| `testCrosshairDetailsEscapeReturnsToMap`             | test | Test Escape closes the feature sub-panel and focuses its layer item, then closes Details and returns to the map                                     |
-| `testDetailsSubPanelCloseFocus`                      | test | Test guide-only Details Close focuses the panel close button and layer-opened Close returns focus to its layer                                      |
-| `testDetailsSubPanelEscapeFocus`                     | test | Test guide-only Details Escape from Close selection and guide content returns focus to panel Close, then to the map on a second Escape              |
-| `testDetailsEscapeOwnershipCancellation`             | test | Test two-level Escape after mouse cancellation, mouse-open Details, and Close preserve existing focus behavior                                      |
-| `testDetailsEscapeFocusLeaveCancellation`            | test | Test focus can leave query-opened Details' feature sub-panel, stays on Layers, and cancels its Escape focus return                                  |
-| `testKeyboardShortcutIgnoredForExportModal`          | test | Test Ctrl+M is ignored while Export is open and no map keyboard events are forwarded                                                                |
-| `testKeyboardShortcutIgnoredForShareModal`           | test | Test Ctrl+M leaves Share open and focused without notifying the map                                                                                 |
-| `testKeyboardShortcutIgnoredForOverlay`              | test | Test modal keyboard notification suppression, Ctrl+M from landing and escaped focus, and Tab/entry and Ctrl+Q behavior in both fullscreen variants  |
-| `testModalShortcutViewerIsolation`                   | test | Test a modal in the companion viewer does not block Ctrl+M in the focused viewer                                                                    |
-| `testDetailsSubPanelReopensAfterDismissal`           | test | Test reopening Details preserves its feature sub-panel and selected layer/feature after app-bar and Ctrl+M dismissal                                |
-| `testSettingsEntryGuard`                             | test | Verify the per-viewer Settings switch, initial Tab guard, and repeatable boundary prompt                                                            |
-| `testForwardEntryEnable`                             | test | Verify the top-link Tab handler, Enable, and activation of the first viewer’s map skip link                                                         |
-| `testStaticEntryEnable`                              | test | Verify Enable focuses the static companion viewer's shell without activating its crosshair, then restores its interaction mode                      |
+| Method                                               | Type | Description                                                                                                                                        |
+| ---------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testFullscreenPopoverFocusReturn`                   | test | Enter navBar fullscreen; check Resize Close and pointer-commit focus return, the committed value, and fullscreen-exit focus                        |
+| `testSettingsDoesNotScrollPage`                      | test | Open Settings on a scrollable page with the map clipped and verify the page position does not change                                               |
+| `testSettingsPointerClickAway`                       | test | Dispatch a Layers press with the Settings switch focused; verify Settings closes without opener focus before mouseup, then click opens Layers      |
+| `testLayersSubPanelYieldsToSettings`                 | test | Select a layer; verify Settings retains mousedown focus before mouseup, then opens and keeps focus on its keyboard-navigation switch               |
+| `testKeyboardQueryMapFocusReturn`                    | test | Test Ctrl+M closes query-opened Details, returns focus to the map, and allows Enter to query again                                                 |
+| `testKeyboardShortcutClosesPanelsAndPreservesFooter` | test | Test Ctrl+M closes app-bar panels and map popovers while preserving the open footer panel                                                          |
+| `testNavbarPanelFocusOwnership`                      | test | Verify Basemap and Rotation preserve content across focus ownership changes, use distinct owners and callbacks, and return focus on Escape         |
+| `testCrosshairDetailsEscapeReturnsToMap`             | test | Test Escape closes the feature sub-panel and focuses its layer item, then closes Details and returns to the map                                    |
+| `testDetailsSubPanelCloseFocus`                      | test | Test guide-only Details Close focuses the panel close button and layer-opened Close returns focus to its layer                                     |
+| `testDetailsSubPanelEscapeFocus`                     | test | Test guide-only Details Escape from Close selection and guide content returns focus to panel Close, then to the map on a second Escape             |
+| `testDetailsEscapeOwnershipCancellation`             | test | Test two-level Escape after mouse cancellation, mouse-open Details, and Close preserve existing focus behavior                                     |
+| `testDetailsEscapeFocusLeaveCancellation`            | test | Test focus can leave query-opened Details' feature sub-panel, stays on Layers, and cancels its Escape focus return                                 |
+| `testKeyboardShortcutIgnoredForExportModal`          | test | Test Ctrl+M is ignored while Export is open and no map keyboard events are forwarded                                                               |
+| `testKeyboardShortcutIgnoredForShareModal`           | test | Test Ctrl+M leaves Share open and focused without notifying the map                                                                                |
+| `testKeyboardShortcutIgnoredForOverlay`              | test | Test modal keyboard notification suppression, Ctrl+M from landing and escaped focus, and Tab/entry and Ctrl+Q behavior in both fullscreen variants |
+| `testModalShortcutViewerIsolation`                   | test | Test a modal in the companion viewer does not block Ctrl+M in the focused viewer                                                                   |
+| `testDetailsSubPanelReopensAfterDismissal`           | test | Test reopening Details preserves its feature sub-panel and selected layer/feature after app-bar and Ctrl+M dismissal                               |
+| `testSettingsEntryGuard`                             | test | Verify the per-viewer Settings switch, initial Tab guard, and repeatable boundary prompt                                                           |
+| `testForwardEntryEnable`                             | test | Verify the top-link Tab handler, Enable, and activation of the first viewer’s map skip link                                                        |
+| `testStaticEntryEnable`                              | test | Verify Enable focuses the static companion viewer's shell without activating its crosshair, then restores its interaction mode                     |
 | `testForwardAndReverseEntrySkip`                     | test | Verify Skip focuses the opposite outer link in each direction and the destination ends up visible in the viewport                                  |
 | `testReverseEntryEnableRevealsMapLink`               | test | Verify reverse Enable focuses and reveals the map skip link; skips in windows where the page ends before the above-viewport setup can be reached   |
-| `testSkipKeepsFocusUnderStationaryPointer`           | test | Verify a still pointer leaves Skip focus on the bottom outer link, and hover focus (moved, repeated, or without keyboard focus) lets arrows pan     |
-| `testFooterPanelReopensWithFocus`                    | test | Keyboard and pointer variants: Exit leaves the footer open and returns to its tab; collapse releases ownership; reopening focuses Exit              |
-| `testTwoMapKeyboardShortcuts`                        | test | Verify crosshair blur and Ctrl+M/Ctrl+Q affect only the appropriate viewer                                                                          |
-| `testUnansweredPromptStaysOpenOnMouseMove`           | test | Verify mouse movement on the dialog overlay does not dismiss the unanswered prompt                                                                  |
+| `testSkipKeepsFocusUnderStationaryPointer`           | test | Verify a still pointer leaves Skip focus on the bottom outer link, and hover focus (moved, repeated, or without keyboard focus) lets arrows pan    |
+| `testFooterPanelReopensWithFocus`                    | test | Keyboard and pointer variants: Exit leaves the footer open and returns to its tab; collapse releases ownership; reopening focuses Exit             |
+| `testTwoMapKeyboardShortcuts`                        | test | Verify crosshair blur and Ctrl+M/Ctrl+Q affect only the appropriate viewer                                                                         |
+| `testUnansweredPromptStaysOpenOnMouseMove`           | test | Verify mouse movement on the dialog overlay does not dismiss the unanswered prompt                                                                 |
