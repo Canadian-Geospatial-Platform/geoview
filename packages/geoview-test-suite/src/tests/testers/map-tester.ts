@@ -19,7 +19,7 @@ import type {
 } from 'geoview-core/api/types/map-schema-types';
 import type { TypeContainerBox } from 'geoview-core/core/types/global-types';
 import { Draw } from 'geoview-core/geo/interaction/draw';
-import { NORTH_POLE_POSITION_LONLAT, PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
+import { MEASURE_GROUP_KEY, NORTH_POLE_POSITION_LONLAT, PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab, getStoreUIFooterTabs } from 'geoview-core/core/stores/states/ui-state';
 import {
@@ -45,6 +45,7 @@ import type { TypeGetStore } from 'geoview-core/core/stores/geoview-store';
 import { Projection } from 'geoview-core/geo/utils/projection';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
 import type { GVGeoJSON } from 'geoview-core/geo/layer/gv-layers/vector/gv-geojson';
+import { GeoUtilities } from 'geoview-core/geo/utils/utilities';
 
 /**
  * Main Map testing class.
@@ -2574,6 +2575,43 @@ export class MapTester extends GVAbstractTester {
   }
 
   // #endregion PUBLIC METHODS - MAP FUNCTIONS
+
+  // #region PRIVATE METHODS - MEASUREMENT
+
+  /**
+   * Gets the projection, longitude/latitude coordinates and geodesic measures of a line or polygon measurement.
+   *
+   * @param featureId - The measurement feature id
+   * @returns The measurement snapshot in the current map projection
+   * @throws {TestError} When the feature is neither a line nor a polygon
+   */
+  #getMeasurementSnapshot(featureId: string): TypeMeasurementSnapshot {
+    const projection = this.getMapViewer().getProjection().getCode();
+    const geometry = this.getGeometryApi().getGeometry(featureId).getGeometry();
+
+    if (geometry instanceof LineString) {
+      return {
+        geometryType: 'LineString',
+        projection,
+        lonLatCoordinates: geometry.clone().transform(projection, Projection.PROJECTION_NAMES.LONLAT).getCoordinates().flat(),
+        length: GeoUtilities.getLength(geometry, projection),
+      };
+    }
+
+    if (geometry instanceof Polygon) {
+      return {
+        geometryType: 'Polygon',
+        projection,
+        lonLatCoordinates: geometry.clone().transform(projection, Projection.PROJECTION_NAMES.LONLAT).getCoordinates()[0].flat(),
+        length: GeoUtilities.getLength(geometry, projection),
+        area: GeoUtilities.getArea(geometry, projection),
+      };
+    }
+
+    throw new TestError(`Measurement feature ${featureId} is not a line or polygon`);
+  }
+
+  // #endregion PRIVATE METHODS - MEASUREMENT
 
   // #region PRIVATE METHODS - MAP INTERACTION
 
