@@ -2,6 +2,7 @@
 
 - `NORTH_POLE_POSITION_LONLAT` = `[lat, lon]` (not `[lon, lat]`); swap before projecting.
 - `isValidUUID()` rejects `uuid:suffix` (duplicate GeoCore ids); strip suffix first.
+- The Add Layer UI blocks an already-loaded GeoCore UUID with `layers.errorUrlDuplicateUUID`, while controller-level GeoCore additions suffix duplicate IDs; test duplicate-add rejection through the UI rather than the controller.
 - GeoPackage feature-info outfields come from `GeoPackageReader.#processFeatureInfoConfig()`, not `AbstractGeoViewVector`.
 - Blank field names crash Material React Table; guard with `key.trim()` in data-table consumers.
 - WMS may repeat `<Name>` across nesting levels; resolve by full path, never bare id.

@@ -35,7 +35,7 @@ import { Config } from 'geoview-core/api/config/config';
 import { ConfigValidation } from 'geoview-core/api/config/config-validation';
 import { GeoViewError } from 'geoview-core/core/exceptions/geoview-exceptions';
 import type { LayerNoCapabilitiesError } from 'geoview-core/core/exceptions/layer-exceptions';
-import { LayerServiceMetadataUnableToFetchError } from 'geoview-core/core/exceptions/layer-exceptions';
+import { LayerInvalidGeoviewLayerTypeError, LayerServiceMetadataUnableToFetchError } from 'geoview-core/core/exceptions/layer-exceptions';
 import { EsriDynamic } from 'geoview-core/geo/layer/geoview-layers/raster/esri-dynamic';
 import { EsriFeature } from 'geoview-core/geo/layer/geoview-layers/vector/esri-feature';
 import { EsriImage } from 'geoview-core/geo/layer/geoview-layers/raster/esri-image';
@@ -1958,6 +1958,89 @@ export class ConfigTester extends GVAbstractTester {
         Test.assertIsEqual(result.groupName, 'IAAC Projects');
         Test.assertIsEqual(result.groupVisible, false);
         Test.assertIsEqual(result.groupLegendCollapsed, true);
+      }
+    );
+  }
+
+  /**
+   * Tests duplicate GeoCore identifiers are made unique during config prevalidation.
+   *
+   * @returns A promise that resolves with the resulting layer identifiers and paths
+   */
+  testDuplicateGeoCoreLayerIdsAreSuffixed(): Promise<Test<{ layerIds: string[]; layerPaths: string[] }>> {
+    // Reuse a real fixture UUID while keeping this normalization test independent of GeoCore requests.
+    const uuid = TestConstants.GEOCORE_COMMEMORATIVE_UUID;
+
+    return this.test(
+      'Test duplicate GeoCore layer identifiers are suffixed during config validation',
+      (test) => {
+        // Two GeoCore declarations with one UUID reproduce the duplicate-root config without making service requests.
+        const duplicateConfigs: MapConfigLayerEntry[] = [
+          { geoviewLayerType: 'geoCore', geoviewLayerId: uuid, geoviewLayerName: 'First duplicate', listOfLayerEntryConfig: [] },
+          { geoviewLayerType: 'geoCore', geoviewLayerId: uuid, geoviewLayerName: 'Second duplicate', listOfLayerEntryConfig: [] },
+        ];
+
+        test.addStep('Prevalidating two GeoCore entries with the same UUID...');
+        const validatedConfigs = Config.prevalidateGeoviewLayersConfig(duplicateConfigs, (error) => {
+          throw error;
+        });
+        const layerIds = validatedConfigs.map((config) => config.geoviewLayerId);
+        return { layerIds, layerPaths: layerIds.map((layerId) => `${layerId}/0`) };
+      },
+      (test, result) => {
+        test.addStep('Verifying the first UUID remains stable and the duplicate receives a unique suffix...');
+
+        // Prevalidation preserves the original identifier while disambiguating the repeated GeoCore entry.
+        Test.assertIsArrayLengthEqual(result.layerIds, 2);
+        Test.assertIsEqual(result.layerIds[0], uuid);
+        Test.assertIsEqual(result.layerIds[1].startsWith(`${uuid}:`), true);
+        Test.assertIsNotEqual(result.layerIds[0], result.layerIds[1]);
+
+        // Distinct root identifiers make corresponding layer paths unique before layers are loaded.
+        Test.assertIsEqual(new Set(result.layerPaths).size, result.layerPaths.length);
+      }
+    );
+  }
+
+  /**
+   * Tests a lower-case invalid layer type is reported and filtered while a valid entry is retained.
+   *
+   * @returns A promise that resolves with the retained identifiers and captured validation error
+   */
+  testInvalidGeoviewLayerTypeIsFiltered(): Promise<Test<{ layerIds: string[]; invalidTypeError: boolean }>> {
+    return this.test(
+      'Test an invalid geoviewLayerType is reported and filtered from the map config',
+      (test) => {
+        // The lower-case value matches the release fixture's invalid type and is intentionally outside the supported union.
+        const invalidConfig = {
+          geoviewLayerType: 'geocore',
+          geoviewLayerId: 'invalid-geocore-type',
+          geoviewLayerName: 'Invalid type fixture',
+          listOfLayerEntryConfig: [],
+        } as unknown as MapConfigLayerEntry;
+        const validConfig: MapConfigLayerEntry = {
+          geoviewLayerType: 'geoCore',
+          geoviewLayerId: 'valid-geocore-type',
+          geoviewLayerName: 'Valid type fixture',
+          listOfLayerEntryConfig: [],
+        };
+        const errors: unknown[] = [];
+
+        test.addStep('Prevalidating one invalid entry beside one valid GeoCore entry...');
+        const validatedConfigs = Config.prevalidateGeoviewLayersConfig([invalidConfig, validConfig], (error) => errors.push(error));
+        return {
+          layerIds: validatedConfigs.map((config) => config.geoviewLayerId),
+          invalidTypeError: errors[0] instanceof LayerInvalidGeoviewLayerTypeError,
+        };
+      },
+      (test, result) => {
+        test.addStep('Verifying validation reports the unsupported type and preserves the valid entry...');
+
+        // The invalid entry must be reported rather than silently accepted or substituted.
+        Test.assertIsEqual(result.invalidTypeError, true);
+
+        // Filtering the invalid type must not discard a valid layer from the same configuration.
+        Test.assertIsArrayEqual(result.layerIds, ['valid-geocore-type']);
       }
     );
   }

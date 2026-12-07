@@ -255,8 +255,17 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testStandaloneGeocoreWithAirborne`          | test | Test Geocore with Airborne                                                                                           |
 | `testInitGeocoreEsriFeaturePreservesLayerId` | test | Test Add Layer GeoCore initialization produces the expected configuration with only the selected FeatureServer layer |
 | `testGeocoreMissingOrEmptyEntriesFallback`   | test | Test missing and empty GeoCore sublayer lists use resolved entries and retain overrides                              |
+| `testDuplicateGeoCoreLayerIdsAreSuffixed`    | test | Test duplicate GeoCore layer identifiers are suffixed during config validation                                       |
 
-#### 1.2.13 Settings Cascade
+#### 1.2.13 Config Validation Edge Cases
+
+[↑ Back to top](#table-of-contents)
+
+| Method                                  | Type | Description                                                                                              |
+| --------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- |
+| `testInvalidGeoviewLayerTypeIsFiltered` | test | Test an invalid geoviewLayerType is reported and filtered while a valid entry is retained               |
+
+#### 1.2.14 Settings Cascade
 
 [↑ Back to top](#table-of-contents)
 
@@ -379,13 +388,17 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 [↑ Back to top](#table-of-contents)
 
 **Suite:** `suite-layer` · **File:** `tests/suites/suite-layer.ts` · **Tester:** `LayerTester` (`tests/testers/layer-tester.ts`)
-**Execution:** Parallel layer-add tests · **Guard:** None
+**Execution:** Parallel layer-add and loading-error tests · **Guard:** None
 
 > **Note:** This suite runs on two separate maps — one with EPSG: 3978 and one with EPSG: 3857 — executing the same tests under both projections.
 
 Successful layer-add tests also verify mounted entries in the Legend and Layers panels, including grouped fixtures.
 The shared store assertion additionally checks that the Layers panel's primary label matches the supplied expected layer name.
 These checks do not require activating either panel or changing layer visibility.
+
+Layer bad-URL tests also check that the corresponding localized error reaches the map's notification store.
+This includes `testAddWMTSBadUrl`, `testAddXYZTilesBadUrl`, and `testAddVectorTilesBadUrl`.
+For file-based layers, the notification identifies the underlying source-load failure rather than the status error returned by the waiter.
 
 #### 2.1.1 Esri Dynamic — Lifecycle
 
@@ -397,7 +410,8 @@ These checks do not require activating either panel or changing layer visibility
 | `testAddEsriDynamicAnnotation`                 | test      | Test adding an Esri Dynamic annotation group, its three sublayers, and panel entries                                                      |
 | `testAddEsriDynamicCaseSensitiveExport`        | test      | Test GeoCore UUID `31f841b6-a544-47f9-93fb-b111a46fc654` exports with canonical bbox/size keys and returns the requested image dimensions |
 | `testAddEsriDynamicWithRasterLayersViaGeocore` | test      | Test Adding Esri Dynamic with Raster Layers via Geocore...                                                                                |
-| `testAddEsriDynamicBadUrl`                     | testError | Test Adding Esri Dynamic with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_                                             |
+| `testAddEsriDynamicBadUrl`                            | testError | Test Adding Esri Dynamic with bad URL and verify the typed failure appears in the notification panel                |
+| `testAddEsriDynamicMissingSublayerKeepsValidSibling`  | test      | Test a missing CESI sublayer reaches error while its valid sibling and root layer load                              |
 
 #### 2.1.2 Esri Feature — Lifecycle
 
@@ -515,6 +529,14 @@ custom name, hidden visibility, and collapsed legend state.
 their selected children, and the configured child and group visibility and collapsed state.
 `testAddGeocoreWithInlineIAACGroupOverride` verifies the IAAC Projects group and the
 visibility and collapsed states of children `0`, `1`, and `2`.
+
+**Loading failures:**
+
+| Method | Type | Description |
+| ------ | ---- | ----------- |
+| `testAddImageStaticBadUrl` | testError | Verifies a bad static image directory causes a layer error and notification |
+| `testAddImageStaticBadFile` | testError | Verifies a bad static image filename causes a layer error and notification |
+| `testAddGeoCoreNoLayers` | test | Verifies a GeoCore record with no layers is reported and not added |
 
 #### 2.1.13 Domain Fields (sequential)
 
@@ -793,7 +815,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testDataTableSelectedTabAppBar`          | test | Test DataTable in app bar with selectedDataTableLayerPath                                                               |
 | `testNoFooterBarAppBarConfigHasDefaults`  | test | Test no footerBar or app bar config creates default tabs (layers, data-table) and (geolocator, legend, details, export) |
 | `testEmptyFooterBarAppBarTabsHasNoFooter` | test | Test footerBar with empty tabs array has no footer bar                                                                  |
-| `testDuplicatedPanelsRemovedFromFooter`   | test | Test panels declared in both appBar and footerBar are removed from the footer bar (kept in app bar)                     |
+| `testDuplicatedPanelsRemovedFromFooter`   | test | Test duplicate panels are removed from the footer bar, kept in the app bar, and reported with one warning               |
 | `testNoNavBarHasDefaults`                 | test | Test no navBar config value creates default navigation controls                                                         |
 | `testEmptyNavBarHasZoomRotate`            | test | Test navBar with empty array has only zoom and rotate                                                                   |
 | `testStaticMapBlocksInput`                | test | Test static map interaction ignores pan and zoom gestures                                                               |

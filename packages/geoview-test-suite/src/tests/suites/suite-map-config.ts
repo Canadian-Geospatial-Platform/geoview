@@ -52,7 +52,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
       <b>Share URL</b> — Share button absent without data-shared on this suite's viewer<br/>
       <b>Fixed-height layout</b> — Maps without a footer bar and with a collapsed footer bar<br/>
       <b>Details queries</b> — Ontario/Alberta queries, visibility and feature zoom<br/>
-      <b>Footer/App bar</b> — Tab selection, GeoCore selected-layer resolution, default/empty configs and duplicate panels<br/>
+      <b>Footer/App bar</b> — Tab selection, GeoCore selected-layer resolution, default/empty configs, duplicate panels and their warning<br/>
       <b>Nav bar</b> — Default controls, empty array fallback<br/>
       <b>Static map</b> — Pan and zoom gestures are ignored<br/>
       <b>Initial extent</b> — Initial view fits configured layer IDs<br/>
