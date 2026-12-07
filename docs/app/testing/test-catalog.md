@@ -394,7 +394,7 @@ These checks do not require activating either panel or changing layer visibility
 | Method                                         | Type      | Description                                                                                                                               |
 | ---------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `testAddEsriDynamicHistoFloodEvents`           | test      | Test Adding Esri Dynamic Histo Flood Events on map...                                                                                     |
-| `testAddEsriDynamicAnnotation`                 | test      | Test adding an Esri Dynamic annotation group, its three sublayers, and panel entries                                                         |
+| `testAddEsriDynamicAnnotation`                 | test      | Test adding an Esri Dynamic annotation group, its three sublayers, and panel entries                                                      |
 | `testAddEsriDynamicCaseSensitiveExport`        | test      | Test GeoCore UUID `31f841b6-a544-47f9-93fb-b111a46fc654` exports with canonical bbox/size keys and returns the requested image dimensions |
 | `testAddEsriDynamicWithRasterLayersViaGeocore` | test      | Test Adding Esri Dynamic with Raster Layers via Geocore...                                                                                |
 | `testAddEsriDynamicBadUrl`                     | testError | Test Adding Esri Dynamic with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_                                             |
@@ -430,7 +430,7 @@ These checks do not require activating either panel or changing layer visibility
 | `testAddWMSLayerWithDatacubeRingOfFire`          | test      | Test Adding WMS Datacube Ring of Fire XML Halifax on map...                          |
 | `testAddWMSLayerLandcoverGroupDimension`         | test      | Test Adding WMS Landcover group with a group time dimension...                       |
 | `testAddWMSLayerLandcoverGroupDimensionNegative` | test      | Test Adding WMS Landcover sub-layers without a group time dimension...               |
-| `testAddWMSCitiesWithWFS`                        | test      | Test Cities WMS addition with WFS-backed toggleable legend class items                |
+| `testAddWMSCitiesWithWFS`                        | test      | Test Cities WMS addition with WFS-backed toggleable legend class items               |
 | `testAddWMSCitiesWithoutWFS`                     | test      | Test Cities WMS without external WFS uses a service legend image                     |
 | `testAddWMSDuplicateGroupNames`                  | test      | Test Adding WMS with duplicate nested group names on map... (issue #3521)            |
 | `testAddWMSBadUrl`                               | testError | Test Adding WMS with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
@@ -630,11 +630,11 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 
 [↑ Back to top](#table-of-contents)
 
-| Method                           | Type | Description                                                                                           |
-| -------------------------------- | ---- | ----------------------------------------------------------------------------------------------------- |
-| `testSetOrToggleLayerVisibility` | test | Test explicit visibility values and no-argument toggles through `LayerApi.setOrToggleLayerVisibility` |
-| `testToggleEsriDynamicAnnotationVisibility` | test | Test toggling an Esri Dynamic annotation group off and on in runtime and store |
-| `testCrossPanelLayerVisibility` | test | Test hiding and showing through the Layers eye button updates Legend styling, Data Table and Details availability/content, query results, cached features, and rendered map features |
+| Method                                      | Type | Description                                                                                                                                                                          |
+| ------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `testSetOrToggleLayerVisibility`            | test | Test explicit visibility values and no-argument toggles through `LayerApi.setOrToggleLayerVisibility`                                                                                |
+| `testToggleEsriDynamicAnnotationVisibility` | test | Test toggling an Esri Dynamic annotation group off and on in runtime and store                                                                                                       |
+| `testCrossPanelLayerVisibility`             | test | Test hiding and showing through the Layers eye button updates Legend styling, Data Table and Details availability/content, query results, cached features, and rendered map features |
 
 #### 2.2.6 Layer Naming (sequential)
 
@@ -675,12 +675,12 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 
 [↑ Back to top](#table-of-contents)
 
-| Method                 | Type | Description                                                                                                                                          |
-| ---------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `testSetLayerWmsStyle` | test | Test named/repeated WMS style assignments synchronize runtime, source STYLES, and legend store; undefined/empty selections preserve the active style |
-| `testAddWMSCitiesClassFilterCheck` | test | Test toggling a Cities legend class filters Toronto from the rendered WMS layer |
-| `testAddEsriDynamicClassFilterCheck` | test | Test toggling the freshet legend class filters flood events from the rendered Esri Dynamic layer |
-| `testAddEsriFeatureClassFilterCheck` | test | Test toggling the freshet legend class hides rendered Esri Feature flood events |
+| Method                               | Type | Description                                                                                                                                          |
+| ------------------------------------ | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testSetLayerWmsStyle`               | test | Test named/repeated WMS style assignments synchronize runtime, source STYLES, and legend store; undefined/empty selections preserve the active style |
+| `testAddWMSCitiesClassFilterCheck`   | test | Test toggling a Cities legend class filters Toronto from the rendered WMS layer                                                                      |
+| `testAddEsriDynamicClassFilterCheck` | test | Test toggling the freshet legend class filters flood events from the rendered Esri Dynamic layer                                                     |
+| `testAddEsriFeatureClassFilterCheck` | test | Test toggling the freshet legend class hides rendered Esri Feature flood events                                                                      |
 
 ## 3. Map
 
@@ -693,41 +693,42 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 **Suite:** `suite-map` · **File:** `tests/suites/suite-map-functions.ts` · **Tester:** `MapTester` (`tests/testers/map-tester.ts`)
 **Execution:** Complex mixed — sequential `await` for state-modifying tests · **Guard:** None
 
-| Method                                 | Type | Description                                                                                  |
-| -------------------------------------- | ---- | -------------------------------------------------------------------------------------------- |
-| `testInitialMapState`                  | test | Test projection                                                                              |
-| `testMapZoom`                          | test | Test zoom                                                                                    |
-| `testSwitchProjectionAndExtent`        | test | Test switch projection back and forth, zoom and zoom to initial extent                       |
-| `testProjectionRendering(3978 / 3857 / 3573)` | test | Use the real projection selector on the assigned viewer; verify view/store/selection state, GeoJSON reinjection coordinates, layer identity and rendered feature hit detection; restore incoming projection/view and remove the fixture. |
-| `testGeometryGroupZIndex`              | test | Test geometry group z-index get/set operations                                               |
-| `testZoomToExtent`                     | test | Test zoom to lon/lat extent                                                                  |
-| `testZoomToCoordinate`                 | test | Test zoom to lon/lat coordinate                                                              |
-| `testFooterBarSelectTab`               | test | Test footer bar select tab                                                                   |
-| `testAppBarSelectTab`                  | test | Test app bar select tab                                                                      |
-| `testFooterBarCreateTab`               | test | Test footer bar create custom tab                                                            |
-| `testSetLanguage`                      | test | Test set language to French                                                                  |
-| `testLanguageSwitchUI('fr')`            | test | Switch English to French and verify the defined control/tab label inventory plus actual button tooltips. |
-| `testLanguageSwitchUI('en')`            | test | Switch French to English using the same inventory; restore the incoming language and remove the fixture. |
-| `testCreateAndSetBasemap`              | test | Test create and set basemap                                                                  |
-| `testMapRotation('lcc-bearing' / 'lcc-arrow' / 'wm-arrow' / 'reset' / 'fix-north')` | test | Check rendered arrow direction for two rotations in LCC and Web Mercator, and exercise Reset and Fix North on the rotation panel. |
-| `testNorthPoleAndArrow(3978 / 3857 / 3573)` | test | Check rendered LCC pole/arrow transitions and direction, and indicator visibility in two Web Mercator and polar views; restore the incoming projection and view. |
-| `testNonQueryableLayerNotInDetails`    | test | Test non-queryable layer not in details after map click                                      |
-| `testLayerHoverableState`              | test | Test layer hoverable state in hoverFeatureInfoLayerSet                                       |
-| `testVectorTileProjectionWarning`      | test | Test vector tile projection warning on projection switch                                     |
-| `testFullscreenViewRestoration`        | test | Test exact view restoration without interaction and current view retention after interaction |
-| `testGuideDetailsPanelTopAnchor`       | test | Test selecting the Details panel and verifying the guide’s Top anchor behavior               |
-| `testGuideAccessAcrossPanels`         | test | Test Guide access from Legend, Layers, Data Table, and Details, then verify persistence across panel switches. |
-| `testGeolocatorSearch('name' / 'postal' / 'coordinates')` | test | Live Toronto, lowercase/spaced H2X 1Y4 postal input returning Montréal locations, and injected coordinate results; check shared postal normalization and observe the loading indicator. |
-| `testGeolocatorFiltersAndLanguage` | test | Live province/type filters independently narrow results; switching to French refreshes results and filter options. |
-| `testGeolocatorNoResults` | test | Live gibberish search displays the localized empty message, not a service error. |
-| `testGeolocatorResultZoom(false / true)` | test | Click zoom; consecutive native result tab stops and Tab/Shift+Tab handling with simulated default focus movement, followed by Enter activation and coordinate-result bounding-box zoom. |
-| `testShareButtonVisibility(true)` | test | Verify data-shared, initialized shared mode and Share button presence on this suite's enabled Map 4. |
-| `testShareUrl('dialog' / 'state' / 'layers')` | test | Open the real readonly Share dialog; verify projection, zoom, lon/lat center and basemap values, then valid unique UUID roots including a live GeoCore fixture. Cancel and remove the fixture; clipboard and new-tab restoration remain manual. |
-| `testNotificationPanel('badge' / 'open' / 'stacking' / 'remove' / 'remove-all' / 'persistence')` | test | Verify the assigned viewer's badge, real panel, grouped repetition count, individual/bulk removal and close/reopen identity; restore incoming history and UI. |
-| `testNotificationMessage(type, snackbar)` | test | Send all four Message severities; verify real snackbar appearance/natural dismissal and persistent severity icons/color classes. Send info notification-only and verify no snackbar event, queue entry or popup. Multi-map comparison remains manual. |
-| `testControllerGetFooterHeight`       | test | Test `UIController.getFooterHeight()` from a non-React consumer                              |
-| `testCrosshairCoordinates`             | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation |
-| `testMapSectionScroll('partial' / 'transitions' / 'visible' / 'oversized')` | test | Exercise app-bar, footer and map-info scrolling on the assigned viewer with temporary sibling clearance and viewer resizing; restore layout, view, panels, focus and page scroll without creating another map. |
+| Method                                                                                                                     | Type | Description                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testInitialMapState`                                                                                                      | test | Test projection                                                                                                                                                                                                                                       |
+| `testMapZoom`                                                                                                              | test | Test zoom                                                                                                                                                                                                                                             |
+| `testSwitchProjectionAndExtent`                                                                                            | test | Test switch projection back and forth, zoom and zoom to initial extent                                                                                                                                                                                |
+| `testProjectionRendering(3978 / 3857 / 3573)`                                                                              | test | Use the real projection selector on the assigned viewer; verify view/store/selection state, GeoJSON reinjection coordinates, layer identity and rendered feature hit detection; restore incoming projection/view and remove the fixture.              |
+| `testGeometryGroupZIndex`                                                                                                  | test | Test geometry group z-index get/set operations                                                                                                                                                                                                        |
+| `testZoomToExtent`                                                                                                         | test | Test zoom to lon/lat extent                                                                                                                                                                                                                           |
+| `testZoomToCoordinate`                                                                                                     | test | Test zoom to lon/lat coordinate                                                                                                                                                                                                                       |
+| `testFooterBarSelectTab`                                                                                                   | test | Test footer bar select tab                                                                                                                                                                                                                            |
+| `testAppBarSelectTab`                                                                                                      | test | Test app bar select tab                                                                                                                                                                                                                               |
+| `testFooterBarCreateTab`                                                                                                   | test | Test footer bar create custom tab                                                                                                                                                                                                                     |
+| `testSetLanguage`                                                                                                          | test | Test set language to French                                                                                                                                                                                                                           |
+| `testLanguageSwitchUI('fr')`                                                                                               | test | Switch English to French and verify the defined control/tab label inventory plus actual button tooltips.                                                                                                                                              |
+| `testLanguageSwitchUI('en')`                                                                                               | test | Switch French to English using the same inventory; restore the incoming language and remove the fixture.                                                                                                                                              |
+| `testCreateAndSetBasemap`                                                                                                  | test | Test create and set basemap                                                                                                                                                                                                                           |
+| `testMapRotation('lcc-bearing' / 'lcc-arrow' / 'wm-arrow' / 'reset' / 'fix-north')`                                        | test | Check rendered arrow direction for two rotations in LCC and Web Mercator, and exercise Reset and Fix North on the rotation panel.                                                                                                                     |
+| `testMapInteraction('pan' / 'touch-pan' / 'scroll-zoom' / 'button-zoom' / 'pinch-zoom' / 'double-click' / 'click-marker')` | test | Dispatch synthetic pointer/wheel gestures on the viewport and check the point under the pointer stays put, navbar buttons zoom half a level, and the click marker tip sits at the click; restore view and focus.                                      |
+| `testNorthPoleAndArrow(3978 / 3857 / 3573)`                                                                                | test | Check rendered LCC pole/arrow transitions and direction, and indicator visibility in two Web Mercator and polar views; restore the incoming projection and view.                                                                                      |
+| `testNonQueryableLayerNotInDetails`                                                                                        | test | Test non-queryable layer not in details after map click                                                                                                                                                                                               |
+| `testLayerHoverableState`                                                                                                  | test | Test layer hoverable state in hoverFeatureInfoLayerSet                                                                                                                                                                                                |
+| `testVectorTileProjectionWarning`                                                                                          | test | Test vector tile projection warning on projection switch                                                                                                                                                                                              |
+| `testFullscreenViewRestoration`                                                                                            | test | Test exact view restoration without interaction and current view retention after interaction                                                                                                                                                          |
+| `testGuideDetailsPanelTopAnchor`                                                                                           | test | Test selecting the Details panel and verifying the guide’s Top anchor behavior                                                                                                                                                                        |
+| `testGuideAccessAcrossPanels`                                                                                              | test | Test Guide access from Legend, Layers, Data Table, and Details, then verify persistence across panel switches.                                                                                                                                        |
+| `testGeolocatorSearch('name' / 'postal' / 'coordinates')`                                                                  | test | Live Toronto, lowercase/spaced H2X 1Y4 postal input returning Montréal locations, and injected coordinate results; check shared postal normalization and observe the loading indicator.                                                               |
+| `testGeolocatorFiltersAndLanguage`                                                                                         | test | Live province/type filters independently narrow results; switching to French refreshes results and filter options.                                                                                                                                    |
+| `testGeolocatorNoResults`                                                                                                  | test | Live gibberish search displays the localized empty message, not a service error.                                                                                                                                                                      |
+| `testGeolocatorResultZoom(false / true)`                                                                                   | test | Click zoom; consecutive native result tab stops and Tab/Shift+Tab handling with simulated default focus movement, followed by Enter activation and coordinate-result bounding-box zoom.                                                               |
+| `testShareButtonVisibility(true)`                                                                                          | test | Verify data-shared, initialized shared mode and Share button presence on this suite's enabled Map 4.                                                                                                                                                  |
+| `testShareUrl('dialog' / 'state' / 'layers')`                                                                              | test | Open the real readonly Share dialog; verify projection, zoom, lon/lat center and basemap values, then valid unique UUID roots including a live GeoCore fixture. Cancel and remove the fixture; clipboard and new-tab restoration remain manual.       |
+| `testNotificationPanel('badge' / 'open' / 'stacking' / 'remove' / 'remove-all' / 'persistence')`                           | test | Verify the assigned viewer's badge, real panel, grouped repetition count, individual/bulk removal and close/reopen identity; restore incoming history and UI.                                                                                         |
+| `testNotificationMessage(type, snackbar)`                                                                                  | test | Send all four Message severities; verify real snackbar appearance/natural dismissal and persistent severity icons/color classes. Send info notification-only and verify no snackbar event, queue entry or popup. Multi-map comparison remains manual. |
+| `testControllerGetFooterHeight`                                                                                            | test | Test `UIController.getFooterHeight()` from a non-React consumer                                                                                                                                                                                       |
+| `testCrosshairCoordinates`                                                                                                 | test | Test SVG artwork center alignment, stale pointer reset, and Enter/Space drawing with padding, panning, and rotation                                                                                                                                   |
+| `testMapSectionScroll('partial' / 'transitions' / 'visible' / 'oversized')`                                                | test | Exercise app-bar, footer and map-info scrolling on the assigned viewer with temporary sibling clearance and viewer resizing; restore layout, view, panels, focus and page scroll without creating another map.                                        |
 
 > **TODO:** Add back `testPageScrollLock` (two cases, release newest/oldest first) in `MapTester` and register it in this suite (then update `getTestsTotalFinal()`). It checks that overlapping `DomHelper.lockPageScroll` locks keep the page locked until the last release, that repeated releases are harmless, and that the original overflow styles are restored. It was removed to avoid conflicts with the ongoing testing refactor; the implementation is in commit `a65be1b9ea` (#3742).
 
@@ -781,6 +782,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testDuplicatedPanelsRemovedFromFooter`   | test | Test panels declared in both appBar and footerBar are removed from the footer bar (kept in app bar)                     |
 | `testNoNavBarHasDefaults`                 | test | Test no navBar config value creates default navigation controls                                                         |
 | `testEmptyNavBarHasZoomRotate`            | test | Test navBar with empty array has only zoom and rotate                                                                   |
+| `testStaticMapBlocksInput`                | test | Test static map interaction ignores pan and zoom gestures                                                               |
 
 #### Feature Info Configuration
 
@@ -939,18 +941,18 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 **Suite:** `suite-details` · **File:** `tests/suites/suite-details.ts` · **Tester:** `DetailsTester` (`tests/testers/details-tester.ts`)
 **Execution:** Sequential · **Guard:** `details` must be in the app bar
 
-| Method                       | Type | Description                                          |
-| ---------------------------- | ---- | ---------------------------------------------------- |
-| `testClearAllHighlights`     | test | Test Clear all highlights on layer _{layerPath}_ ... |
-| `testPolygonFeatureDetailsTable` | test | Check polygon Details field labels, values, images, and map-configured date formatting using a temporary fixture... |
-| `testDateLanguageSwitch` | test | Keep a queried polygon feature selected while switching English/French/English; compare the rendered creation date with the selected locale's format. |
-| `testAirborneFeatureDetailsTable` | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent... |
-| `testCitiesFeatureDetailsTable` | test | Check rendered Cities WMS/WFS name and population using a temporary fixture... |
-| `testShowCoordinateInfoToggle` | test | Toggle coordinate information, check decimal and DMS values after map clicks, hide content while disabled, and re-enable for the latest location... |
-| `testZoomToResultsGroupExtent` | test | Test group-result zoom using its own polygon fixture; removes the fixture and restores the map extent... |
-| `testZoomToFeatureBoundAndPan` | test | Test bounded feature zoom and navigation using its own polygon fixture; removes the fixture and restores the map extent... |
-| `testZoomToResultsButtonUnavailableUntilViewChanges` | test | Test zoom-button availability using its own polygon fixture; removes the fixture and restores the map extent... |
-| `testLayerSelectionPersistence` | test | Test Details layer selection persistence across map clicks using added GeoJSON polygons and Top Projects fixtures... |
+| Method                                               | Type | Description                                                                                                                                           |
+| ---------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testClearAllHighlights`                             | test | Test Clear all highlights on layer _{layerPath}_ ...                                                                                                  |
+| `testPolygonFeatureDetailsTable`                     | test | Check polygon Details field labels, values, images, and map-configured date formatting using a temporary fixture...                                   |
+| `testDateLanguageSwitch`                             | test | Keep a queried polygon feature selected while switching English/French/English; compare the rendered creation date with the selected locale's format. |
+| `testAirborneFeatureDetailsTable`                    | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent...                               |
+| `testCitiesFeatureDetailsTable`                      | test | Check rendered Cities WMS/WFS name and population using a temporary fixture...                                                                        |
+| `testShowCoordinateInfoToggle`                       | test | Toggle coordinate information, check decimal and DMS values after map clicks, hide content while disabled, and re-enable for the latest location...   |
+| `testZoomToResultsGroupExtent`                       | test | Test group-result zoom using its own polygon fixture; removes the fixture and restores the map extent...                                              |
+| `testZoomToFeatureBoundAndPan`                       | test | Test bounded feature zoom and navigation using its own polygon fixture; removes the fixture and restores the map extent...                            |
+| `testZoomToResultsButtonUnavailableUntilViewChanges` | test | Test zoom-button availability using its own polygon fixture; removes the fixture and restores the map extent...                                       |
+| `testLayerSelectionPersistence`                      | test | Test Details layer selection persistence across map clicks using added GeoJSON polygons and Top Projects fixtures...                                  |
 
 ---
 
@@ -969,8 +971,8 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testCitiesNameFilterCount`                        | test | Test Cities name filter for "mo" returns 30; population minimum 1,000,000 returns 6; maximum 1,750,000 returns 3...                                                                                                                      |
 | `testFilterByExtentUnavailableForEsriDynamic`      | test | Test filter-by-extent toggle absent for Esri Dynamic layer...                                                                                                                                                                            |
 | `testShowUnsymbolizedFeaturesFalsePrefiltersTable` | test | Test showUnsymbolizedFeatures false pre-filters data table...                                                                                                                                                                            |
-| `testLayersToDataTableShortcut` | test | Click the Layers shortcut and verify Data Table opens with the fixture layer selected; restore panels and remove the fixture. |
-| `testConfigDisabledDataTableShortcut` | test | Compare enabled and controls.table=false fixtures; clicking the disabled shortcut must leave both panels and table selection unchanged. |
+| `testLayersToDataTableShortcut`                    | test | Click the Layers shortcut and verify Data Table opens with the fixture layer selected; restore panels and remove the fixture.                                                                                                            |
+| `testConfigDisabledDataTableShortcut`              | test | Compare enabled and controls.table=false fixtures; clicking the disabled shortcut must leave both panels and table selection unchanged.                                                                                                  |
 
 ---
 
@@ -985,12 +987,12 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 **Suite:** `suite-geochart` · **File:** `tests/suites/suite-geochart.ts` · **Tester:** `GeochartTester` (`tests/testers/geochart-tester.ts`)
 **Execution:** Sequential + parallel · **Guard:** `geochart` must be in `footerBar.tabs.core`
 
-| Method                                       | Type | Description                            |
-| -------------------------------------------- | ---- | -------------------------------------- |
-| `testGeochartPolygonsClick`                  | test | Test Geochart on the polygon layer ... |
-| `testAddGeocoreLayerUUIDForGeochartAirborne` | test | Test Geochart (Geocore Airborne)       |
-| `testAddGeocoreLayerUUIDForGeochart`         | test | Test Geochart (Geocore UUID)           |
-| `testDetailsToGeochartShortcut` | test | Query a polygon fixture, click its Details chart shortcut, and verify GeoChart opens with that layer selected; restore panels and remove the fixture. |
+| Method                                       | Type | Description                                                                                                                                           |
+| -------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testGeochartPolygonsClick`                  | test | Test Geochart on the polygon layer ...                                                                                                                |
+| `testAddGeocoreLayerUUIDForGeochartAirborne` | test | Test Geochart (Geocore Airborne)                                                                                                                      |
+| `testAddGeocoreLayerUUIDForGeochart`         | test | Test Geochart (Geocore UUID)                                                                                                                          |
+| `testDetailsToGeochartShortcut`              | test | Query a polygon fixture, click its Details chart shortcut, and verify GeoChart opens with that layer selected; restore panels and remove the fixture. |
 
 ---
 
@@ -1028,8 +1030,8 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testResetValues`                          | test | Test Time Slider reset restores registered default values...                                     |
 | `testConstrainValues`                      | test | Test Time Slider prevents dual-handle overlap for discrete and continuous ranges...              |
 | `testWMSLayerLandcoverGroupDimensionFlags` | test | Test WMS Landcover group dimension flags are set in the store on the group and its sub-layers... |
-| `testLayersToTimeSliderShortcut` | test | Click the temporal layer's Layers shortcut and verify Time Slider opens with that layer selected; restore panels and remove the fixture. |
-| `testDateLanguageSwitch` | test | Switch English/French/English on the selected temporal fixture; verify thumb timestamps remain unchanged and accessible dates use the selected locale. |
+| `testLayersToTimeSliderShortcut`           | test | Click the temporal layer's Layers shortcut and verify Time Slider opens with that layer selected; restore panels and remove the fixture.               |
+| `testDateLanguageSwitch`                   | test | Switch English/French/English on the selected temporal fixture; verify thumb timestamps remain unchanged and accessible dates use the selected locale. |
 
 ---
 

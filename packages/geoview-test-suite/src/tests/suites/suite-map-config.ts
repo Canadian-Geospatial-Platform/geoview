@@ -54,6 +54,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
       <b>Details queries</b> — Ontario/Alberta queries, visibility and feature zoom<br/>
       <b>Footer/App bar</b> — Tab selection, GeoCore selected-layer resolution, default/empty configs and duplicate panels<br/>
       <b>Nav bar</b> — Default controls, empty array fallback<br/>
+      <b>Static map</b> — Pan and zoom gestures are ignored<br/>
       <b>Initial extent</b> — Initial view fits configured layer IDs<br/>
       <b>Overlays</b> — Point markers from config<br/>
       <b>View settings</b> — Zoom constraints, initialView vs homeView, home navigation and rotation (degrees) across projections<br/>
@@ -75,7 +76,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 62;
+    return 63;
   }
 
   /**
@@ -135,6 +136,9 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
 
     // Test navBar with empty components has zoom and rotate
     await this.#mapConfigTester.testEmptyNavBarHasZoomRotate();
+
+    // Test static interaction ignores pan and zoom gestures
+    await this.#mapConfigTester.testStaticMapBlocksInput();
 
     // Test initial view with layerIds sets extent
     await this.#mapConfigTester.testInitialViewLayerIdsSetExtent();

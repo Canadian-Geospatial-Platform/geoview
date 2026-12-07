@@ -62,6 +62,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       <b>Notifications</b> — Badge and panel; Message severity icons and snackbar auto-dismissal; notification-only delivery;<br/>
       &nbsp;&nbsp;repetition stacking, individual/bulk removal and close/reopen persistence on this viewer<br/>
       <b>Map rotation</b> — Rendered LCC and Web Mercator arrow direction, reset, and Fix North<br/>
+      <b>Map interaction</b> — Pan, wheel/button/pinch/double-click zoom, touch pan and click marker alignment<br/>
       <b>Projections</b> — Select LCC, Web Mercator and North Pole LAEA; verify reprojected GeoJSON coordinates and rendered feature survival<br/>
       <b>Language inventory</b> — French then English navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
       <b>Share URL</b> — Button presence with data-shared; readonly dialog, current map state and loaded GeoCore UUID keys<br/>
@@ -74,7 +75,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 56;
+    return 63;
   }
 
   /**
@@ -125,6 +126,13 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     await this.#mapTester.testMapRotation('wm-arrow');
     await this.#mapTester.testMapRotation('reset');
     await this.#mapTester.testMapRotation('fix-north');
+
+    // Pointer gestures are synthetic events on this viewer's viewport and restore the view afterwards, so no page lock is needed.
+    await this.#mapTester.testMapInteraction('pan');
+    await this.#mapTester.testMapInteraction('button-zoom');
+    await this.#mapTester.testMapInteraction('pinch-zoom');
+    await this.#mapTester.testMapInteraction('double-click');
+    await this.#mapTester.testMapInteraction('click-marker');
 
     // View and projection changes must finish before the following map tests use this viewer.
     await this.#mapTester.testNorthPoleAndArrow(3978);
@@ -199,6 +207,10 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     // All earlier parallel work is settled. Own the page through the remaining portal/scroll tests and suite cleanup.
     // Other suites requesting the lock queue safely; newly launched suites cannot enter until this suite unlocks.
     await this.lockPageExclusivityForSuiteExecution();
+
+    // Wheel zoom requires focusing the map and touch pan requires blurring it: both change document focus, so they need the lock.
+    await this.#mapTester.testMapInteraction('scroll-zoom');
+    await this.#mapTester.testMapInteraction('touch-pan');
 
     // Projection state is map-scoped, but the selector focuses buttons and cleanup restores document focus.
     // Keep these cases after the page lock so they cannot steal focus from another suite's focus assertions.

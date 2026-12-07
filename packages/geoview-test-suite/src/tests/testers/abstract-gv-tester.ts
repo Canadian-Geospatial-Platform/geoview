@@ -1,4 +1,5 @@
 import type { Coordinate } from 'ol/coordinate';
+import type { Pixel } from 'ol/pixel';
 
 import { TestConstants } from './constants';
 import { AbstractTester } from '../core/abstract-tester';
@@ -1841,7 +1842,193 @@ export abstract class GVAbstractTester extends AbstractTester {
     }
   }
 
+  /**
+   * Waits for any pending single-click event and click-marker debounce to finish.
+   *
+   * @returns A promise that resolves after the click-marker debounce window
+   */
+  static async waitForMapClickMarkerDebounce(): Promise<void> {
+    // OpenLayers delays singleclick to distinguish it from double-click, then the map controller debounces the marker update.
+    await delay(1500);
+  }
+
+  /**
+   * Waits for the click marker to finish positioning after it becomes visible.
+   *
+   * @returns A promise that resolves after the marker positioning transition
+   */
+  static async waitForMapClickMarkerPositioning(): Promise<void> {
+    // The marker becomes visible before its rendered icon has completed positioning.
+    await delay(300);
+  }
+
+  /**
+   * Waits for dispatched map input to begin processing before checking interaction state.
+   *
+   * @returns A promise that resolves after the input processing window
+   */
+  static async waitForMapInteractionStart(): Promise<void> {
+    // Wheel zoom is debounced, so its interaction state may not change immediately after dispatch.
+    await delay(150);
+  }
+
+  /**
+   * Waits for the north arrow's rotation transition to finish after a map view change.
+   *
+   * @returns A promise that resolves after the north arrow transition
+   */
+  static async waitForNorthArrowTransition(): Promise<void> {
+    // The computed transform can continue reflecting the previous direction while the CSS transition is running.
+    await delay(500);
+  }
+
   // #endregion UI INTERACTION METHODS
+
+  // #region MAP GESTURE SIMULATION
+
+  /**
+   * Emulates a one-pointer drag on the map viewport.
+   *
+   * The pointer is held still before release, so OpenLayers does not add kinetic momentum after the drag.
+   *
+   * @param from - The viewport-relative pixel where the pointer goes down
+   * @param to - The viewport-relative pixel where the pointer is released
+   * @param pointerType - The pointer device to emulate
+   * @returns A promise that resolves once the pointer was released
+   */
+  async simulateMapDrag(from: Pixel, to: Pixel, pointerType: 'mouse' | 'touch' = 'mouse'): Promise<void> {
+    const steps = 6;
+    this.#dispatchViewportPointer('pointerdown', from, 1, pointerType);
+
+    // OpenLayers swallows the first move's displacement as the start of the drag, so make that move a tiny nudge (<= 2px of drift)
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    this.#dispatchViewportPointer(
+      'pointermove',
+      [from[0] + ((to[0] - from[0]) * 2) / length, from[1] + ((to[1] - from[1]) * 2) / length],
+      1,
+      pointerType
+    );
+    for (let i = 1; i <= steps; i++) {
+      this.#dispatchViewportPointer(
+        'pointermove',
+        [from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps],
+        1,
+        pointerType
+      );
+      // eslint-disable-next-line no-await-in-loop -- OpenLayers derives drag velocity from the time between moves
+      await delay(20);
+    }
+
+    // OpenLayers' kinetic panning only considers the last 100 ms of movement
+    await delay(150);
+    this.#dispatchViewportPointer('pointerup', to, 1, pointerType);
+  }
+
+  /**
+   * Emulates one or two quick mouse clicks on the map viewport.
+   *
+   * @param at - The viewport-relative pixel to click
+   * @param count - Number of clicks; two quick clicks produce an OpenLayers double-click
+   * @returns A promise that resolves once the clicks were dispatched
+   */
+  async simulateMapPointerClicks(at: Pixel, count: 1 | 2): Promise<void> {
+    for (let i = 0; i < count; i++) {
+      this.#dispatchViewportPointer('pointerdown', at, 1, 'mouse');
+      this.#dispatchViewportPointer('pointerup', at, 1, 'mouse');
+      // eslint-disable-next-line no-await-in-loop -- Keep both clicks inside OpenLayers' double-click window
+      if (i < count - 1) await delay(60);
+    }
+  }
+
+  /**
+   * Emulates a mouse wheel notch over the map viewport.
+   *
+   * OpenLayers only zooms on wheel when the map target is focused, so the caller owns focusing it.
+   *
+   * @param at - The viewport-relative pixel under the pointer
+   * @param deltaY - The wheel delta; negative values zoom in
+   */
+  simulateMapWheel(at: Pixel, deltaY: number): void {
+    const viewport = this.getMapViewer().map.getViewport();
+    const rect = viewport.getBoundingClientRect();
+    viewport.dispatchEvent(
+      new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        deltaY,
+        deltaMode: 0,
+        clientX: rect.left + at[0],
+        clientY: rect.top + at[1],
+      })
+    );
+  }
+
+  /**
+   * Emulates a horizontal two-finger pinch on the map viewport.
+   *
+   * @param center - The viewport-relative pixel at the middle of both fingers
+   * @param fromHalfSpan - The initial distance in pixels from the center to each finger
+   * @param toHalfSpan - The final distance in pixels from the center to each finger; larger zooms in
+   * @returns A promise that resolves once both fingers were released
+   */
+  async simulateMapPinch(center: Pixel, fromHalfSpan: number, toHalfSpan: number): Promise<void> {
+    const steps = 8;
+    const place = (span: number): [Pixel, Pixel] => [
+      [center[0] - span, center[1]],
+      [center[0] + span, center[1]],
+    ];
+    const [startLeft, startRight] = place(fromHalfSpan);
+    this.#dispatchViewportPointer('pointerdown', startLeft, 1, 'touch');
+    this.#dispatchViewportPointer('pointerdown', startRight, 2, 'touch');
+    for (let i = 1; i <= steps; i++) {
+      const [left, right] = place(fromHalfSpan + ((toHalfSpan - fromHalfSpan) * i) / steps);
+      this.#dispatchViewportPointer('pointermove', left, 1, 'touch');
+      this.#dispatchViewportPointer('pointermove', right, 2, 'touch');
+      // eslint-disable-next-line no-await-in-loop -- Let OpenLayers process each gesture frame separately
+      await delay(30);
+    }
+    const [endLeft, endRight] = place(toHalfSpan);
+    this.#dispatchViewportPointer('pointerup', endLeft, 1, 'touch');
+    this.#dispatchViewportPointer('pointerup', endRight, 2, 'touch');
+  }
+
+  // #endregion MAP GESTURE SIMULATION
+
+  // #region PRIVATE METHODS
+
+  /**
+   * Dispatches a pointer event on the OpenLayers viewport, where the map listens for gestures.
+   *
+   * @param type - The pointer event type
+   * @param pixel - The viewport-relative pixel
+   * @param pointerId - The pointer identifier; the first pointer is the primary one
+   * @param pointerType - The pointer device to emulate
+   */
+  #dispatchViewportPointer(
+    type: 'pointerdown' | 'pointermove' | 'pointerup',
+    pixel: Pixel,
+    pointerId: number,
+    pointerType: 'mouse' | 'touch'
+  ): void {
+    const viewport = this.getMapViewer().map.getViewport();
+    const rect = viewport.getBoundingClientRect();
+    viewport.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        pointerId,
+        pointerType,
+        isPrimary: pointerId === 1,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: rect.left + pixel[0],
+        clientY: rect.top + pixel[1],
+      })
+    );
+  }
+
+  // #endregion PRIVATE METHODS
 
   // #region STATIC METHODS PUBLIC
 
