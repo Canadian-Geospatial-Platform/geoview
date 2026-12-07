@@ -68,6 +68,7 @@ export interface IAppState {
     setDefaultConfigValues: (geoviewConfig: TypeMapFeaturesConfig) => void;
     /** Store actions callable from adaptors. */
     actions: {
+        setShowUnsymbolizedFeatures: (show: boolean) => void;
         setCircularProgress: (active: boolean) => void;
         setCrosshairActive: (active: boolean) => void;
         /** Sets the visible drawing or editing instructions. */
@@ -270,6 +271,13 @@ export declare const getStoreAppShowLayerHighlightLayerBbox: (mapId: string) => 
  * @returns The default date display settings.
  */
 export declare const getStoreAppDisplayDateFormatDefault: (mapId: string) => TypeDisplayDateDefaults;
+/**
+ * Sets whether unsymbolized features are displayed at runtime without changing the map configuration.
+ *
+ * @param mapId - The map identifier
+ * @param show - Whether to display unsymbolized features
+ */
+export declare const setStoreAppShowUnsymbolizedFeatures: (mapId: string, show: boolean) => void;
 /**
  * Sets the circular progress indicator active state.
  *

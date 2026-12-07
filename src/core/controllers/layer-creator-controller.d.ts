@@ -194,7 +194,7 @@ export type GeoViewLayerAddedResult = {
     /** The created GeoView layer instance. */
     layer: AbstractGeoViewLayer;
     /** A promise that resolves when the layer is fully loaded. */
-    promiseLayer: Promise<void>;
+    promiseLayerOnMap: Promise<void>;
 };
 /** Defines the event payload for the layer loaded delegate. */
 export interface LayerEvent {

@@ -75,6 +75,7 @@ export declare class UtilAddLayer {
      *
      * @param inputProps - The selected layer metadata and source tree context
      * @returns The map configuration layer entry to add to the map config
+     * @throws {GeoViewError} When a WFS or WMS selection is empty or contains an unresolved view path
      */
     static buildGeoLayerToAdd(inputProps: BuildGeoViewLayerInput): MapConfigLayerEntry;
 }

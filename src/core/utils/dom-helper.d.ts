@@ -94,6 +94,24 @@ export declare abstract class DomHelper {
      */
     static getLayerBoxInLayersPanel(mapId: string, layerPath: string, containerType: TypeContainerBox): HTMLElement | undefined;
     /**
+     * Gets a layer's rendered entry in the specified Legend panel.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The full layer path
+     * @param containerType - The app bar or footer bar containing the Legend panel
+     * @returns The legend list item, or undefined when it is not rendered
+     */
+    static getLayerBoxInLegendPanel(mapId: string, layerPath: string, containerType: TypeContainerBox): HTMLElement | undefined;
+    /**
+     * Gets the rendered primary layer name from the specified Layers panel.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The full layer path
+     * @param containerType - The app bar or footer bar containing the Layers panel
+     * @returns The layer name text, or undefined when the row or label is not rendered
+     */
+    static getLayerBoxLayerName(mapId: string, layerPath: string, containerType: TypeContainerBox): string | undefined;
+    /**
      * Gets the visibility toggle button for a layer in a map's layer panel.
      *
      * @param mapId - The map identifier
@@ -112,6 +130,19 @@ export declare abstract class DomHelper {
      * @throws {Error} When the visibility button is missing or its eye icon state is ambiguous
      */
     static getVisibleButtonVisibility(mapId: string, layerPath: string, containerType: TypeContainerBox): boolean;
+    /**
+     * Waits until a layer's visibility button displays the requested eye icon state.
+     *
+     * Retries every 100 milliseconds while the button is missing, its icon state is ambiguous, or the state does not match.
+     * Waits indefinitely if the requested state is never reached.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The full layer path
+     * @param containerType - The app bar or footer bar containing the Layers panel
+     * @param visibility - True to wait for the visible eye icon, or false to wait for the hidden eye icon
+     * @returns A promise that resolves when the button displays the requested visibility state
+     */
+    static waitVisibleButtonVisibility(mapId: string, layerPath: string, containerType: TypeContainerBox, visibility: boolean): Promise<void>;
     /**
      * Returns visible tabbable elements in keyboard order within a map's focus trap.
      *
@@ -635,6 +666,13 @@ export declare abstract class DomHelper {
      */
     static getAppBarButton(mapId: string, tabId: string): HTMLElement | undefined;
     /**
+     * Checks whether the Details app bar button is active.
+     *
+     * @param mapId - The map identifier
+     * @returns Whether the Details button exists and has the active class
+     */
+    static getAppBarButtonDetailsActive(mapId: string): boolean;
+    /**
      * Builds the DOM id for an app bar tab's panel.
      *
      * @param mapId - The map identifier
@@ -643,6 +681,14 @@ export declare abstract class DomHelper {
      */
     static buildAppBarPanelId(mapId: string, tabId: string): string;
     /**
+     * Builds the DOM id for an app bar panel's close button.
+     *
+     * @param mapId - The map identifier
+     * @param panelId - The optional app bar panel identifier
+     * @returns The map-scoped app bar panel close button id
+     */
+    static buildAppBarPanelCloseButtonId(mapId: string, panelId?: string): string;
+    /**
      * Gets an app bar panel element.
      *
      * @param mapId - The map identifier
@@ -650,6 +696,13 @@ export declare abstract class DomHelper {
      * @returns The app bar panel element, if found
      */
     static getAppBarPanel(mapId: string, tabId: string): HTMLElement | undefined;
+    /**
+     * Gets the Details app bar panel element.
+     *
+     * @param mapId - The map identifier
+     * @returns The Details panel element, if found
+     */
+    static getAppBarPanelDetails(mapId: string): HTMLElement | undefined;
     /**
      * Gets an app bar panel close button element.
      *
@@ -801,6 +854,50 @@ export declare abstract class DomHelper {
          */
         getAppBarPanelFitPadding(mapId: string, tabId: string, mapSize: number[] | undefined): TypeMapFitPadding;
     };
+    static readonly Details: {
+        new (): {};
+        /**
+         * Gets a layer list item in this map's Details panel.
+         *
+         * @param mapId - The map identifier
+         * @param layerPath - The layer path used to build the list item's id
+         * @returns The layer list item, if rendered
+         */
+        getLayerListItem(mapId: string, layerPath: string): HTMLElement | undefined;
+        /**
+         * Gets the coordinate information toggle in this map's Details panel.
+         *
+         * @param mapId - The map identifier
+         * @returns The toggle input, if rendered
+         */
+        getCoordinateInfoToggle(mapId: string): HTMLInputElement | undefined;
+        /**
+         * Gets the coordinate information content in this map's Details panel.
+         *
+         * @param mapId - The map identifier
+         * @returns The coordinate information content, if rendered
+         */
+        getCoordinateInfoContent(mapId: string): HTMLElement | undefined;
+        /**
+         * Gets the rendered labels, values, and image sources from a Details feature table.
+         *
+         * @param table - The rendered feature information table
+         * @returns The rendered feature information rows
+         */
+        getFeatureInfoRows(table: Element): {
+            label: string | undefined;
+            value: string | undefined;
+            images: (string | undefined)[];
+        }[];
+        /**
+         * Waits for the feature information table in this map's Details app bar panel.
+         *
+         * @param mapId - The map identifier
+         * @returns A promise that resolves with the rendered table element
+         * @throws {Error} When the Details panel is not found
+         */
+        waitForFeatureInfoTable(mapId: string): Promise<Element>;
+    };
     static readonly DataTable: {
         new (): {};
         /**
@@ -826,6 +923,20 @@ export declare abstract class DomHelper {
          */
         getFirstRowZoomButton(mapId: string): HTMLButtonElement | undefined;
         /**
+         * Gets currently rendered data rows, excluding placeholder and empty-state rows.
+         *
+         * @param mapId - The ID of the map containing the data table
+         * @returns Mounted data rows, not the full row set when virtualization is enabled
+         */
+        getRenderedDataRows(mapId: string): HTMLTableRowElement[];
+        /**
+         * Gets trimmed, nonempty text from currently rendered data cells.
+         *
+         * @param mapId - The ID of the map containing the data table
+         * @returns Mounted data cell values, not all feature values when virtualization is enabled
+         */
+        getRenderedDataCellValues(mapId: string): string[];
+        /**
          * Waits for the data table element to render inside this map's data table container.
          *
          * @param mapId - The map identifier
@@ -833,6 +944,14 @@ export declare abstract class DomHelper {
          * @throws {Error} When the root element is not found
          */
         waitForDataTable(mapId: string): Promise<Element>;
+        /**
+         * Gets the data table filter results summary within this map.
+         *
+         * @param mapId - The map identifier
+         * @returns The filter results summary element, if found
+         * @throws {Error} When the root element is not found
+         */
+        getFilterResultsSummary(mapId: string): HTMLElement | undefined;
         /**
          * Waits for the data table filter results summary to render within this map.
          *

@@ -70,6 +70,10 @@ export declare class UIController extends AbstractMapViewerController {
      */
     setActiveFooterBarTab(tab: string | undefined, open?: boolean): void;
     /**
+     * Reveals the footer without moving focus, unless crosshair navigation must preserve the map interaction.
+     */
+    scrollFooterIntoView(): void;
+    /**
      * Adds an app-bar panel id to the store, which will make the app-bar show the corresponding panel.
      *
      * @param id - The id of the panel to be added and shown in the app-bar
@@ -197,6 +201,10 @@ export declare class UIController extends AbstractMapViewerController {
      * Closes app-bar panels and map popovers without restoring their triggers or changing footer panels.
      */
     closeMapControls(): void;
+    /**
+     * Focuses the map and activates the crosshair.
+     */
+    focusMapWithCrosshair(): void;
     /**
      * Returns focus to the measurement button.
      *

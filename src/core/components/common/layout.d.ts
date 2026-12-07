@@ -12,6 +12,8 @@ interface LayoutProps {
     onIsEnlargeClicked?: (isEnlarge: boolean) => void;
     onGuideIsOpen?: (isGuideOpen: boolean) => void;
     onRightPanelClosed?: () => void;
+    /** Element to focus when the sub-panel closes and no layer opened it. */
+    closeFocusFallbackId?: string;
     onRightPanelVisibilityChanged?: (isVisible: boolean) => void;
     onFullScreenChanged?: (isFullScreen: boolean) => void;
     containerType: TypeContainerBox;

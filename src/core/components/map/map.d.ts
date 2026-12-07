@@ -7,7 +7,7 @@ type MapProps = {
 /**
  * Creates the map component.
  *
- * @param props - The map component props
+ * @param props - Properties defined in the MapProps type
  * @returns The map component
  */
 export declare function Map(props: MapProps): JSX.Element;

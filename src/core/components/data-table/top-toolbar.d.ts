@@ -2,12 +2,15 @@ import type { MRT_TableInstance as MRTTableInstance, MRT_ColumnDef } from 'mater
 import type { DataTableRow } from './data-table-types';
 import type { TypeFeatureInfoEntry } from '@/api/types/map-schema-types';
 import type { SxStyles } from '@/ui/style/types';
+import type { TypeContainerBox } from '@/core/types/global-types';
 /** Properties for the TopToolbar component. */
 interface TopToolbarProps<TData extends DataTableRow> {
     /** Classes or styles for the component. */
     sxClasses: SxStyles;
     /** The path for the current layer being processed. */
     layerPath: string;
+    /** The bar hosting this data table. */
+    containerType: TypeContainerBox;
     /** Translation function for internationalization. */
     t: (key: string) => string;
     /** The current global filter value. */
