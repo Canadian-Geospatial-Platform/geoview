@@ -72,6 +72,13 @@ Read only the linked section of each doc: search for its heading and read to the
 
 ### Gotchas & Pitfalls
 
+- Synthetic map gestures (`simulateMapDrag/Wheel/Pinch/PointerClicks` in `GVAbstractTester`) go on the OpenLayers
+  viewport. OpenLayers swallows the first drag move, so the drag helper sends a 2px nudge first; wheel zoom only
+  works on a focused map target (page lock); the navbar +/- buttons zoom by half a level from the store zoom (wait
+  for React idle after `setZoom`); click markers appear after a debounced singleclick (~1s), so wait before a new
+  click and measure against a fresh viewport rect because the page may scroll. A static map needs
+  `updateSize()` + `waitForRender()`, not `waitForMapReadyZoomed()`.
+
 - Synthetic crosshair keyboard tests must focus the assigned map target immediately before each key dispatch,
   after asynchronous React/layout waits. `dispatchEvent` does not transfer focus, and the production handler
   intentionally ignores keys while any input/contenteditable owns document focus. Other suites may change

@@ -56,18 +56,30 @@ These cases exercise runtime projection switching, not separate map initializati
 
 ## Map Interaction
 
-| Test                   | Description                    | Steps                                                                                                                          | Expected Result                                                              | Auto |
-| ---------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ---- |
-| Pan                    | Click-drag panning             | 1. On Map 1, click and drag                                                                                                    | Smooth panning                                                               | M    |
-| Zoom with scroll       | Scroll wheel zoom              | 1. On Map 1, use scroll wheel to zoom in/out                                                                                   | Smooth zoom transitions                                                      | M    |
-| Zoom with buttons      | Navbar zoom buttons            | 1. On Map 1, use the zoom +/- buttons in the navbar                                                                            | Map zooms in/out                                                             | M    |
-| Pinch zoom             | Touch device zoom              | 1. (Touch devices) Pinch to zoom on Map 1                                                                                      | Correct zoom behavior                                                        | M    |
-| Touch pan unfocused    | First drag pans, not the page  | 1. (Phone) Scroll the page so Map 1 is visible, do not tap the map<br>2. One-finger drag on the map<br>3. Drag outside the map | Step 2 pans the map without scrolling the page; step 3 scrolls the page      | M    |
-| Double-click zoom      | Double-click centers and zooms | 1. Double-click on Map 1                                                                                                       | Map zooms in centered at the click point                                     | M    |
-| Click marker alignment | Marker at pointer location     | 1. On Map 1, click on a feature<br>2. Observe the click marker position                                                        | Click marker icon appears exactly at the pointer click location (not offset) | M    |
+| Test                   | Description                   | Steps                                                                                                                          | Expected Result                                                                   | Auto |
+| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ---- |
+| Pan                    | Click-drag panning            | 1. Click and drag the map                                                                                                      | Smooth panning                                                                    | A    |
+| Zoom with scroll       | Scroll wheel zoom             | 1. Use the scroll wheel to zoom in/out                                                                                         | Smooth zoom transitions                                                           | A    |
+| Zoom with buttons      | Navbar zoom buttons           | 1. Use the zoom +/- buttons in the navbar                                                                                      | Map zooms in/out                                                                  | A    |
+| Pinch zoom             | Touch device zoom             | 1. (Touch devices) Pinch to zoom the map                                                                                       | Correct zoom behavior                                                             | A    |
+| Touch pan unfocused    | First drag pans, not the page | 1. (Phone) Scroll the page so Map 1 is visible, do not tap the map<br>2. One-finger drag on the map<br>3. Drag outside the map | Step 2 pans the map without scrolling the page; step 3 scrolls the page           | M    |
+| Double-click zoom      | Double-click zooms in         | 1. Double-click the map                                                                                                        | Map zooms in one level around the click point (the point stays under the pointer) | A    |
+| Click marker alignment | Marker at pointer location    | 1. Click on the map<br>2. Observe the click marker position                                                                    | Click marker icon appears exactly at the pointer click location (not offset)      | A    |
+
+**Automation:** Map Functions dispatches synthetic pointer, wheel and focus events on its own viewer's
+viewport and checks that the geographic point under the pointer stays under it: mouse drag, wheel
+(focused map), off-center two-finger pinch, double-click and the click marker's tip. The navbar +/- buttons
+move half a zoom level each. Touch pan unfocused only covers the first half (an unfocused map pans with a
+touch drag); whether the page itself scrolls needs a real phone, so that row stays manual. Wheel and
+touch-pan cases run after the page lock because they change document focus; each restores the incoming
+view and focus.
 
 ## Static Map
 
-| Test           | Description             | Steps                                         | Expected Result                   | Auto |
-| -------------- | ----------------------- | --------------------------------------------- | --------------------------------- | ---- |
-| No interaction | Static map blocks input | 1. On Map 4 (static), try panning and zooming | No panning or zooming is possible | C    |
+| Test           | Description             | Steps                                       | Expected Result                   | Auto |
+| -------------- | ----------------------- | ------------------------------------------- | --------------------------------- | ---- |
+| No interaction | Static map blocks input | 1. On a static map, try panning and zooming | No panning or zooming is possible | A    |
+
+**Automation:** Map Config recreates its viewer with `interaction: 'static'`, drags, wheels (focused),
+double-clicks and pinches it, then checks the view is unchanged, every OpenLayers interaction is
+inactive, the zoom buttons are absent and no click marker appears.

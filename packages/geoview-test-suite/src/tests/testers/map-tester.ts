@@ -2,7 +2,7 @@ import type { Coordinate } from 'ol/coordinate';
 import LineString from 'ol/geom/LineString';
 import Polygon from 'ol/geom/Polygon';
 import type { Size } from 'ol/size';
-import { Draw } from 'geoview-core/geo/interaction/draw';
+import type { Pixel } from 'ol/pixel';
 
 import { TestConstants } from './constants';
 import { TestError, TestSkippedError } from '../core/exceptions';
@@ -18,6 +18,7 @@ import type {
   TypeDisplayLanguage,
 } from 'geoview-core/api/types/map-schema-types';
 import type { TypeContainerBox } from 'geoview-core/core/types/global-types';
+import { Draw } from 'geoview-core/geo/interaction/draw';
 import { NORTH_POLE_POSITION_LONLAT, PAGE_SCROLL_GAP_PX } from 'geoview-core/core/utils/constant';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab, getStoreUIFooterTabs } from 'geoview-core/core/stores/states/ui-state';
@@ -2363,6 +2364,51 @@ export class MapTester extends GVAbstractTester {
   }
 
   /**
+   * Tests a pointer, wheel, touch or navbar interaction on the assigned viewer.
+   *
+   * Each gesture is dispatched on the OpenLayers viewport like a real device would, then checked through the rendered view:
+   * a dragged, pinched, wheeled or double-clicked map keeps the geographic point under the pointer stationary, which holds
+   * for any rotation or padding. Wheel zoom only works on a focused map and the touch pan scenario needs an unfocused one,
+   * so those scenarios must run while this suite owns the page. The incoming view and focus are restored.
+   *
+   * @param scenario - The interaction to exercise
+   * @returns Named observations made before restoring the incoming viewer state
+   */
+  testMapInteraction(scenario: MapInteractionScenario): Promise<Test<MapInteractionCheck[]>> {
+    const viewer = this.getMapViewer();
+    const view = viewer.getView();
+    const mapId = this.getMapId();
+
+    // Capture the incoming view and focus before test setup changes the camera or dispatches input.
+    const context: TypeMapInteractionContext = {
+      scenario,
+      viewer,
+      mapId,
+      originalCenter: view.getCenter()?.slice(),
+      originalResolution: view.getResolution(),
+      originalRotation: view.getRotation(),
+      originalFocus: DomHelper.getActiveElement(),
+    };
+
+    return this.test(
+      `Test map interaction: ${scenario}...`,
+      (test): Promise<MapInteractionCheck[]> => {
+        // Dispatch directly from the caller while keeping each scenario's gesture implementation isolated.
+        if (scenario === 'pan') return this.#runMapPanInteraction(context, test);
+        else if (scenario === 'touch-pan') return this.#runMapTouchPanInteraction(context, test);
+        else if (scenario === 'scroll-zoom') return this.#runMapScrollZoomInteraction(context, test);
+        else if (scenario === 'button-zoom') return MapTester.#runMapButtonZoomInteraction(context, test);
+        else if (scenario === 'pinch-zoom') return this.#runMapPinchZoomInteraction(context, test);
+        else if (scenario === 'double-click') return this.#runMapDoubleClickInteraction(context, test);
+        else if (scenario === 'click-marker') return this.#runMapClickMarkerInteraction(context, test);
+        throw new TestError(`Unsupported map interaction scenario: ${scenario}`);
+      },
+      MapTester.#assertMapInteraction.bind(MapTester),
+      this.#restoreMapInteraction.bind(this, context)
+    );
+  }
+
+  /**
    * Tests that switching projection with a vector tile layer loaded emits a warning notification.
    *
    * This test performs the following operations:
@@ -2529,6 +2575,446 @@ export class MapTester extends GVAbstractTester {
 
   // #endregion PUBLIC METHODS - MAP FUNCTIONS
 
+  // #region PRIVATE METHODS - MAP INTERACTION
+
+  /**
+   * Prepares the assigned viewer and returns a stable, off-center gesture anchor.
+   *
+   * @param context - The assigned viewer and incoming state
+   * @param test - The active test used to report setup progress
+   * @returns The prepared view, map target identity and gesture anchor
+   */
+  static async #prepareMapInteraction(
+    context: TypeMapInteractionContext,
+    test: Test<MapInteractionCheck[]>
+  ): Promise<TypeMapInteractionFixture> {
+    const { viewer, mapId } = context;
+
+    // Let layer and layout setup complete before standardizing the camera for comparable gesture measurements.
+    test.addStep('Waiting for the map to be ready and preparing the interaction view...');
+    await viewer.waitForMapReady();
+
+    const view = viewer.getView();
+    view.cancelAnimations();
+    view.setRotation(0);
+    view.setZoom(5);
+    viewer.map.updateSize();
+    viewer.map.renderSync();
+
+    // A non-zero viewport is required for client pixels to map to meaningful geographic coordinates.
+    const size = viewer.map.getSize();
+    if (!size || size[0] === 0 || size[1] === 0) throw new TestError('Map interaction tests need a rendered, visible map');
+
+    // Keep the anchor away from the view center so center-based zooming cannot pass the pointer-anchor checks.
+    const center: Pixel = [size[0] / 2, size[1] / 2];
+    const anchor: Pixel = [center[0] + 120, center[1] - 80];
+    return { viewer, mapId, view, anchor };
+  }
+
+  /**
+   * Runs the mouse-pan checklist scenario.
+   *
+   * @param context - The assigned viewer and incoming state
+   * @param test - The active test used to report gesture progress
+   * @returns Named observations for the assertion phase
+   */
+  async #runMapPanInteraction(context: TypeMapInteractionContext, test: Test<MapInteractionCheck[]>): Promise<MapInteractionCheck[]> {
+    const fixture = await MapTester.#prepareMapInteraction(context, test);
+    return this.#runMapDragInteraction(fixture, test, false);
+  }
+
+  /**
+   * Runs the unfocused touch-pan checklist scenario.
+   *
+   * @param context - The assigned viewer and incoming state
+   * @param test - The active test used to report gesture progress
+   * @returns Named observations for the assertion phase
+   */
+  async #runMapTouchPanInteraction(context: TypeMapInteractionContext, test: Test<MapInteractionCheck[]>): Promise<MapInteractionCheck[]> {
+    const fixture = await MapTester.#prepareMapInteraction(context, test);
+    return this.#runMapDragInteraction(fixture, test, true);
+  }
+
+  /**
+   * Performs a drag using either mouse or touch input and records whether the grabbed point follows the pointer.
+   *
+   * @param fixture - The prepared map and gesture anchor
+   * @param test - The active test used to report gesture progress
+   * @param useTouch - Whether to dispatch the drag as a touch gesture
+   * @returns The pan observations
+   */
+  async #runMapDragInteraction(
+    fixture: TypeMapInteractionFixture,
+    test: Test<MapInteractionCheck[]>,
+    useTouch: boolean
+  ): Promise<MapInteractionCheck[]> {
+    const { viewer, mapId, view, anchor } = fixture;
+    const checks: MapInteractionCheck[] = [];
+
+    // Touch-pan intentionally begins with an unfocused target; mouse-pan does not impose that precondition.
+    const target = DomHelper.getMapTargetElement(mapId);
+    if (!target) throw new TestError('Map target must be mounted');
+
+    if (useTouch) {
+      target.blur();
+      checks.push({
+        label: 'Map is unfocused before the touch drag',
+        passed: !target.contains(DomHelper.getActiveElement() ?? null),
+      });
+    }
+
+    // Capture a geographic point, then verify the drag moves it to the pointer's destination.
+    const to: Pixel = [anchor[0] - 150, anchor[1] + 60];
+    const grabbed = viewer.map.getCoordinateFromPixel(anchor);
+    test.addStep(`Dragging from [${anchor.join(', ')}] to [${to.join(', ')}]...`);
+    await this.simulateMapDrag(anchor, to, useTouch ? 'touch' : 'mouse');
+    await MapTester.#settleMapInteraction(viewer, view);
+
+    checks.push({
+      label: 'The grabbed point follows the pointer',
+      passed: MapTester.#getMapInteractionDrift(viewer, grabbed, to) <= 3,
+    });
+    return checks;
+  }
+
+  /**
+   * Runs the wheel zoom scenario in both directions and checks zoom anchoring.
+   *
+   * @param context - The assigned viewer and incoming state
+   * @param test - The active test used to report gesture progress
+   * @returns Named observations for the assertion phase
+   */
+  async #runMapScrollZoomInteraction(
+    context: TypeMapInteractionContext,
+    test: Test<MapInteractionCheck[]>
+  ): Promise<MapInteractionCheck[]> {
+    const fixture = await MapTester.#prepareMapInteraction(context, test);
+    const { viewer, mapId, view, anchor } = fixture;
+    const checks: MapInteractionCheck[] = [];
+
+    // OpenLayers accepts wheel input only when the map target owns focus; verify that precondition before dispatch.
+    const target = DomHelper.getMapTargetElement(mapId);
+    if (!target) throw new TestError('Map target must be mounted');
+
+    const anchored = viewer.map.getCoordinateFromPixel(anchor);
+    const initialResolution = MapTester.#getMapInteractionResolution(view);
+
+    // Exercise both wheel directions sequentially so each result is measured after its own animation settles.
+    for (const deltaY of [-100, 100]) {
+      test.addStep(`Scrolling the wheel by ${deltaY}...`);
+      const beforeResolution = MapTester.#getMapInteractionResolution(view);
+      target.focus({ preventScroll: true });
+      if (DomHelper.getActiveElement() !== target) throw new TestError('Map target must own focus before scrolling');
+
+      this.simulateMapWheel(anchor, deltaY);
+
+      // The reverse wheel input must start only after the first zoom and its debounce have settled.
+      // eslint-disable-next-line no-await-in-loop -- Keep each wheel observation isolated from the next gesture.
+      await MapTester.#settleMapInteraction(viewer, view);
+
+      const currentResolution = MapTester.#getMapInteractionResolution(view);
+      checks.push({
+        label: deltaY < 0 ? 'Scrolling up zooms in' : 'Scrolling down zooms out',
+        passed: deltaY < 0 ? currentResolution < beforeResolution : currentResolution > beforeResolution,
+      });
+
+      if (deltaY < 0) {
+        checks.push({
+          label: 'Wheel zoom stays anchored to the pointer',
+          passed: MapTester.#getMapInteractionDrift(viewer, anchored, anchor) <= 3,
+        });
+      }
+    }
+
+    const finalResolution = MapTester.#getMapInteractionResolution(view);
+    checks.push({
+      label: 'Zooming in then out returns near the initial zoom',
+      passed: Math.abs(finalResolution / initialResolution - 1) < 0.1,
+    });
+    return checks;
+  }
+
+  /**
+   * Runs navbar zoom-in and zoom-out controls and checks their half-level steps.
+   *
+   * @param context - The assigned viewer and incoming state
+   * @param test - The active test used to report gesture progress
+   * @returns Named observations for the assertion phase
+   */
+  static async #runMapButtonZoomInteraction(
+    context: TypeMapInteractionContext,
+    test: Test<MapInteractionCheck[]>
+  ): Promise<MapInteractionCheck[]> {
+    const fixture = await MapTester.#prepareMapInteraction(context, test);
+    const { viewer, mapId, view } = fixture;
+    const checks: MapInteractionCheck[] = [];
+
+    // Navbar buttons derive their target zoom from the store; synchronize React with the prepared view first.
+    const initialResolution = MapTester.#getMapInteractionResolution(view);
+    await DomHelper.waitForReactIdle();
+
+    const zoomButtons = [
+      [DomHelper.getButtonZoomIn(mapId), 'zoom in', Math.SQRT1_2],
+      [DomHelper.getButtonZoomOut(mapId), 'zoom out', 1],
+    ] as const;
+
+    // Verify each button independently after its animation before activating the opposite direction.
+    for (const [button, name, expectedRatio] of zoomButtons) {
+      if (!button) throw new TestError(`The navbar ${name} button must be rendered`);
+      test.addStep(`Clicking the navbar ${name} button...`);
+      button.click();
+
+      // The second button's expected result depends on the first button having completed.
+      // eslint-disable-next-line no-await-in-loop -- Keep each navbar zoom observation isolated.
+      await MapTester.#settleMapInteraction(viewer, view);
+
+      checks.push({
+        label: `Navbar ${name} button moves half a zoom level`,
+        passed: Math.abs(MapTester.#getMapInteractionResolution(view) / initialResolution - expectedRatio) < 0.02,
+      });
+    }
+    return checks;
+  }
+
+  /**
+   * Runs spreading and pinching gestures and verifies zoom, anchor and rotation behavior.
+   *
+   * @param context - The assigned viewer and incoming state
+   * @param test - The active test used to report gesture progress
+   * @returns Named observations for the assertion phase
+   */
+  async #runMapPinchZoomInteraction(context: TypeMapInteractionContext, test: Test<MapInteractionCheck[]>): Promise<MapInteractionCheck[]> {
+    const fixture = await MapTester.#prepareMapInteraction(context, test);
+    const { viewer, view, anchor } = fixture;
+    const checks: MapInteractionCheck[] = [];
+
+    // The off-center anchor distinguishes a finger-centered pinch from an incorrect center-based zoom.
+    const anchored = viewer.map.getCoordinateFromPixel(anchor);
+    const initialRotation = view.getRotation();
+    const pinchSpans: [number, number][] = [
+      [40, 120],
+      [120, 40],
+    ];
+
+    // Exercise spreading and pinching back in sequence, checking each resolution after the gesture settles.
+    for (const [from, to] of pinchSpans) {
+      test.addStep(`Pinching from a ${from * 2}px to a ${to * 2}px finger span...`);
+      const beforeResolution = MapTester.#getMapInteractionResolution(view);
+
+      // Each pinch must finish before the reverse span starts.
+      // eslint-disable-next-line no-await-in-loop -- Keep the two pinch gestures sequential.
+      await this.simulateMapPinch(anchor, from, to);
+      // eslint-disable-next-line no-await-in-loop -- Wait for the current pinch before observing or starting the next.
+      await MapTester.#settleMapInteraction(viewer, view);
+
+      const currentResolution = MapTester.#getMapInteractionResolution(view);
+      checks.push({
+        label: to > from ? 'Spreading two fingers zooms in' : 'Pinching two fingers zooms out',
+        passed: to > from ? currentResolution < beforeResolution : currentResolution > beforeResolution,
+      });
+    }
+
+    // OpenLayers rounds the pinch anchor while fingers move; center-based zoom would drift substantially farther.
+    checks.push({
+      label: 'Pinch zoom stays anchored between the fingers',
+      passed: MapTester.#getMapInteractionDrift(viewer, anchored, anchor) <= 15,
+    });
+    checks.push({
+      label: 'A pure pinch does not rotate the map',
+      passed: Math.abs(view.getRotation() - initialRotation) < 0.01,
+    });
+    return checks;
+  }
+
+  /**
+   * Runs a double-click zoom and verifies its level and pointer anchor.
+   *
+   * @param context - The assigned viewer and incoming state
+   * @param test - The active test used to report gesture progress
+   * @returns Named observations for the assertion phase
+   */
+  async #runMapDoubleClickInteraction(
+    context: TypeMapInteractionContext,
+    test: Test<MapInteractionCheck[]>
+  ): Promise<MapInteractionCheck[]> {
+    const fixture = await MapTester.#prepareMapInteraction(context, test);
+    const { viewer, view, anchor } = fixture;
+    const checks: MapInteractionCheck[] = [];
+
+    // Capture the geographic point before dispatch to verify the zoom animation keeps it under the click location.
+    const anchored = viewer.map.getCoordinateFromPixel(anchor);
+    const initialResolution = MapTester.#getMapInteractionResolution(view);
+    test.addStep(`Double-clicking at [${anchor.join(', ')}]...`);
+    await this.simulateMapPointerClicks(anchor, 2);
+    await MapTester.#settleMapInteraction(viewer, view);
+
+    checks.push({
+      label: 'Double-click zooms in one level',
+      passed: Math.abs(MapTester.#getMapInteractionResolution(view) / initialResolution - 0.5) < 0.02,
+    });
+    checks.push({
+      label: 'The double-clicked point stays under the pointer',
+      passed: MapTester.#getMapInteractionDrift(viewer, anchored, anchor) <= 3,
+    });
+    return checks;
+  }
+
+  /**
+   * Runs a singleclick and verifies the visible marker is aligned with the pointer.
+   *
+   * @param context - The assigned viewer and incoming state
+   * @param test - The active test used to report gesture progress
+   * @returns Named observations for the assertion phase
+   */
+  async #runMapClickMarkerInteraction(
+    context: TypeMapInteractionContext,
+    test: Test<MapInteractionCheck[]>
+  ): Promise<MapInteractionCheck[]> {
+    const fixture = await MapTester.#prepareMapInteraction(context, test);
+    const { viewer, mapId, anchor } = fixture;
+    const checks: MapInteractionCheck[] = [];
+
+    // A prior singleclick may still be pending or debounced; clear that window before measuring this click.
+    await GVAbstractTester.waitForMapClickMarkerDebounce();
+
+    // Hide any previous marker so only this dispatched click can produce the element inspected below.
+    this.getControllersRegistry().mapController.clickMarkerIconHide();
+    await DomHelper.waitForReactIdle();
+    test.addStep(`Clicking at [${anchor.join(', ')}]...`);
+    await this.simulateMapPointerClicks(anchor, 1);
+
+    // Wait until the marker is visibly rendered before measuring its position.
+    const marker = await MapTester.#waitForVisibleClickMarker(mapId);
+    viewer.map.renderSync();
+    await GVAbstractTester.waitForMapClickMarkerPositioning();
+
+    // The page can scroll after a click, so read the viewport's current client position after the marker appears.
+    const rect = viewer.map.getViewport().getBoundingClientRect();
+    const icon = marker.querySelector('svg')?.getBoundingClientRect();
+    if (!icon) throw new TestError('The click marker must render its icon');
+
+    // The icon's bottom tip should sit just below the pointer, while its center remains horizontally aligned.
+    const clientX = rect.left + anchor[0];
+    const clientY = rect.top + anchor[1];
+    checks.push({
+      label: 'Click marker is centered on the pointer horizontally',
+      passed: Math.abs(icon.left + icon.width / 2 - clientX) <= 2,
+    });
+    checks.push({
+      label: `Click marker tip is at the pointer vertically (tip ${Math.round(icon.bottom - clientY)}px below it, expected 0-10)`,
+      passed: icon.bottom - clientY >= 0 && icon.bottom - clientY <= 10,
+    });
+    return checks;
+  }
+
+  /**
+   * Adds each named interaction observation to the test and fails at the first incorrect result.
+   *
+   * @param test - The active test used to report assertion progress
+   * @param checks - Named observations returned by the execution phase
+   */
+  static #assertMapInteraction(test: Test<MapInteractionCheck[]>, checks: MapInteractionCheck[]): void {
+    // Keep individual checks visible in the report so failures identify the specific gesture behavior.
+    for (const check of checks) {
+      test.addStep(`Verifying ${check.label}...`);
+      Test.assertIsEqual(check.passed, true);
+    }
+  }
+
+  /**
+   * Restores the view, click marker and browser focus captured before the interaction test.
+   *
+   * @param context - The incoming viewer and browser/view state captured before the test
+   */
+  #restoreMapInteraction(context: TypeMapInteractionContext): void {
+    const { viewer, originalRotation, originalResolution, originalCenter, originalFocus } = context;
+    const view = viewer.getView();
+
+    // Stop any gesture animation before restoring the incoming camera values.
+    view.cancelAnimations();
+    view.setRotation(originalRotation);
+    if (originalResolution !== undefined) view.setResolution(originalResolution);
+    if (originalCenter) view.setCenter(originalCenter);
+    viewer.map.renderSync();
+
+    // Remove the test marker and return focus only when its original element still belongs to the page.
+    this.getControllersRegistry().mapController.clickMarkerIconHide();
+    if (originalFocus instanceof HTMLElement && originalFocus.isConnected) originalFocus.focus({ preventScroll: true });
+  }
+
+  /**
+   * Waits for the map to finish its gesture animation and renders the settled frame.
+   *
+   * @param viewer - The map viewer being exercised
+   * @param view - The view whose interaction and animation state must settle
+   */
+  static async #settleMapInteraction(viewer: MapViewer, view: TypeMapInteractionView): Promise<void> {
+    // Allow OpenLayers' wheel debounce and gesture animation to begin before checking their state.
+    await GVAbstractTester.waitForMapInteractionStart();
+    await whenThisThen(MapTester.#isMapInteractionSettled.bind(MapTester, view), TestConstants.UI_STATE_TIMEOUT_MS);
+    viewer.map.renderSync();
+  }
+
+  /**
+   * Reports whether the given view has finished animating and interacting.
+   *
+   * @param view - The view being observed
+   * @returns Whether it is ready for the next gesture
+   */
+  static #isMapInteractionSettled(view: TypeMapInteractionView): boolean {
+    return !view.getAnimating() && !view.getInteracting();
+  }
+
+  /**
+   * Returns the current resolution, failing explicitly if the view has none.
+   *
+   * @param view - The view being observed
+   * @returns The current map resolution
+   */
+  static #getMapInteractionResolution(view: TypeMapInteractionView): number {
+    const resolution = view.getResolution();
+    if (resolution === undefined) throw new TestError('Map interaction tests need a defined view resolution');
+    return resolution;
+  }
+
+  /**
+   * Measures how far a geographic coordinate has moved from its expected pixel position.
+   *
+   * @param viewer - The map viewer used to convert the coordinate to pixels
+   * @param coordinate - The geographic coordinate captured before the gesture
+   * @param expected - The pixel position where the coordinate should remain
+   * @returns The Euclidean pixel drift, or positive infinity when the coordinate cannot be rendered
+   */
+  static #getMapInteractionDrift(viewer: MapViewer, coordinate: Coordinate, expected: Pixel): number {
+    const rendered = viewer.map.getPixelFromCoordinate(coordinate);
+    return rendered ? Math.hypot(rendered[0] - expected[0], rendered[1] - expected[1]) : Number.POSITIVE_INFINITY;
+  }
+
+  /**
+   * Returns the click marker once it is visibly rendered.
+   *
+   * @param mapId - The assigned map identifier
+   * @returns The visible click marker element
+   */
+  static async #waitForVisibleClickMarker(mapId: string): Promise<HTMLElement> {
+    const marker = await whenThisThen(MapTester.#getVisibleClickMarker.bind(MapTester, mapId), TestConstants.UI_STATE_TIMEOUT_MS);
+    if (!marker) throw new TestError('The click marker did not become visible');
+    return marker;
+  }
+
+  /**
+   * Gets the click marker only while its visibility style is set to visible.
+   *
+   * @param mapId - The assigned map identifier
+   * @returns The visible click marker, if it is rendered
+   */
+  static #getVisibleClickMarker(mapId: string): HTMLElement | undefined {
+    const marker = DomHelper.getClickMarker(mapId);
+    return marker && window.getComputedStyle(marker).visibility === 'visible' ? marker : undefined;
+  }
+
+  // #endregion PRIVATE METHODS - MAP INTERACTION
+
   // #region PRIVATE METHODS - NORTH INDICATORS
 
   /**
@@ -2544,7 +3030,8 @@ export class MapTester extends GVAbstractTester {
     // Reading the computed transform before the transition ends could report the previous view's direction.
     await viewer.waitForRender();
     await DomHelper.waitForReactIdle();
-    await delay(500);
+    await GVAbstractTester.waitForNorthArrowTransition();
+
     const target = DomHelper.getMapTargetElement(mapId);
     const pole = DomHelper.getNorthPole(mapId);
     const size = viewer.map.getSize();
@@ -3460,6 +3947,34 @@ type NotificationCheck = { label: string; passed: boolean };
 
 /** A named observation from a north pole and arrow scenario. */
 type NorthIndicatorCheck = { label: string; passed: boolean };
+
+/** Map interaction checklist scenarios. */
+type MapInteractionScenario = 'pan' | 'touch-pan' | 'scroll-zoom' | 'button-zoom' | 'pinch-zoom' | 'double-click' | 'click-marker';
+
+/** A named observation from a map interaction scenario. */
+type MapInteractionCheck = { label: string; passed: boolean };
+
+/** Incoming state needed to run a map interaction and restore the assigned viewer afterward. */
+type TypeMapInteractionContext = {
+  scenario: MapInteractionScenario;
+  viewer: MapViewer;
+  mapId: string;
+  originalCenter: Coordinate | undefined;
+  originalResolution: number | undefined;
+  originalRotation: number;
+  originalFocus: ReturnType<typeof DomHelper.getActiveElement>;
+};
+
+/** OpenLayers view type used by the interaction-specific helpers. */
+type TypeMapInteractionView = ReturnType<MapViewer['getView']>;
+
+/** Prepared viewer geometry shared by the independent interaction-scenario methods. */
+type TypeMapInteractionFixture = {
+  viewer: MapViewer;
+  mapId: string;
+  view: TypeMapInteractionView;
+  anchor: Pixel;
+};
 
 /** Map rotation checklist scenarios. */
 type MapRotationScenario = 'lcc-bearing' | 'lcc-arrow' | 'wm-arrow' | 'reset' | 'fix-north';

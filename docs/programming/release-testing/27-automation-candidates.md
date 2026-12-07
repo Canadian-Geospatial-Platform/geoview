@@ -20,7 +20,9 @@ These tests from the release plan are already covered by the existing test suite
 
 | Release Plan Item                  | Existing Test                                                          |
 | ---------------------------------- | ---------------------------------------------------------------------- |
-| North arrow rotation (LCC)         | `suite-map` → `testMapRotation('lcc-bearing')`                              |
+| North arrow rotation (LCC)         | `suite-map` → `testMapRotation('lcc-bearing')`                         |
+| Map pan/zoom/click marker gestures | `suite-map` → `testMapInteraction(...)`                                |
+| Static map no interaction          | `suite-map-config` → `testStaticMapBlocksInput`                        |
 | Projection switch                  | `suite-map` → `testSwitchProjectionAndExtent`                          |
 | Map zoom                           | `suite-map` → `testMapZoom`                                            |
 | Zoom to extent                     | `suite-map` → `testZoomToExtent`                                       |
@@ -58,7 +60,6 @@ These tests from the release plan are already covered by the existing test suite
 | 3   | **Zoom constraints enforcement** — Set zoom beyond min/max, verify clamping                                                          | P1       | Already partially covered; add explicit clamp verification       |
 | 4   | **Max extent override** — Load unrestricted config, verify extent is larger than default                                             | P2       | Compare `mapViewer.getExtent()` with default                     |
 | 5   | **Zoom to layer extent** — Trigger zoom-to-layer, verify resulting extent contains layer bounds                                      | P2       | `mapController.zoomToExtent()` + extent comparison               |
-| 6   | **Static map no interaction** — Load static config, verify zoom/pan are disabled                                                     | P2       | Check OL interaction count or view constraints                   |
 
 ### Config Validation (suite-config)
 
@@ -214,18 +215,18 @@ These tests from the release plan are already covered by the existing test suite
 
 ### Data Table (suite-data-table)
 
-| #   | Test                                                                                                                               | Priority | Notes                                                                                |
+| # | Test | Priority | Notes |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ | --- |
-| 83  | ~~**Row count matches store** — Open data table, verify displayed row count matches `allFeaturesDataArray` length for that layer~~ | ✅ Done  | `DataTableTester.testRowCountMatchesStore()`                                         |
-| 84  | ~~**geoviewID column hidden by default** — Check store `columnVisibilityRecord.geoviewID === false`~~                              | ✅ Done  | `DataTableTester.testGeoviewIdColumnHiddenByDefault()`                               |
-| 85  | ~~**Filter by extent unavailable for Esri Dynamic** — Select Esri Dynamic layer, verify filter toggle absent/disabled~~            | ✅ Done  | `DataTableTester.testFilterByExtentUnavailableForEsriDynamic()`                      |
-| 86  | ~~**Clear filters resets state** — Apply column filter, click Clear, verify store `columnFiltersRecord` is empty~~                 | ✅ Done  | `DataTableTester.testClearFiltersResetsState()`                                      |
-| 87  | ~~**tableFilters store on apply** — Apply filter to map, verify `tableFilters[layerPath]` store contains filter string~~           | ✅ Done  | `DataTableTester.testTableFiltersStoreOnApply()`                                     |
-| 88  | ~~**Apply-to-map disabled during global search** — Set global search text, verify `mapFilteredRecord` toggle disabled~~            | ✅ Done  | `DataTableTester.testGlobalFilterRecord()` (DOM disabled check)                      |
-| 89  | **layerFilterClass reflected in table** — Toggle style classes off, verify store `layerFilterClass` affects table                  | P1       | Overlaps with legend #56; table perspective                                          |
-| 90  | ~~**allFeaturesDataArray populated** — Open data table, verify store array has entries~~                                           | ✅ Done  | `DataTableTester.testAllFeaturesDataArrayPopulated()`                                |
-| 91  | ~~**rowsFilteredRecord count** — Apply filter, verify `layersDataTableSetting[layerPath].rowsFilteredRecord` matches count~~       | ✅ Done  | `DataTableTester.testRowsFilteredRecordCount()`                                      |
-| 92  | ~~**mapFilteredRecord boolean** — Toggle "Apply filter to map" ON, verify store `mapFilteredRecord === true`~~                     | ✅ Done  | `DataTableTester.testMapFilteredRecordDefault()` + `testSetMapFilteredRecordFalse()` |     |
+| 83 | ~~**Row count matches store** — Open data table, verify displayed row count matches `allFeaturesDataArray` length for that layer~~ | ✅ Done | `DataTableTester.testRowCountMatchesStore()` |
+| 84 | ~~**geoviewID column hidden by default** — Check store `columnVisibilityRecord.geoviewID === false`~~ | ✅ Done | `DataTableTester.testGeoviewIdColumnHiddenByDefault()` |
+| 85 | ~~**Filter by extent unavailable for Esri Dynamic** — Select Esri Dynamic layer, verify filter toggle absent/disabled~~ | ✅ Done | `DataTableTester.testFilterByExtentUnavailableForEsriDynamic()` |
+| 86 | ~~**Clear filters resets state** — Apply column filter, click Clear, verify store `columnFiltersRecord` is empty~~ | ✅ Done | `DataTableTester.testClearFiltersResetsState()` |
+| 87 | ~~**tableFilters store on apply** — Apply filter to map, verify `tableFilters[layerPath]` store contains filter string~~ | ✅ Done | `DataTableTester.testTableFiltersStoreOnApply()` |
+| 88 | ~~**Apply-to-map disabled during global search** — Set global search text, verify `mapFilteredRecord` toggle disabled~~ | ✅ Done | `DataTableTester.testGlobalFilterRecord()` (DOM disabled check) |
+| 89 | **layerFilterClass reflected in table** — Toggle style classes off, verify store `layerFilterClass` affects table | P1 | Overlaps with legend #56; table perspective |
+| 90 | ~~**allFeaturesDataArray populated** — Open data table, verify store array has entries~~ | ✅ Done | `DataTableTester.testAllFeaturesDataArrayPopulated()` |
+| 91 | ~~**rowsFilteredRecord count** — Apply filter, verify `layersDataTableSetting[layerPath].rowsFilteredRecord` matches count~~ | ✅ Done | `DataTableTester.testRowsFilteredRecordCount()` |
+| 92 | ~~**mapFilteredRecord boolean** — Toggle "Apply filter to map" ON, verify store `mapFilteredRecord === true`~~ | ✅ Done | `DataTableTester.testMapFilteredRecordDefault()` + `testSetMapFilteredRecordFalse()` | |
 
 ### View Settings (suite-map-config)
 
