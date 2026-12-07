@@ -36,24 +36,28 @@ import {
   getStoreLayerSelectedLayerPath,
 } from 'geoview-core/core/stores/states/layer-state';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
-import { getStoreAppDisplayLanguage } from 'geoview-core/core/stores/states/app-state';
-import { generateId, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { getStoreAppDisplayLanguage, getStoreAppNotifications } from 'geoview-core/core/stores/states/app-state';
+import { generateId, getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { CONTAINER_TYPE } from 'geoview-core/core/utils/constant';
 import type { TypeContainerBox } from 'geoview-core/core/types/global-types';
-import { LayerStatusErrorError } from 'geoview-core/core/exceptions/layer-exceptions';
+import { LayerSourceFailedToLoadError, LayerStatusErrorError } from 'geoview-core/core/exceptions/layer-exceptions';
 import type { LayerNoCapabilitiesError } from 'geoview-core/core/exceptions/layer-exceptions';
 import { LayerServiceMetadataUnableToFetchError } from 'geoview-core/core/exceptions/layer-exceptions';
 import { LayerEntryNotSupportingProjectionError } from 'geoview-core/core/exceptions/layer-entry-config-exceptions';
-import { NoBoundsError } from 'geoview-core/core/exceptions/geoview-exceptions';
+import { LayerGeoCoreNoLayersError } from 'geoview-core/core/exceptions/geocore-exceptions';
+import { LayerImageFailedToLoadError, NoBoundsError } from 'geoview-core/core/exceptions/geoview-exceptions';
+import type { GeoViewError } from 'geoview-core/core/exceptions/geoview-exceptions';
 import type { AbstractBaseGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-base-layer';
 import { AbstractGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-gv-layer';
 import { GVEsriDynamic } from 'geoview-core/geo/layer/gv-layers/raster/gv-esri-dynamic';
 import { GVGroupLayer } from 'geoview-core/geo/layer/gv-layers/gv-group-layer';
 import { GVWMS } from 'geoview-core/geo/layer/gv-layers/raster/gv-wms';
+import { GVImageStatic } from 'geoview-core/geo/layer/gv-layers/raster/gv-image-static';
 import { EsriDynamic } from 'geoview-core/geo/layer/geoview-layers/raster/esri-dynamic';
 import { EsriFeature } from 'geoview-core/geo/layer/geoview-layers/vector/esri-feature';
 import { EsriImage } from 'geoview-core/geo/layer/geoview-layers/raster/esri-image';
+import { ImageStatic } from 'geoview-core/geo/layer/geoview-layers/raster/image-static';
 import { WMS } from 'geoview-core/geo/layer/geoview-layers/raster/wms';
 import { WMTS } from 'geoview-core/geo/layer/geoview-layers/raster/wmts';
 import { XYZTiles } from 'geoview-core/geo/layer/geoview-layers/raster/xyz-tiles';
@@ -219,7 +223,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.HISTORICAL_FLOOD_LAYER_ID}`;
-    const gvLayerName = 'Esri Dynamic Histo Flood Events';
+    const gvLayerName = `Esri Dynamic Histo Flood Events ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -235,10 +239,65 @@ export class LayerTester extends GVAbstractTester {
         // Redirect to helper to add the layer to the map and wait
         await this.addLayerOnMap(test, gvConfig, layerPath);
       },
-      undefined,
+      (test, error) => {
+        // The metadata failure must also reach this map's notification panel.
+        return this.#assertLayerErrorNotification(test, error);
+      },
       (test) => {
         // Redirect to helper to clean up and assert
         this.removeLayerConfigAndAssert(test, layerPath);
+      }
+    );
+  }
+
+  /**
+   * Tests an Esri Dynamic layer with one missing sublayer still loads a valid sibling.
+   *
+   * @returns A promise that resolves with the valid and invalid sublayer statuses and the registered root ID
+   */
+  testAddEsriDynamicMissingSublayerKeepsValidSibling(): Promise<Test<{ validStatus: string; invalidStatus: string; rootLayerId: string }>> {
+    const geoviewLayerId = generateId();
+    const validLayerPath = `${geoviewLayerId}/${TestConstants.CESI_VALID_SUBLAYER_ID}`;
+
+    return this.test(
+      'Test a missing Esri Dynamic sublayer does not prevent a valid sibling from loading',
+      async (test) => {
+        // Pair a known CESI sublayer with a service ID that does not exist to exercise partial failure in one root layer.
+        const gvConfig = EsriDynamic.createGeoviewLayerConfig(
+          geoviewLayerId,
+          'CESI partial sublayer fixture',
+          TestConstants.CESI_MAP_SERVER,
+          false,
+          [{ id: TestConstants.CESI_VALID_SUBLAYER_ID }, { id: TestConstants.CESI_INVALID_SUBLAYER_ID }]
+        );
+        const invalidConfig = gvConfig.listOfLayerEntryConfig.find((entry) => entry.layerId === TestConstants.CESI_INVALID_SUBLAYER_ID);
+        if (!invalidConfig) throw new TestError('The invalid CESI sublayer fixture must be present in the layer config');
+
+        test.addStep('Adding the mixed-validity CESI layer and waiting for the valid sublayer...');
+        const validConfig = await this.addLayerOnMap(test, gvConfig, validLayerPath);
+
+        // The valid config must load even if the invalid sibling completes its failure path later.
+        await whenThisThen(() => invalidConfig.layerStatus === 'error', TestConstants.UI_STATE_TIMEOUT_MS);
+        const rootLayer = this.getMapViewer().layer.getGeoviewLayerByRootId(geoviewLayerId);
+        return {
+          validStatus: validConfig.layerStatus,
+          invalidStatus: invalidConfig.layerStatus,
+          rootLayerId: rootLayer.getGeoviewLayerId(),
+        };
+      },
+      (test, result) => {
+        test.addStep('Verifying the valid sibling loads while the missing sublayer is reported as an error...');
+
+        // A missing child must not prevent the valid CESI sibling or its root layer from being registered.
+        Test.assertIsEqual(result.validStatus, 'loaded');
+        Test.assertIsEqual(result.rootLayerId, geoviewLayerId);
+
+        // The deliberately absent service ID must be isolated as an error rather than silently treated as loaded.
+        Test.assertIsEqual(result.invalidStatus, 'error');
+      },
+      (test) => {
+        // Remove the root after assertions so neither the valid child nor the failed child leaks into parallel tests.
+        this.removeLayerConfigAndAssert(test, geoviewLayerId);
       }
     );
   }
@@ -298,7 +357,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.FOREST_INDUSTRY_LAYER_ID}`;
-    const gvLayerName = 'Esri Feature Forest Industry';
+    const gvLayerName = `Esri Feature Forest Industry ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -314,7 +373,10 @@ export class LayerTester extends GVAbstractTester {
         // Redirect to helper to add the layer to the map and wait
         await this.addLayerOnMap(test, gvConfig, layerPath);
       },
-      undefined,
+      (test, error) => {
+        // The metadata failure must also reach this map's notification panel.
+        return this.#assertLayerErrorNotification(test, error);
+      },
       (test) => {
         // Redirect to helper to clean up and assert
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -447,7 +509,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = `${TestConstants.BAD_URL}/${TestConstants.IMAGE_SERVER_ELEVATION_LAYER_ID}/ImageServer`; // Has to be formatted like this, because we're guessing the layer id with url parsing!
     const layerPath = `${gvLayerId}/${TestConstants.IMAGE_SERVER_ELEVATION_LAYER_ID}`;
-    const gvLayerName = 'Esri Image Elevation';
+    const gvLayerName = `Esri Image Elevation ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -466,7 +528,10 @@ export class LayerTester extends GVAbstractTester {
         // Wait for the layer to be loaded
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test, error) => {
+        // The metadata failure must also reach this map's notification panel.
+        return this.#assertLayerErrorNotification(test, error);
+      },
       (test) => {
         // Redirect to helper to clean up and assert
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -1141,7 +1206,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.DATACUBE_MSI_LAYER_NAME_MSI_OR_MORE}`;
-    const gvLayerName = 'Datacube MSI';
+    const gvLayerName = `Datacube MSI ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -1166,7 +1231,10 @@ export class LayerTester extends GVAbstractTester {
         // Wait for the layer to be loaded
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test, error) => {
+        // The metadata failure must also reach this map's notification panel.
+        return this.#assertLayerErrorNotification(test, error);
+      },
       (test) => {
         // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -1304,7 +1372,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.WORLD_TIMEZONES_WMTS_URL_LAYER_ID}`;
-    const gvLayerName = 'World Timezones WMTS';
+    const gvLayerName = `World Timezones WMTS ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -1326,7 +1394,10 @@ export class LayerTester extends GVAbstractTester {
         // Wait for the layer to be loaded
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test, error) => {
+        // The metadata failure must also reach this map's notification panel.
+        return this.#assertLayerErrorNotification(test, error);
+      },
       (test) => {
         // Redirect to helper to clean up and assert
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -1381,7 +1452,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.XYZ_TILES_OSM_LAYER_ID}`;
-    const gvLayerName = TestConstants.XYZ_TILES_OSM_LAYER_ID;
+    const gvLayerName = `${TestConstants.XYZ_TILES_OSM_LAYER_ID} ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -1400,7 +1471,10 @@ export class LayerTester extends GVAbstractTester {
         // Wait for the layer to be loaded
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test, error) => {
+        // The metadata failure must also reach this map's notification panel.
+        return this.#assertLayerErrorNotification(test, error);
+      },
       (test) => {
         // Redirect to helper to clean up and assert
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -1487,7 +1561,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.VECTOR_TILES_CBMT_3978_LAYER_NAME}`;
-    const gvLayerName = TestConstants.VECTOR_TILES_CBMT_3978_LAYER_NAME;
+    const gvLayerName = `${TestConstants.VECTOR_TILES_CBMT_3978_LAYER_NAME} ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -1506,7 +1580,10 @@ export class LayerTester extends GVAbstractTester {
         // Wait for the layer to be loaded
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test, error) => {
+        // The metadata failure must also reach this map's notification panel.
+        return this.#assertLayerErrorNotification(test, error);
+      },
       (test) => {
         // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -1570,7 +1647,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.GEOMET_URL_CURRENT_COND_LAYER_ID}`;
-    const gvLayerName = 'Current Conditions';
+    const gvLayerName = `Current Conditions ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -1589,7 +1666,10 @@ export class LayerTester extends GVAbstractTester {
         // Wait for the layer to be loaded
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test, error) => {
+        // The metadata failure must also reach this map's notification panel.
+        return this.#assertLayerErrorNotification(test, error);
+      },
       (test) => {
         // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -1723,7 +1803,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.GEOJSON_POLYGONS}`;
-    const gvLayerName = 'Polygons JSON';
+    const gvLayerName = `Polygons JSON ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -1733,7 +1813,7 @@ export class LayerTester extends GVAbstractTester {
         // Create the config
         test.addStep('Creating the GeoView Layer Configuration...');
         const gvConfig = GeoJSON.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.GEOJSON_POLYGONS },
+          { id: TestConstants.GEOJSON_POLYGONS, layerName: gvLayerName },
         ]);
 
         // Redirect to helper to add the layer to the map and wait
@@ -1742,7 +1822,10 @@ export class LayerTester extends GVAbstractTester {
         // Find the layer and wait until its ready
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test) => {
+        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+      },
       (test) => {
         // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -1800,7 +1883,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.GEOTIFF_VEGETATION_FILE}`;
-    const gvLayerName = 'GeoTIFF Vegetation';
+    const gvLayerName = `GeoTIFF Vegetation ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -1810,7 +1893,7 @@ export class LayerTester extends GVAbstractTester {
         // Create the config
         test.addStep('Creating the GeoView Layer Configuration...');
         const gvConfig = GeoTIFF.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.GEOTIFF_VEGETATION_FILE },
+          { id: TestConstants.GEOTIFF_VEGETATION_FILE, layerName: gvLayerName },
         ]);
 
         // Redirect to helper to add the layer to the map and wait
@@ -1819,7 +1902,10 @@ export class LayerTester extends GVAbstractTester {
         // Find the layer and wait until its ready
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test) => {
+        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+      },
       (test) => {
         // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -1884,7 +1970,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.CSV_STATION_LIST_FILE}`;
-    const gvLayerName = 'Station List CSV';
+    const gvLayerName = `Station List CSV ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -1894,7 +1980,7 @@ export class LayerTester extends GVAbstractTester {
         // Create the config
         test.addStep('Creating the GeoView Layer Configuration...');
         const gvConfig = CSV.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.CSV_STATION_LIST_FILE },
+          { id: TestConstants.CSV_STATION_LIST_FILE, layerName: gvLayerName },
         ]);
 
         // Redirect to helper to add the layer to the map and wait
@@ -1903,7 +1989,10 @@ export class LayerTester extends GVAbstractTester {
         // Find the layer and wait until its ready
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test) => {
+        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+      },
       (test) => {
         // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -1966,7 +2055,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.PYGEOAPI_B6RYUVAKK5_LAKES}`;
-    const gvLayerName = TestConstants.PYGEOAPI_B6RYUVAKK5_LAKES;
+    const gvLayerName = `${TestConstants.PYGEOAPI_B6RYUVAKK5_LAKES} ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -1985,7 +2074,10 @@ export class LayerTester extends GVAbstractTester {
         // Wait for the layer to be loaded
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test, error) => {
+        // The metadata failure must also reach this map's notification panel.
+        return this.#assertLayerErrorNotification(test, error);
+      },
       (test) => {
         // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -2043,7 +2135,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.WKB_SOUTH_AFRICA}`;
-    const gvLayerName = TestConstants.WKB_SOUTH_AFRICA;
+    const gvLayerName = `${TestConstants.WKB_SOUTH_AFRICA} ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -2052,7 +2144,9 @@ export class LayerTester extends GVAbstractTester {
       async (test) => {
         // Create the config
         test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = WKB.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [{ id: TestConstants.WKB_SOUTH_AFRICA }]);
+        const gvConfig = WKB.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
+          { id: TestConstants.WKB_SOUTH_AFRICA, layerName: gvLayerName },
+        ]);
 
         // Redirect to helper to add the layer to the map and wait
         await this.addLayerOnMap(test, gvConfig, layerPath);
@@ -2060,7 +2154,10 @@ export class LayerTester extends GVAbstractTester {
         // Wait for the layer to be loaded
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test) => {
+        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+      },
       (test) => {
         // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -2069,6 +2166,93 @@ export class LayerTester extends GVAbstractTester {
   }
 
   // #endregion WKB
+
+  // #region IMAGE STATIC
+
+  /**
+   * Tests an unreachable static image directory.
+   *
+   * @returns A promise resolving with the expected layer status error
+   */
+  testAddImageStaticBadUrl(): Promise<Test<LayerStatusErrorError>> {
+    return this.#testAddImageStaticError(TestConstants.STATIC_IMAGE_BAD_URL, TestConstants.STATIC_IMAGE_FILE);
+  }
+
+  /**
+   * Tests a missing static image file in an otherwise valid directory.
+   *
+   * @returns A promise resolving with the expected layer status error
+   */
+  testAddImageStaticBadFile(): Promise<Test<LayerStatusErrorError>> {
+    return this.#testAddImageStaticError(TestConstants.STATIC_IMAGE_URL, TestConstants.STATIC_IMAGE_BAD_FILE);
+  }
+
+  // #endregion IMAGE STATIC
+
+  // #region GEOCORE NO LAYERS
+
+  /**
+   * Tests adding a GeoCore record that contains no layers.
+   *
+   * @returns A promise resolving with the observed failure state
+   */
+  testAddGeoCoreNoLayers(): Promise<Test<GeoCoreErrorResult>> {
+    const uuid = TestConstants.GEOCORE_NO_LAYERS_UUID;
+    let attempted = false;
+
+    return this.test(
+      'Test adding a GeoCore record with no layers...',
+      async (test) => {
+        const { layerController, layerCreatorController } = this.getControllersRegistry();
+
+        // Avoid removing or confusing the result with a pre-existing layer using the same stable UUID.
+        if (layerController.getGeoviewLayerIds().includes(uuid)) throw new TestError(`GeoCore fixture ${uuid} is already present`);
+
+        // The same error may already be in the notification store from an earlier run.
+        const error = new LayerGeoCoreNoLayersError([uuid]);
+        const message = getLocalizedMessage(this.getMapViewer().getDisplayLanguage(), error.messageKey, error.messageParams);
+        const previousCount =
+          getStoreAppNotifications(this.getMapId()).find((item) => item.notificationType === 'error' && item.message === message)?.count ??
+          0;
+
+        // The controller catches the GeoCore error, reports it, and returns undefined rather than throwing it.
+        test.addStep('Adding the GeoCore record with no layers...');
+        attempted = true;
+        const layer = await layerCreatorController.addGeoviewLayerByGeoCoreUUID(uuid);
+        const notification = await whenThisThen(
+          () =>
+            getStoreAppNotifications(this.getMapId()).find(
+              (item) => item.notificationType === 'error' && item.message === message && item.count > previousCount
+            ),
+          TestConstants.UI_STATE_TIMEOUT_MS
+        );
+
+        return {
+          layerMissing: layer === undefined,
+          notificationCount: notification?.count,
+          previousCount,
+          layerPaths: layerController.getLayerEntryLayerPaths().filter((path) => path === uuid || path.startsWith(`${uuid}/`)),
+          orderedPaths: layerController.getMapLayerOrderPaths().filter((path) => path === uuid || path.startsWith(`${uuid}/`)),
+        };
+      },
+      (test, result) => {
+        // A failed lookup must not leave a layer or its temporary ordering placeholder behind.
+        test.addStep('Verifying the failed GeoCore addition and its notification...');
+        Test.assertIsEqual(result.layerMissing, true);
+        Test.assertIsEqual(result.layerPaths.length, 0);
+        Test.assertIsEqual(result.orderedPaths.length, 0);
+
+        // Require a new notification rather than accepting a stale result from a previous test run.
+        Test.assertIsEqual(result.notificationCount !== undefined && result.notificationCount > result.previousCount, true);
+      },
+      (test) => {
+        // If the remote fixture unexpectedly starts resolving, remove its newly added layer.
+        if (attempted) this.removeLayerConfigAndAssert(test, uuid);
+      }
+    );
+  }
+
+  // #endregion GEOCORE NO LAYERS
 
   // #region KML
 
@@ -2118,7 +2302,7 @@ export class LayerTester extends GVAbstractTester {
     const gvLayerId = generateId();
     const layerUrl = TestConstants.BAD_URL;
     const layerPath = `${gvLayerId}/${TestConstants.KML_TORNADO_FILE}`;
-    const gvLayerName = TestConstants.KML_TORNADO_FILE;
+    const gvLayerName = `${TestConstants.KML_TORNADO_FILE} ${gvLayerId}`;
 
     // Test
     return this.testError(
@@ -2127,7 +2311,9 @@ export class LayerTester extends GVAbstractTester {
       async (test) => {
         // Create the config
         test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = KML.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [{ id: TestConstants.KML_TORNADO_FILE }]);
+        const gvConfig = KML.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
+          { id: TestConstants.KML_TORNADO_FILE, layerName: gvLayerName },
+        ]);
 
         // Redirect to helper to add the layer to the map and wait
         await this.addLayerOnMap(test, gvConfig, layerPath);
@@ -2135,7 +2321,10 @@ export class LayerTester extends GVAbstractTester {
         // Find the layer and wait until its ready
         await this.waitLayerAtLayerPath(test, layerPath);
       },
-      undefined,
+      (test) => {
+        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+      },
       (test) => {
         // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
@@ -2493,6 +2682,8 @@ export class LayerTester extends GVAbstractTester {
 
   // #endregion DOMAIN FIELDS
 
+  // #region LAYER NAME
+
   /**
    * Tests repeated layer renaming through the public LayerApi and synchronization with the legend store and Layers panel.
    *
@@ -2553,6 +2744,8 @@ export class LayerTester extends GVAbstractTester {
       }
     );
   }
+
+  // #endregion LAYER NAME
 
   // #region LAYER VISIBILITY
 
@@ -4370,6 +4563,25 @@ export class LayerTester extends GVAbstractTester {
   // #region PRIVATE METHODS
 
   /**
+   * Verifies that a layer failure reaches the assigned map's notification store.
+   * Bad-URL fixtures use unique names so a notification from an earlier run cannot satisfy this check.
+   *
+   * @param test - The test recording the assertion
+   * @param error - The error whose localized message should be reported
+   */
+  async #assertLayerErrorNotification(test: Test, error: GeoViewError): Promise<void> {
+    test.addStep('Verifying the failed layer error appears in the notification panel...');
+    const expectedMessage = getLocalizedMessage(this.getMapViewer().getDisplayLanguage(), error.messageKey, error.messageParams);
+
+    // Notification delivery is asynchronous, so the failed layer can be observed before its store entry exists.
+    const notification = await whenThisThen(
+      () => getStoreAppNotifications(this.getMapId()).find((item) => item.notificationType === 'error' && item.message === expectedMessage),
+      TestConstants.UI_STATE_TIMEOUT_MS
+    );
+    Test.assertIsEqual(notification?.message, expectedMessage);
+  }
+
+  /**
    * Opens Layers and clicks the fixture's actual visibility control.
    *
    * @param test - The test recording the interaction
@@ -4743,6 +4955,56 @@ export class LayerTester extends GVAbstractTester {
   }
 
   /**
+   * Adds one broken static image and verifies its layer and notification errors.
+   *
+   * @param url - The image directory
+   * @param file - The image filename
+   * @returns A promise resolving with the expected layer status error
+   */
+  #testAddImageStaticError(url: string, file: string): Promise<Test<LayerStatusErrorError>> {
+    const rootId = generateId();
+    const layerName = `Static image ${rootId}`;
+    const layerPath = `${rootId}/${file}`;
+    return this.testError(
+      `Test adding static image with bad URL: ${file}...`,
+      LayerStatusErrorError,
+      async (test) => {
+        // Use the navigator fixture extent with one broken directory or filename.
+        const config = ImageStatic.createGeoviewLayerConfig(rootId, layerName, url, false, [
+          { id: file, layerName, source: { extent: TestConstants.STATIC_IMAGE_EXTENT, projection: 4326 } },
+        ]);
+        await this.addLayerOnMap(test, config, layerPath);
+
+        // Request the source image directly so loading does not depend on the shared map view or render frames.
+        const { layerController } = this.getControllersRegistry();
+        const layer = await layerController.waitForLayerRegistered(layerPath);
+        if (!(layer instanceof GVImageStatic)) throw new TestError('The static image layer was not registered');
+        const source = layer.getOLLayer().getSource();
+        const projection = source?.getProjection();
+        if (!source || !projection) throw new TestError('The static image source or its projection is missing');
+        const image = source.getImage(source.getImageExtent(), 1, 1, projection);
+        if (!image) throw new TestError('The static image source did not return an image');
+        image.load();
+
+        // Wait for the normal source error handler to update the registered layer.
+        const layerConfig = await layerController.waitForLayerConfigRegistered(layerPath);
+        await whenThisThen(() => layerConfig.layerStatus === 'error', 60000);
+
+        // The layer waiter must reject with the same status error used by other file-based negative tests.
+        await this.waitLayerAtLayerPath(test, layerPath);
+      },
+      (test) => {
+        // The user-facing notification describes the image failure rather than the waiter's status error.
+        return this.#assertLayerErrorNotification(test, new LayerImageFailedToLoadError(layerName));
+      },
+      (test) => {
+        // Remove the failed fixture without altering the map view used by parallel tests.
+        this.removeLayerConfigAndAssert(test, rootId);
+      }
+    );
+  }
+
+  /**
    * Captures source coordinates in longitude/latitude and the asynchronously refreshed query result.
    *
    * @param layer - Injected layer to inspect
@@ -4985,6 +5247,15 @@ export class LayerTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Observations of a failed GeoCore addition and its notification. */
+type GeoCoreErrorResult = {
+  layerMissing: boolean;
+  notificationCount: number | undefined;
+  previousCount: number;
+  layerPaths: string[];
+  orderedPaths: string[];
+};
 
 /** Observations of one layer's visibility across the four panels and rendered map. */
 type CrossPanelVisibilitySnapshot = {

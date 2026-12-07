@@ -25,6 +25,7 @@ import {
   getStoreUIFooterBarComponents,
   getStoreUINavBarComponents,
 } from 'geoview-core/core/stores/states/ui-state';
+import { getStoreAppNotifications } from 'geoview-core/core/stores/states/app-state';
 import {
   getStoreDataTableAllFeaturesDataArray,
   getStoreDataTableSelectedLayerPath,
@@ -37,7 +38,7 @@ import {
   getStoreLayerItemVisibility,
 } from 'geoview-core/core/stores/states/layer-state';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
-import { deepMerge, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { deepMerge, getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
 import {
   getStoreMapPointMarkers,
   getStoreMapConfigOverviewMap,
@@ -548,7 +549,7 @@ export class MapConfigTester extends GVAbstractTester {
   }
 
   /**
-   * Test that a panel declared in both appBar and footerBar is kept in the app bar and removed from the footer bar.
+   * Tests panels declared in both bars are kept in the app bar, removed from the footer bar, and reported once.
    *
    * @returns A promise that resolves when the test completes
    */
@@ -557,30 +558,39 @@ export class MapConfigTester extends GVAbstractTester {
 
     // Test
     return this.test(
-      'Test panels declared in both appBar and footerBar are removed from the footer bar',
+      'Test duplicate panels are removed from the footer bar and reported with one warning',
       async (test) => {
-        // Create the mapViewer with 'legend' and 'details' declared in BOTH bars
+        // Include all five panels from the release fixture in both bars to exercise duplicate removal and its warning.
         const mapViewer = await this.#helperCreateMapConfig(test, mapId, {
-          appBar: { tabs: { core: ['geolocator', 'legend', 'details'] } },
-          footerBar: { tabs: { core: ['legend', 'layers', 'details', 'data-table'] } },
+          appBar: { tabs: { core: ['geolocator', 'legend', 'layers', 'details', 'data-table', 'guide'] } },
+          footerBar: { tabs: { core: ['legend', 'layers', 'details', 'data-table', 'guide'] } },
         });
 
         return mapViewer;
       },
       (test) => {
-        // Verify the duplicated panels were removed from the footer bar
+        // Every duplicated panel must be removed from the footer while the non-duplicated default tab remains.
         test.addStep('Verifying duplicated panels removed from footer bar...');
         const footerBarTabs = getStoreUIFooterBarComponents(mapId);
-        Test.assertArrayExcludes(footerBarTabs, 'legend');
-        Test.assertArrayExcludes(footerBarTabs, 'details');
-        Test.assertArrayIncludes(footerBarTabs, 'layers');
-        Test.assertArrayIncludes(footerBarTabs, 'data-table');
+        Test.assertIsArrayLengthEqual(footerBarTabs, 0);
 
-        // Verify the duplicated panels were kept in the app bar
+        // The app bar keeps one instance of each panel, preventing competing copies across the two bars.
         test.addStep('Verifying duplicated panels kept in app bar...');
         const appBarTabs = getStoreUIAppBarComponents(mapId);
         Test.assertArrayIncludes(appBarTabs, 'legend');
+        Test.assertArrayIncludes(appBarTabs, 'layers');
         Test.assertArrayIncludes(appBarTabs, 'details');
+        Test.assertArrayIncludes(appBarTabs, 'data-table');
+        Test.assertArrayIncludes(appBarTabs, 'guide');
+
+        // The config warning must name all removed panels and be the only warning, excluding generic schema feedback.
+        test.addStep('Verifying one duplicate-panel warning and no generic schema warning...');
+        const warnings = getStoreAppNotifications(mapId).filter((notification) => notification.notificationType === 'warning');
+        const expectedMessage = getLocalizedMessage(this.getMapViewer().getDisplayLanguage(), 'warning.config.duplicatedPanels', {
+          panels: 'legend, layers, details, data-table, guide',
+        });
+        Test.assertIsArrayLengthEqual(warnings, 1);
+        Test.assertIsEqual(warnings[0].message, expectedMessage);
       }
     );
   }

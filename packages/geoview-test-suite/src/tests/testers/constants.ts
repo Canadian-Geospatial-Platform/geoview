@@ -77,6 +77,20 @@ export class TestConstants {
   /** Bad url */
   static readonly BAD_URL = 'https://badurl/oops';
 
+  /** Static image fixture shared with the navigator error configurations. */
+  static readonly STATIC_IMAGE_URL =
+    'https://datacube-prod-data-public.s3.ca-central-1.amazonaws.com/store/imagery/aerial/napl/napl-ring-of-fire/';
+  static readonly STATIC_IMAGE_BAD_URL =
+    'https://datacube-prod-data-public.s3.ca-central-1.amazonaws.com/store/imagery/aerial/napl/napl-ring-of-fireERROR/';
+  static readonly STATIC_IMAGE_FILE = 'napl-ring-of-fire-1954-08-07-60k-thumbnail.png';
+  static readonly STATIC_IMAGE_BAD_FILE = 'ERRORnapl-ring-of-fire-1954-08-07-60k-thumbnail.png';
+  static readonly STATIC_IMAGE_EXTENT: [number, number, number, number] = [
+    -87.77486341686723, 51.62285357468582, -84.57727128084842, 53.833354975551075,
+  ];
+
+  /** GeoCore UUID from the navigator's error configuration; the catalog returns no layers. */
+  static readonly GEOCORE_NO_LAYERS_UUID = '1dcd28aa-99da-4f62-b157-15631379b171';
+
   /**
    * Fake url acting like a WMS/WFS url for a GetCapabilities call - the proxy is a good url to use to fake this.
    * Something like https://google.ca will get turned into https://google.ca/?service=WFS&request=GetCapabilities and that's
@@ -512,6 +526,10 @@ export class TestConstants {
   /** CESI */
   static readonly CESI_MAP_SERVER: string = 'https://maps-cartes.ec.gc.ca/arcgis/rest/services/CESI/MapServer';
   static readonly CESI_GROUP_0_LAYER_NAME: string = 'Water quantity';
+  /** Existing CESI sublayer used beside a deliberately missing sublayer in partial-load coverage. */
+  static readonly CESI_VALID_SUBLAYER_ID = '1';
+  /** Non-existent CESI sublayer ID used to verify partial failure does not block valid siblings. */
+  static readonly CESI_INVALID_SUBLAYER_ID = '999';
 
   /** GeoCore record for CESI water quantity and water quality groups. */
   static readonly GEOCORE_CESI_UUID = '5a65ad7c-561a-466a-8375-8d876624df9d';

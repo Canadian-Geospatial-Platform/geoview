@@ -45,7 +45,8 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
       <b>ESRI</b> — Dynamic, Feature, and Image initialization and bad URLs; Dynamic and Feature metadata processing<br/>
       <b>OGC</b> — WMS, WFS, OGC Feature (happy path + bad URL), WMS sublayer configurations, WFS without capabilities, and WMS/WFS LAYERS restrictions<br/>
       <b>File-based</b> — GeoJSON metadata and GeometryCollection configs; CSV, WKB, KML, GeoTIFF; bad URL skip/error expectations<br/>
-      <b>GeoCore</b> — Standalone UUID resolution; Add Layer initialization preserves the selected FeatureServer layer; empty sublayer lists fall back to resolved entries<br/>
+      <b>GeoCore</b> — Standalone UUID resolution; duplicate UUID suffixing; Add Layer initialization preserves the selected FeatureServer layer; empty sublayer lists fall back to resolved entries<br/>
+      <b>Validation</b> — Invalid geoviewLayerType entries are reported and filtered without discarding valid entries<br/>
       <b>Settings</b> — initialSettings cascade to sublayers`;
   }
 
@@ -55,7 +56,7 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 45;
+    return 47;
   }
 
   /**
@@ -207,6 +208,12 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
     const pGeocoreEsriFeature = this.#configTester.testInitGeocoreEsriFeaturePreservesLayerId();
     const pGeocoreMissingOrEmptyEntries = this.#configTester.testGeocoreMissingOrEmptyEntriesFallback();
 
+    // Test duplicate GeoCore UUIDs are disambiguated during config validation.
+    const pDuplicateGeoCoreLayerIds = this.#configTester.testDuplicateGeoCoreLayerIdsAreSuffixed();
+
+    // Test invalid layer types are reported and filtered from an otherwise valid configuration.
+    const pInvalidGeoviewLayerType = this.#configTester.testInvalidGeoviewLayerTypeIsFiltered();
+
     // Test settings cascade to sublayers
     const pSettingsCascadeToSublayers = this.#configTester.testSettingsCascadeToSublayers();
 
@@ -256,6 +263,8 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
       pGeocoreAirborne,
       pGeocoreEsriFeature,
       pGeocoreMissingOrEmptyEntries,
+      pDuplicateGeoCoreLayerIds,
+      pInvalidGeoviewLayerType,
       pSettingsCascadeToSublayers,
     ]);
   }
