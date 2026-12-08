@@ -39,8 +39,8 @@ export function useLayerZoomButtonState(layerPath: string): TypeLayerZoomButtonS
    * Zooms to the layer and records a completed arrival for the current target.
    *
    * @returns A promise that resolves after the zoom and successful-arrival recording
-   * @throws {NoBoundsError} When the layer doesn't have bounds (propagated from `zoomToLayerExtent()`)
-   * @throws {InvalidExtentError} When the extent is invalid (propagated from `zoomToLayerExtent()`)
+   * @throws When the layer doesn't have bounds (propagated from `zoomToLayerExtent()`)
+   * @throws When the extent is invalid (propagated from `zoomToLayerExtent()`)
    */
   const zoomToLayer = useCallback(async (): Promise<void> => {
     const operation = ++operationRef.current;

@@ -36,6 +36,7 @@ _(Config properties, public API methods, event names — affects external consum
 | `getNorthArrowAngle()`                 | Returns `number` instead of `string`                                   | #3544 |
 | `getScaleInfoFromDomElement(mapId)`    | Changed from static to instance method: `getScaleInfoFromDomElement()` | #3580 |
 | `zoomToExtent(extent, options?)`       | New signature: `zoomToExtent(extent, useAnimation, options)`           | #3544 |
+| `zoomToExtent`, `zoomToLonLatExtentOrCoordinate`, `zoomToInitialExtent` | Resolve with `true` when the zoom completes and `false` when it is interrupted (previously resolved with `undefined`) | #3332 |
 | `onMapZoomEnd` / `offMapZoomEnd`       | Renamed to `onMapResolutionChanged` / `offMapResolutionChanged`        | #3544 |
 | `onMapChangeSize` / `offMapChangeSize` | Renamed to `onMapSizeChanged` / `offMapSizeChanged`                    | #3544 |
 
@@ -56,6 +57,7 @@ _(Config properties, public API methods, event names — affects external consum
 | Method                                      | Change                                                                                | PR    |
 | ------------------------------------------- | ------------------------------------------------------------------------------------- | ----- |
 | `zoomToLayerExtent(layerPath, fitOptions?)` | New signature: `zoomToLayerExtent(layerPath, useAnimation, fitOptions?)`              | #3544 |
+| `zoomToLayerExtent(layerPath, useAnimation, fitOptions?)` | Resolves with `true` when the zoom completes and `false` when it is interrupted (previously resolved with `undefined`) | #3332 |
 | `waitForLayerRegistered(layerPath)`         | New signature: `waitForLayerRegistered(layerPath, timeout?)` — added optional timeout | #3562 |
 | `waitForAllLayersStatus(layerStatus)`       | Now `async` (was returning a raw promise chain)                                       | #3562 |
 
@@ -64,6 +66,12 @@ _(Config properties, public API methods, event names — affects external consum
 | Old                                 | New                                   | PR    |
 | ----------------------------------- | ------------------------------------- | ----- |
 | `mapController.setClickCoordinates` | `mapController.performMapClickAction` | #3544 |
+
+### Controller — Zoom Completion Results
+
+| Methods | Change | PR |
+| ------- | ------ | -- |
+| `MapController` zoom methods, `LayerController.zoomToLayerExtent` / `zoomToExtentRestricted`, and `StacBrowserController` zoom methods | Resolve with `true` when the zoom completes and `false` when it is interrupted (previously resolved with `undefined`); callers that ignore the result remain unaffected | #3332 |
 
 ### Type Changes
 
