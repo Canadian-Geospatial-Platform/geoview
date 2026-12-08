@@ -67,7 +67,7 @@ export const getShellSxClasses = (theme: Theme, appHeight: number): SxStyles => 
       boxShadow: `0px 12px 9px -13px ${theme.palette.geoViewColor?.bgColor.darken(0.2, 0.5)}`,
     },
     '.bordered-primary': {
-      border: `1px solid ${theme.palette.geoViewColor?.primary.darken(0.1, 0.9)}`,
+      border: `1px solid ${theme.palette.primary.main}`,
       boxShadow: `0px 12px 9px -13px ${theme.palette.geoViewColor?.bgColor.dark[200]}`,
     },
   },
