@@ -480,10 +480,10 @@ _(Properties added, renamed, or with changed defaults)_
 
 | Metric        | Before | After |
 | ------------- | ------ | ----- |
-| Total tests   | 901    | 975   |
-| Automated (A) | 60     | 84    |
-| Candidate (C) | 169    | 167   |
-| Manual (M)    | 672    | 724   |
+| Total tests   | 901    | 980   |
+| Automated (A) | 60     | 144   |
+| Candidate (C) | 169    | 142   |
+| Manual (M)    | 672    | 694   |
 
 ## Notes for Release Notes Author
 
