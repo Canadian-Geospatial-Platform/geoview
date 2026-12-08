@@ -2007,7 +2007,7 @@ export class ConfigTester extends GVAbstractTester {
    *
    * @returns A promise that resolves with the retained identifiers and captured validation error
    */
-  testInvalidGeoviewLayerTypeIsFiltered(): Promise<Test<{ layerIds: string[]; invalidTypeError: boolean }>> {
+  testInvalidGeoviewLayerTypeIsFiltered(): Promise<Test<{ layerIds: string[]; invalidTypeError: GeoViewError | undefined }>> {
     return this.test(
       'Test an invalid geoviewLayerType is reported and filtered from the map config',
       (test) => {
@@ -2024,20 +2024,20 @@ export class ConfigTester extends GVAbstractTester {
           geoviewLayerName: 'Valid type fixture',
           listOfLayerEntryConfig: [],
         };
-        const errors: unknown[] = [];
+        const errors: GeoViewError[] = [];
 
         test.addStep('Prevalidating one invalid entry beside one valid GeoCore entry...');
         const validatedConfigs = Config.prevalidateGeoviewLayersConfig([invalidConfig, validConfig], (error) => errors.push(error));
         return {
           layerIds: validatedConfigs.map((config) => config.geoviewLayerId),
-          invalidTypeError: errors[0] instanceof LayerInvalidGeoviewLayerTypeError,
+          invalidTypeError: errors[0],
         };
       },
       (test, result) => {
         test.addStep('Verifying validation reports the unsupported type and preserves the valid entry...');
 
         // The invalid entry must be reported rather than silently accepted or substituted.
-        Test.assertIsEqual(result.invalidTypeError, true);
+        Test.assertIsInstance(result.invalidTypeError, LayerInvalidGeoviewLayerTypeError);
 
         // Filtering the invalid type must not discard a valid layer from the same configuration.
         Test.assertIsArrayEqual(result.layerIds, ['valid-geocore-type']);
