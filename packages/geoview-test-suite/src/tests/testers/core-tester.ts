@@ -7,7 +7,9 @@ import type {
   TypeStylesWMS,
 } from 'geoview-core/api/types/layer-schema-types';
 import type { PingResult } from 'geoview-core/core/utils/utilities';
-import { validateAndPingUrl, validateAndPingUrlOGC } from 'geoview-core/core/utils/utilities';
+import { generateId, validateAndPingUrl, validateAndPingUrlOGC } from 'geoview-core/core/utils/utilities';
+import { LayerStatusErrorError } from 'geoview-core/core/exceptions/layer-exceptions';
+import { GeoJSON } from 'geoview-core/geo/layer/geoview-layers/vector/geojson';
 import { ResponseError } from 'geoview-core/core/exceptions/core-exceptions';
 import { EsriRenderer, type EsriUniqueValueRenderer } from 'geoview-core/geo/utils/renderer/esri-renderer';
 import { GeoviewRenderer } from 'geoview-core/geo/utils/renderer/geoview-renderer';
@@ -32,6 +34,66 @@ export class CoreTester extends GVAbstractTester {
    */
   override getName(): string {
     return 'CoreTester';
+  }
+
+  /**
+   * Tests that registration failures reach promise rejection handlers regardless of when a config fails.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testLayerRegistrationErrorRejection(): Promise<Test<unknown[]>> {
+    const { layerController, layerCreatorController } = this.getControllersRegistry();
+
+    // Distinct generated roots keep the two failure scenarios isolated from existing map layers.
+    const configs = ['before.json', 'during.json'].map((layerId) =>
+      GeoJSON.createGeoviewLayerConfig(generateId(), undefined, TestConstants.GEOJSON_METADATA_META, false, [{ id: layerId }])
+    );
+    const creationPromises: Promise<void>[] = [];
+    const abortController = new AbortController();
+
+    // A pre-aborted metadata request produces a real config failure without a network-dependent race.
+    abortController.abort();
+
+    return this.test(
+      'Test layer registration errors reject promises...',
+      async (test): Promise<unknown[]> => {
+        test.addStep('Waiting for a config that already failed...');
+
+        // Let the first aborted creation settle before starting its registration wait.
+        const firstAddition = layerCreatorController.addGeoviewLayer(configs[0], abortController.signal);
+        creationPromises.push(firstAddition.promiseLayerOnMap);
+        await Promise.allSettled([firstAddition.promiseLayerOnMap]);
+        const firstPath = `${configs[0].geoviewLayerId}/before.json`;
+        const alreadyFailed = layerController
+          .waitForLayerRegistered(firstPath, TestConstants.UI_STATE_TIMEOUT_MS)
+          .catch((error: unknown): unknown => error);
+
+        test.addStep('Failing another config while registration is pending...');
+
+        // Start the second wait before its aborted creation settles to cover the pending-wait path.
+        const secondAddition = layerCreatorController.addGeoviewLayer(configs[1], abortController.signal);
+        creationPromises.push(secondAddition.promiseLayerOnMap);
+        const secondPath = `${configs[1].geoviewLayerId}/during.json`;
+        const failsWhileWaiting = layerController
+          .waitForLayerRegistered(secondPath, TestConstants.UI_STATE_TIMEOUT_MS)
+          .catch((error: unknown): unknown => error);
+        return Promise.all([alreadyFailed, failsWhileWaiting]);
+      },
+      (test, result): void => {
+        test.addStep('Verifying both failures reached the promise rejection handlers...');
+
+        // Both failure timings must reject with the layer-status error rather than resolve or time out.
+        Test.assertIsArrayLengthEqual(result, 2);
+        result.forEach((error): void => Test.assertIsInstance(error, LayerStatusErrorError));
+      },
+      async (test): Promise<void> => {
+        test.addStep('Waiting for fixture creation to settle and removing its configurations...');
+
+        // Settle both creations before removing their configs so late work cannot recreate fixture state.
+        await Promise.allSettled(creationPromises);
+        configs.forEach((config): void => this.removeLayerConfigAndAssert(test, config.geoviewLayerId));
+      }
+    );
   }
 
   // #region VALIDATE AND PING URL (SIMPLE)

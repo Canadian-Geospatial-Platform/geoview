@@ -10,6 +10,7 @@ import {
   useStoreLayerAllLayersCollapsedToggle,
   useStoreLayerAreLayersLoading,
   useStoreLayerHasCollapsibleLayersToggle,
+  useStoreLayerHasNonErrorLayersToggle,
 } from '@/core/stores/states/layer-state';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { logger } from '@/core/utils/logger';
@@ -57,6 +58,7 @@ export function ToggleAll({ source, containerType }: ToggleAllProps): JSX.Elemen
   const allLayersCollapsed = useStoreLayerAllLayersCollapsedToggle();
   const layersAreLoading = useStoreLayerAreLayersLoading();
   const hasCollapsibleLayers = useStoreLayerHasCollapsibleLayersToggle();
+  const hasNonErrorLayers = useStoreLayerHasNonErrorLayersToggle();
   const layerController = useLayerController();
 
   /**
@@ -79,7 +81,7 @@ export function ToggleAll({ source, containerType }: ToggleAllProps): JSX.Elemen
   // TO.DOCONT So need something more stable from the state
   return (
     <Box id={`${mapId}-${containerType}-${source}-toggle-all`} sx={memoToggleAllStyles}>
-      {(source === 'legend' || displayState === 'view') && (
+      {hasNonErrorLayers && (source === 'legend' || displayState === 'view') && (
         <Tooltip title={t('toggleAll.showTooltip')} placement="top" describeChild>
           <span>
             <Switch

@@ -702,11 +702,11 @@ _N.B. : Selon différents facteurs, certaines options sont désactivées ou pré
 | Interrupteur                                                                                                                               | Filtrer la carte              | Appliquer les filtres à la carte.                                                                                                                  |
 | Interupteur                                                                                                                                | Afficher/masquer les filtres  | Basculer entre l'affichage et le masquage des filtres de colonnes.                                                                                 |
 | <img src="{{assetsURL}}/img/guide/datatable/filter_clear.svg" alt="Une icône représentant la fonction « Effacer les filters »" />          | Effacer les filters           | Effacer tout les filtres de colonnes de la table.                                                                                                  |
-| <img src="{{assetsURL}}/img/guide/datatable/column_show.svg" alt="Une icône représentant la fonction « Afficher/masquer les colonnes »" /> | Afficher/masquer les colonnes | Choisir les colonnes visibles et épingler des colonnes à gauche ou à droite du tableau.                                                            |
+| <img src="{{assetsURL}}/img/guide/datatable/column_show.svg" alt="Une icône représentant la fonction « Afficher/masquer les colonnes »" /> | Afficher/masquer les colonnes | Choisir les colonnes visibles.                                                                                                                   |
 | <img src="{{assetsURL}}/img/guide/datatable/density.svg" alt="Une icône représentant la fonction « Densité »" />                           | Changer la densité            | Modifier la hauteur des lignes du tableau de données.                                                                                              |
 | <img src="{{assetsURL}}/img/guide/datatable/export.svg" alt="Une icône représentant la fonction « Télécharger »" />                        | Télécharger                   | Télécharger le tableau en format CSV ou GeoJSON. Pourrait échouer sur un appareil mobile en raison des restrictions de téléchargement de fichiers. |
 
-Les trois premières colonnes du tableau de données sont **Icône**, **Zoom** et **Détails**. Les autres colonnes varient selon la couche sélectionnée.
+Les trois premières colonnes du tableau de données sont **Icône**, **Zoom** et **Détails**. Elles restent fixes à gauche lors du défilement horizontal. Les autres colonnes varient selon la couche sélectionnée et ne peuvent pas être épinglées.
 
 En plus de parcourir les données, vous pouvez :
 
@@ -715,7 +715,6 @@ En plus de parcourir les données, vous pouvez :
 
 Cliquez sur l'icône d'actions <img src="{{assetsURL}}/img/guide/datatable/column_action.svg" alt="Une icône représentant la fonction Actions de colonne" /> à côté du titre de colonne pour voir le menu déroulant des actions de colonne :
 
-- Épingler des colonnes à gauche <img src="{{assetsURL}}/img/guide/datatable/pin_left_25.svg" alt="Une icône représentant la fonction Épingler à gauche" /> ou à droite <img src="{{assetsURL}}/img/guide/datatable/pin_right_25.svg" alt="Une icône représentant la fonction Épingler à droite" /> du tableau.
 - Filtrer les colonnes par numéro, texte ou date (si la configuration le permet). Pour effacer les filtres, utiliser <img src="{{assetsURL}}/img/guide/datatable/filter_clear.svg" alt="Une icône représentant la fonction Effacer les filters" />.
 - Afficher ou masquer des colonnes en cliquant sur l'icône _Cacher colonne_ <img src="{{assetsURL}}/img/guide/datatable/column_hide_25.svg" alt="Une icône représentant la fonction Cacher colonne" />.
 - Parcourir le tableau avec le clavier.

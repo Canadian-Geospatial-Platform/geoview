@@ -37,9 +37,22 @@ for automated tests rather than treating the test engine as a normal viewer plug
 For packages without a dedicated public section, inspect their entry point and record verified
 shared behavior in the appropriate public doc before adding a routing link here.
 
+### Time Slider runtime
+
+See the [footer lifecycle contract](../../docs/app/packages/geoview-core-packages.md#1-geoview-time-slider).
+After removal, `removeStoreTimeSliderLayer` must read `getStoreTimeSliderLayers(mapId)` before its empty
+check: Zustand actions replace the slice, so a previously captured state object remains stale.
+Keep tab hiding in `LayerCreatorController`'s removal callback and showing in `TimeSliderController`'s
+registration flow; removing an unrelated layer must not be needed to hide an empty Time Slider (#3796).
+
 ### Swiper runtime
 
 Read [Swiper runtime integration](../../docs/app/packages/geoview-core-packages.md#swiper-runtime-integration).
 Entry points: SwiperController render listeners/registration, LayerSetController pointer-stop gating,
 and swiper component drag cleanup. Verify selected descendant handlers, non-target independence,
 progressive loading, hover hit bands, diagonal drag and resize/unmount restoration.
+
+Activation must update sides even when membership already exists: `addStoreSwiperLayerPath` deduplicates
+`layerPaths` but always writes the resolved side. The interactive settings subscribe to both paths and
+sides; preserve the `interactive` gate rather than exposing controls for static swipers.
+See the [activation contract](../../docs/app/events/controllers.md#swiper-plugin) (#3790).

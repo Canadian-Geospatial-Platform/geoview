@@ -703,11 +703,11 @@ _Note: Some options may not be available or are preselected depending on various
 | Switch                                                                                                                  | Filter map        | Apply filters to the map.                                                                                            |
 | Switch                                                                                                                  | Show/Hide filters | Toggle to show or hide columns filters.                                                                              |
 | <img src="{{assetsURL}}/img/guide/datatable/filter_clear.svg" alt="An icon representing the Clear Filters function" />  | Clear filters     | Clear all data table columns filters.                                                                                |
-| <img src="{{assetsURL}}/img/guide/datatable/column_show.svg" alt="An icon representing the Display Columns function" /> | Show/Hide columns | Allows you to choose which columns you want visible and to pin columns to the left or right of the table.            |
+| <img src="{{assetsURL}}/img/guide/datatable/column_show.svg" alt="An icon representing the Display Columns function" /> | Show/Hide columns | Allows you to choose which columns you want visible.                                                                 |
 | <img src="{{assetsURL}}/img/guide/datatable/density.svg" alt="An icon representing the Density function" />             | Toggle density    | Toggle the height of the rows in the data table.                                                                     |
 | <img src="{{assetsURL}}/img/guide/datatable/export.svg" alt="An icon representing the Download function" />             | Download          | Download data table as CSV or GeoJSON. May not work as intended on mobile due to limitations with downloading files. |
 
-The first three columns of the data table are **Icon**, **Zoom** and **Details**. The remaining columns vary depending on the layer selected.
+The first three columns of the data table are **Icon**, **Zoom** and **Details**. They remain fixed on the left when scrolling horizontally. The remaining columns vary depending on the layer selected and cannot be pinned.
 
 In addition to scrolling data, it is possible to:
 
@@ -716,7 +716,6 @@ In addition to scrolling data, it is possible to:
 
 Click the action icon <img src="{{assetsURL}}/img/guide/datatable/column_action.svg" alt="An icon representing the Column action function" /> beside the column header to show the column action dropdown:
 
-- Pin columns to the left <img src="{{assetsURL}}/img/guide/datatable/pin_left_25.svg" alt="An icon representing the Pin left function" /> or right <img src="{{assetsURL}}/img/guide/datatable/pin_right_25.svg" alt="An icon representing the Pin right function" /> of the table
 - Filter the columns by numerical range, text or date (if the configuration allows it). Clear the filter with <img src="{{assetsURL}}/img/guide/datatable/filter_clear.svg" alt="An icon representing the Clear Filters function" />.
 - Show and/or hide columns by clicking on the _Hide Columns_ icon <img src="{{assetsURL}}/img/guide/datatable/column_hide_25.svg" alt="An icon representing the Column hide function" />
 - Navigate the table using a keyboard

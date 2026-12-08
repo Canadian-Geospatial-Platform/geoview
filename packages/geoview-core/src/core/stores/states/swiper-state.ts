@@ -377,7 +377,7 @@ export const setStoreSwiperOrientation = (mapId: string, orientation: SwipeOrien
 };
 
 /**
- * Adds a single layer path to the swiper in the store, if not already present.
+ * Adds a layer path to the swiper or updates its visible side when already active.
  *
  * @param mapId - The map id.
  * @param layerPath - The layer path to add.
@@ -395,10 +395,10 @@ export const addStoreSwiperLayerPath = (mapId: string, layerPath: string, side: 
 
     // Update the layer data array in the store
     swiperState.actions.setLayerPaths(updatedArray);
-
-    // Store the visible side for this layer path
-    swiperState.actions.setLayerSides({ ...swiperState.layerSides, [layerPath]: side });
   }
+
+  // Side updates also apply to layers that are already active.
+  setStoreSwiperLayerSide(mapId, layerPath, side);
 };
 
 /**
