@@ -194,7 +194,7 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
   const highlightedLayer = useStoreLayerHighlightedLayer();
   const isFocusTrap = useStoreUIActiveTrapGeoView();
   const layerName = useStoreLayerName(layerPath) ?? layerPath;
-  const { isZoomed, zoomToLayer } = useLayerZoomButtonState(layerPath);
+  const { isZoomed, zoomToLayerAndForget } = useLayerZoomButtonState(layerPath);
 
   // Is visibility button disabled?
   const isLayerVisibleCapable = layerControls?.visibility ?? false;
@@ -239,11 +239,9 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
       if (isZoomToLayerDisabled) {
         return;
       }
-      zoomToLayer().catch((error: unknown) => {
-        logger.logPromiseFailed('in zoomToLayerExtent in legend-layer.handleZoomTo', error);
-      });
+      zoomToLayerAndForget();
     },
-    [isZoomToLayerDisabled, zoomToLayer]
+    [isZoomToLayerDisabled, zoomToLayerAndForget]
   );
 
   // #endregion

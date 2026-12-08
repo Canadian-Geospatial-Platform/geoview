@@ -206,7 +206,7 @@ export function LayerDetails(props: LayerDetailsProps): JSX.Element | null {
   const layerSetController = useLayerSetController();
   const timeSliderController = useTimeSliderControllerIfExists();
   const dataTableController = useDataTableController();
-  const { isZoomed, zoomToLayer } = useLayerZoomButtonState(layerPath);
+  const { isZoomed, zoomToLayerAndForget } = useLayerZoomButtonState(layerPath);
 
   // Check if data-table tab exists in footer or appBar
   const hasDataTableTab = footerBarComponents.includes('data-table') || appBarComponents.includes('data-table');
@@ -314,11 +314,8 @@ export function LayerDetails(props: LayerDetailsProps): JSX.Element | null {
     // Full-width app-bar panels must not cover the fitted layer; footer panels stay open.
     if (containerType === 'appBar') uiController.setActiveAppBarTab(TABS.LAYERS, false, false);
 
-    zoomToLayer().catch((error: unknown) => {
-      // Log
-      logger.logPromiseFailed('in zoomToLayerExtent in layer-details.handleZoomTo', error);
-    });
-  }, [isZoomDisabled, containerType, uiController, zoomToLayer]);
+    zoomToLayerAndForget();
+  }, [isZoomDisabled, containerType, uiController, zoomToLayerAndForget]);
 
   /**
    * Handles opening the data table for the layer.
