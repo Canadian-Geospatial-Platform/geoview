@@ -499,8 +499,11 @@ export const generateThemeOptions = ({
 
               '&[data-layer-depth] &:not([data-layer-depth="0"])': {
                 borderRadius: GEOVIEW_SHAPE.borderRadiusNone,
-                border: 'unset',
                 backgroundColor: 'unset',
+                // Flatten nested rows unless selected, so the selection border remains visible.
+                '&:not(.selectedLayer):not(.selected)': {
+                  border: 'unset',
+                },
               },
 
               '& .MuiListItemButton-root:not(.Mui-focusVisible)': {
@@ -509,9 +512,9 @@ export const generateThemeOptions = ({
 
               // for selected layer
               '&.selectedLayer, &.selected': {
-                borderColor: `${theme.palette.primary.main} !important`,
-                borderWidth: '2px !important',
-                borderStyle: 'solid !important',
+                borderColor: theme.palette.primary.main,
+                borderWidth: '2px',
+                borderStyle: 'solid',
               },
               // for handling layer status
               '&.error, &.query-error': {
