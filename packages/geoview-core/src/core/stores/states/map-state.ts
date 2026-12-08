@@ -118,7 +118,7 @@ export interface IMapState {
     ) => void;
     setPointerPosition: (pointerPosition: TypeMapMouseInfo) => void;
     setPointMarkers: (pointMarkers: Record<string, TypePointMarker[]>) => void;
-    setClickCoordinates: (clickCoordinates: TypeMapMouseInfo, clickOrigin?: TypeMapClickOrigin) => void;
+    setClickCoordinates: (clickCoordinates: TypeMapMouseInfo | undefined, clickOrigin?: TypeMapClickOrigin) => void;
     setCurrentBasemapOptions: (basemapOptions: TypeBasemapOptions) => void;
     setFixNorth: (ifFix: boolean) => void;
     setHighlightedFeatures: (highlightedFeatures: TypeFeatureInfoEntry[]) => void;
@@ -511,7 +511,7 @@ export function initializeMapState(set: TypeSetStore, get: TypeGetStore): IMapSt
        * @param clickCoordinates - The click coordinates
        * @param clickOrigin - The query input origin, defaults to other
        */
-      setClickCoordinates: (clickCoordinates: TypeMapMouseInfo, clickOrigin: TypeMapClickOrigin = 'other'): void => {
+      setClickCoordinates: (clickCoordinates: TypeMapMouseInfo | undefined, clickOrigin: TypeMapClickOrigin = 'other'): void => {
         set({
           mapState: {
             ...get().mapState,
@@ -1043,10 +1043,10 @@ export const setStoreMapExtent = (mapId: string, mapExtent: Extent): void => {
   getStoreMapState(mapId).actions.setMapExtent(mapExtent);
 };
 
-/** Sets the click coordinates in the store. */
+/** Sets or clears the click coordinates in the store. */
 export const setStoreMapClickCoordinates = (
   mapId: string,
-  clickCoordinates: TypeMapMouseInfo,
+  clickCoordinates: TypeMapMouseInfo | undefined,
   clickOrigin: TypeMapClickOrigin = 'other'
 ): void => {
   getStoreMapState(mapId).actions.setClickCoordinates(clickCoordinates, clickOrigin);

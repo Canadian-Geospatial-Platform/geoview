@@ -491,15 +491,19 @@ function LegendPanel() {
 
 ### Feature Info Query Flow
 
-Click queries publish their processing state and open Details before querying layers. The browser
-gets a rendering opportunity so the click marker and loading skeleton can appear even before any
-layer returns a feature. Loading feedback uses live state; completed feature lists retain their
-normal batched propagation.
+Click queries publish their processing state and activate Details when configured before querying
+layers. The footer Details tab takes precedence over the app-bar tab; an active Geochart footer
+tab remains active. The browser gets a rendering opportunity so the click marker and loading skeleton
+can appear even before any layer returns a feature. Loading feedback uses live state; completed
+feature lists retain their normal batched propagation. This opportunity does not guarantee that
+the browser has painted.
 
 Point-symbol queries conservatively exclude symbols that cannot reach the click, then use
 OpenLayers' exact hit detector in yielding batches. Hit tolerance and result ordering are preserved.
 Rendering modes requiring the complete map replay, such as text, decluttering and wrapped worlds,
-continue to use the standard map query.
+continue to use the standard map query. Non-point and unsupported point queries also use that
+synchronous fallback, so the yielding point-query optimization does not guarantee responsiveness
+for every vector layer.
 
 Each query owns its cancellation signal, including deferred geometry work. A superseded query
 still settles its own promise and completion event; unfinished entries in that caller's result are

@@ -640,6 +640,8 @@ L'onglet **Détails** se divise en deux sections : une liste de couches à gauch
 5. Si l'élément possède une géométrie appropriée, il sera mis en surbrillance sur la carte
 6. Lors d'une nouvelle requête, la couche précédemment sélectionnée restera sélectionnée si des éléments sont trouvés
 
+Pendant une requête, Détails peut afficher un indicateur de chargement avant les résultats.
+
 _Les couches masquées sur la carte demeurent dans la liste sous un titre **Couches cachées**, affichées en gris et en italique. Sélectionnez l'icône d'œil <img src="{{assetsURL}}/img/guide/footer/eye_not_visible.svg" alt="Une icône représentant la fonction Œil non visible" /> à côté d'une couche cachée pour la rendre à nouveau visible; elle remonte alors vers la liste des couches disponibles._
 
 ### Effacer toutes les surbrillances

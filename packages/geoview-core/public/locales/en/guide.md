@@ -641,6 +641,8 @@ The **Details** tab has two sections: a layer list on the left and feature detai
 5. If the feature has proper geometry, it will be highlighted on the map
 6. When making a new query, the previously selected layer will remain selected if features are found
 
+While a query runs, Details may show a loading indicator before results appear.
+
 _Layers that are hidden on the map stay in the list under a **Hidden layers** heading, shown greyed and in italics. Select the eye icon <img src="{{assetsURL}}/img/guide/footer/eye_not_visible.svg" alt="An icon representing the Eye not visible function" /> next to a hidden layer to make it visible again; it then moves back up to the available list._
 
 ### Clear All Highlights

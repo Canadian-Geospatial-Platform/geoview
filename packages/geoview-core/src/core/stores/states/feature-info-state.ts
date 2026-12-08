@@ -198,6 +198,21 @@ export const useStoreDetailsLayerDataArrayFeature = (): TypeFeatureInfoEntry | u
     (state) => findLayerDataFromLayerDataArray(LAYER_PATH_COORDINATE_INFO, state.detailsState.layerDataArray)?.features?.[0]
   );
 
+/** Gets the live (non-batched) feature info layer data array. */
+export const getStoreDetailsLayerDataArray = (mapId: string): TypeFeatureInfoResultSetEntry[] => getStoreDetailsState(mapId).layerDataArray;
+
+/** Hook that returns the live (non-batched) feature info layer data array. */
+export const useStoreDetailsLayerDataArray = (): TypeFeatureInfoResultSetEntry[] =>
+  useStore(useGeoViewStore(), (state) => state.detailsState.layerDataArray);
+
+/** Gets the batched feature info layer data array. */
+export const getStoreDetailsLayerDataArrayBatch = (mapId: string): TypeFeatureInfoResultSetEntry[] =>
+  getStoreDetailsState(mapId).layerDataArrayBatch;
+
+/** Hook that returns the batched feature info layer data array. */
+export const useStoreDetailsLayerDataArrayBatch = (): TypeFeatureInfoResultSetEntry[] =>
+  useStore(useGeoViewStore(), (state) => state.detailsState.layerDataArrayBatch);
+
 // #endregion STATE GETTERS & HOOKS
 
 // #region STATE GETTERS & HOOKS - OTHERS (no match between getter-hook)
@@ -214,17 +229,13 @@ export const getStoreDetailsFeatures = (mapId: string, layerPath: string): TypeF
   return findLayerDataFromLayerDataArray(layerPath, layerDataArray)?.features;
 };
 
+/** Gets the layer path that bypasses the feature info batch propagation delay. */
+export const getStoreDetailsLayerDataArrayBatchLayerPathBypass = (mapId: string): string =>
+  getStoreDetailsState(mapId).layerDataArrayBatchLayerPathBypass;
+
 /** Hook that returns the list of checked/selected features. */
 export const useStoreDetailsCheckedFeatures = (): TypeFeatureInfoEntry[] =>
   useStore(useGeoViewStore(), (state) => state.detailsState.checkedFeatures);
-
-/** Hook that returns the live (non-batched) feature info layer data array. */
-export const useStoreDetailsLayerDataArray = (): TypeFeatureInfoResultSetEntry[] =>
-  useStore(useGeoViewStore(), (state) => state.detailsState.layerDataArray);
-
-/** Hook that returns the batched feature info layer data array. */
-export const useStoreDetailsLayerDataArrayBatch = (): TypeFeatureInfoResultSetEntry[] =>
-  useStore(useGeoViewStore(), (state) => state.detailsState.layerDataArrayBatch);
 
 /** Hook that returns whether the coordinate info switch is hidden. */
 export const useStoreDetailsHideCoordinateInfoSwitch = (): boolean =>

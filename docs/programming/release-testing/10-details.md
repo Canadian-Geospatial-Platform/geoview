@@ -12,7 +12,7 @@ Details panel queries, feature highlighting, lightbox, coordinate info, and hove
 
 | Test              | Description           | Steps                                                                                         | Expected Result                                                                                        | Auto |
 | ----------------- | --------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---- |
-| Click query       | Feature info shown    | 1. On Map 1, click on a feature on the map                                                    | Details panel opens and shows feature info (field/value table)                                         | M    |
+| Click query, including large CSV (#3789) | Feature info and query feedback | 1. On Map 1, click on a feature on the map<br>2. Open `demos-navigator.html?config=./configs/navigator/demos/29-summary-outfields.json` and wait for Shoreline BC to load<br>3. Zoom to BC and click a Shoreline BC feature with Details closed<br>4. Repeat with Details open and try another UI control while waiting | Details opens and shows feature info (field/value table). For the large CSV, the click marker and loading state appear before results when the query is slow; the UI remains responsive and Details shows the feature when ready | M |
 | Coordinate info   | Coordinates displayed | 1. On Map 1, open Details and enable coordinate info before clicking the map<br>2. Verify latitude/longitude show `-`<br>3. Click on a location and check the coordinate info section | Latitude/Longitude, UTM Zone/Easting/Northing, and NTS Mapsheet update for the clicked location | M    |
 | Multiple features | All features listed   | 1. On Map 1, click on an area with overlapping features from multiple layers                  | All features from all queryable layers are listed in the details panel                                 | M    |
 
@@ -22,6 +22,7 @@ Details panel queries, feature highlighting, lightbox, coordinate info, and hove
 | ----------------- | ------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------- | ---- |
 | Query in progress | Status indicator while querying | 1. On Map 1, click on the map<br>2. Watch the layer list during query | Status indicator shows querying state while layers are being queried | M    |
 | Query complete    | Status updates after query      | 1. On Map 1, wait for the query to complete                           | Status updates to show results or "no results"                       | M    |
+| Loading announcement | Details loading state announced | 1. Enable a screen reader<br>2. On Map 1, click a feature with a slow response while Details is open | The Details loading message is announced while the skeleton is busy, before feature results appear | M |
 
 ## Highlighting
 

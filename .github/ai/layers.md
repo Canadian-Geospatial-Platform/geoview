@@ -50,13 +50,15 @@ Completion events still settle each caller, including `MapViewer.simulateMapClic
 entries in a superseded caller's result are marked `cancelled` without publishing to the store.
 
 The Shoreline BC CSV reproduction in #3789 loads 12,673 **points**, despite the issue describing
-lines. Browser profiling identified OL canvas hit-test readbacks, not formatting/icons, as the
-hotspot. The point-query helper starts from the layer's rendered extent, cooperatively resolves
-styles, and bounds candidates using symbol anchor/size/scale/displacement before replaying OL
+lines. A prior profiling note attributed the hotspot to OL canvas hit-test readbacks rather than
+formatting/icons; verify that attribution with a browser profile. The point-query helper starts
+from the layer's rendered extent, cooperatively resolves styles, and bounds candidates using symbol
+anchor/size/scale/displacement before replaying OL
 builders/executors for exact pixel hits in batches. Expand each executor batch's hit buffer to its
 largest symbol radius: OL otherwise culls source geometries by the layer render buffer before testing
 their rendered pixels. Unsupported styles and wrapped/decluttered replays must retain the standard
-map query; do not replace them with geometry-only proximity tests.
+map query; do not replace them with geometry-only proximity tests. Non-point queries also fall back,
+and feature-info formatting remains synchronous.
 
 ### Metadata URL schemes
 
