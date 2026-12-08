@@ -94,9 +94,9 @@ export abstract class GVAbstractTestSuite extends AbstractTestSuite<GVAbstractTe
   /**
    * Restores the current map's initial extent using the shared test zoom-animation setting.
    *
-   * @returns A promise that resolves when the zoom completes
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    */
-  zoomToInitialExtent(): Promise<void> {
+  zoomToInitialExtent(): Promise<boolean> {
     this.addStep('Zooming back to initial extent before continuing the tests...');
     return this.getControllersRegistry().mapController.zoomToInitialExtent(TestConstants.USE_ZOOM_ANIMATION);
   }

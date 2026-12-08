@@ -696,7 +696,7 @@ export class DetailsTester extends GVAbstractTester {
         };
 
         // Zooms far out so the bounded zoom-in policy is exercised
-        const zoomOut = (): Promise<void> =>
+        const zoomOut = (): Promise<boolean> =>
           mapController.zoomToExtent([cx - 3000000, cy - 3000000, cx + 3000000, cy + 3000000], false, fitOptions);
 
         // Five spatially distinct points

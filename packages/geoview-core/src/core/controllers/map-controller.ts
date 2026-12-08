@@ -387,10 +387,10 @@ export class MapController extends AbstractMapViewerController {
    * @param extent - The extent to zoom to (in map projection)
    * @param useAnimation - Indicates if a zoom animation should be used, default: true
    * @param fitOptions - Optional fit options for the zoom
-   * @returns A promise that resolves when the zoom animation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    * @throws {InvalidExtentError} When the extent is invalid
    */
-  zoomToExtent(extent: Extent, useAnimation = true, options?: GVFitOptions): Promise<void> {
+  zoomToExtent(extent: Extent, useAnimation = true, options?: GVFitOptions): Promise<boolean> {
     // Redirect to the MapViewer
     return this.getMapViewer().zoomToExtent(extent, useAnimation, options);
   }
@@ -429,9 +429,9 @@ export class MapController extends AbstractMapViewerController {
    * Returns to initial view state of map using config.
    *
    * @param useAnimation - Indicates if a zoom animation should be used, default: true
-   * @returns A promise that resolves when the zoom animation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    */
-  async zoomToInitialExtent(useAnimation = true): Promise<void> {
+  async zoomToInitialExtent(useAnimation = true): Promise<boolean> {
     // Get the map id
     const mapId = this.getMapId();
 
@@ -484,9 +484,9 @@ export class MapController extends AbstractMapViewerController {
    * Zooms to geolocation position provided.
    *
    * @param position - lon/lat position to zoom to
-   * @returns A promise that resolves when the zoom animation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    */
-  zoomToMyLocation(position: GeolocationPosition): Promise<void> {
+  zoomToMyLocation(position: GeolocationPosition): Promise<boolean> {
     const coord: Coordinate = [position.coords.longitude, position.coords.latitude];
     const projectedCoords = Projection.transformPoints(
       [coord],
@@ -536,9 +536,9 @@ export class MapController extends AbstractMapViewerController {
    * @param extent - The extent or coordinate to zoom to
    * @param useAnimation - Indicates if a zoom animation should be used, default: true
    * @param options - Optional options to configure the zoomToExtent
-   * @returns A promise that resolves when the zoom operation completes
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    */
-  zoomToLonLatExtentOrCoordinate(extent: Extent | Coordinate, useAnimation = true, options?: GVFitOptions): Promise<void> {
+  zoomToLonLatExtentOrCoordinate(extent: Extent | Coordinate, useAnimation = true, options?: GVFitOptions): Promise<boolean> {
     // Redirect to the MapViewer
     return this.getMapViewer().zoomToLonLatExtentOrCoordinate(extent, useAnimation, options);
   }
