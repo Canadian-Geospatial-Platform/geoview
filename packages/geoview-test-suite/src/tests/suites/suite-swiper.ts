@@ -49,7 +49,8 @@ export class GVTestSuiteSwiper extends GVAbstractTestSuite {
       <b>Registration</b> — Progressive layer registration<br/>
       <b>Persistence</b> — Exported configuration preserves settings<br/>
       <b>Hover</b> — Suppression over the bar/handle<br/>
-      <b>Settings</b> — Settings control visibility`;
+      <b>Settings</b> — Settings control visibility<br/>
+      <b>Activation sides</b> — Default and repeated activation sides stay synchronized with interactive settings in both orientations`;
   }
 
   /**
@@ -58,7 +59,7 @@ export class GVTestSuiteSwiper extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 7;
+    return 8;
   }
 
   /**
@@ -98,6 +99,7 @@ export class GVTestSuiteSwiper extends GVAbstractTestSuite {
     await this.#swiperTester.testSwiperConfigPersistence();
     await this.#swiperTester.testSwiperHoverSuppression();
     await this.#swiperTester.testSwiperSettingsGating();
+    await this.#swiperTester.testSwiperActivationSides();
 
     return;
   }

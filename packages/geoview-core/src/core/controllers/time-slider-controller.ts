@@ -3,6 +3,7 @@ import type { ControllerRegistry } from '@/core/controllers/base/controller-regi
 import {
   addStoreTimeSliderLayer,
   getStoreTimeSliderLayer,
+  getStoreTimeSliderLayers,
   isStoreTimeSliderInitialized,
   setStoreTimeSliderDelay,
   setStoreTimeSliderDisplayDateFormat,
@@ -52,13 +53,21 @@ export class TimeSliderController extends AbstractMapViewerController {
   // #region PUBLIC METHODS
 
   /**
-   * Sets the selected layer path in the time-slider panel.
+   * Selects the slider backing a layer, resolving additional paths to their main slider entry.
    *
    * @param layerPath - The layer path to select
    */
   setSelectedLayerPathTimeSlider(layerPath: string): void {
+    const layers = getStoreTimeSliderLayers(this.getMapId());
+    const mainLayerPath =
+      layerPath && !layers[layerPath]?.isMainLayerPath
+        ? Object.entries(layers).find(
+            ([, layer]): boolean => layer.isMainLayerPath && layer.additionalLayerpaths?.includes(layerPath) === true
+          )?.[0]
+        : undefined;
+
     // Save in the store
-    setStoreTimeSliderSelectedLayerPath(this.getMapId(), layerPath);
+    setStoreTimeSliderSelectedLayerPath(this.getMapId(), mainLayerPath ?? layerPath);
   }
 
   /**

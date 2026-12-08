@@ -1080,6 +1080,16 @@ export const useStoreLayerAllLayersVisibleToggle = (): boolean =>
   );
 
 /**
+ * Selects whether any legend layer is not in an error state.
+ *
+ * @returns True when the visibility toggle has a non-error layer to control
+ */
+export const useStoreLayerHasNonErrorLayersToggle = (): boolean =>
+  useStore(useGeoViewStore(), (state) =>
+    Object.values(utilFindAllLayers(state.layerState.legendLayers)).some((layer): boolean => layer.layerStatus !== 'error')
+  );
+
+/**
  * Returns whether a layer is effectively hidden on the map (parent hidden, out of range, or not visible).
  *
  * @param mapId - The map identifier
@@ -2162,9 +2172,9 @@ export const setStoreLayerTextVisibility = (mapId: string, layerPath: string, te
  * Sets the selected layer path in the layers tab.
  *
  * @param mapId - The map identifier
- * @param layerPath - The layer path to select
+ * @param layerPath - The layer path to select, or undefined to clear the selection
  */
-export const setStoreLayerSelectedLayersTabLayer = (mapId: string, layerPath: string): void => {
+export const setStoreLayerSelectedLayersTabLayer = (mapId: string, layerPath: string | undefined): void => {
   // Save in store
   getStoreLayerState(mapId).actions.setSelectedLayerPath(layerPath);
 };

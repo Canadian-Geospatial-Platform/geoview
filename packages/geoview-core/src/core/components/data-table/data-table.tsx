@@ -1207,6 +1207,7 @@ function DataTable({
       sx: memoSxClasses.tableHead,
     },
     defaultColumn: {
+      enablePinning: false,
       muiFilterTextFieldProps: ({ column, rangeFilterIndex }) => {
         const filterValue = column.getFilterValue();
         const boundValue = Array.isArray(filterValue) ? filterValue[rangeFilterIndex ?? 0] : filterValue;
