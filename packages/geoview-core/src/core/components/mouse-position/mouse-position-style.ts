@@ -18,16 +18,11 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     ...ellipsisOverflow,
     alignItems: 'center',
     width: 'auto',
-    backgroundColor: 'transparent !important',
     height: 'inherit !important',
     color: theme.palette.text.primary,
     lineHeight: 1.5,
     minHeight: '33px',
     paddingBlock: theme.spacing(0.25),
-    ':hover': {
-      backgroundColor: 'transparent !important',
-      color: theme.palette.geoViewColor?.bgColor.dark[750],
-    },
     '&.Mui-focusVisible': {
       outlineOffset: '0',
       boxShadow: 'none',
