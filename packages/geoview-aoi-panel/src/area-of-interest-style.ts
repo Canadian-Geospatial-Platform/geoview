@@ -51,8 +51,8 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     '& .aoiCardTitle': {
       display: 'flex',
       alignItems: 'center',
-      backgroundColor: theme.palette.geoViewColor?.grey.dark[900],
-      color: theme.palette.geoViewColor?.grey.light[900],
+      backgroundColor: theme.palette.inverseContent?.surface ?? theme.palette.grey[900],
+      color: theme.palette.inverseContent?.text ?? theme.palette.common.white,
       fontSize: theme.typography.body2.fontSize,
       fontWeight: theme.typography.fontWeightRegular,
       padding: theme.spacing(0, 1.5),
