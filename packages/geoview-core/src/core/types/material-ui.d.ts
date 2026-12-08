@@ -1,6 +1,7 @@
 import type { ComponentsVariants, ComponentsOverrides, ComponentsProps } from '@mui/material';
 import type { CSSProperties } from 'react';
 import type { IGeoViewColors, IGeoViewFontSizes, IGeoViewSpacingAndSizing } from '@/ui/style/types';
+import type { TableRowColors } from '@/ui/style/table-row-colors';
 
 /** MUI theme augmentation. See https://material-ui.com/guides/typescript/ */
 
@@ -70,6 +71,7 @@ declare module '@mui/material/styles/createPalette' {
     inverseContent?: { surface: string; text: string };
     layerVisibility?: { checked: string; unchecked: string };
     surface?: { low: string; high: string };
+    tableRows?: TableRowColors;
     // GV No theme when this UI component is used by external component (e.g. GeoChart). All geoViewColor and geoViewFontSize properties need to have the "?" to support when no theme are set (no map).
     geoViewColor?: IGeoViewColors;
     /** @deprecated Read sizes from the owning map's theme.typography instead. */
@@ -81,6 +83,7 @@ declare module '@mui/material/styles/createPalette' {
     inverseContent?: { surface?: string; text?: string };
     layerVisibility?: { checked?: string; unchecked?: string };
     surface?: { low?: string; high?: string };
+    tableRows?: Partial<TableRowColors>;
     // GV No theme when this UI component is used by external component (e.g. GeoChart). All geoViewColor and geoViewFontSize properties need to have the "?" to support when no theme are set (no map).
     geoViewColor?: IGeoViewColors;
     /** @deprecated Configure sizes through scale-key typography overrides instead. */
