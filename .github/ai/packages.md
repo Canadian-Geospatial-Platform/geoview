@@ -45,6 +45,15 @@ check: Zustand actions replace the slice, so a previously captured state object 
 Keep tab hiding in `LayerCreatorController`'s removal callback and showing in `TimeSliderController`'s
 registration flow; removing an unrelated layer must not be needed to hide an empty Time Slider (#3796).
 
+### Drawer runtime
+
+Public contract: [Measurements and History](../../docs/app/packages/geoview-core-packages.md#measurements-and-history).
+
+- History snapshots omit measurement overlays; removal detaches them from the map, and updates reuse an already-registered overlay (#3772).
+- `DrawerStyle`, `DrawerText`, and `DrawerIcon` must retain their subclasses and independent metadata when cloned for history (#3772).
+- Drawer measurements use the current map projection; see [measurement projection switches](map-architecture.md#measurement-geometries-and-projection-switches).
+- Text completion in `OLTransform` differs by input: a map click outside the text applies changes before clearing selection; Enter applies changes without deselecting, whereas Esc cancels pending text edits and clears selection. Keep the EN/FR mouse and keyboard hints distinct; see [text entry](../../docs/app/packages/geoview-core-packages.md#drawing-with-crosshairs).
+
 ### Swiper runtime
 
 Read [Swiper runtime integration](../../docs/app/packages/geoview-core-packages.md#swiper-runtime-integration).

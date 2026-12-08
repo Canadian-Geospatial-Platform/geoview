@@ -113,6 +113,8 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testValidateAndPingUrlWmsService`      | test      | Test validateAndPingUrl with a WMS service URL...                                     |
 | `testGeometryCollectionLegendStyles`    | test      | Test GeometryCollection legend style generation...                                    |
 | `testEsriPictureFillLegendStyles`       | test      | Test ESRI picture fill legend style generation...                                     |
+| `testDrawerStyleHistoryClone`           | test      | Test Drawer history clones preserve drawing styles...                                 |
+| `testStarSketchUndoGeometry`            | test      | Test Star sketch geometry survives undoing its first point...                         |
 | `testWfsStyleWithTextOnlyRule`          | test      | Test WFS SLD conversion with a text-only rule...                                      |
 | `testProxyGetWMSServiceMetadata`        | test      | Test GeoUtilities.getWMSServiceMetadata with Forest Burn (proxy fallback)...          |
 | `testProxyGetWMSServiceMetadataBadUrl`  | testError | Test GeoUtilities.getWMSServiceMetadata with bad URL...                               |
@@ -348,6 +350,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | 13  | `testReadFeaturesFromGeoJSONEmbeddedCRSPrecedence` | test | Test embedded GeoJSON CRS overrides a conflicting source projection...                         |
 | 14  | `testReadFeaturesFromEsriJSONProjectionObject`     | test | Test EsriJSON reader accepts an OpenLayers source projection...                                |
 | 15  | `testGeodesicMeasuresAcrossProjections`            | test | Test GeoUtilities.getLength(), getArea() and calculateDistance() are projection independent... |
+| 16  | `testGeometryMeasurementLabelSanitization`         | test | Test geometry measurement labels sanitize HTML and preserve canvas text...                    |
 
 #### 1.3.4 UtilitiesProjectionTester
 

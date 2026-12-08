@@ -107,7 +107,7 @@
     "focusMap": "Appuyez sur Ctrl+M pour focaliser la carte.",
     "mouse": {
       "point": "Cliquez pour placer un point.",
-      "text": "Cliquez pour placer du texte.",
+      "text": "Cliquez pour placer du texte, puis saisissez votre texte. Appuyez sur Maj.+Entrée pour ajouter une ligne. Cliquez sur la carte en dehors du texte pour appliquer vos modifications et terminer l'élément. Il n'est pas nécessaire d'appuyer sur Entrée.",
       "center": "Cliquez pour définir le centre.",
       "radius": "Cliquez pour définir la taille et terminer. Appuyez sur Échap pour annuler.",
       "firstCorner": "Cliquez pour définir le premier coin.",
@@ -118,7 +118,7 @@
     },
     "keyboard": {
       "point": "Appuyez sur Entrée ou Espace pour placer un point au pointeur en croix.",
-      "text": "Appuyez sur Entrée ou Espace pour placer du texte au pointeur en croix.",
+      "text": "Appuyez sur Entrée ou Espace pour placer du texte au pointeur en croix, puis saisissez votre texte. Appuyez sur Maj.+Entrée pour ajouter une ligne. Appuyez sur Entrée pour terminer la saisie (vous pouvez ensuite déplacer ou redimensionner le texte), puis sur Échap pour terminer l'élément. Échap avant Entrée conserve le texte par défaut.",
       "center": "Appuyez sur Entrée ou Espace pour définir le centre au pointeur en croix.",
       "radius": "Déplacez le pointeur en croix, puis appuyez sur Entrée ou Espace pour définir la taille et terminer. Appuyez sur Échap pour annuler.",
       "firstCorner": "Appuyez sur Entrée ou Espace pour définir le premier coin au pointeur en croix.",

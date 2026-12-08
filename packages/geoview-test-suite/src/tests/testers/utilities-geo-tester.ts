@@ -548,6 +548,55 @@ export class UtilitiesGeoTester extends GVAbstractTester {
   }
 
   // #endregion
+
+  // #region formatGeometryMeasurementLabel()
+
+  /**
+   * Tests that measurement HTML rejects executable content while preserving units and canvas labels.
+   *
+   * @returns The sanitized HTML and canvas labels
+   */
+  testGeometryMeasurementLabelSanitization(): Promise<Test<string[]>> {
+    return this.test(
+      'Test geometry measurement labels sanitize HTML and preserve canvas text...',
+      (test): string[] => {
+        test.addStep('Formatting untrusted HTML measurements and localized display values...');
+
+        // Cover scripts in both fields and an event handler on otherwise permitted superscript markup.
+        const untrusted = {
+          length: '12 m<script>alert("length")</script>',
+          area: '3 m<sup onclick="alert(1)">2</sup><script>alert("area")</script>',
+          anchor: [0, 0],
+        };
+
+        // Formatted French values must keep their decimal commas and squared units in both output modes.
+        const localized = { length: '12,5 m', area: '3,25 m<sup>2</sup>', anchor: [0, 0] };
+
+        // Omit area in the first case to exercise the separate line-only HTML return path.
+        return [
+          GeoUtilities.formatGeometryMeasurementLabel({ length: untrusted.length, anchor: untrusted.anchor }, false),
+          GeoUtilities.formatGeometryMeasurementLabel(untrusted, false),
+          GeoUtilities.formatGeometryMeasurementLabel(localized, false),
+          GeoUtilities.formatGeometryMeasurementLabel(localized, true),
+        ];
+      },
+      (test, result): void => {
+        test.addStep('Verifying executable content is removed from line and area HTML...');
+
+        // Scripts and event handlers must not survive, but the line break and squared unit must remain.
+        Test.assertIsEqual(result[0], '12 m');
+        Test.assertIsEqual(result[1], '12 m<br />3 m<sup>2</sup>');
+
+        test.addStep('Verifying localized HTML and canvas formatting remain intact...');
+
+        // Sanitization must preserve display values, while canvas output still uses a newline and Unicode superscript.
+        Test.assertIsEqual(result[2], '12,5 m<br />3,25 m<sup>2</sup>');
+        Test.assertIsEqual(result[3], '12,5 m\n3,25 m²');
+      }
+    );
+  }
+
+  // #endregion
 }
 
 // #region TYPES AND INTERFACES

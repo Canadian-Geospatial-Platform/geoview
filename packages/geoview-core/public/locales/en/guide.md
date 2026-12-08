@@ -54,7 +54,7 @@ Depending on the viewer configuration, the map's bottom right corner contains th
 | <img src="{{assetsURL}}/img/guide/navigation/home.svg" alt="An icon representing the Initial extent function" />          | Zoom to initial extent | Zoom and pan map such that initial extent is visible.                                                                                                                                                                                                                 |
 | <img src="{{assetsURL}}/img/guide/navigation/measure.svg" alt="An icon representing the Measure function" />              | Measure                | Measure distances and areas on the map. Toggle between distance (line) and area (polygon) modes. See [Measure](#measure) for mouse and keyboard instructions.                                                                                                         |
 | <img src="{{assetsURL}}/img/guide/navigation/basemapSelect.svg" alt="An icon representing the Change Basemap function" /> | Change Basemap         | Change the basemap.                                                                                                                                                                                                                                                   |
-| <img src="{{assetsURL}}/img/guide/navigation/projection.svg" alt="An icon representing the Change Projection function" /> | Change Projection      | Change the map projection between Web Mercator, LCC and North Pole LAEA Canada.                                                                                                                                                                                                               |
+| <img src="{{assetsURL}}/img/guide/navigation/projection.svg" alt="An icon representing the Change Projection function" /> | Change Projection      | Change the map projection between Web Mercator, LCC and North Pole LAEA Canada.                                                                                                                                                                                       |
 
 You can also pan the map by using your left, right, up and down arrow keys, or by click-holding on the map and dragging. Using the mouse scroll wheel while hovering over the map will zoom the map in/out.
 
@@ -157,16 +157,16 @@ When the drawer package is enabled, drawing and geometry editing tools become av
 
 ## Drawing Mode
 
-Activate drawing mode by clicking the **Draw** button in the navigation bar or pressing **Alt+D**. Select a geometry type, then:
+Activate drawing mode by clicking the **Draw** button in the navigation bar or, when shortcuts are enabled, pressing **D**. Select a geometry type, then:
 
 An on-map hint explains the steps for every geometry, including the second coordinate for circles, rectangles, and stars. With keyboard navigation enabled, the hint shows the keyboard steps, starting with **Ctrl+M** to focus the map.
 
-- **Mouse**: Click on the map to place vertices. Double-click to finish multi-vertex geometries (lines, polygons). After the first click, you can also press **Enter** or **Spacebar** to place a vertex at the mouse pointer, and **Shift+Enter** or **Shift+Spacebar** to finish.
+- **Mouse**: Click on the map to place vertices. Double-click to finish multi-vertex geometries (lines, polygons). After the first click, you can also press **Enter** or **Spacebar** to place a vertex at the mouse pointer, and **Shift+Enter** or **Shift+Spacebar** to finish. For **Text**, click to place it, then type your text; press **Shift+Enter** to add a line. Click on the map outside the text to apply your changes and finish the feature; you do not need to press **Enter**.
 - **Crosshair** (keyboard navigation): Press **Enter** or **Spacebar** to place a vertex at the crosshair position. Press **Shift+Enter** or **Shift+Spacebar** to finish the geometry.
 
 ## Editing Mode
 
-Activate editing mode by clicking the **Edit** button or pressing **Alt+E**. In editing mode:
+Activate editing mode by clicking the **Edit** button or, when shortcuts are enabled, pressing **E**. In editing mode:
 
 An on-map hint explains how to select a geometry and use its editing handles.
 
@@ -212,7 +212,8 @@ When the crosshair is active, the drawing tools provide enhanced keyboard contro
 
 - **LineString, Polygon**: Press **Enter**/**Spacebar** for each vertex, then **Shift+Enter**/**Shift+Spacebar** to finish.
 - **Circle, Rectangle, Star**: Press **Enter**/**Spacebar** to set the first coordinate (center or corner). A marker appears. Press **Enter**/**Spacebar** again to set the second coordinate, completing the geometry automatically.
-- **Point, Text**: Press **Enter**/**Spacebar** once to place the feature.
+- **Point**: Press **Enter**/**Spacebar** once to place the feature.
+- **Text**: Press **Enter**/**Spacebar** to place the text and open its editor. Type your text and press **Shift+Enter** to add a line. Press **Enter** to finish entering the text (you can then move or resize it), then **Esc** to finish the feature. Pressing **Esc** before **Enter** keeps the default text.
 - **Text features**: Default to horizontal orientation when created via keyboard.
 
 Press **Esc** to cancel a sketch or a pending first coordinate. Press **Esc** again, with nothing left to cancel, to return focus to the **Toggle Drawing** button.

@@ -9,7 +9,7 @@ export interface DrawerTextOptions extends TextOptions {
   text: string | string[] | undefined;
 
   /** The fill style for the text */
-  fill: Fill;
+  fill: Fill | null;
 
   /** The stroke (outline) style for the text */
   stroke?: Stroke;
@@ -66,6 +66,44 @@ export class DrawerText extends Text {
     this.#italic = italic || false;
     this.#size = size || DrawerText.BASE_TEXT_SIZE;
     this.#fontFamily = fontFamily || 'sans-serif';
+  }
+
+  /**
+   * Clones the text style without losing Drawer formatting metadata.
+   *
+   * @returns An independent DrawerText instance
+   */
+  override clone(): DrawerText {
+    const text = this.getText();
+    const scale = this.getScale();
+    const clone = new DrawerText({
+      text: Array.isArray(text) ? text.slice() : text,
+      fill: this.getFill()?.clone() ?? null,
+      stroke: this.getStroke()?.clone(),
+      bold: this.#bold,
+      italic: this.#italic,
+      size: this.#size,
+      fontFamily: this.#fontFamily,
+      placement: this.getPlacement(),
+      repeat: this.getRepeat(),
+      maxAngle: this.getMaxAngle(),
+      overflow: this.getOverflow(),
+      rotation: this.getRotation(),
+      rotateWithView: this.getRotateWithView(),
+      keepUpright: this.getKeepUpright(),
+      scale: Array.isArray(scale) ? scale.slice() : scale,
+      textAlign: this.getTextAlign(),
+      justify: this.getJustify(),
+      textBaseline: this.getTextBaseline(),
+      offsetX: this.getOffsetX(),
+      offsetY: this.getOffsetY(),
+      backgroundFill: this.getBackgroundFill()?.clone(),
+      backgroundStroke: this.getBackgroundStroke()?.clone(),
+      padding: this.getPadding()?.slice(),
+      declutterMode: this.getDeclutterMode(),
+    });
+    clone.setFont(this.getFont());
+    return clone;
   }
 
   /**

@@ -123,7 +123,7 @@ export function Map(props: MapProps): JSX.Element {
       // Only handle shortcuts while focus is within this specific map instance.
       if (!activeElement) return;
 
-      const isMapFocusShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'm' && !event.shiftKey;
+      const isMapFocusShortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'm' && !event.shiftKey && !event.altKey;
 
       if (isMapFocusShortcut) {
         // Reserve the shortcut in this viewer whether it acts or is blocked: macOS maps Ctrl+M to Return,
