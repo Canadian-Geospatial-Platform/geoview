@@ -716,10 +716,10 @@ export class LayerApi {
    * @param layerPath - The path of the layer to zoom to
    * @param useAnimation - Indicates if a zoom animation should be used, default: true
    * @param fitOptions - Optional fit options for zooming
-   * @returns A promise that resolves when the zoom operation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    * @throws {NoBoundsError} When the layer doesn't have bounds
    */
-  zoomToLayerExtent(layerPath: string, useAnimation = true, fitOptions?: GVFitOptions): Promise<void> {
+  zoomToLayerExtent(layerPath: string, useAnimation = true, fitOptions?: GVFitOptions): Promise<boolean> {
     // Redirect to controller
     return this.#controllers.layerController.zoomToLayerExtent(layerPath, useAnimation, fitOptions);
   }

@@ -795,10 +795,10 @@ export class LayerController extends AbstractMapViewerController {
    * @param layerPath - The path of the layer to zoom to
    * @param useAnimation - Optional flag indicating if a zoom animation should be used
    * @param fitOptions - Optional fit options to configure the zoom
-   * @returns A promise that resolves when the zoom animation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    * @throws {NoBoundsError} When the layer doesn't have bounds
    */
-  zoomToLayerExtent(layerPath: string, useAnimation = true, fitOptions?: GVFitOptions): Promise<void> {
+  zoomToLayerExtent(layerPath: string, useAnimation = true, fitOptions?: GVFitOptions): Promise<boolean> {
     // Get the layer bounds
     const bounds = getStoreLayerBounds(this.getMapId(), layerPath);
 
@@ -924,9 +924,9 @@ export class LayerController extends AbstractMapViewerController {
    * @param extent - The extent to zoom to (in current map projection)
    * @param useAnimation - Optional flag indicating if a zoom animation should be used
    * @param fitOptions - Optional fit options to merge scale constraints into
-   * @returns A promise that resolves when the zoom animation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    */
-  zoomToExtentRestricted(layerPath: string, extent: Extent, useAnimation = true, fitOptions?: GVFitOptions): Promise<void> {
+  zoomToExtentRestricted(layerPath: string, extent: Extent, useAnimation = true, fitOptions?: GVFitOptions): Promise<boolean> {
     // Resolve the effective, buffered scale limits so zooming remains within the layer's usable visibility range.
     const { maxScaleZoomAt, minScaleZoomAt } = MapViewer.computeEffectiveLayerScales(
       this.getMapViewer(),
@@ -962,7 +962,7 @@ export class LayerController extends AbstractMapViewerController {
         // A normal fit would zoom out too far, so animate directly to the maximum allowed resolution instead.
         const center = getCenter(extent);
         const duration = useAnimation ? (theFitOptions.duration ?? OL_ZOOM_DURATION) : 0;
-        return new Promise<void>((resolve) => {
+        return new Promise<boolean>((resolve) => {
           this.getMapViewer()
             .getView()
             .animate({ center, resolution: maxResolution, duration }, (complete) => {
@@ -971,7 +971,7 @@ export class LayerController extends AbstractMapViewerController {
                 .waitForRender()
                 .then(() => {
                   theFitOptions.callback?.(complete);
-                  resolve();
+                  resolve(complete);
                 })
                 .catch((error: unknown) => {
                   logger.logPromiseFailed('waitForRender in zoomToExtentRestricted maxResolution clamp', error);

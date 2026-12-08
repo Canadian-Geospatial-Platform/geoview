@@ -34,10 +34,10 @@ import type { TypeLegendItem } from '@/core/components/layers/types';
 import { getSxClasses } from './legend-styles';
 import { logger } from '@/core/utils/logger';
 import { useNavigateToTab } from '@/core/components/common/hooks/use-navigate-to-tab';
+import { useLayerZoomButtonState } from '@/core/components/common/hooks/use-layer-zoom-button-state';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { useLayerController } from '@/core/controllers/use-controllers';
 
-// TODO: WCAG Issue #3332 - Consider disabling Zoom to Layer button when it's already zoomed to that layer's extent
 // TODO: WCAG - Consider showing Show in Time Slider button in WCAG mode (requires re-working WCAG UX)
 
 interface SecondaryControlsProps {
@@ -48,7 +48,6 @@ type ControlActions = {
   handleZoomToLayerVisibleScale: (event: React.MouseEvent) => void;
   handleToggleVisibility: (event: React.MouseEvent) => boolean;
   handleHighlightLayer: (event: React.MouseEvent) => void;
-  handleZoomTo: (event: React.MouseEvent) => void;
 };
 
 /**
@@ -69,7 +68,7 @@ const useControlActions = (layerPath: string): ControlActions => {
   /**
    * Builds the memoized control action handlers.
    */
-  return useMemo(() => {
+  return useMemo((): ControlActions => {
     logger.logTraceUseMemo('LEGEND-LAYER-CTRL - useCtrlActions', layerPath, mapId);
     return {
       /**
@@ -122,26 +121,6 @@ const useControlActions = (layerPath: string): ControlActions => {
         }
         layerController.setHighlightLayer(layerPath);
       },
-
-      /**
-       * Handles zooming to the layer's geographic extent.
-       */
-      handleZoomTo: (event: React.MouseEvent): void => {
-        event.stopPropagation();
-        // Read current state values when handler executes
-        const layer = getStoreLayerLegendLayerByPath(mapId, layerPath);
-        const isInVisibleRange = layer?.inVisibleRange || false;
-        const parentHidden = getStoreLayerParentHidden(mapId, layerPath);
-        const isVisible = layer?.visible || false;
-
-        const isZoomToLayerDisabled = !isInVisibleRange || parentHidden || !isVisible || layer?.layerStatus === 'error';
-        if (isZoomToLayerDisabled) {
-          return;
-        }
-        layerController.zoomToLayerExtent(layerPath).catch((error: unknown) => {
-          logger.logPromiseFailed('in zoomToLayerExtent in legend-layer.handleZoomTo', error);
-        });
-      },
     };
   }, [layerPath, mapId, layerController]);
 };
@@ -182,6 +161,8 @@ const useSubtitle = (layerPath: string, childPaths: string[], items: TypeLegendI
  * @returns The secondary controls element
  */
 export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.Element {
+  logger.logTraceRender('components/legend/legend-layer-ctrl', layerPath);
+
   // Add store actions for selecting layer and UI
   const footerBarComponents = useStoreUIFooterBarComponents();
   const appBarComponents = useStoreUIAppbarComponents();
@@ -194,25 +175,6 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
   const navigateToLayers = useNavigateToTab('layers', (lyrPath) => {
     layerController.setSelectedLayerPath(lyrPath);
   });
-
-  // #region Handlers
-
-  /**
-   * Handles navigating to the layers panel and selecting the layer.
-   */
-  const handleNavigateToLayers = useCallback(
-    (event: React.MouseEvent): void => {
-      // Stop propagation to prevent AppBar's onScrollShellIntoView from firing
-      event.stopPropagation();
-      navigateToLayers({ layerPath });
-    },
-    [navigateToLayers, layerPath]
-  );
-
-  // #endregion
-
-  // Log
-  logger.logTraceRender('components/legend/legend-layer-ctrl', layerPath);
 
   // Hooks
   const { t } = useTranslation();
@@ -232,6 +194,7 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
   const highlightedLayer = useStoreLayerHighlightedLayer();
   const isFocusTrap = useStoreUIActiveTrapGeoView();
   const layerName = useStoreLayerName(layerPath) ?? layerPath;
+  const { isZoomed, zoomToLayerAndForget } = useLayerZoomButtonState(layerPath);
 
   // Is visibility button disabled?
   const isLayerVisibleCapable = layerControls?.visibility ?? false;
@@ -247,11 +210,41 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
   const isZoomToVisibleScaleButton = layerControls?.visibleScale ?? false;
 
   // Is zoom to layer button disabled?
-  const isZoomToLayerDisabled = !isInVisibleRange || parentHidden || !isVisible || layerStatus === 'error';
+  const isZoomToLayerDisabled = !isInVisibleRange || parentHidden || !isVisible || layerStatus === 'error' || isZoomed;
 
   // Component helper
   const controls = useControlActions(layerPath);
   const subTitle = useSubtitle(layerPath, layerChildPaths || [], layerItems || []);
+
+  // #region Handlers
+
+  /**
+   * Handles navigating to the layers panel and selecting the layer.
+   */
+  const handleNavigateToLayers = useCallback(
+    (event: React.MouseEvent): void => {
+      // Stop propagation to prevent AppBar's onScrollShellIntoView from firing
+      event.stopPropagation();
+      navigateToLayers({ layerPath });
+    },
+    [navigateToLayers, layerPath]
+  );
+
+  /**
+   * Handles zooming to the layer's geographic extent.
+   */
+  const handleZoomTo = useCallback(
+    (event: React.MouseEvent): void => {
+      event.stopPropagation();
+      if (isZoomToLayerDisabled) {
+        return;
+      }
+      zoomToLayerAndForget();
+    },
+    [isZoomToLayerDisabled, zoomToLayerAndForget]
+  );
+
+  // #endregion
 
   return (
     <Stack direction="row" sx={memoSxClasses.layerStackContainer}>
@@ -321,7 +314,7 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
           <IconButton
             tooltip={t('legend.zoomTo')}
             className="buttonOutline"
-            onClick={controls.handleZoomTo}
+            onClick={handleZoomTo}
             aria-label={`${t('legend.zoomTo')} - ${layerName}`} // WCAG - Provide descriptive aria-label for icon button tooltips
             aria-disabled={isZoomToLayerDisabled} // WCAG - used instead of disabled to allow button to be discoverable by screen readers
           >

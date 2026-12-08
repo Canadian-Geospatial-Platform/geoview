@@ -66,6 +66,7 @@ import { LAYER_STATUS, TABS } from '@/core/utils/constant';
 import { CONST_LAYER_TYPES } from '@/api/types/layer-schema-types';
 import { useStoreTimeSliderLayer } from '@/core/stores/states/time-slider-state';
 import { useNavigateToTab } from '@/core/components/common/hooks/use-navigate-to-tab';
+import { useLayerZoomButtonState } from '@/core/components/common/hooks/use-layer-zoom-button-state';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { DeleteUndoButton } from '@/core/components/layers/delete-undo-button';
 import type { TypeContainerBox } from '@/core/types/global-types';
@@ -205,6 +206,7 @@ export function LayerDetails(props: LayerDetailsProps): JSX.Element | null {
   const layerSetController = useLayerSetController();
   const timeSliderController = useTimeSliderControllerIfExists();
   const dataTableController = useDataTableController();
+  const { isZoomed, zoomToLayerAndForget } = useLayerZoomButtonState(layerPath);
 
   // Check if data-table tab exists in footer or appBar
   const hasDataTableTab = footerBarComponents.includes('data-table') || appBarComponents.includes('data-table');
@@ -225,7 +227,7 @@ export function LayerDetails(props: LayerDetailsProps): JSX.Element | null {
   // Is zoom to extent button capable?
   const isLayerZoomToExtentCapable = layerControls?.zoom;
   // Is zoom button disabled?
-  const isZoomDisabled = layerHidden || !bounds || Number.isNaN(bounds[0]);
+  const isZoomDisabled = layerHidden || !bounds || Number.isNaN(bounds[0]) || isZoomed;
 
   // Is table button disabled?
   const isTableButtonDisabled = layerControls?.table === false || layerHidden || parentHidden;
@@ -312,11 +314,8 @@ export function LayerDetails(props: LayerDetailsProps): JSX.Element | null {
     // Full-width app-bar panels must not cover the fitted layer; footer panels stay open.
     if (containerType === 'appBar') uiController.setActiveAppBarTab(TABS.LAYERS, false, false);
 
-    layerController.zoomToLayerExtent(layerPath).catch((error: unknown) => {
-      // Log
-      logger.logPromiseFailed('in zoomToLayerExtent in layer-details.handleZoomTo', error);
-    });
-  }, [isZoomDisabled, containerType, uiController, layerController, layerPath]);
+    zoomToLayerAndForget();
+  }, [isZoomDisabled, containerType, uiController, zoomToLayerAndForget]);
 
   /**
    * Handles opening the data table for the layer.

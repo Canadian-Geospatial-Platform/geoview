@@ -1089,9 +1089,9 @@ export class MapViewer {
    * @param extent - The extent or coordinate to zoom to
    * @param useAnimation - Indicates if a zoom animation should be used, default: true
    * @param options - Optional options to configure the zoomToExtent
-   * @returns A promise that resolves when the zoom operation completes
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    */
-  zoomToLonLatExtentOrCoordinate(extent: Extent | Coordinate, useAnimation = true, options?: GVFitOptions): Promise<void> {
+  zoomToLonLatExtentOrCoordinate(extent: Extent | Coordinate, useAnimation = true, options?: GVFitOptions): Promise<boolean> {
     const fullExtent = extent.length === 2 ? [extent[0], extent[1], extent[0], extent[1]] : extent;
     const projectedExtent = Projection.transformExtentFromProj(fullExtent, Projection.getProjectionLonLat(), this.getProjection());
     return this.zoomToExtent(projectedExtent, useAnimation, options);
@@ -1293,10 +1293,10 @@ export class MapViewer {
    * @param extent - The extent to zoom to (in map projection)
    * @param useAnimation - Indicates if a zoom animation should be used, default: true
    * @param options - The options to configure the zoomToExtent (default: DEFAULT_OL_GVFITOPTIONS)
-   * @returns A promise that resolves when the zoom animation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    * @throws {InvalidExtentError} When the extent is invalid
    */
-  zoomToExtent(extent: Extent, useAnimation = true, options: GVFitOptions = DEFAULT_OL_GVFITOPTIONS): Promise<void> {
+  zoomToExtent(extent: Extent, useAnimation = true, options: GVFitOptions = DEFAULT_OL_GVFITOPTIONS): Promise<boolean> {
     // Merge user options with defaults
     const mergedOptions: GVFitOptions = { ...DEFAULT_OL_GVFITOPTIONS, ...options };
 
@@ -1330,7 +1330,7 @@ export class MapViewer {
     }
 
     // Perform the fit operation and call the userCallback and resolve the promise upon fit callback
-    return new Promise<void>((resolve) => {
+    return new Promise<boolean>((resolve) => {
       // Use the validated (clamped) extent so out-of-bounds coordinates are accepted after clamping
       this.getView().fit(validatedExtent, {
         ...mergedOptions,
@@ -1340,7 +1340,7 @@ export class MapViewer {
           this.waitForRender()
             .then(() => {
               userCallback?.(complete);
-              resolve();
+              resolve(complete);
             })
             .catch((error: unknown) => {
               logger.logPromiseFailed('onceMapMoveEnd in zoomToExtent fit callback', error);
@@ -1365,10 +1365,10 @@ export class MapViewer {
    * Returns to initial view state of the map using config.
    *
    * @param useAnimation - Indicates if a zoom animation should be used, default: true
-   * @returns A promise that resolves when the zoom animation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    */
   // TODO: REFACTOR MAPVIEWER - Move this function at the 'application' level, because it has nothing to do with the map itself (more applicative)
-  zoomToInitialExtent(useAnimation = true): Promise<void> {
+  zoomToInitialExtent(useAnimation = true): Promise<boolean> {
     // Redirect to controller
     return this.controllers.mapController.zoomToInitialExtent(useAnimation);
   }

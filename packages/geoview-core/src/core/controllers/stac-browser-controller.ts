@@ -144,10 +144,10 @@ export class StacBrowserController extends AbstractMapViewerController {
    *
    * @param bbox - The bounding box in EPSG:4326 [west, south, east, north]
    * @param padding - Map fit padding in pixels, ordered as top, right, bottom, left
-   * @returns A promise that resolves when the zoom animation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    * @throws {InvalidExtentError} When the extent is invalid (propagated from `zoomToExtent()`)
    */
-  zoomToLonLatBbox(bbox: TypeLonLatBbox, padding: TypeMapFitPadding): Promise<void> {
+  zoomToLonLatBbox(bbox: TypeLonLatBbox, padding: TypeMapFitPadding): Promise<boolean> {
     const extent = Projection.transformExtentFromProj(bbox, Projection.getProjectionLonLat(), this.getMapViewer().getProjection(), 25);
     return this.getControllersRegistry().mapController.zoomToExtent(extent, true, {
       padding,
@@ -173,10 +173,10 @@ export class StacBrowserController extends AbstractMapViewerController {
    * Restores a saved map extent without extra padding, transforming it when the map projection has changed.
    *
    * @param snapshot - The saved extent and source projection
-   * @returns A promise that resolves when the zoom animation is complete
+   * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
    * @throws {InvalidExtentError} When the saved extent is invalid
    */
-  zoomToMapExtent(snapshot: TypeStacMapExtentSnapshot): Promise<void> {
+  zoomToMapExtent(snapshot: TypeStacMapExtentSnapshot): Promise<boolean> {
     const extent = Projection.transformExtentFromProj(
       [...snapshot.extent],
       Projection.getProjectionFromStringOrNumber(snapshot.projection),
