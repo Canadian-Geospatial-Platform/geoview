@@ -71,7 +71,7 @@ For documentation edits, read [documentation.md](ai/documentation.md) for audien
 
 Read only the doc(s) relevant to the task, and only the linked **section** of each: search for the heading, read to the next heading of the same level, and expand only if that is insufficient (see `AGENTS.md` → Reading linked docs). Short scoped rules auto-load from `.github/instructions/`.
 
-> **DOCUMENTATION OWNERSHIP:** Keep user guides brief and public developer docs conceptual. Internal maintenance details and AI procedures belong in AI references; cross-link them with public behavioral contracts and synchronize both. Follow [documentation.md](ai/documentation.md) for ownership and summary rules.
+> **DOCUMENTATION OWNERSHIP:** Keep user guides brief and public developer docs conceptual. Each public topic has one owner listed in [Where documentation lives](../docs/README.md#where-documentation-lives); link to it instead of copying. Internal maintenance details and AI procedures belong in AI references; cross-link them with public behavioral contracts and synchronize both. Follow [documentation.md](ai/documentation.md) for ownership and summary rules.
 
 | Topic                                                                   | Doc                                                       | Specialist agent           |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------- |

@@ -185,13 +185,14 @@ TypeDoc (Auto-generated):
 
 ### Documentation Types Explained
 
-| Type                  | Location             | Purpose                             | When to Use                             |
-| --------------------- | -------------------- | ----------------------------------- | --------------------------------------- |
-| **API Reference**     | `docs/app/api/`      | Complete API function reference     | Looking up API methods and parameters   |
-| **Configuration**     | `docs/app/config/`   | Map creation and configuration      | Setting up maps and configuring GeoView |
-| **TypeDoc Reference** | `docs/typedoc/`      | Complete TypeScript API definitions | Looking up exact types and signatures   |
-| **Developer Guides**  | `docs/programming/`  | Internal architecture and patterns  | Contributing to GeoView core            |
-| **Extension Guides**  | `docs/app/packages/` | Creating packages                   | Building GeoView extensions             |
+| Type                  | Location                       | Purpose                              | When to Use                             |
+| --------------------- | ------------------------------ | ------------------------------------ | --------------------------------------- |
+| **API Reference**     | `docs/app/api/`                | Complete API function reference      | Looking up API methods and parameters   |
+| **Configuration**     | `docs/app/config/`             | Map creation and configuration       | Setting up maps and configuring GeoView |
+| **TypeDoc Reference** | `docs/typedoc/`                | Complete TypeScript API definitions  | Looking up exact types and signatures   |
+| **Developer Guides**  | `docs/programming/`            | Internal architecture and patterns   | Contributing to GeoView core            |
+| **Extension Guides**  | `docs/app/packages/`           | Creating packages                    | Building GeoView extensions             |
+| **Package READMEs**   | `packages/<package>/README.md` | Configuration and API of one package | Configuring or using a specific package |
 
 ## 💡 Key Concepts
 
@@ -212,16 +213,28 @@ Package development uses TypeScript and the monorepo structure. See the [Core Pa
 
 ## ✍️ Contributing to Documentation
 
-When adding documentation:
+### Where documentation lives
 
-1. **API docs** → Add to `app/api/`
-2. **Configuration docs** → Add to `app/config/`
-3. **Layer docs** → Add to `app/layers/`
-4. **Event docs** → Add to `app/events/`
-5. **Package docs** → Add to `app/packages/`
-6. **Internal practices** → Add to `programming/`
-7. Update this README with links
-8. Add cross-references to related docs
+Each topic has one owner. Write the content in its owner and link to it from other documents instead of copying it: copies drift, and every change then has to be repeated in several files.
+
+| Topic                                                                          | Owner                                                                                                                                                 | Other documents                                                                                                 |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| One package: purpose, configuration, properties, examples, and API             | The package README, `packages/<package>/README.md`, written from the [package README template](app/packages/core-packages.md#package-readme-template) | Link to the README; do not repeat its properties or examples                                                    |
+| Package system: overview, package index, and how each package is loaded        | [Packages Overview](app/packages/README.md), including [Loading Packages](app/packages/README.md#loading-packages)                                    | Notes on `appBar`, `footerBar`, `navBar`, and `corePackages` link to Loading Packages                           |
+| Creating a package                                                             | [Core Package Development](app/packages/core-packages.md)                                                                                             | Link to the guide instead of summarizing its steps                                                              |
+| Map configuration schema, including the generic `corePackagesConfig` mechanism | [Configuration Reference](app/config/configuration-reference.md)                                                                                      | Package-specific properties stay in the package README                                                          |
+| Layer types and layer behaviour                                                | [Layers](app/layers/)                                                                                                                                 | Configuration docs give the settings and link to the concept                                                    |
+| Time dimension behaviour                                                       | [Time Dimension](programming/time-dimension.md)                                                                                                       | Layer and time-slider docs give their settings and link to it                                                   |
+| Events and controllers                                                         | [Events](app/events/)                                                                                                                                 | Link to the relevant event page                                                                                 |
+| API methods, parameters, and types                                             | [TypeDoc](#typescript-api-reference-typedoc)                                                                                                          | [API Reference](app/api/) pages explain concepts and examples and link to TypeDoc instead of listing signatures |
+| Internal architecture and development practices                                | Guides in `programming/`                                                                                                                              | Link to the guide section                                                                                       |
+
+Linking rules:
+
+- **From `docs/` to a package README**, use its GitHub URL on `develop`, for example `https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-swiper/README.md`. The documentation site publishes only the `docs/` folder, so relative links to `packages/` work on GitHub but break on the site.
+- **From a package README to `docs/`**, use a relative link such as `../../docs/app/packages/README.md#loading-packages`. Package READMEs are read on GitHub.
+- When you move content, keep any information that exists only in the old location, remove the old copy, and update the links that pointed to it.
+- When you add a document, add it to [`sidebar.md`](sidebar.md) and to this README, and cross-reference related documents.
 
 ## API ACCESS TO MAP DEPRECATED
 

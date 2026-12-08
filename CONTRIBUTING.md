@@ -128,6 +128,8 @@ A documentation block starts with `/**`, has a summary sentence ending with a pe
 
 Omit `@returns` for functions that return nothing.
 
+For Markdown documentation, follow [Where documentation lives](docs/README.md#where-documentation-lives): each topic has one owner, and other documents link to it.
+
 ## Commits
 
 Each commit message has a header and a footer. The header includes a type, a scope and a subject:
