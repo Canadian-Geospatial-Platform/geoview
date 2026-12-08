@@ -491,6 +491,22 @@ function LegendPanel() {
 
 ### Feature Info Query Flow
 
+Click queries publish their processing state and open Details before querying layers. The browser
+gets a rendering opportunity so the click marker and loading skeleton can appear even before any
+layer returns a feature. Loading feedback uses live state; completed feature lists retain their
+normal batched propagation.
+
+Point-symbol queries conservatively exclude symbols that cannot reach the click, then use
+OpenLayers' exact hit detector in yielding batches. Hit tolerance and result ordering are preserved.
+Rendering modes requiring the complete map replay, such as text, decluttering and wrapped worlds,
+continue to use the standard map query.
+
+Each query owns its cancellation signal, including deferred geometry work. A superseded query
+still settles its own promise and completion event; unfinished entries in that caller's result are
+marked `cancelled`, while only the latest query can publish results or errors to the store.
+Implementation notes are in the
+[layer reference](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/layers.md#feature-info-query-responsiveness).
+
 ```
 User Click
   ?

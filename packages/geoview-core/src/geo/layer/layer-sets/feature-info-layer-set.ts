@@ -20,6 +20,7 @@ import type { ControllerRegistry } from '@/core/controllers/base/controller-regi
 import type { LayerDomain } from '@/core/domains/layer-domain';
 import { Projection } from '@/geo/utils/projection';
 import { GVWMS } from '@/geo/layer/gv-layers/raster/gv-wms';
+import { delay } from '@/core/utils/utilities';
 
 /**
  * A Layer-set working with the LayerSetController at handling a result set of registered layers and synchronizing
@@ -96,20 +97,22 @@ export class FeatureInfoLayerSet extends AbstractLayerSet {
   /**
    * Queries the features at the provided coordinate for all the registered layers.
    *
+   * Publishes loading state before querying. Superseded calls still resolve and emit their completion event,
+   * but cannot publish results over the latest query.
+   *
    * @param lonLatCoordinate - The longitude/latitude coordinate where to query the features
-   * @param callbackWhenFirstQueryStarted - Optional callback to be executed when the first query has started progressing
+   * @param callbackWhenFirstQueryStarted - Optional callback executed once after publishing processing states, before queries begin,
+   * even when no layer is eligible
    * @returns A promise that resolves with the result of the query
    */
   async queryLayers(lonLatCoordinate: Coordinate, callbackWhenFirstQueryStarted?: () => void): Promise<TypeFeatureInfoResultSet> {
-    // Abort all in-flight queries from a previous call and create a fresh controller for this call
+    // Capture this call's controller: later clicks replace the instance field while earlier awaits are pending.
     this.#abortController.abort();
-    this.#abortController = new AbortController();
+    const abortController = new AbortController();
+    this.#abortController = abortController;
 
     // The result set to be returned
     const querySet: TypeFeatureInfoResultSet = {};
-
-    // Before querying, make sure the map render is synchronized, this can be necessary for vector layers that were just added to the map
-    await this.mapViewer.waitForRender();
 
     // Initialize the resultSet
     this.getRegisteredLayerPaths().forEach((layerPath) => {
@@ -130,35 +133,53 @@ export class FeatureInfoLayerSet extends AbstractLayerSet {
     const transformedCoordinate = Projection.transformFromLonLat(lonLatCoordinate, mapProjection);
     const pixelCoordinate = this.mapViewer.map.getPixelFromCoordinate(transformedCoordinate);
 
-    // Query each queryable layer and collect the promises
-    const allPromises = this.getRegisteredLayerPaths()
-      .filter((layerPath) => {
-        const layer = this.layerDomain.getGeoviewLayerRegular(layerPath);
-        return layer.getQueryable() && this.shouldQueryAtPixel(layerPath, pixelCoordinate);
-      })
-      .map((layerPath) => {
-        // Update
-        querySet[layerPath].queryStatus = 'processing';
+    // Publish every eligible layer's loading state before starting any synchronous vector query.
+    const layerPaths = this.getRegisteredLayerPaths().filter((layerPath) => {
+      const layer = this.layerDomain.getGeoviewLayerRegular(layerPath);
+      return layer.getQueryable() && this.shouldQueryAtPixel(layerPath, pixelCoordinate);
+    });
+    layerPaths.forEach((layerPath) => {
+      // Update
+      querySet[layerPath].queryStatus = 'processing';
 
-        // Save in the store
-        setStoreFeatureInfoDetails(this.getMapId(), layerPath, 'processing', undefined, false);
-
-        // Process query and handle results
-        querySet[layerPath].promiseResult = this.#queryLayerAndProcess(
-          layerPath,
-          lonLatCoordinate,
-          querySet,
-          callbackWhenFirstQueryStarted
-        );
-
-        // Return the promise
-        return querySet[layerPath].promiseResult;
+      // Save in the store
+      setStoreFeatureInfoDetails(this.getMapId(), layerPath, 'processing', undefined, false);
+    });
+    const queriedPaths = new Set(layerPaths);
+    this.getRegisteredLayerPaths()
+      .filter((layerPath) => !queriedPaths.has(layerPath))
+      .forEach((layerPath) => {
+        // A newly clipped or non-queryable layer must not retain an aborted query's processing state.
+        querySet[layerPath].queryStatus = 'processed';
+        querySet[layerPath].features = [];
+        setStoreFeatureInfoDetails(this.getMapId(), layerPath, 'processed', [], false);
       });
+
+    callbackWhenFirstQueryStarted?.();
+
+    // Yield about one frame for loading updates; the timer provides an opportunity to paint, not a paint guarantee.
+    await delay(16);
+    if (!abortController.signal.aborted) await this.mapViewer.waitForRender();
+
+    const allPromises = (abortController.signal.aborted ? [] : layerPaths).map((layerPath) => {
+      // Process query and handle results
+      querySet[layerPath].promiseResult = this.#queryLayerAndProcess(layerPath, lonLatCoordinate, querySet, abortController);
+
+      // Return the promise
+      return querySet[layerPath].promiseResult;
+    });
 
     // Await for the promises to settle
     await Promise.allSettled(allPromises);
 
-    // Emit the query layers has ended
+    // Mark unfinished entries in this caller's result as cancelled without changing the latest query's store state.
+    if (abortController.signal.aborted) {
+      layerPaths.forEach((layerPath) => {
+        if (querySet[layerPath].queryStatus === 'processing') querySet[layerPath].queryStatus = 'cancelled';
+      });
+    }
+
+    // Settle each caller's completion listener (including simulateMapClick), even if a newer query owns the store.
     this.#emitQueryEnded({ coordinate: lonLatCoordinate, resultSet: querySet });
 
     // Return the results
@@ -208,14 +229,14 @@ export class FeatureInfoLayerSet extends AbstractLayerSet {
    * @param layerPath - The layer path to query
    * @param lonLatCoordinate - The longitude/latitude coordinate where to query the features
    * @param querySet - The result set to update with the query results
-   * @param callbackWhenFirstQueryStarted - Optional callback to be executed when the first query has started progressing
-   * @returns A promise that resolves with the layer's feature info result, or undefined when the query fails
+   * @param abortController - The controller belonging to this query, including its deferred geometry work
+   * @returns A promise that resolves with the layer's feature info result, or undefined when the query fails or is aborted
    */
   async #queryLayerAndProcess(
     layerPath: string,
     lonLatCoordinate: Coordinate,
     querySet: TypeFeatureInfoResultSet,
-    callbackWhenFirstQueryStarted?: () => void
+    abortController: AbortController
   ): Promise<TypeFeatureInfoResult | undefined> {
     // Get the layer associated with the layer path
     const layer = this.layerDomain.getGeoviewLayerRegular(layerPath);
@@ -228,7 +249,7 @@ export class FeatureInfoLayerSet extends AbstractLayerSet {
         lonLatCoordinate,
         true,
         this.mapViewer.getDisplayLanguage(),
-        this.#abortController
+        abortController
       );
 
       // Get the array of records in the results
@@ -248,7 +269,7 @@ export class FeatureInfoLayerSet extends AbstractLayerSet {
             querySet[layerPath].featuresHaveGeometry = true;
 
             // Only propagate to the store if this query has not been superseded
-            if (!this.#abortController.signal.aborted) {
+            if (!abortController.signal.aborted) {
               setStoreFeatureInfoDetailsUpdateFeaturesHaveGeometry(this.getMapId(), layerPath, true);
             }
           })
@@ -257,6 +278,9 @@ export class FeatureInfoLayerSet extends AbstractLayerSet {
             logger.logPromiseFailed('Geometry error in promiseResult.promiseGeometries in queryLayers', error);
           });
       }
+
+      // Check supersession only after attaching handlers so deferred geometry rejections remain observed.
+      if (abortController.signal.aborted) throw new RequestAbortedError(abortController.signal);
 
       // Get the layer config
       const layerConfig = layer.getLayerConfig();
@@ -322,18 +346,15 @@ export class FeatureInfoLayerSet extends AbstractLayerSet {
       querySet[layerPath].featuresHaveGeometry = !promiseResult.promiseGeometries;
 
       // Only propagate to the store if this query has not been superseded
-      if (!this.#abortController.signal.aborted) {
+      if (!abortController.signal.aborted) {
         setStoreFeatureInfoDetails(this.getMapId(), layerPath, 'processed', arrayOfRecords, querySet[layerPath].featuresHaveGeometry);
       }
-
-      // Callback about it
-      callbackWhenFirstQueryStarted?.();
 
       // Return the promise of a result
       return promiseResult;
     } catch (error: unknown) {
       // If aborted
-      if (error instanceof RequestAbortedError || this.#abortController.signal.aborted) {
+      if (error instanceof RequestAbortedError || abortController.signal.aborted) {
         // Log
         logger.logDebug('Query aborted and replaced by another one.. keep spinning..');
       } else {

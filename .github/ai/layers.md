@@ -40,6 +40,24 @@ Read only the linked section of each doc: search for its heading and read to the
   `AbstractBaseGVLayer.isInVisibleRange(currentResolution)`; inspect signatures before copying old recipes.
 - Time: DateMgt OGC parser, ESRI normalization, TimeSliderController filter generation and registration.
 
+### Feature-info query responsiveness
+
+The [query coordination contract](../../docs/programming/layerset-architecture.md#feature-info-query-flow)
+is implemented by `FeatureInfoLayerSet` and `vector/query-point-features.ts`.
+Keep query-local abort controllers across every yield and deferred geometry callback; checking the
+replaceable instance field can let an old query write into the latest query's store.
+Completion events still settle each caller, including `MapViewer.simulateMapClick`; unfinished
+entries in a superseded caller's result are marked `cancelled` without publishing to the store.
+
+The Shoreline BC CSV reproduction in #3789 loads 12,673 **points**, despite the issue describing
+lines. Browser profiling identified OL canvas hit-test readbacks, not formatting/icons, as the
+hotspot. The point-query helper starts from the layer's rendered extent, cooperatively resolves
+styles, and bounds candidates using symbol anchor/size/scale/displacement before replaying OL
+builders/executors for exact pixel hits in batches. Expand each executor batch's hit buffer to its
+largest symbol radius: OL otherwise culls source geometries by the layer render buffer before testing
+their rendered pixels. Unsupported styles and wrapped/decluttered replays must retain the standard
+map query; do not replace them with geometry-only proximity tests.
+
 ### Metadata URL schemes
 
 The [public mixed-content contract](../../docs/programming/troubleshooting.md#metadata-advertised-resource-urls)

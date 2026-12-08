@@ -911,6 +911,8 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 
 | Method                                               | Type | Description                                                                                                                                         |
 | ---------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testResponsivePointQueries`                         | test | Preserve overlapping point-hit order, reject cancellation, show loading before completion, and retain the latest click's results...                 |
+| `testPointQueryPreservesSymbolHitBounds`              | test | Preserve OpenLayers hit parity for oversized and displaced point symbols outside the geometry candidate extent...                                    |
 | `testClearAllHighlights`                             | test | Test Clear all highlights on layer _{layerPath}_ ...                                                                                                |
 | `testPolygonFeatureDetailsTable`                     | test | Check polygon Details field labels, values, images, and map-configured date formatting using a temporary fixture...                                 |
 | `testAirborneFeatureDetailsTable`                    | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent...                             |

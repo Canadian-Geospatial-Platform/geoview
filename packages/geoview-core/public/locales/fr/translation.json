@@ -413,6 +413,7 @@
   },
   "details": {
     "title": "Détails",
+    "loading": "Chargement des détails des éléments",
     "zoomTo": "Zoom à l'élément",
     "zoomToResultsExtent": "Zoomer sur tous les résultats de cette couche",
     "select": "Sélectionner l'élément sur la carte",

@@ -43,6 +43,7 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests Details panel highlighting, selection, zoom, and feature navigation using test-owned layer fixtures:<br/>
+      <b>Responsive queries</b> — Preserve symbol hit bounds and point-hit ordering, show immediate loading feedback and prevent superseded queries from replacing results<br/>
       <b>Coordinate information</b> — Toggle coordinate content, update decimal and DMS values after map clicks, and re-enable for the latest location<br/>
       <b>Feature information</b> — Render polygon fields, images and dates using the map's date format, then Airborne (VPN only) and Cities WMS/WFS fields<br/>
       <b>Highlights</b> — Clear highlights and check their state when closing and reopening the panel<br/>
@@ -59,7 +60,7 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 10;
+    return 12;
   }
 
   /**
@@ -96,6 +97,12 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
    * @returns A promise that resolves when tests are completed
    */
   protected override async onLaunchTestSuite(): Promise<unknown> {
+    // Test query feedback and cancellation before the selection-dependent panel checks.
+    await this.#detailsTester.testResponsivePointQueries();
+
+    // Test oversized and displaced symbol bounds against OpenLayers hit detection.
+    await this.#detailsTester.testPointQueryPreservesSymbolHitBounds();
+
     // Test the coordinate information toggle and map-click updates
     await this.#detailsTester.testShowCoordinateInfoToggle();
 
