@@ -257,7 +257,9 @@ export class LayerTester extends GVAbstractTester {
    */
   testAddEsriDynamicMissingSublayerKeepsValidSibling(): Promise<Test<{ validStatus: string; invalidStatus: string; rootLayerId: string }>> {
     const geoviewLayerId = generateId();
-    const validLayerPath = `${geoviewLayerId}/${TestConstants.CESI_VALID_SUBLAYER_ID}`;
+
+    // Multiple top-level entries are wrapped in a generated base-group during layer initialization.
+    const validLayerPath = `${geoviewLayerId}/base-group/${TestConstants.CESI_VALID_SUBLAYER_ID}`;
 
     return this.test(
       'Test a missing Esri Dynamic sublayer does not prevent a valid sibling from loading',
@@ -275,6 +277,9 @@ export class LayerTester extends GVAbstractTester {
 
         test.addStep('Adding the mixed-validity CESI layer and waiting for the valid sublayer...');
         const validConfig = await this.addLayerOnMap(test, gvConfig, validLayerPath);
+
+        // Adding the layer only guarantees registration; wait for its loaded state and legend before asserting.
+        await this.waitLayerAtLayerPath<GVEsriDynamic>(test, validLayerPath);
 
         // The valid config must load even if the invalid sibling completes its failure path later.
         await whenThisThen(() => invalidConfig.layerStatus === 'error', TestConstants.UI_STATE_TIMEOUT_MS);

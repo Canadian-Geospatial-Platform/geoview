@@ -1,4 +1,4 @@
-# 22 — Automation Candidates
+# 27 — Automation Candidates
 
 Tests from this release plan that are good candidates to add to the automated `geoview-test-suite`. These are tests that can be verified programmatically without visual inspection.
 
@@ -20,17 +20,17 @@ These tests from the release plan are already covered by the existing test suite
 
 | Release Plan Item                  | Existing Test                                                          |
 | ---------------------------------- | ---------------------------------------------------------------------- |
-| North arrow rotation (LCC)         | `suite-map` → `testMapRotation('lcc-bearing')`                         |
-| Map pan/zoom/click marker gestures | `suite-map` → `testMapInteraction(...)`                                |
+| North arrow rotation (LCC)         | `suite-map-functions` → `testMapRotation('lcc-bearing')`               |
+| Map pan/zoom/click marker gestures | `suite-map-functions` → `testMapInteraction(...)`                      |
+| Projection switch                  | `suite-map-functions` → `testSwitchProjectionAndExtent`                |
+| Map zoom                           | `suite-map-functions` → `testMapZoom`                                  |
+| Zoom to extent                     | `suite-map-functions` → `testZoomToExtent`                             |
+| Basemap create/switch              | `suite-map-functions` → `testCreateAndSetBasemap`                      |
+| Language switch                    | `suite-map-functions` → `testSetLanguage`                              |
+| Footer/app bar tabs                | `suite-map-functions` → `testFooterBarSelectTab`, `testAppBarSelectTab` |
+| Non-queryable layer not in details | `suite-layer-functions` → `testNonQueryableLayerNotInDetails`          |
+| Hoverable state                    | `suite-layer-functions` → `testLayerHoverableState`                    |
 | Static map no interaction          | `suite-map-config` → `testStaticMapBlocksInput`                        |
-| Projection switch                  | `suite-map` → `testSwitchProjectionAndExtent`                          |
-| Map zoom                           | `suite-map` → `testMapZoom`                                            |
-| Zoom to extent                     | `suite-map` → `testZoomToExtent`                                       |
-| Basemap create/switch              | `suite-map` → `testCreateAndSetBasemap`                                |
-| Language switch                    | `suite-map` → `testSetLanguage`                                        |
-| Footer/app bar tabs                | `suite-map` → `testFooterBarSelectTab`, `testAppBarSelectTab`          |
-| Non-queryable layer not in details | `suite-map` → `testNonQueryableLayerNotInDetails`                      |
-| Hoverable state                    | `suite-map` → `testLayerHoverableState`                                |
 | Overview map show/hide on zoom     | `suite-map-config` → `testOverviewMapHideOnZoom`                       |
 | Overview map + projection          | `suite-map-config` → `testOverviewMapHideOnZoomWithReprojection`       |
 | Overview map present/absent        | `suite-map-config` → `testOverviewMapPresent`, `testOverviewMapAbsent` |
@@ -41,11 +41,11 @@ These tests from the release plan are already covered by the existing test suite
 | Initial view layerIds set extent   | `suite-map-config` → `testInitialViewLayerIdsSetExtent`                |
 | Config defaults (footer/app/nav)   | `suite-map-config` → `testNoFooterBar*`, `testEmptyNavBar*`            |
 | Data table appBar/footerBar tab    | `suite-map-config` → `testDataTableSelectedTab*`                       |
-| Error layer configs (all types)    | `suite-config` → `test*BadUrl`                                         |
+| Error layer loading                | `suite-layer` → bad-URL and GeoCore error tests                        |
 | Settings cascade to sublayers      | `suite-config` → `testSettingsCascadeToSublayers`                      |
 | Swiper lifecycle                   | `suite-swiper` → `testSwiperLifecycle`                                 |
-| All layer types load correctly     | Existing `suite-layer` coverage                                        |
-| All utility functions              | Existing `suite-utilities` coverage                                    |
+| Representative layer additions    | Existing `suite-layer` coverage                                        |
+| Utility functions                  | Existing `suite-utilities` coverage                                    |
 
 ---
 
@@ -55,8 +55,8 @@ These tests from the release plan are already covered by the existing test suite
 
 | #   | Test                                                                                                                                 | Priority | Notes                                                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------- |
-| 1   | **North pole visibility by projection** — Verify north pole is visible in EPSG:3978 (zoomed out), not in EPSG:3857, not in EPSG:3573 | P1       | Check via `getPixelFromCoordinate` for pole position in viewport |
-| 2   | **North arrow direction after rotation** — Rotate map, verify arrow rotation value in store updates                                  | P1       | Store-based check after `mapController.rotate()`                 |
+| 1   | ~~**North pole visibility by projection** — Check the pole in EPSG:3978, 3857, and 3573~~ | P1 | ✅ Done — `suite-map-functions` → `testNorthPoleAndArrow` |
+| 2   | ~~**North arrow direction after rotation** — Check arrow direction after rotation~~ | P1 | ✅ Done — `suite-map-functions` → `testMapRotation` |
 | 3   | **Zoom constraints enforcement** — Set zoom beyond min/max, verify clamping                                                          | P1       | Already partially covered; add explicit clamp verification       |
 | 4   | **Max extent override** — Load unrestricted config, verify extent is larger than default                                             | P2       | Compare `mapViewer.getExtent()` with default                     |
 | 5   | **Zoom to layer extent** — Trigger zoom-to-layer, verify resulting extent contains layer bounds                                      | P2       | `mapController.zoomToExtent()` + extent comparison               |
@@ -115,8 +115,8 @@ These tests from the release plan are already covered by the existing test suite
 
 | #   | Test                                                                                         | Priority | Notes                                               |
 | --- | -------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------- |
-| 27  | **Vector Tiles layer load** — Add vector tile layer, verify renders with Mapbox GL style     | P1       | Production layer type, zero test coverage currently |
-| 28  | **WMTS layer load** — Add WMTS layer, verify GetCapabilities parsed and tiles render         | P1       | Standard OGC type, known issues with blank tiles    |
+| 27  | **Vector Tiles layer load** — Add vector tile layer, verify renders with Mapbox GL style     | P1       | Addition is covered; rendered style still needs verification |
+| 28  | **WMTS layer load** — Add WMTS layer, verify GetCapabilities parsed and tiles render         | P1       | Addition is covered; rendered tiles still need verification |
 | 29  | **GeoPackage layer load** — Add GeoPackage layer, verify features render with nested groups  | P2       | Local file format, nested group testing             |
 | 30  | **Static Image layer load** — Add static image layer, verify image renders at correct extent | P2       | Simple layer, easy to automate                      |
 | 31  | **XYZ Tiles layer load (success)** — Add XYZ tile layer, verify tiles render                 | P2       | Only error config tested currently                  |

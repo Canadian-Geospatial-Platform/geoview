@@ -43,12 +43,13 @@ labels: ["testing", "release"]
 - [ ] [Full Screen](../docs/programming/release-testing/01-global.md#full-screen) (3 tests)
 - [ ] [Panel Shortcuts](../docs/programming/release-testing/01-global.md#panel-shortcuts) (5 tests)
 - [ ] [Navigation Focus Shortcuts](../docs/programming/release-testing/01-global.md#navigation-focus-shortcuts) (3 tests)
+- [ ] [Map Section Scrolling](../docs/programming/release-testing/01-global.md#map-section-scrolling) (4 tests)
 - [ ] [Guide Access](../docs/programming/release-testing/01-global.md#guide-access) (5 tests)
 - [ ] [Cross-Panel Layer Visibility](../docs/programming/release-testing/01-global.md#cross-panel-layer-visibility) (2 tests)
-- [ ] [All Global Settings](../docs/programming/release-testing/01-global.md#all-global-settings) (2 tests)
+- [ ] [All Global Settings](../docs/programming/release-testing/01-global.md#all-global-settings) (see 18 — Global Settings)
 - [ ] [Geolocator / Search](../docs/programming/release-testing/01-global.md#geolocator--search) (11 tests)
 - [ ] [Share URL](../docs/programming/release-testing/01-global.md#share-url) (7 tests)
-- [ ] [Notifications Panel](../docs/programming/release-testing/01-global.md#notifications-panel) (7 tests)
+- [ ] [Notifications Panel](../docs/programming/release-testing/01-global.md#notifications-panel) (10 tests)
 - [ ] [Footer Bar Resize](../docs/programming/release-testing/01-global.md#footer-bar-resize-full-screen-mode-only) (5 tests)
 - [ ] [Language Switching](../docs/programming/release-testing/01-global.md#language-switching) (4 tests)
 - [ ] [Two-Map Shortcuts](../docs/programming/release-testing/01-global.md#two-map-shortcuts) (1 test)
@@ -58,18 +59,19 @@ labels: ["testing", "release"]
 - [ ] [Projections](../docs/programming/release-testing/02-map.md#projections) (3 tests)
 - [ ] [North Pole & North Arrow](../docs/programming/release-testing/02-map.md#north-pole--north-arrow) (6 tests)
 - [ ] [Map Rotation](../docs/programming/release-testing/02-map.md#map-rotation) (4 tests)
-- [ ] [Map Interaction](../docs/programming/release-testing/02-map.md#map-interaction) (6 tests)
+- [ ] [Map Interaction](../docs/programming/release-testing/02-map.md#map-interaction) (7 tests)
 - [ ] [Static Map](../docs/programming/release-testing/02-map.md#static-map) (1 test)
 
 ## 03 — Config
 
-- [ ] [Duplicate UUIDs](../docs/programming/release-testing/03-config.md#duplicate-uuids) (2 tests)
+- [ ] [Duplicate UUIDs](../docs/programming/release-testing/03-config.md#duplicate-uuids) (3 tests)
 - [ ] [Duplicate Layer via Add Layer](../docs/programming/release-testing/03-config.md#duplicate-layer-via-add-layer) (1 test)
 - [ ] [Bad Layer ID](../docs/programming/release-testing/03-config.md#bad-layer-id) (1 test)
 - [ ] [Wrong Layer Type](../docs/programming/release-testing/03-config.md#wrong-layer-type) (1 test)
 - [ ] [Error Layer Configs](../docs/programming/release-testing/03-config.md#error-layer-configs) (11 tests)
 - [ ] [Notifications on Error](../docs/programming/release-testing/03-config.md#notifications-on-error) (1 test)
 - [ ] [Default Config Behavior](../docs/programming/release-testing/03-config.md#default-config-behavior) (6 tests)
+- [ ] [Duplicate Panels Across Bars](../docs/programming/release-testing/03-config.md#duplicate-panels-across-bars) (2 tests)
 
 ## 04 — Basemap
 
@@ -84,7 +86,7 @@ labels: ["testing", "release"]
 - [ ] [Rotation](../docs/programming/release-testing/05-navbar.md#rotation) (2 tests)
 - [ ] [Home / Initial Extent](../docs/programming/release-testing/05-navbar.md#home--initial-extent) (1 test)
 - [ ] [Geolocation](../docs/programming/release-testing/05-navbar.md#geolocation) (1 test)
-- [ ] [Full Screen](../docs/programming/release-testing/05-navbar.md#full-screen) (1 test)
+- [ ] [Full Screen](../docs/programming/release-testing/05-navbar.md#full-screen) (4 tests)
 - [ ] [Basemap Select](../docs/programming/release-testing/05-navbar.md#basemap-select) (1 test)
 - [ ] [Projection Switch](../docs/programming/release-testing/05-navbar.md#projection-switch) (1 test)
 - [ ] [Measurement Tool](../docs/programming/release-testing/05-navbar.md#measurement-tool) (16 tests)
@@ -129,17 +131,17 @@ labels: ["testing", "release"]
 
 - [ ] [Basic Queries](../docs/programming/release-testing/10-details.md#basic-queries) (3 tests)
 - [ ] [Layer Query Status](../docs/programming/release-testing/10-details.md#layer-query-status) (2 tests)
-- [ ] [Highlighting](../../docs/programming/release-testing/10-details.md#highlighting) (5 tests)
+- [ ] [Highlighting](../../docs/programming/release-testing/10-details.md#highlighting) (6 tests)
 - [ ] [Active Layer Selection](../docs/programming/release-testing/10-details.md#active-layer-selection) (2 tests)
 - [ ] [Lightbox Images](../docs/programming/release-testing/10-details.md#lightbox-images) (2 tests)
 - [ ] [Hover Tooltip](../docs/programming/release-testing/10-details.md#hover-tooltip) (4 tests)
 - [ ] [Non-Queryable Layer](../docs/programming/release-testing/10-details.md#non-queryable-layer) (1 test)
-- [ ] [Feature Navigation](../docs/programming/release-testing/10-details.md#feature-navigation) (3 tests)
+- [ ] [Feature Navigation](../docs/programming/release-testing/10-details.md#feature-navigation) (4 tests)
 - [ ] [Summary & Out Fields](../../docs/programming/release-testing/10-details.md#summary--out-fields) (4 tests)
 
 ## 11 — Data Table
 
-- [ ] [Basic Display](../docs/programming/release-testing/11-data-table.md#basic-display) (4 tests)
+- [ ] [Basic Display](../docs/programming/release-testing/11-data-table.md#basic-display) (9 tests)
 - [ ] [Filter by Map Extent](../docs/programming/release-testing/11-data-table.md#filter-by-map-extent) (5 tests)
 - [ ] [Column Filtering](../docs/programming/release-testing/11-data-table.md#column-filtering) (6 tests)
 - [ ] [Map Filtering from Table](../docs/programming/release-testing/11-data-table.md#map-filtering-from-table) (3 tests)
@@ -149,7 +151,7 @@ labels: ["testing", "release"]
 - [ ] [Column Visibility](../docs/programming/release-testing/11-data-table.md#column-visibility) (4 tests)
 - [ ] [Density Toggle](../docs/programming/release-testing/11-data-table.md#density-toggle) (2 tests)
 - [ ] [Row Actions](../docs/programming/release-testing/11-data-table.md#row-actions) (3 tests)
-- [ ] [Data Table in App Bar](../docs/programming/release-testing/11-data-table.md#data-table-in-app-bar) (2 tests)
+- [ ] [Data Table in App Bar](../docs/programming/release-testing/11-data-table.md#data-table-in-app-bar) (3 tests)
 - [ ] [Column Management](../docs/programming/release-testing/11-data-table.md#column-management) (5 tests)
 
 ## 12 — View Settings
@@ -222,6 +224,8 @@ labels: ["testing", "release"]
 - [ ] [Layer Management](../docs/programming/release-testing/17c-package-swiper.md#layer-management) (4 tests)
 - [ ] [Orientation](../docs/programming/release-testing/17c-package-swiper.md#orientation) (3 tests)
 - [ ] [Map Rotation with Swiper](../docs/programming/release-testing/17c-package-swiper.md#map-rotation-with-swiper) (2 tests)
+- [ ] [Map Resize with Swiper](../docs/programming/release-testing/17c-package-swiper.md#map-resize-with-swiper) (2 tests)
+- [ ] [Interactive Mode (Layer Settings Panel)](../docs/programming/release-testing/17c-package-swiper.md#interactive-mode-layer-settings-panel) (4 tests)
 - [ ] [Swiper + Details Interaction](../docs/programming/release-testing/17c-package-swiper.md#swiper--details-interaction) (2 tests)
 
 ## 17d — Panels
@@ -233,8 +237,8 @@ labels: ["testing", "release"]
 
 ## 17e — Drawer
 
-- [ ] [Drawing Geometries](../docs/programming/release-testing/17e-package-drawer.md#drawing-geometries) (9 tests)
-- [ ] [Editing & Tools](../docs/programming/release-testing/17e-package-drawer.md#editing--tools) (5 tests)
+- [ ] [Drawing Geometries](../docs/programming/release-testing/17e-package-drawer.md#drawing-geometries) (10 tests)
+- [ ] [Editing & Tools](../docs/programming/release-testing/17e-package-drawer.md#editing--tools) (7 tests)
 - [ ] [Style](../docs/programming/release-testing/17e-package-drawer.md#style) (3 tests)
 - [ ] [Export / Import](../docs/programming/release-testing/17e-package-drawer.md#export--import) (2 tests)
 - [ ] [Config Options](../docs/programming/release-testing/17e-package-drawer.md#config-options) (3 tests)
@@ -260,6 +264,13 @@ labels: ["testing", "release"]
 - [ ] [Highlight & Opacity Restore](../docs/programming/release-testing/19-integration-flows.md#highlight--opacity-restore) (3 tests)
 - [ ] [Style Classes + Toggle All](../docs/programming/release-testing/19-integration-flows.md#style-classes--toggle-all) (2 tests)
 - [ ] [Dynamic Footer Tab Lifecycle](../docs/programming/release-testing/19-integration-flows.md#dynamic-footer-tab-lifecycle) (9 tests)
+
+## 19b — Store Verification
+
+- [ ] [Layer State](../docs/programming/release-testing/19b-store-verification.md#layer-state) (4 tests)
+- [ ] [Data Table State](../docs/programming/release-testing/19b-store-verification.md#data-table-state) (4 tests)
+- [ ] [Time Slider State](../docs/programming/release-testing/19b-store-verification.md#time-slider-state) (3 tests)
+- [ ] [UI State](../docs/programming/release-testing/19b-store-verification.md#ui-state) (2 tests)
 
 ## 20 — Edge Cases
 
@@ -318,7 +329,8 @@ labels: ["testing", "release"]
 - [ ] [CDTK WMS Services](../docs/programming/release-testing/24-cdtk-rcs-geocore-custom.md#cdtk-wms-services) (6 tests)
 - [ ] [CDTK WFS Services](../docs/programming/release-testing/24-cdtk-rcs-geocore-custom.md#cdtk-wfs-services) (6 tests)
 - [ ] [RCS](../docs/programming/release-testing/24-cdtk-rcs-geocore-custom.md#rcs-remote-config-service) (4 tests)
-- [ ] [Geocore Custom](../docs/programming/release-testing/24-cdtk-rcs-geocore-custom.md#geocore-with-custom-inline-config) (8 tests)
+- [ ] [Geocore Custom](../docs/programming/release-testing/24-cdtk-rcs-geocore-custom.md#geocore-with-custom-inline-config) (5 tests)
+- [ ] [Geocore with VCS Custom Config](../docs/programming/release-testing/24-cdtk-rcs-geocore-custom.md#geocore-with-vcs-custom-config) (3 tests)
 - [ ] [Geocore WMS](../docs/programming/release-testing/24-cdtk-rcs-geocore-custom.md#geocore-wms) (3 tests)
 
 ## 25 — Developer Tools
