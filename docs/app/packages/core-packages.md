@@ -281,6 +281,45 @@ CropOriginal as AoiIcon,
 - Use rush build to build the package along with the other packages in the monorepo.
 - To test the code will working on it you can always use the **rush serve** command.
 
+## Package README template
+
+The package `README.md` is the single source of truth for the package (see [Where documentation lives](../../README.md#where-documentation-lives)). Other documents link to it instead of repeating its configuration. Use these sections in this order and omit a section only when it does not apply, such as **API** for a package without a public API. Check every example against the package `schema.json` and default configuration file.
+
+```markdown
+# geoview-<package-name>
+
+## Overview
+
+<!-- What the package does and when to use it. Optional screenshot. -->
+
+## Loading
+
+<!-- Package id (`<package-name>`) and a link to ../../docs/app/packages/README.md#loading-packages.
+     Do not copy the loading JSON: Loading Packages owns where each package is added. -->
+
+## Configuration
+
+<!-- Where the configuration goes (`corePackagesConfig` or a `<config-file-name>-<package-name>.json` file),
+     with links to `schema.json` and the default configuration file. -->
+
+## Properties
+
+| Property | Type | Default | Description |
+| -------- | ---- | ------- | ----------- |
+
+## Examples
+
+<!-- A minimal example and a complete example. -->
+
+## API
+
+<!-- Methods and events other code can use, with links to TypeDoc where available. -->
+
+## Notes
+
+<!-- Limitations, known issues, and links to related concept docs. -->
+```
+
 ## Custom Package Configuration
 
 Each core package is associated with a default schema and configuration file. Users can customize a package by providing a custom configuration file.

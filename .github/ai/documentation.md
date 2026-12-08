@@ -2,6 +2,10 @@
 
 ## Choosing the owner
 
+- Public topic owners (package READMEs, Configuration Reference, packages overview, concept docs, TypeDoc)
+  and the README linking rules are listed in
+  [Where documentation lives](../../docs/README.md#where-documentation-lives). Put content in the listed
+  owner and link to it elsewhere; do not restate that table here.
 - AI-only execution, routing, approval, and reporting procedures belong in `.github/instructions/`,
   `.github/ai/`, `.github/agents/`, or `.github/skills/`, not public documentation.
 - Guidance useful to developers/users, including shared architecture, conventions, behavior, and

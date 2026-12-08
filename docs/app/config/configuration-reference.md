@@ -608,7 +608,7 @@ TypeValidAppBarCoreProps = "about-panel" | "geolocator" | "export" | "aoi-panel"
 
 #### STAC Browser package configuration
 
-The STAC Browser's service and display settings belong in `corePackagesConfig`, not directly in `appBar`. Full package configuration options are documented in the [STAC Browser README](../../../packages/geoview-stac-browser/README.md#configuration).
+The STAC Browser's service and display settings belong in `corePackagesConfig`, not directly in `appBar`. Full package configuration options are documented in the [STAC Browser README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-stac-browser/README.md#configuration).
 
 ```json
 {

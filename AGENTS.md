@@ -9,7 +9,7 @@ Rush monorepo (`packages/`): `geoview-core` (APIs, layers, UI, map) + plugins (`
 
 ## Hard rules
 
-> **DOCUMENTATION OWNERSHIP:** Keep user guides brief; public developer docs own concepts and behavioral contracts. AI references own internal maintenance details and procedures, linked to the public contract in both directions where useful. Keep linked content and optional summaries synchronized. Follow [documentation ownership rules](.github/ai/documentation.md).
+> **DOCUMENTATION OWNERSHIP:** Keep user guides brief; public developer docs own concepts and behavioral contracts. Each public topic has one owner listed in [Where documentation lives](docs/README.md#where-documentation-lives); link to it instead of copying. AI references own internal maintenance details and procedures, linked to the public contract in both directions where useful. Keep linked content and optional summaries synchronized. Follow [documentation ownership rules](.github/ai/documentation.md).
 
 - Never read `packages/geoview-core/public/builds/` (stale bundles). Source of truth: `packages/geoview-core/src/`.
 - Architecture: UI components -> controllers -> Zustand store; domains -> controllers -> store. Components never touch `MapViewer`/`mapViewer.map`; add a controller method instead.
