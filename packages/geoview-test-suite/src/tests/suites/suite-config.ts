@@ -56,7 +56,7 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 47;
+    return 46;
   }
 
   /**
@@ -116,9 +116,6 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
 
     // Test a true negative
     const pInitEsriImageBadUrl = this.#configTester.testInitEsriImageBadUrl();
-
-    // Test EsriImage Elevation config
-    const pProcessEsriImage = this.#configTester.testInitEsriImageWithElevation();
 
     // Test WMS OWSTerrestris config
     const pWMSTerrestris = this.#configTester.testInitWMSLayerWithOWSTerrestris();
@@ -230,7 +227,6 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
       pProcessEsriFeatureToronto,
       pInitEsriImage,
       pInitEsriImageBadUrl,
-      pProcessEsriImage,
       pWMSTerrestris,
       pWMSTerrestrisNoFullSubLayers,
       pWMSDatacubeMSI,

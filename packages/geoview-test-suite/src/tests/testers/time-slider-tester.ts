@@ -25,7 +25,6 @@ import type { AbstractBaseGVLayer } from 'geoview-core/geo/layer/gv-layers/abstr
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { TIMEOUT } from 'geoview-core/core/utils/constant';
 import type { GeoJSONLayerEntryConfig } from 'geoview-core/api/config/validation-classes/vector-validation-classes/geojson-layer-entry-config';
-import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { whenThisThen } from 'geoview-core/core/utils/utilities';
 import { getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
 import { getStoreLayerSelectedLayerPath } from 'geoview-core/core/stores/states/layer-state';

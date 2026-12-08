@@ -140,9 +140,10 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 | Method                                     | Type      | Description                                                                                       |
 | ------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------- |
-| `testEsriDynamicWithHistoricalFloodEvents` | test      | Test an Esri Dynamic with Historical Flood Events                                                 |
-| `testEsriDynamicWithCESI`                  | test      | Test an Esri Dynamic with CESI                                                                    |
-| `testEsriDynamicBadUrl`                    | testError | Test an EsriDynamic config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testInitEsriDynamicWithHistoricalFlood` | test      | Test an Esri Dynamic with Historical Flood Events                                                 |
+| `testInitEsriDynamicWithCESI`                  | test      | Test an Esri Dynamic with CESI                                                                    |
+| `testInitEsriDynamicBadUrl`                    | testError | Test an EsriDynamic config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testProcessEsriDynamicHistoricalFlood` | test | Process the Historical Flood Events Esri Dynamic configuration |
 
 #### 1.2.2 Esri Feature
 
@@ -150,10 +151,11 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 | Method                                     | Type      | Description                                                                                       |
 | ------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------- |
-| `testEsriFeatureWithTorontoNeighbourhoods` | test      | Test an Esri Feature with Toronto Neighbourhoods                                                  |
-| `testEsriFeatureWithHistoricalFloodEvents` | test      | Test an Esri Feature with Historical Flood Events                                                 |
-| `testEsriFeatureWithForestIndustry`        | test      | Test an Esri Feature with Forest Industry                                                         |
-| `testEsriFeatureBadUrl`                    | testError | Test an EsriFeature config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testInitEsriFeatureWithTorontoNeighbourhoods` | test      | Test an Esri Feature with Toronto Neighbourhoods                                                  |
+| `testInitEsriFeatureWithHistoricalFloodEvents` | test      | Test an Esri Feature with Historical Flood Events                                                 |
+| `testInitEsriFeatureWithForestIndustry`        | test      | Test an Esri Feature with Forest Industry                                                         |
+| `testInitEsriFeatureBadUrl`                    | testError | Test an EsriFeature config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testProcessEsriFeatureWithTorontoNeighbourhoods` | test | Process the Toronto Neighbourhoods Esri Feature configuration |
 
 #### 1.2.3 Esri Image
 
@@ -161,8 +163,8 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 | Method                       | Type      | Description                                                                                     |
 | ---------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
-| `testEsriImageWithElevation` | test      | Test an Esri Image with Elevation                                                               |
-| `testEsriImageBadUrl`        | testError | Test an EsriImage config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testInitEsriImageWithElevation` | test      | Test an Esri Image with Elevation                                                               |
+| `testInitEsriImageBadUrl`        | testError | Test an EsriImage config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
 
 #### 1.2.4 WMS
 
@@ -170,12 +172,13 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 | Method                                        | Type      | Description                                                                              |
 | --------------------------------------------- | --------- | ---------------------------------------------------------------------------------------- |
-| `testWMSLayerWithOWSMundialis`                | test      | Test a WMS with OWS Mundialis                                                            |
-| `testWMSLayerWithOWSMundialisNoFullSubLayers` | test      | Test a WMS with OWS Mundialis no full sub layers                                         |
-| `testWMSLayerWithDatacubeMSI`                 | test      | Test a WMS with Datacube MSI                                                             |
-| `testWMSLayerWithDatacubeMSINoFullSubLayers`  | test      | Test a WMS with Datacube MSI                                                             |
-| `testWMSBadUrl`                               | testError | Test a WMS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testInitWMSLayerWithOWSTerrestris`                | test      | Test a WMS with OWS Terrestris                                                            |
+| `testInitWMSLayerWithOWSTerrestrisNoFullSubLayers` | test      | Test a WMS with OWS Terrestris no full sub layers                                         |
+| `testInitWMSLayerWithDatacubeMSI`                 | test      | Test a WMS with Datacube MSI                                                             |
+| `testInitWMSLayerWithDatacubeMSINoFullSubLayers`  | test      | Test a WMS with Datacube MSI                                                             |
+| `testInitWMSBadUrl`                               | testError | Test a WMS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
 | `testWmsLayerRestrictionFixture`              | test      | Test WMS LAYERS URL restrictions scope discovered and final Add Layer entries            |
+| `testProcessWMSAirborneRadioactivity`         | test      | Process the Airborne Radioactivity WMS configuration (VPN-aware)                         |
 
 #### 1.2.5 WFS
 
@@ -183,12 +186,13 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 | Method                                    | Type      | Description                                                                                     |
 | ----------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
-| `testWFSLayerWithGeometCurrentConditions` | test      | Test a WFS with Geomet Current Conditions                                                       |
-| `testWFSBadUrl`                           | testError | Test a WFS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_        |
-| `testWFSOkayUrlNoCap`                     | testError | Test a WFS config with a okay url but no capabilities... _(expects `LayerNoCapabilitiesError`)_ |
+| `testInitWFSLayerWithGeometCurrentConditions` | test      | Test a WFS with Geomet Current Conditions                                                       |
+| `testInitWFSBadUrl`                           | testError | Test a WFS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_        |
+| `testInitWFSOkayUrlNoCap`                     | testError | Test a WFS config with a okay url but no capabilities... _(expects `LayerNoCapabilitiesError`)_ |
 | `testOgcLayerRestrictionFixtures`         | test      | Test WFS LAYERS URL parsing, discovery scoping, and final Add Layer configuration               |
 | `testOgcLayerRestrictionUnknownId`        | testError | Test an unadvertised WFS LAYERS identifier raises validation feedback                           |
 | `testOgcLayerRestrictionEmptyId`          | testError | Test an empty WFS LAYERS identifier is rejected                                                 |
+| `testProcessWFSGeomet`                    | test      | Process the Geomet WFS configuration                                                             |
 
 #### 1.2.6 GeoJSON
 
@@ -200,6 +204,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testGeojsonWithGeometryCollection` | test      | Test a Geojson with GeometryCollection sample file                                                            |
 | `testGeoJSONBadUrlExpectSkip`       | test      | Test a GeoJSON config with a bad url expecting a skip...                                                      |
 | `testGeoJSONBadUrlExpectError`      | testError | Test a GeoJSON config with a bad url expecting a fail... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testProcessGeoJsonPolygons`        | test      | Process the polygon GeoJSON configuration                                                                   |
 
 #### 1.2.7 CSV
 
@@ -216,7 +221,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 | Method                       | Type      | Description                                                                                       |
 | ---------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
-| `testOGCFeatureWithPygeoapi` | test      | Test an OGC Feature with Pygeoapi                                                                 |
+| `testOGCFeatureLakes` | test      | Test an OGC Feature with Pygeoapi                                                                 |
 | `testOGCFeatureBadUrl`       | testError | Test an OGC Feature config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
 
 #### 1.2.9 WKB
@@ -313,6 +318,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testEnsureHttpsOnSecurePage`     | test | Test metadata HTTP URLs upgrade only on HTTPS pages without changing paths, queries, or other URL schemes... |
 | `testSanitizeHtmlContent`         | test | Test sanitizeHtmlContent() strips dangerous HTML...                                                          |
 | `testEnhanceLinksAccessibility`   | test | Test enhanceLinksAccessibility() adds screen reader text...                                                  |
+| `testTransformMarkdownIds`        | test | Test guide anchor IDs and hrefs are prefixed consistently...                                                 |
 | `testGetLocalizedMessage`         | test | Test getLocalizedMessage() returns translated strings...                                                     |
 
 #### 1.3.2 UtilitiesDateTester
@@ -342,23 +348,23 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 **File:** `tests/testers/utilities-geo-tester.ts`
 
-| #   | Method                                             | Type | Description                                                                                    |
+| Method                                             | Type | Description                                                                                    |
 | --- | -------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------- |
-| 1   | `testGetBaseUrl`                                   | test | Test GeoUtilities.getBaseUrl() extracts base URL...                                            |
-| 2   | `testGetMapServerUrl`                              | test | Test GeoUtilities.getMapServerUrl() truncates at MapServer...                                  |
-| 3   | `testCoordFormatDMS`                               | test | Test GeoUtilities.coordFormatDMS() converts decimal degrees...                                 |
-| 4   | `testIsPointInExtent`                              | test | Test GeoUtilities.isPointInExtent() checks containment...                                      |
-| 5   | `testGetExtentUnion`                               | test | Test GeoUtilities.getExtentUnion() computes union...                                           |
-| 6   | `testIsExtentLonLat`                               | test | Test GeoUtilities.isExtentLonLat() validates lon/lat...                                        |
-| 7   | `testBufferExtent`                                 | test | Test GeoUtilities.bufferExtent() expands extent...                                             |
-| 8   | `testIsGeoJSONObject`                              | test | Test GeoUtilities.isGeoJSONObject() detects GeoJSON...                                         |
-| 9   | `testGeometryTypeConversions`                      | test | Test geometry type conversions...                                                              |
-| 10  | `testEnsureServiceRequestUrl`                      | test | Test GeoUtilities.ensureServiceRequestUrl() normalizes params...                               |
-| 11  | `testGetExtentIntersection`                        | test | Test GeoUtilities.getExtentIntersection() computes intersection...                             |
-| 12  | `testReadFeaturesFromGeoJSONProjectionObject`      | test | Test GeoJSON reader transforms features using an OpenLayers source projection...               |
-| 13  | `testReadFeaturesFromGeoJSONEmbeddedCRSPrecedence` | test | Test embedded GeoJSON CRS overrides a conflicting source projection...                         |
-| 14  | `testReadFeaturesFromEsriJSONProjectionObject`     | test | Test EsriJSON reader accepts an OpenLayers source projection...                                |
-| 15  | `testGeodesicMeasuresAcrossProjections`            | test | Test GeoUtilities.getLength(), getArea() and calculateDistance() are projection independent... |
+| `testGetBaseUrl`                                   | test | Test GeoUtilities.getBaseUrl() extracts base URL...                                            |
+| `testGetMapServerUrl`                              | test | Test GeoUtilities.getMapServerUrl() truncates at MapServer...                                  |
+| `testCoordFormatDMS`                               | test | Test GeoUtilities.coordFormatDMS() converts decimal degrees...                                 |
+| `testIsPointInExtent`                              | test | Test GeoUtilities.isPointInExtent() checks containment...                                      |
+| `testGetExtentUnion`                               | test | Test GeoUtilities.getExtentUnion() computes union...                                           |
+| `testIsExtentLonLat`                               | test | Test GeoUtilities.isExtentLonLat() validates lon/lat...                                        |
+| `testBufferExtent`                                 | test | Test GeoUtilities.bufferExtent() expands extent...                                             |
+| `testIsGeoJSONObject`                              | test | Test GeoUtilities.isGeoJSONObject() detects GeoJSON...                                         |
+| `testGeometryTypeConversions`                      | test | Test geometry type conversions...                                                              |
+| `testEnsureServiceRequestUrl`                      | test | Test GeoUtilities.ensureServiceRequestUrl() normalizes params...                               |
+| `testGetExtentIntersection`                        | test | Test GeoUtilities.getExtentIntersection() computes intersection...                             |
+| `testReadFeaturesFromGeoJSONProjectionObject`      | test | Test GeoJSON reader transforms features using an OpenLayers source projection...               |
+| `testReadFeaturesFromGeoJSONEmbeddedCRSPrecedence` | test | Test embedded GeoJSON CRS overrides a conflicting source projection...                         |
+| `testReadFeaturesFromEsriJSONProjectionObject`     | test | Test EsriJSON reader accepts an OpenLayers source projection...                                |
+| `testGeodesicMeasuresAcrossProjections`            | test | Test GeoUtilities.getLength(), getArea() and calculateDistance() are projection independent... |
 | 16  | `testGeometryMeasurementLabelSanitization`         | test | Test geometry measurement labels sanitize HTML and preserve canvas text...                    |
 
 #### 1.3.4 UtilitiesProjectionTester
@@ -367,15 +373,15 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 **File:** `tests/testers/utilities-projection-tester.ts`
 
-| #   | Method                             | Type | Description                                                                                          |
+| Method                             | Type | Description                                                                                          |
 | --- | ---------------------------------- | ---- | ---------------------------------------------------------------------------------------------------- |
-| 1   | `testProjectionNames`              | test | Test Projection.PROJECTION_NAMES contains expected entries...                                        |
-| 2   | `testReadEPSGNumber`               | test | Test Projection.readEPSGNumber() extracts EPSG codes...                                              |
-| 3   | `testGetProjectionLonLat`          | test | Test Projection.getProjectionLonLat() returns EPSG:4326...                                           |
-| 4   | `testTransformPoints`              | test | Test Projection.transformPoints() transforms coordinates...                                          |
-| 5   | `testTransformExtentFromProj`      | test | Test Projection.transformExtentFromProj() transforms extents...                                      |
-| 6   | `testGetProjectionFromString`      | test | Test Projection.getProjectionFromString() resolves projections...                                    |
-| 7   | `testAddProjectionIfMissingInputs` | test | Test addProjectionIfMissing accepts projection objects, identifiers and metadata without fetching... |
+| `testProjectionNames`              | test | Test Projection.PROJECTION_NAMES contains expected entries...                                        |
+| `testReadEPSGNumber`               | test | Test Projection.readEPSGNumber() extracts EPSG codes...                                              |
+| `testGetProjectionLonLat`          | test | Test Projection.getProjectionLonLat() returns EPSG:4326...                                           |
+| `testTransformPoints`              | test | Test Projection.transformPoints() transforms coordinates...                                          |
+| `testTransformExtentFromProj`      | test | Test Projection.transformExtentFromProj() transforms extents...                                      |
+| `testGetProjectionFromString`      | test | Test Projection.getProjectionFromString() resolves projections...                                    |
+| `testAddProjectionIfMissingInputs` | test | Test addProjectionIfMissing accepts projection objects, identifiers and metadata without fetching... |
 
 ---
 
@@ -409,7 +415,6 @@ For file-based layers, the notification identifies the underlying source-load fa
 | `testAddEsriDynamicHistoFloodEvents`           | test      | Test Adding Esri Dynamic Histo Flood Events on map...                                                                                     |
 | `testAddEsriDynamicAnnotation`                 | test      | Test adding an Esri Dynamic annotation group, its three sublayers, and panel entries                                                      |
 | `testAddEsriDynamicCaseSensitiveExport`        | test      | Test GeoCore UUID `31f841b6-a544-47f9-93fb-b111a46fc654` exports with canonical bbox/size keys and returns the requested image dimensions |
-| `testAddEsriDynamicWithRasterLayersViaGeocore` | test      | Test Adding Esri Dynamic with Raster Layers via Geocore...                                                                                |
 | `testAddEsriDynamicBadUrl`                            | testError | Test Adding Esri Dynamic with bad URL and verify the typed failure appears in the notification panel                |
 | `testAddEsriDynamicMissingSublayerKeepsValidSibling`  | test      | Test a missing CESI sublayer reaches error while its valid sibling and root layer load                              |
 
@@ -439,14 +444,14 @@ For file-based layers, the notification identifies the underlying source-load fa
 
 | Method                                           | Type      | Description                                                                          |
 | ------------------------------------------------ | --------- | ------------------------------------------------------------------------------------ |
-| `testAddWMSLayerWithOWSMundialis`                | test      | Test Adding WMS Mundialis on map...                                                  |
+| `testAddWMSLayerWithOWSTerrestris`                | test      | Test Adding WMS Terrestris on map...                                                  |
 | `testAddWMSLayerWithDatacubeMSI`                 | test      | Test Adding WMS Datacube MSI on map...                                               |
 | `testAddWMSLayerWithDatacubeRingOfFire`          | test      | Test Adding WMS Datacube Ring of Fire XML Halifax on map...                          |
 | `testAddWMSLayerLandcoverGroupDimension`         | test      | Test Adding WMS Landcover group with a group time dimension...                       |
 | `testAddWMSLayerLandcoverGroupDimensionNegative` | test      | Test Adding WMS Landcover sub-layers without a group time dimension...               |
+| `testAddWMSNonna`                                | test      | Test the Nonna WMS CORS proxy fallback                                              |
 | `testAddWMSCitiesWithWFS`                        | test      | Test Cities WMS addition with WFS-backed toggleable legend class items               |
 | `testAddWMSCitiesWithoutWFS`                     | test      | Test Cities WMS without external WFS uses a service legend image                     |
-| `testAddWMSDuplicateGroupNames`                  | test      | Test Adding WMS with duplicate nested group names on map... (issue #3521)            |
 | `testAddWMSBadUrl`                               | testError | Test Adding WMS with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
 
 #### 2.1.5 WFS — Lifecycle
@@ -466,7 +471,6 @@ For file-based layers, the notification identifies the underlying source-load fa
 | Method                                 | Type      | Description                                                             |
 | -------------------------------------- | --------- | ----------------------------------------------------------------------- |
 | `testAddGeoJSONWithMetadataPolygons`   | test      | Test Adding GeoJSON with Metadata layer on map...                       |
-| `testAddGeoJSONWithGeometryCollection` | test      | Test Adding GeoJSON GeometryCollection layer on map...                  |
 | `testAddGeoJSONBadUrl`                 | testError | Test Adding GeoJSON with bad url... _(expects `LayerStatusErrorError`)_ |
 
 #### 2.1.7 GeoTIFF — Lifecycle
@@ -493,7 +497,7 @@ For file-based layers, the notification identifies the underlying source-load fa
 
 | Method                          | Type      | Description                                                                                  |
 | ------------------------------- | --------- | -------------------------------------------------------------------------------------------- |
-| `testAddOGCFeatureWithPygeoapi` | test      | Test Adding an OGC Feature with Pygeoapi layer on map...                                     |
+| `testAddOGCFeatureLakes` | test      | Test Adding an OGC Feature with Pygeoapi layer on map...                                     |
 | `testAddOGCFeatureWithBadUrl`   | testError | Test Adding OGC Feature with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
 
 #### 2.1.10 WKB — Lifecycle
@@ -529,6 +533,11 @@ custom name, hidden visibility, and collapsed legend state.
 their selected children, and the configured child and group visibility and collapsed state.
 `testAddGeocoreWithInlineIAACGroupOverride` verifies the IAAC Projects group and the
 visibility and collapsed states of children `0`, `1`, and `2`.
+`testAddGeocoreWithInlineListOfLayerEntryConfigOverride` and
+`testAddGeocoreWithSimplifiedInlineLayerNameOverride` verify the full and simplified inline overrides.
+
+**Tile layers:** `testAddWMTSWorldTimezones`, `testAddXYZTilesOSM`, and
+`testAddVectorTilesCBMT` cover successful additions alongside their bad-URL tests.
 
 **Loading failures:**
 
@@ -538,7 +547,7 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 | `testAddImageStaticBadFile` | testError | Verifies a bad static image filename causes a layer error and notification |
 | `testAddGeoCoreNoLayers` | test | Verifies a GeoCore record with no layers is reported and not added |
 
-#### 2.1.13 Domain Fields (sequential)
+#### 2.1.13 Domain Fields
 
 [↑ Back to top](#table-of-contents)
 
@@ -547,7 +556,7 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 | `testAddEsriDynamicWithDomainField` | test | Test Adding Esri Dynamic Water Network and checking domain field... |
 | `testAddEsriFeatureWithDomainField` | test | Test Adding Esri Feature Water Network and checking domain field... |
 
-#### 2.1.14 Domain Field Query (sequential)
+#### 2.1.14 Domain Field Query (suite-layer-functions, sequential)
 
 [↑ Back to top](#table-of-contents)
 
@@ -556,7 +565,7 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 | `testEsriDynamicDomainFieldQueryValue` | test | Test Esri Dynamic Water Network domain field query value translation... |
 | `testEsriFeatureDomainFieldQueryValue` | test | Test Esri Feature Water Network domain field query value translation... |
 
-#### 2.1.15 Group Layer Visibility
+#### 2.1.15 Group Layer Visibility (suite-layer-functions)
 
 [↑ Back to top](#table-of-contents)
 
@@ -564,7 +573,7 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 | ------------------------------------- | ---- | -------------------------------------------------------------------------------------------------- |
 | `testSetLayerVisibleIncludingParents` | test | Test hidden-by-parent child and setLayerVisibleIncludingParents parent crawl (hidden/available)... |
 
-#### 2.1.16 ESRI Dynamic Junction Geometry Pairing
+#### 2.1.16 ESRI Dynamic Junction Geometry Pairing (suite-layer-functions)
 
 [↑ Back to top](#table-of-contents)
 
@@ -598,6 +607,9 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 `testGeocoreLanguageSwitch` reloads the bilingual commemorative GeoCore fixture through `setLanguage(language, true)`.
 It verifies English/French/English names agree across the runtime layer, legend store, and rendered Layers label,
 waiting for replacement configurations rather than accepting a stale loaded layer.
+
+`testAddGeoJSONWithGeometryCollection` loads the GeometryCollection fixture.
+`testAddGeocoreWithGroupDefaultVisibilityFalse` checks GeoCore group visibility when heavy tests are enabled.
 
 #### 2.2.1 Layer Path Resolution
 
@@ -641,10 +653,10 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 
 [↑ Back to top](#table-of-contents)
 
-| #   | Method                                   | Type | Description                                                                         |
+| Method                                   | Type | Description                                                                         |
 | --- | ---------------------------------------- | ---- | ----------------------------------------------------------------------------------- |
-| 10  | `testSetGeojsonSourceReplacesFeatures`   | test | Test public GeoJSON object injection and JSON-string replacement...                 |
-| 11  | `testSetGeojsonSourceReprojectsFeatures` | test | Test public GeoJSON replacement features reproject after a map projection change... |
+| `testSetGeojsonSourceReplacesFeatures`   | test | Test public GeoJSON object injection and JSON-string replacement...                 |
+| `testSetGeojsonSourceReprojectsFeatures` | test | Test public GeoJSON replacement features reproject after a map projection change... |
 
 ---
 
@@ -987,9 +999,11 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testDateLanguageSwitch`                             | test | Keep a queried polygon feature selected while switching English/French/English; compare the rendered creation date with the selected locale's format. |
 | `testAirborneFeatureDetailsTable`                    | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent...                               |
 | `testCitiesFeatureDetailsTable`                      | test | Check rendered Cities WMS/WFS name and population using a temporary fixture...                                                                        |
+| `testCitiesFeatureWithoutWFSDetailsTable`            | test | Check rendered Cities WMS feature details without WFS                                                                                                |
 | `testShowCoordinateInfoToggle`                       | test | Toggle coordinate information, check decimal and DMS values after map clicks, hide content while disabled, and re-enable for the latest location...   |
 | `testZoomToResultsGroupExtent`                       | test | Test group-result zoom using its own polygon fixture; removes the fixture and restores the map extent...                                              |
 | `testZoomToFeatureBoundAndPan`                       | test | Test bounded feature zoom and navigation using its own polygon fixture; removes the fixture and restores the map extent...                            |
+| `testZoomToFeatureWithPanelOffset`                   | test | Verify feature zoom keeps the feature visible beside the open app-bar panel                                                                           |
 | `testZoomToResultsButtonUnavailableUntilViewChanges` | test | Test zoom-button availability using its own polygon fixture; removes the fixture and restores the map extent...                                       |
 | `testLayerSelectionPersistence`                      | test | Test Details layer selection persistence across map clicks using added GeoJSON polygons and Top Projects fixtures...                                  |
 
@@ -1009,7 +1023,9 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testEmptyFieldNameDoesNotCrashDataTable`          | test | Test a layer with an empty field name renders the data table without crashing...                                                                                                                                                         |
 | `testCitiesNameFilterCount`                        | test | Test Cities name filter for "mo" returns 30; population minimum 1,000,000 returns 6; maximum 1,750,000 returns 3...                                                                                                                      |
 | `testFilterByExtentUnavailableForEsriDynamic`      | test | Test filter-by-extent toggle absent for Esri Dynamic layer...                                                                                                                                                                            |
-| `testShowUnsymbolizedFeaturesFalsePrefiltersTable` | test | Test showUnsymbolizedFeatures false pre-filters data table...                                                                                                                                                                            |
+| `testFilterByExtentAvailableForVector`             | test | Test filter-by-extent toggle is available for vector layers                                                                                                                                                                             |
+| `testShowUnsymbolizedFeaturesTrue`                 | test | Test the table includes unsymbolized features when enabled                                                                                                                                                                              |
+| `testShowUnsymbolizedFeaturesFalse` | test | Test showUnsymbolizedFeatures false pre-filters data table...                                                                                                                                                                            |
 | `testLayersToDataTableShortcut`                    | test | Click the Layers shortcut and verify Data Table opens with the fixture layer selected; restore panels and remove the fixture.                                                                                                            |
 | `testConfigDisabledDataTableShortcut`              | test | Compare enabled and controls.table=false fixtures; clicking the disabled shortcut must leave both panels and table selection unchanged.                                                                                                  |
 
@@ -1024,13 +1040,12 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 [↑ Back to top](#table-of-contents)
 
 **Suite:** `suite-geochart` · **File:** `tests/suites/suite-geochart.ts` · **Tester:** `GeochartTester` (`tests/testers/geochart-tester.ts`)
-**Execution:** Sequential + parallel · **Guard:** `geochart` must be in `footerBar.tabs.core`
+**Execution:** Sequential · **Guard:** `geochart` must be in `footerBar.tabs.core`
 
 | Method                                       | Type | Description                                                                                                                                           |
 | -------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `testGeochartPolygonsClick`                  | test | Test Geochart on the polygon layer ...                                                                                                                |
 | `testAddGeocoreLayerUUIDForGeochartAirborne` | test | Test Geochart (Geocore Airborne)                                                                                                                      |
-| `testAddGeocoreLayerUUIDForGeochart`         | test | Test Geochart (Geocore UUID)                                                                                                                          |
 | `testDetailsToGeochartShortcut`              | test | Query a polygon fixture, click its Details chart shortcut, and verify GeoChart opens with that layer selected; restore panels and remove the fixture. |
 
 ---
@@ -1065,7 +1080,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | Method                                     | Type | Description                                                                                      |
 | ------------------------------------------ | ---- | ------------------------------------------------------------------------------------------------ |
 | `testGroupedLayerSelection`                | test | Test Time Slider selects the main slider for additional layer paths...                            |
-| `testFooterTabLifecycle`                   | test | Test footer visibility through temporal/non-temporal removal, deletion undo, and temporal re-addition |
+| `testFooterTabLifecycle`                   | test | Check footer visibility through removal, undo, and re-addition using synthetic temporal GeoJSON fixtures on an empty map |
 | `testResetValues`                          | test | Test Time Slider reset restores registered default values...                                     |
 | `testConstrainValues`                      | test | Test Time Slider prevents dual-handle overlap for discrete and continuous ranges...              |
 | `testWMSLayerLandcoverGroupDimensionFlags` | test | Test WMS Landcover group dimension flags are set in the store on the group and its sub-layers... |

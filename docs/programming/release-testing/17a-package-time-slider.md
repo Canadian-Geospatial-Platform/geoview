@@ -2,7 +2,7 @@
 
 > **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
-> **Test page**: [rt-17a-time-slider.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-17a-time-slider.html) — Map 1 (GeoCore HFE + NAPL with time slider in footer bar); Map 2 is the empty harness for the automated Time Slider suite.
+> **Test page**: [rt-17a-time-slider.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-17a-time-slider.html) — Map 1 (GeoCore HFE + NAPL with time slider in footer bar); Map 2 is an empty viewer for manual checks.
 >
 > **Navigator configs:** `demos/11-package-time-slider.json`, `demos/12-package-time-slider-custom.json`
 
@@ -21,10 +21,10 @@ Config: `configs/navigator/demos/11-package-time-slider.json`
 
 ### Footer lifecycle
 
-Use navigator `layers/esri-dynamic.json` or the sandbox with Historical Flood Events:
-
-For automated coverage, run the Time Slider suite on Map 2 of the test page. Map 1 remains the service-backed manual test
-map.
+For manual checks, use Map 1 of the test page or the navigator's `layers/esri-dynamic.json` configuration.
+For automated coverage, run the Time Slider suite on Map 12 of the [automated test page](00-automated-suite.md).
+Its footer lifecycle test starts with an empty map and uses GeoJSON fixtures with a synthetic temporal dimension,
+not the service-backed Esri Dynamic layer.
 
 - Delete a non-temporal layer while a temporal layer remains; keep Time Slider visible. With two
   temporal layers, deleting the first keeps the tab visible; deleting the final one hides it after
