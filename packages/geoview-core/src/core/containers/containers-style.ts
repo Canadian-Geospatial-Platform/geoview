@@ -48,7 +48,7 @@ export const getShellSxClasses = (theme: Theme, appHeight: number): SxStyles => 
       border: '1px solid',
       borderColor: theme.palette.divider,
       boxShadow: 2,
-      background: theme.palette.geoViewColor?.white,
+      background: theme.palette.common.white,
       objectFit: 'scale-down',
       width: '35px',
       height: '35px',

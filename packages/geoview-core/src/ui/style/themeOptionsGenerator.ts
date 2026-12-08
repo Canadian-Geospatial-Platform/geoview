@@ -578,9 +578,6 @@ export const generateThemeOptions = ({
           root: ({ theme }) => ({
             backgroundColor: theme.palette.background.default, // Background color for the Tabs component
           }),
-          indicator: {
-            backgroundColor: '#FF4081', // Background color for the selected tab indicator
-          },
         },
       },
       MuiTab: {

@@ -20,7 +20,6 @@ interface MapInfoRotationButtonStyles {
  */
 export const getSxClasses = (theme: Theme): MapInfoRotationButtonStyles => ({
   container: {
-    color: theme.palette.geoViewColor?.bgColor.light[800],
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

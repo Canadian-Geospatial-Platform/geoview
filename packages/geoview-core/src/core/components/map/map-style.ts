@@ -23,7 +23,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
       height: '100% !important',
       position: 'absolute',
       width: '100%',
-      backgroundColor: 'white !important', // Keep viewport background white to avoid black backgound in fullscreen
+      backgroundColor: `${theme.palette.common.white} !important`, // Keep viewport background white to avoid black backgound in fullscreen
     },
 
     '& .ol-viewport:active': {
@@ -104,7 +104,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
       '& .ol-viewport': {
         borderRadius: theme.shape.borderRadiusSm,
         '& .ol-layer': {
-          backgroundColor: '#FFF',
+          backgroundColor: theme.palette.common.white,
         },
       },
     },
