@@ -12,6 +12,7 @@ import {
   TYPOGRAPHY_SCALE,
 } from '@/ui/style/default';
 import { logger } from '@/core/utils/logger';
+import { createTableRowColors } from '@/ui/style/table-row-colors';
 
 /**
  * Returns the fullscreen element container for tooltip popper placement.
@@ -276,6 +277,13 @@ export const generateThemeOptions = ({
         low: geoViewColors.bgColor.dark[50],
         high: geoViewColors.bgColor.main,
       },
+
+      // Preserve the existing light stripe from bgColor.main; dark uses the helper's base-relative stripe.
+      tableRows: createTableRowColors(
+        geoViewColors.bgColor.light[500],
+        mode,
+        mode === 'light' ? { stripe: geoViewColors.bgColor.darken(0.01) } : undefined
+      ),
       common: {
         black: '#000',
         white: '#fff',
