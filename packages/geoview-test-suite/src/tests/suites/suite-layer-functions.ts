@@ -42,17 +42,16 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests runtime LayerApi/controller operations, legend-store synchronization, and feature queries:<br/>
-      <b>Legend shortcut</b> — Click the Legend settings shortcut and verify Layers opens with that layer selected<br/>
       <b>WMS group paths</b> — Nested groups with duplicate names are loaded without ambiguous paths or recursion loops<br/>
-      <b>Zoom to extent</b> — Single-feature layers, empty layers, and configured fallback extents<br/>
+      <b>Zoom to extent</b> — Fit a single-point layer, reject a featureless layer with NoBoundsError, and fit it when a configured extent exists<br/>
       <b>Feature geometry</b> — Details queries still retrieve geometry when configured outfields omit geometry fields<br/>
       <b>WMS feature queries</b> — Cities and Airborne layers retrieve features through associated WFS services, with VPN-aware Airborne execution<br/>
-      <b>Root layer resolution</b> — Resolve the first layer under a root id (e.g. a GeoCore UUID) with <code>getGeoviewLayerByRootId</code><br/>
-      <b>Layer reload</b> — Reloading a layer rebuilds it from scratch and keeps it at the same position in the layer order<br/>
-      <b>GeoJSON source</b> — Object/string replacement, feature-info refresh, and reprojection after injection<br/>
-      <b>ESRI domain queries</b> — Dynamic and Feature domain value translation<br/>
+      <b>Root layer resolution</b> — Check a bare root has no exact layer, then resolve its first layer with <code>getGeoviewLayerByRootId</code><br/>
+      <b>Layer reload</b> — Rebuild a loaded layer and retain the ordered layer paths<br/>
+      <b>GeoJSON source</b> — Inject an object, replace it with a JSON string, refresh feature information, and reproject injected features<br/>
+      <b>ESRI domain queries</b> — Return coded-value domain names rather than raw codes for Dynamic and Feature queries<br/>
       <b>Combined extent</b> — Union GeoJSON, Esri Feature, Esri Dynamic GNWT Boundaries and Halifax WMS bounds using layer paths or root IDs<br/>
-      <b>GeometryCollection</b> — GeoJSON GeometryCollection layer loading<br/>
+      <b>GeometryCollection</b> — Load a GeoJSON GeometryCollection layer<br/>
       <b>GeoCore visibility</b> — Group defaultVisibility=false (only when heavy tests are enabled)<br/>
       <b>Layer naming</b> — Repeated renaming through the public LayerApi updates runtime, legend store, and the rendered Layers panel label<br/>
       <b>Layer visibility</b> — Explicit updates and toggles through the public LayerApi, including an annotation layer; making a child and its parents visible<br/>
@@ -62,8 +61,9 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
       <b>Hoverability</b> — Public LayerApi updates synchronize the legend store; disabling excludes hover results and re-enabling restores them<br/>
       <b>Text visibility</b> — Layer controller updates synchronize the vector layer's independent text flag and legend store<br/>
       <b>WMS styles</b> — Named and repeated selections synchronize runtime, source STYLES, and legend store; empty selections preserve the active style<br/>
-      <b>ESRI geometry pairing</b> — Dynamic feature geometry and OBJECTID pairing<br/>
-      <b>WMS and ESRI class filtering</b> — Toggling Cities and freshet classes filters rendered WMS, Dynamic, and Feature layers<br/>
+      <b>ESRI geometry pairing</b> — Match Dynamic junction feature geometry to its own OBJECTID<br/>
+      <b>WMS and ESRI class filtering</b> — Toggle Cities and freshet classes and check rendered WMS, Dynamic and Feature layers<br/>
+      <b>Legend shortcut</b> — Click the Legend settings shortcut and verify Layers opens with that layer selected<br/>
       <b>GeoCore language</b> — Reloaded English/French names synchronize runtime, legend store, and Layers labels`;
   }
 

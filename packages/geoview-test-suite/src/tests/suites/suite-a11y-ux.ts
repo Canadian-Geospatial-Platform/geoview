@@ -48,16 +48,22 @@ export class GVTestSuiteA11yUx extends GVAbstractTestSuite {
    * @returns The description as HTML
    */
   override getDescriptionAsHtml(): string {
-    return `Tests keyboard accessibility and cross-panel user interactions:<br/>
-      <b>Keyboard query</b> — Ctrl+M focuses the map, activates the crosshair, and closes Details;
-      Enter queries again and reopens and focuses Details<br/>
-      <b>Focus ownership</b> — Ctrl+M closes app-bar panels and map popovers but preserves footer panels;
-      Close and Escape return from guide-only Details sub-panels to the panel close button;
-      Escape returns from query-opened Details to the map only while focus ownership remains there<br/>
-      <b>Modal shortcut</b> — Ctrl+M is ignored while dialogs are open<br/>
-      <b>Two-map entry</b> — Settings, forward and static Enable, Skip destination focus and visibility,
-      reverse Enable revealing an off-screen map skip link when the viewport permits its setup,
-      stationary-pointer focus, and shortcut isolation with Group 6 visible in the foreground`;
+    return `Tests keyboard accessibility, focus ownership, and cross-panel interactions:<br/>
+      <b>Fullscreen and Settings</b> — Tab to Resize, return focus from its popover and fall back to the fullscreen button on exit.
+      Open Settings without scrolling; move focus to Layers on pointer click-away; keep Settings pointer and switch focus when a Layers sub-panel is selected<br/>
+      <b>Overlay shortcuts</b> — Ignore Ctrl+M in fullscreen, legend fullscreen, lightbox, export, basic table, and feature detail overlays;
+      keep focus, footer and crosshair state unchanged and suppress map keyboard notifications; keep modal shortcut handling isolated between viewers<br/>
+      <b>Keyboard query and focus</b> — Ctrl+M focuses the map, activates the crosshair and closes Details; Enter queries and focuses Details again.
+      The shortcut closes app-bar panels and popovers while preserving footer panels; navigation panels retain appropriate focus ownership<br/>
+      <b>Details focus</b> — Escape returns from crosshair-opened Details to the map; Close and Escape return from guide-only sub-panels
+      to the close button. Cancel map focus return when ownership changes or focus leaves Details<br/>
+      <b>Modal and sub-panel behavior</b> — Ignore shortcuts in Export and Share dialogs, including Export's format dropdown;
+      reopen the same selected Details layer and feature sub-panel after app-bar and Ctrl+M dismissal<br/>
+      <b>Viewer entry</b> — Check Settings and the first-entry guard, forward Enable and static Enable without a crosshair, forward/reverse Skip destination focus,
+      reverse Enable revealing an off-screen map link when viewport setup permits, and focus under a stationary pointer<br/>
+      <b>Footer and two-map interaction</b> — Release focus ownership on footer collapse and reacquire it at Exit on keyboard or pointer reopening;
+      isolate shortcuts between viewers
+      with Group 6 in the foreground; keep an unanswered prompt open on mouse movement`;
   }
 
   /**

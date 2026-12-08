@@ -43,14 +43,15 @@ export class GVTestSuiteSwiper extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests Swiper layer selection, rendering isolation, and interactive settings:<br/>
-      <b>Rendering isolation</b> — Per-layer render clipping is isolated to descendants of the selected layer path<br/>
-      <b>Lifecycle</b> — Layer activation/deactivation, multi-layer assignment and orientation changes<br/>
-      <b>Clipping sides</b> — Left/right and up/down per-layer clipping<br/>
-      <b>Registration</b> — Progressive layer registration<br/>
-      <b>Persistence</b> — Exported configuration preserves settings<br/>
-      <b>Hover</b> — Suppression over the bar/handle<br/>
-      <b>Settings</b> — Settings control visibility<br/>
-      <b>Activation sides</b> — Default and repeated activation sides stay synchronized with interactive settings in both orientations`;
+      <b>Rendering isolation</b> — Restrict render handlers to the selected layer-path descendants, avoid CSS container clipping,
+      and restore handler counts after cleanup<br/>
+      <b>Lifecycle</b> — Activate and deactivate a layer, reactivate with two layers, change orientation and deactivate all<br/>
+      <b>Clipping sides</b> — Check left/right and up/down clipping per layer<br/>
+      <b>Registration</b> — Check that selected layers independently receive render handlers<br/>
+      <b>Persistence</b> — Export interactive mode and per-layer sides in the swiper configuration<br/>
+      <b>Hover</b> — Suppress map hover only over the swiper bar and handle regions<br/>
+      <b>Settings</b> — Check the layer settings control is exposed in interactive mode<br/>
+      <b>Activation sides</b> — Keep default and repeated activation sides synchronized with interactive settings in both orientations`;
   }
 
   /**
