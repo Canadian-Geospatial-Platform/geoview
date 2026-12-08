@@ -40,7 +40,7 @@ import type {
   TypeVectorLayerStyles,
 } from '@/api/types/layer-schema-types';
 import { NetworkError, NotSupportedError, ResponseEmptyError } from '@/core/exceptions/core-exceptions';
-import { findPropertyByRegexPath, formatArea, formatLength, parseXMLToJson } from '@/core/utils/utilities';
+import { findPropertyByRegexPath, formatArea, formatLength, parseXMLToJson, sanitizeHtmlContent } from '@/core/utils/utilities';
 import { encodeLayersParam, ensureServiceRequestUrl } from '@/core/utils/ogc-url-helper';
 import { Fetch } from '@/core/utils/fetch-helper';
 import type { TypeLegendItem, TypeLegendLayerItem } from '@/core/components/layers/types';
@@ -2157,15 +2157,17 @@ export abstract class GeoUtilities {
   }
 
   /**
-   * Joins a geometry measurement into a single label.
+   * Joins a geometry measurement into a single label, sanitizing HTML output.
    *
    * @param measurement - The measurement returned by getGeometryMeasurement
    * @param asCanvasText - True for OpenLayers canvas text (newline, Unicode superscript), false for HTML overlays
-   * @returns The measurement label
+   * @returns A sanitized HTML label or canvas text with Unicode superscript units
    */
   static formatGeometryMeasurementLabel(measurement: TypeGeometryMeasurement, asCanvasText: boolean): string {
+    if (!asCanvasText) {
+      return sanitizeHtmlContent(measurement.area ? `${measurement.length}<br>${measurement.area}` : measurement.length);
+    }
     if (!measurement.area) return measurement.length;
-    if (!asCanvasText) return `${measurement.length}<br>${measurement.area}`;
     return `${measurement.length}\n${measurement.area.replace(/<sup>2<\/sup>/g, '²')}`;
   }
 

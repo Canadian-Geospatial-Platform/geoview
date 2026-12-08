@@ -350,6 +350,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | 13  | `testReadFeaturesFromGeoJSONEmbeddedCRSPrecedence` | test | Test embedded GeoJSON CRS overrides a conflicting source projection...                         |
 | 14  | `testReadFeaturesFromEsriJSONProjectionObject`     | test | Test EsriJSON reader accepts an OpenLayers source projection...                                |
 | 15  | `testGeodesicMeasuresAcrossProjections`            | test | Test GeoUtilities.getLength(), getArea() and calculateDistance() are projection independent... |
+| 16  | `testGeometryMeasurementLabelSanitization`         | test | Test geometry measurement labels sanitize HTML and preserve canvas text...                    |
 
 #### 1.3.4 UtilitiesProjectionTester
 

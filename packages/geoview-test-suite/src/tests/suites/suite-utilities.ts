@@ -66,7 +66,7 @@ export class GVTestSuiteUtilities extends GVAbstractTestSuite {
       &nbsp;&nbsp;isValidTimezone, createRangeOGC, date constants, Dayjs parsing, epoch timestamps, US standard, special formats<br/>
       <b>Geo</b> — getBaseUrl, getMapServerUrl, DMS format, isPointInExtent, extent union,<br/>
       &nbsp;&nbsp;longitude/latitude extent checks, bufferExtent, isGeoJSONObject, geometryType conversions, ensureServiceRequestUrl, extent intersection<br/>
-      &nbsp;&nbsp;and projection-independent geodesic length, area and distance<br/>
+      &nbsp;&nbsp;projection-independent geodesic length, area and distance, and sanitized HTML/canvas measurement labels<br/>
       <b>Projection</b> — Projection names, readEPSGNumber, getLonLat, transformPoints, transformExtent and string lookup<br/>
       <b>Feature readers</b> — GeoJSON projection objects, embedded CRS precedence and EsriJSON projection objects<br/>
       <b>Projection registration</b> — Input dispatch; already-available projection inputs avoid unnecessary definition-server requests`;
@@ -78,7 +78,7 @@ export class GVTestSuiteUtilities extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 59;
+    return 60;
   }
 
   /**
@@ -141,6 +141,7 @@ export class GVTestSuiteUtilities extends GVAbstractTestSuite {
     const pEnsureServiceRequestUrl = this.#geoTester.testEnsureServiceRequestUrl();
     const pGetExtentIntersection = this.#geoTester.testGetExtentIntersection();
     const pGeodesicMeasuresAcrossProjections = this.#geoTester.testGeodesicMeasuresAcrossProjections();
+    const pGeometryMeasurementLabelSanitization = this.#geoTester.testGeometryMeasurementLabelSanitization();
 
     // Projection tester tests
     const pProjectionNames = this.#projectionTester.testProjectionNames();
@@ -206,6 +207,7 @@ export class GVTestSuiteUtilities extends GVAbstractTestSuite {
       pEnsureServiceRequestUrl,
       pGetExtentIntersection,
       pGeodesicMeasuresAcrossProjections,
+      pGeometryMeasurementLabelSanitization,
       // Projection
       pProjectionNames,
       pReadEPSGNumber,

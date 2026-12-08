@@ -102,6 +102,8 @@ Public contract: [State Change Events](../../docs/app/api/map-viewer-api.md#stat
   share `GeoUtilities.getGeometryMeasurement()` (formatted length/area plus label anchor, circles measured as 64-sided polygons) and
   `formatGeometryMeasurementLabel()` (canvas text for Measure, HTML for Drawer); Measure segment labels still call `getLength` per segment (#3772).
   Both center area totals on the interior point and place line totals above the last vertex; keep Drawer overlay positioning/offset in sync with Measure's `labelOffsetY`.
+- `formatGeometryMeasurementLabel()` accepts exported string fields: sanitize both area and line-only HTML with `sanitizeHtmlContent`
+  before returning it to Drawer overlays. Preserve `<br>`/`<sup>` formatting; canvas labels remain plain text.
 
 Sources: [`map-controller.ts`](../../packages/geoview-core/src/core/controllers/map-controller.ts),
 [`measurement.tsx`](../../packages/geoview-core/src/core/components/nav-bar/buttons/measurement.tsx),
