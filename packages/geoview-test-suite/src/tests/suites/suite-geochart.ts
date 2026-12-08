@@ -43,9 +43,9 @@ export class GVTestSuiteGeochart extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests Geochart configuration and selection through the footer panel:<br/>
-      <b>Polygon chart</b> — Register a chart, query a polygon layer at a coordinate, and verify the selected footer tab and chart layer<br/>
-      <b>GeoCore chart</b> — Add the Airborne layer by UUID, verify its chart configuration, and query and select its chart<br/>
-      <b>Details shortcut</b> — Click the Details chart shortcut and verify GeoChart opens with that layer selected`;
+      <b>Polygon chart</b> — Register a chart, query the polygon layer at a coordinate, and check the selected footer tab and chart layer path<br/>
+      <b>GeoCore chart</b> — Add Airborne by UUID, verify its chart configuration, query the layer and check the selected footer tab and chart layer path<br/>
+      <b>Details shortcut</b> — Activate the Details chart shortcut and verify GeoChart opens with the queried layer selected`;
   }
 
   /**

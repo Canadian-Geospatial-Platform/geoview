@@ -42,13 +42,16 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests URL reachability, service metadata fetching, legend/style regressions, and layer registration:<br/>
-      <b>URL validation</b> — Simple ping, XYZ tiles including unauthorized responses, invalid format, unreachable, WMS service<br/>
-      <b>Legends</b> — GeometryCollection and picture-fill legends<br/>
-      <b>WMS/WFS metadata</b> — GetCapabilities fetching (happy path + bad URL)<br/>
-      <b>WFS styles</b> — SLD conversion with a text-only rule<br/>
-      <b>WMTS metadata</b> — GetCapabilities fetching (happy path + bad URL)<br/>
-      <b>Proxy fallback</b> — Expected failure when JSON fetching with proxy fallback uses a bad URL<br/>
-      <b>Layer registration</b> — After parallel tests settle, verify promise rejection for map-owned configs that fail before or during registration waits`;
+      <b>URL validation</b> — Ping a reachable URL, XYZ tiles and an unauthorized XYZ endpoint; check invalid formats,
+      unreachable URLs and a WMS service. A 401 tile response is valid but unreachable<br/>
+      <b>Legends</b> — Check GeometryCollection canvases have dimensions and an Esri picture-fill legend renders its loaded pattern<br/>
+      <b>WMS and WFS metadata</b> — Fetch GetCapabilities through the proxy, verify Capability and FeatureTypeList respectively,
+      and check bad-URL failures<br/>
+      <b>WFS style</b> — Convert an SLD with a text-only rule and retain its line style<br/>
+      <b>WMTS metadata and proxy fallback</b> — Fetch GetCapabilities through the proxy and verify Contents; check a bad URL
+      and expect JSON fetching with proxy fallback to fail on a bad URL<br/>
+      <b>Layer registration</b> — After parallel tests settle, verify failed map-owned configs reject with a layer-status error
+      both before and during registration waits`;
   }
 
   /**

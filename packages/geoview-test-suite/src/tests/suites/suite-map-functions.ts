@@ -42,31 +42,30 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests runtime map navigation, projection, basemap, and UI controller operations:<br/>
-      <b>Map state</b> — Initial state verification<br/>
-      <b>Crosshair</b> — Keyboard crosshair coordinates with padding, rotation and stale mouse positions<br/>
-      <b>Navigation</b> — Zoom operations, projection/extent switching between EPSG:3978 and EPSG:3857<br/>
-      <b>Measurement</b> — Line length and polygon perimeter/area remain geodesically consistent across projection switches; sketches stop<br/>
-      <b>Navigation</b> — Extent and coordinate navigation<br/>
-      <b>Basemap</b> — Runtime basemap creation and activation<br/>
-      <b>North arrow</b> — Rotation computation under LCC projection<br/>
-      <b>North pole and arrow</b> — LCC pole/arrow transitions and direction; Web Mercator and polar projection visibility<br/>
-      <b>Vector tiles</b> — Projection warning<br/>
-      <b>Geometry</b> — Geometry group z-index updates<br/>
-      <b>Language</b> — Runtime language flag<br/>
-      <b>UI tabs</b> — Footer bar selection, app bar selection, then footer bar tab creation<br/>
-      <b>UI</b> — Details panel guide Top anchor<br/>
-      <b>UI</b> — Footer-height getter for non-React consumers<br/>
-      <b>Guide access</b> — Open Guide from Legend, Layers, Data Table, and Details; verify it persists across panel switches<br/>
-      <b>Geolocator</b> — Live searches and loading; province/type filters and French results; Tab navigation; click and Enter result zooms<br/>
-      <b>Fullscreen</b> — Restore the original view without interaction; preserve the current view after interaction<br/>
-      <b>Notifications</b> — Badge and panel; Message severity icons and snackbar auto-dismissal; notification-only delivery;<br/>
-      &nbsp;&nbsp;repetition stacking, individual/bulk removal and close/reopen persistence on this viewer<br/>
-      <b>Map rotation</b> — Rendered LCC and Web Mercator arrow direction, reset, and Fix North<br/>
-      <b>Map interaction</b> — Pan, wheel/button/pinch/double-click zoom, touch pan and click marker alignment<br/>
-      <b>Projections</b> — Select LCC, Web Mercator and North Pole LAEA; verify reprojected GeoJSON coordinates and rendered feature survival<br/>
-      <b>Language inventory</b> — French then English navigation, Settings/About/Export labels, configured core-panel tabs, and actual tooltips<br/>
-      <b>Share URL</b> — Button presence with data-shared; readonly dialog, current map state and loaded GeoCore UUID keys<br/>
-      <b>Page scrolling</b> — Partially visible, transitioning, already visible, and oversized map sections, run with exclusive page access`;
+      <b>Map state and crosshair</b> — Check initial projection and rendered crosshair alignment, activation reset and keyboard drawing
+      coordinates with padding, rotation and stale mouse positions<br/>
+      <b>Navigation and measurement</b> — Zoom and switch between EPSG:3978 and EPSG:3857; keep line length and polygon perimeter/area
+      geodesically consistent across projection changes and stop sketches; zoom to an extent and coordinate<br/>
+      <b>Basemap and rotation</b> — Create and activate a basemap; check LCC bearing, rendered LCC and Web Mercator arrow direction,
+      rotation reset and Fix North<br/>
+      <b>Map interaction</b> — Pan, button and pinch zoom, double-click zoom, and click-marker alignment<br/>
+      <b>North indicators and tiles</b> — Check LCC pole/arrow transitions and direction, Web Mercator and polar indicator visibility,
+      and the Vector Tiles projection warning<br/>
+      <b>Geometry and language</b> — Change geometry-group z-index from 9999 to 0 and update the runtime language flag<br/>
+      <b>UI tabs and Guide</b> — Select footer and app-bar tabs, create a footer tab, read footer height from a non-React consumer,
+      confirm the Details Guide has no Top anchor, and open Guide from Legend, Layers, Data Table and Details across panel switches<br/>
+      <b>Geolocator</b> — Search by name, postal code and coordinates; check loading, province/type filters, French results, Tab navigation
+      and the empty-results message; zoom to results using click and Enter<br/>
+      <b>Fullscreen</b> — Restore center, resolution and rotation without interaction; preserve an interacted view and clean up after a rejected request<br/>
+      <b>Notifications</b> — Check the badge and panel, success/info/warning/error icons and snackbar auto-dismissal, notification-only delivery,
+      repetition stacking, individual and bulk removal, and close/reopen persistence<br/>
+      <b>Focus-sensitive interaction</b> — Check wheel zoom and touch pan with exclusive page access<br/>
+      <b>Projection rendering</b> — Select LCC, Web Mercator and North Pole LAEA; verify reprojected GeoJSON coordinates and rendered features<br/>
+      <b>Language inventory</b> — Switch to French then English and check navigation, Settings/About/Export labels, core-panel tabs and tooltips<br/>
+      <b>Share URL</b> — Check data-shared button presence, the read-only modal and absolute page URL; compare projection, zoom,
+      geographic center and basemap parameters with the live view, and verify unique loaded GeoCore UUID keys.
+      Clipboard copying is not exercised<br/>
+      <b>Page scrolling</b> — Check partially visible, transitioning, already visible and oversized map sections with exclusive page access`;
   }
 
   /**

@@ -41,18 +41,22 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
    * @returns The description of the Test Suite
    */
   override getDescriptionAsHtml(): string {
-    return `Tests layer addition with rendered Legend and Layers panel entries, expected loading failures and their notifications, legend icons, and configuration overrides:<br/>
-      <b>ESRI</b> — Dynamic (including annotation, partial sublayer failure), Feature, Image (+ bad URL, invalid geometry); case-sensitive export bbox/size and returned image dimensions<br/>
-      <b>WMS/WFS</b> — WMS services, VPN-aware group dimensions, CORS proxy, Cities with and without WFS, metadata/configured names; WFS; bad URLs and WFS without capabilities<br/>
-      <b>GeoJSON/CSV</b> — File-based layer addition and bad URLs<br/>
-      <b>OGC Feature</b> — Layer addition and bad URL<br/>
-      <b>WKB/KML/GeoTIFF</b> — File-based layer addition and bad URLs<br/>
-      <b>WMTS</b> — World timezones and bad URL<br/>
-      <b>Tiles</b> — XYZ (OSM), Vector Tiles (CBMT) (+ bad URLs)<br/>
-      <b>Settings</b> — initialSettings cascade on added layers<br/>
-      <b>GeoCore</b> — Inline layer entry, simplified name, land-cover, CESI and IAAC group initial-state overrides<br/>
-      <b>ESRI domains</b> — Dynamic and Feature domain fields<br/>
-      <b>Loading failures</b> — Static Image bad directory and filename; GeoCore record with no layers`;
+    return `Tests layer addition, rendered Legend and Layers entries, loading failures and notifications, selected legend icons, and configuration overrides:<br/>
+      <b>Esri Dynamic</b> — Check Historical Flood's config callback path-based name before metadata and loaded metadata name;
+      load a case-sensitive export service and a three-sublayer annotation group, report a bad URL,
+      and retain a valid sibling when a CESI sublayer is missing<br/>
+      <b>Esri Feature and Image</b> — Add Forest Industry, Elevation and USA layers; exercise bad URLs and invalid Feature geometry<br/>
+      <b>WMS</b> — Add Terrestris, Datacube and Ring of Fire; check land-cover group dimensions with VPN-aware execution,
+      NONNA CORS/proxy handling, Cities with WFS class-toggle icons and without WFS service-image legends,
+      and ZPEGT metadata and configured names; report a bad URL<br/>
+      <b>WFS</b> — Add Geomet Current Conditions and handle a bad URL or a service without capabilities<br/>
+      <b>GeoJSON, CSV and OGC Feature</b> — Add Polygons, Station List and Lakes examples and report bad URLs<br/>
+      <b>WKB, KML and GeoTIFF</b> — Add South Africa, Tornado and Vegetation examples and report bad URLs<br/>
+      <b>WMTS and tiles</b> — Add World Timezones, OSM XYZ and CBMT Vector Tiles and report bad URLs<br/>
+      <b>Settings and GeoCore</b> — Cascade initialSettings; check inline entries and simplified names, land-cover visibility/collapse,
+      and nested CESI and IAAC group overrides<br/>
+      <b>Esri domains</b> — Add Dynamic and Feature layers and check their coded-value domains contain values<br/>
+      <b>Additional failures</b> — Report Static Image bad directory and filename errors and a GeoCore record that resolves to no layers`;
   }
 
   /**
