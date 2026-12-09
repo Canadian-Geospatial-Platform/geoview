@@ -6,6 +6,9 @@ This document collects GeoView-specific conventions for styling, CSS, and themin
 
 - [1- Organizing component styles](#1--organizing-component-styles)
 - [2- Theme tokens and external-theme safety](#2--theme-tokens-and-external-theme-safety)
+  - [Colour roles and state styling](#colour-roles-and-state-styling)
+  - [Palette extension getters](#palette-extension-getters)
+  - [Intentional colour exceptions](#intentional-colour-exceptions)
   - [Typography](#typography)
 - [3- UI wrappers and translated labels](#3--ui-wrappers-and-translated-labels)
 - [4- Registering display themes](#4--registering-display-themes)
@@ -34,25 +37,79 @@ without requiring a type assertion.
 
 ## 2- Theme tokens and external-theme safety
 
-For application UI, prefer semantic MUI palette roles over hard-coded colors: use roles such as
-`primary`, `text`, and `background` for controls, text, and surfaces. Use `surface.low` and
-`surface.high` for depth levels, `inverseContent` for deliberately contrast-reversed surfaces, and
-`layerVisibility` for checked and unchecked legend markers.
-
-Use `geoViewColor` where a GeoView-specific color or color ramp is needed, especially for map
-rendering and OpenLayers. Text sizes come from typography variants, not `palette.geoViewFontSize`.
-Spacing and border radius have their own conventions in the sections below.
+For application UI, use semantic MUI palette roles such as `primary`, `text`, `background`, and
+`error` for controls, text, surfaces, and status. Use `surface.low` and `surface.high` for depth,
+`inverseContent` for deliberately contrast-reversed surfaces, and `layerVisibility` for legend
+visibility markers. Avoid reading GeoView colour ramps directly in component styles; they are used
+for map rendering and to generate the semantic palette.
 
 Reusable `@/ui` and `core/components/ui` components may receive a standard external MUI theme,
 which does not contain GeoView's custom extensions. Access those extensions with optional chaining,
-for example `theme.palette.geoViewColor?.primary.main`. Apply the same protection to other
-non-standard extensions rather than assuming every caller supplies a GeoView theme.
+for example `theme.palette.geoViewColor?.primary.main`. For extensions with a shared resolver, use
+that resolver so its external-theme fallback is applied. Apply optional access or a fallback to
+other non-standard extensions rather than assuming every caller supplies a GeoView theme.
 
 Scrollbar colours are inherited from each viewer's uniquely identified shell, using `primary.main`
 for the thumb and `surface.low` for the track. Keep these declarations map-scoped: shared shell
 classes and unqualified MUI portal selectors can leak one viewer's palette into another viewer or
 the host application. GeoView must not set scrollbar colours on `html` or `body`. Portals outside
 the shell do not inherit its scrollbar colours and require a separate map-ownership strategy.
+
+### Colour roles and state styling
+
+Keep semantic roles purpose-specific: informational content is not success, and search matches or
+map artwork are not warnings. Use `getSeverityGraphic(theme)` for custom severity icons and
+graphics in `sx`; it falls back to the corresponding MUI severity main colour for external themes:
+
+```ts
+import { getSeverityGraphic } from '@/ui/style/palette-extensions';
+
+color: getSeverityGraphic(theme).error,
+```
+
+The theme's `MuiSvgIcon` override already applies these graphic colours to
+`<ErrorIcon color="error" />`, `<WarningIcon color="warning" />`, `<InfoIcon color="info" />`, and
+`<CheckIcon color="success" />`. Do not add a per-component colour override for those icons.
+
+Layer status-row backgrounds are owned by the theme. Keep status text neutral; do not add
+severity-coloured text or per-component status tints. See
+[the severity and status palette](../app/ui/theming.md#semantic-severity-colours).
+
+Do not add one-off UI or component colour literals to `themeOptionsGenerator.ts`; compose styling
+from palette roles and tokens. The canonical MUI `common.black` and `common.white` values are the
+deliberate exception. For artwork and image backings in components, use
+`theme.palette.common.white`. Map-info controls keep neutral text and use MUI's normal hover tint;
+avoid suppressing the hover background or replacing it with a custom colour.
+
+### Palette extension getters
+
+[`palette-extensions.ts`](../../packages/geoview-core/src/ui/style/palette-extensions.ts) is the
+shared home for palette-extension getters and their external plain-MUI-theme fallbacks. Use
+`getSeverityGraphic(theme)`, `getTableRowColors(theme)`, `getMapArtwork(theme)`, and
+`getSearchHighlight(theme)` rather than reading the corresponding custom palette properties
+directly. Add a resolver there when introducing another extension.
+
+The table-row getter supplies the shared base, stripe, and hover colours for Details and Data Table.
+MRT owns Data Table's hover and pinned-cell shading; the style module supplies only the stripe
+underneath those overlays. The map-artwork getter resolves `geoViewColor.mapArtwork`, including its
+defaults when a GeoView palette is unavailable. Guide uses the search-highlight match/current
+background-text pairs; Data Table passes the match background to MRT. Do not borrow `warning` for
+search.
+
+### Intentional colour exceptions
+
+Keep these narrow exceptions tied to their owner; they are not general UI palette guidance:
+
+- `theme.palette.common.white` for map artwork and image backings keeps canvases and thumbnails neutral.
+- Error-boundary red remains fixed because the boundary must render outside the theme provider.
+- Skeleton grey is a neutral loading placeholder, not a severity state.
+- Lightbox backdrops and vendor lightbox CSS follow the lightbox's own styling contract.
+- Attribution and map-info/scale neutrals stay legible over variable map backgrounds; controls still
+  use the standard MUI hover tint.
+- The slider rail remains a neutral track rather than a semantic status colour.
+- Geo.ca logo colours are fixed brand artwork.
+- Measurement and drawing overlays are owned by OpenLayers or static CSS; their theme migration is
+  tracked separately.
 
 ### Typography
 
