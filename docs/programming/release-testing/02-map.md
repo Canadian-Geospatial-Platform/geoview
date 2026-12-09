@@ -45,11 +45,13 @@ visibility for every possible view or testing separate map initializations.
 | -------------------- | ---------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---- |
 | LCC rotation         | North arrow follows rotation | 1. Rotate the map in LCC                            | North arrow updates direction correctly                                                                             | A    |
 | WM rotation          | North arrow follows rotation | 1. Rotate the map in Web Mercator                   | North arrow updates direction correctly                                                                             | A    |
+| Polar rotation       | Map follows rotation         | 1. Rotate the map in North Pole LAEA                | Map rotates correctly; north arrow and pole flag remain hidden                                                      | A    |
 | Rotation reset       | Reset returns to default     | 1. Rotate the map in LCC<br>2. Reset rotation to 0° | Map returns to its default orientation                                                                              | A    |
 | Fix North (LCC only) | Fix North adjusts rotation   | 1. Rotate the map in LCC<br>2. Click "Fix North"    | Map adjusts rotation so north is up in the current view (not necessarily 0° — depends on map center and projection) | A    |
 
 **Automation:** Map Functions rotates its assigned viewer in both directions in LCC and Web Mercator
-and checks the rendered arrow. In LCC it also clicks the rotation panel's Reset and Fix North controls;
+and checks the rendered arrow. In EPSG:3573 it checks the view rotation and projected coordinate-to-pixel
+transform in both directions while the north indicators remain hidden. In LCC it also clicks the rotation panel's Reset and Fix North controls;
 Fix North is checked against the projected pole direction with a six-degree tolerance at a British
 Columbia view. Tests restore the incoming view, projection, Fix North, panel visibility and focus.
 These cases exercise runtime projection switching, not separate map initializations or slider dragging.

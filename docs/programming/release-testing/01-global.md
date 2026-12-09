@@ -84,7 +84,10 @@ The geolocator is an app bar tab providing place-name search with geocoding.
 
 The Map Functions suite exercises these scenarios against the configured live service. Postal coverage uses
 lowercase/spaced `H2X 1Y4`, checks the shared normalization output, and verifies Montréal results; the service
-currently returns no matches for the example `K1A 0B1`. Empty-result coverage remains a strict assertion:
+currently returns no matches for the example `K1A 0B1`. Address and NTS searches verify `24 Sussex Drive`
+and mapsheet `031G05 OTTAWA` respectively; their results depend on the live service. The mapsheet test passed
+in English, but French browser runs returned empty results during validation despite a successful direct
+French service response. Empty-result coverage remains a strict assertion:
 the live service returned unrelated matches for the gibberish query during validation, so that test failed
 and its suite call is temporarily disabled.
 Result tab order, Tab/Shift+Tab handling, and Enter activation are automated. Proving that no request
@@ -95,6 +98,8 @@ occurs below three characters remains outside this coverage.
 | Search by name        | Geocoding by city name          | 1. On Map 1, open the Geolocator tab<br>2. Type a city name (e.g., "Toronto") | Results appear in dropdown with province/country labels                          | A    |
 | Search by postal code | Geocoding by postal code        | 1. Type a Canadian postal code (e.g., "H2X 1Y4")                              | Normalizes input and returns a result                                            | A    |
 | Search by coordinates | Geocoding by lat/lon            | 1. Type decimal coordinates (e.g., "45.5,-73.5")                              | Coordinate result is added to the list                                           | A    |
+| Search by address     | Geocoding by street address     | 1. Type `24 Sussex Drive`                                                     | A matching Ontario address appears                                               | A    |
+| Search by NTS         | Locate an NTS mapsheet          | 1. Type `031G05`                                                              | The Ottawa mapsheet appears as an NTS result                                     | A    |
 | Click result zooms    | Result selection zooms map      | 1. Click a search result                                                      | Map pans and zooms to the location's bounding box                                | A    |
 | Minimum characters    | No search under 3 chars         | 1. Type fewer than 3 characters                                               | No search is triggered                                                           | C    |
 | Loading indicator     | Progress bar during search      | 1. Trigger a search and observe                                               | Loading progress bar appears while searching                                    | A    |

@@ -46,15 +46,15 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       coordinates with padding, rotation and stale mouse positions<br/>
       <b>Navigation and measurement</b> — Zoom and switch between EPSG:3978 and EPSG:3857; keep line length and polygon perimeter/area
       geodesically consistent across projection changes and stop sketches; zoom to an extent and coordinate<br/>
-      <b>Basemap and rotation</b> — Create and activate a basemap; check LCC bearing, rendered LCC and Web Mercator arrow direction,
-      rotation reset and Fix North<br/>
+      <b>Basemap and rotation</b> — Create and activate a basemap; check LCC bearing, LCC and Web Mercator arrow direction,
+      the polar map transform, rotation reset and Fix North<br/>
       <b>Map interaction</b> — Pan, button and pinch zoom, double-click zoom, and click-marker alignment<br/>
       <b>North indicators and tiles</b> — Check LCC pole/arrow transitions and direction, Web Mercator and polar indicator visibility,
       and the Vector Tiles projection warning<br/>
       <b>Geometry and language</b> — Change geometry-group z-index from 9999 to 0 and update the runtime language flag<br/>
       <b>UI tabs and Guide</b> — Select footer and app-bar tabs, create a footer tab, read footer height from a non-React consumer,
       confirm the Details Guide has no Top anchor, and open Guide from Legend, Layers, Data Table and Details across panel switches<br/>
-      <b>Geolocator</b> — Search by name, postal code and coordinates; check loading, province/type filters, French results, Tab navigation
+      <b>Geolocator</b> — Search by name, postal code, coordinates, address and NTS mapsheet; check loading, province/type filters, French results, Tab navigation
       and the empty-results message; zoom to results using click and Enter<br/>
       <b>Fullscreen</b> — Restore center, resolution and rotation without interaction; preserve an interacted view and clean up after a rejected request<br/>
       <b>Notifications</b> — Check the badge and panel, success/info/warning/error icons and snackbar auto-dismissal, notification-only delivery,
@@ -74,7 +74,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 65;
+    return 68;
   }
 
   /**
@@ -123,6 +123,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     await this.#mapTester.testMapRotation('lcc-bearing');
     await this.#mapTester.testMapRotation('lcc-arrow');
     await this.#mapTester.testMapRotation('wm-arrow');
+    await this.#mapTester.testMapRotation('polar-rotation');
     await this.#mapTester.testMapRotation('reset');
     await this.#mapTester.testMapRotation('fix-north');
 
@@ -178,6 +179,8 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
     await this.#mapTester.testGeolocatorSearch('name');
     await this.#mapTester.testGeolocatorSearch('postal');
     await this.#mapTester.testGeolocatorSearch('coordinates');
+    await this.#mapTester.testGeolocatorSearch('address');
+    await this.#mapTester.testGeolocatorSearch('nts');
     await this.#mapTester.testGeolocatorFiltersAndLanguage();
 
     // Test Geolocator empty results message
