@@ -978,6 +978,15 @@ export function DetailsPanel({ containerType }: DetailsPanelType): JSX.Element {
       return <CoordinateInfo />;
     }
 
+    // Loading comes from the live store so it does not wait for result batching or a layer selection.
+    if (
+      arrayOfLayerData.some(
+        (layer) => layer.queryStatus === FEATURE_INFO_STATUS.PROCESSING && (!selectedLayerPath || layer.layerPath === selectedLayerPath)
+      )
+    ) {
+      return <DetailsSkeleton />;
+    }
+
     // If there is no layer, return null for the guide to show
     if ((memoLayersList && memoLayersList.length === 0) || selectedLayerPath === '') {
       return null;

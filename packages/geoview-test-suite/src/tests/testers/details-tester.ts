@@ -1,23 +1,35 @@
 import { containsExtent, getCenter } from 'ol/extent';
+import type { GeoJSONObject } from 'ol/format/GeoJSON';
+import CircleStyle from 'ol/style/Circle';
+import Fill from 'ol/style/Fill';
+import Style from 'ol/style/Style';
 
 import { TestConstants } from './constants';
 import { Test } from '../core/test';
 import { TestSkippedError } from '../core/exceptions';
 import { GVAbstractTester } from './abstract-gv-tester';
-import type { Extent, TypeFeatureInfoEntry } from 'geoview-core/api/types/map-schema-types';
+import type { Extent, TypeFeatureInfoEntry, TypeFeatureInfoResult } from 'geoview-core/api/types/map-schema-types';
 import { NoExtentError } from 'geoview-core/core/exceptions/geoview-exceptions';
 import { GeoUtilities } from 'geoview-core/geo/utils/utilities';
 import { OL_ZOOM_FEATURE_MAX_SCALE } from 'geoview-core/core/utils/constant';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
-import { whenThisThen } from 'geoview-core/core/utils/utilities';
+import { delay, whenThisThen } from 'geoview-core/core/utils/utilities';
 import {
   getStoreDetailsCurrentFeatureIndex,
   getStoreDetailsFeatures,
+  getStoreDetailsLayerDataArray,
+  getStoreDetailsLayerDataArrayBatch,
+  getStoreDetailsLayerDataArrayBatchLayerPathBypass,
   getStoreDetailsSelectedLayerPath,
   getStoreDetailsCoordinateInfoEnabled,
   getStoreDetailsLayerDataArrayFeature,
   getStoreDetailsQueryStatus,
   LAYER_PATH_COORDINATE_INFO,
+  propagateStoreFeatureInfoBatch,
+  setStoreDetailsCurrentFeatureIndex,
+  setStoreDetailsLayerDataArray,
+  setStoreDetailsLayerDataArrayBatch,
+  setStoreDetailsLayerDataArrayBatchLayerPathBypass,
 } from 'geoview-core/core/stores/states/feature-info-state';
 import {
   getStoreAppDisplayDateFormatDefault,
@@ -30,15 +42,24 @@ import {
   getStoreMapHighlightedFeatures,
   getStoreMapClickMarker,
   getStoreMapClickCoordinates,
+  getStoreMapClickOrigin,
+  setStoreMapClickCoordinates,
+  setStoreMapClickMarker,
+  setStoreMapHighlightedFeatures,
 } from 'geoview-core/core/stores/states/map-state';
 import type { AbstractGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-gv-layer';
 import type { AbstractBaseGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-base-layer';
 import { AbstractGVVector } from 'geoview-core/geo/layer/gv-layers/vector/abstract-gv-vector';
+import { RequestAbortedError } from 'geoview-core/core/exceptions/core-exceptions';
+import { queryPointFeaturesAtPixel } from 'geoview-core/geo/layer/gv-layers/vector/query-point-features';
 
 /**
  * Main Map testing class.
  */
 export class DetailsTester extends GVAbstractTester {
+  /** Enough overlapping symbols to require multiple cooperative hit-detection batches. */
+  static readonly QUERY_POINT_COUNT = 256;
+
   /**
    * Returns the name of the Tester.
    *
@@ -46,6 +67,411 @@ export class DetailsTester extends GVAbstractTester {
    */
   override getName(): string {
     return 'DetailsTester';
+  }
+
+  /**
+   * Tests point-hit parity, cancellation, and loading before overlapping Details queries finish.
+   *
+   * Observes synchronous processing state and rendered feedback, not a wall-clock rendering threshold.
+   *
+   * @returns A promise that resolves with the test containing hit identities, loading feedback and latest-query state
+   */
+  testResponsivePointQueries(): Promise<Test<ResponsivePointQueryResult>> {
+    let rootLayerPath: string | undefined;
+    let restoreLayerFeatureInfo: (() => void) | undefined;
+    let releaseDeferredFeatureInfo: (() => void) | undefined;
+    let deferredFeatureInfoResult: TypeFeatureInfoResult | undefined;
+
+    // Retain started clicks so cleanup can settle them even if a later observation fails.
+    const pendingQueries: Promise<unknown>[] = [];
+    const mapId = this.getMapId();
+
+    // Preserve all shared Details and click state changed by map clicks.
+    const initialSelectedLayer = getStoreDetailsSelectedLayerPath(mapId);
+    const initialFeatureIndex = getStoreDetailsCurrentFeatureIndex(mapId);
+    const initialLayerDataArray = [...getStoreDetailsLayerDataArray(mapId)];
+    const initialLayerDataArrayBatch = [...getStoreDetailsLayerDataArrayBatch(mapId)];
+    const initialBatchBypassLayerPath = getStoreDetailsLayerDataArrayBatchLayerPathBypass(mapId);
+    const initialPanelOpen = DomHelper.getAppBarButtonDetailsActive(mapId);
+    const initialClickCoordinates = getStoreMapClickCoordinates(mapId);
+    const initialClickOrigin = getStoreMapClickOrigin(mapId);
+    const initialClickMarker = getStoreMapClickMarker(mapId);
+    const initialHighlightedFeatures = getStoreMapHighlightedFeatures(mapId);
+
+    return this.test(
+      'Test responsive point queries, immediate loading and superseded results...',
+      async (test) => {
+        // Use a local blank fixture so the regression does not depend on a remote CSV service.
+        const layer = await this.addLayerGeoJSONBlank(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const mapViewer = this.getMapViewer();
+        const { detailsController, layerSetController } = this.getControllersRegistry();
+        const center = mapViewer.getView().getCenter()!;
+        const lonlat = mapViewer.convertCoordinateMapProjToLonLat(center);
+        const pixel = mapViewer.map.getPixelFromCoordinate(center);
+        const layerPath = layer.getLayerPath();
+        const fixture: GeoJSONObject = {
+          type: 'FeatureCollection',
+          features: Array.from({ length: DetailsTester.QUERY_POINT_COUNT }, (_, index) => {
+            // Use 192 coincident points and a 16-by-4 grid, spaced four pixels vertically, to straddle the tolerance edge.
+            const pointPixel = index < 192 ? pixel : [pixel[0] + (index % 16) - 8, pixel[1] + Math.floor((index - 192) / 16) * 4];
+            const coordinate = mapViewer.map.getCoordinateFromPixel(pointPixel);
+            return {
+              type: 'Feature',
+              id: `query-point-${index}`,
+              properties: { name: `Point ${index}` },
+              geometry: { type: 'Point', coordinates: mapViewer.convertCoordinateMapProjToLonLat(coordinate) },
+            };
+          }),
+        };
+        await mapViewer.layer.setGeojsonSource(layerPath, fixture);
+
+        // Settle the fixture's eager data-table query and initial render before observing click behavior.
+        await layerSetController.allFeatureInfoLayerSet.waitForLayerQueryToFinish(layerPath);
+        await mapViewer.waitForRender();
+
+        test.addStep('Comparing overlapping point hits with OpenLayers...');
+
+        // Compare with OL itself, including overlapping-symbol draw order, rather than only counting hits.
+        const expected = mapViewer.map
+          .getFeaturesAtPixel(pixel, {
+            hitTolerance: layer.getHitTolerance(),
+            layerFilter: (candidate) => candidate === layer.getOLLayer(),
+          })
+          .map((feature) => feature.getId());
+        const queried = await layer.getFeatureInfo(mapViewer.map, 'at_pixel', pixel, true, 'en');
+        const actual = queried.results.map((entry) => entry.feature?.getId());
+
+        test.addStep('Aborting direct and cooperative point queries...');
+
+        // Aborting the direct query immediately must reject instead of returning success-shaped empty results.
+        const abortController = new AbortController();
+        const cancelledQuery = layer.getFeatureInfo(mapViewer.map, 'at_pixel', pixel, true, 'en', abortController);
+        abortController.abort();
+        let cancelled = false;
+        try {
+          await cancelledQuery;
+        } catch (error: unknown) {
+          if (!(error instanceof RequestAbortedError)) throw error;
+          cancelled = true;
+        }
+
+        // Let the multi-batch point replay yield, then abort it to verify cancellation during cooperative work.
+        const replayAbortController = new AbortController();
+        const replayQuery = queryPointFeaturesAtPixel(
+          mapViewer.map,
+          layer.getOLLayer(),
+          pixel,
+          layer.getHitTolerance(),
+          replayAbortController.signal
+        );
+        await delay(0);
+        replayAbortController.abort();
+        let cancelledDuringReplay = false;
+        try {
+          await replayQuery;
+        } catch (error: unknown) {
+          if (!(error instanceof RequestAbortedError)) throw error;
+          cancelledDuringReplay = true;
+        }
+
+        test.addStep('Showing Details loading feedback before query results arrive...');
+
+        // Begin with no selection and a closed panel: loading must not depend on previous results.
+        await this.toggleAppbarTabDetails(test, false);
+        detailsController.setSelectedLayerPath('');
+
+        // Hold one test-owned layer response so the newer click completes first and the UI has a stable loading interval.
+        const originalGetFeatureInfo = layer.getFeatureInfo;
+        let controlledQueryCalls = 0;
+        let delayedQueryStarted = false;
+        const delayedFeatureInfoPromise = new Promise<TypeFeatureInfoResult>((resolve) => {
+          releaseDeferredFeatureInfo = (): void => resolve(deferredFeatureInfoResult ?? { results: [] });
+        });
+        deferredFeatureInfoResult = queried;
+        // The instance override holds only this test fixture's first response and is restored in the finalizer.
+        layer.getFeatureInfo = (): Promise<TypeFeatureInfoResult> => {
+          controlledQueryCalls += 1;
+          if (controlledQueryCalls === 1) {
+            delayedQueryStarted = true;
+            return delayedFeatureInfoPromise;
+          }
+          return Promise.resolve({ results: [] });
+        };
+        restoreLayerFeatureInfo = (): void => {
+          layer.getFeatureInfo = originalGetFeatureInfo;
+        };
+
+        test.addStep('Holding the first layer response to verify loading and stale-result protection...');
+
+        let firstFinished = false;
+        const firstQuery = layerSetController
+          .performMapClickAction({ lonlat, pixel, projected: center, dragging: false })
+          .then((result) => {
+            firstFinished = true;
+            return result;
+          });
+        pendingQueries.push(firstQuery);
+        const processingImmediately = getStoreDetailsQueryStatus(mapId, layerPath) === 'processing';
+
+        // Observe the actual loading DOM while the first query is still running.
+        await whenThisThen(() => DomHelper.queryGVSelector(mapId, '[aria-busy="true"]'), TestConstants.UI_STATE_TIMEOUT_MS, 10);
+        const expectedLoadingAnnouncement =
+          getStoreAppDisplayLanguage(mapId) === 'fr' ? 'Chargement des détails des éléments' : 'Loading feature details';
+        const loadingAnnouncementVisible = DomHelper.queryGVSelectorAll(mapId, '[role="status"]').some(
+          (status) => status.textContent?.trim() === expectedLoadingAnnouncement
+        );
+        const feedbackBeforeResults =
+          !firstFinished && DomHelper.getAppBarButtonDetailsActive(mapId) && getStoreMapClickMarker(mapId) !== undefined;
+
+        // Wait until the test layer's first feature-info request is held before superseding it.
+        await whenThisThen(() => delayedQueryStarted, TestConstants.UI_STATE_TIMEOUT_MS, 10);
+
+        // A second click 100 pixels away is outside the fixture; it must own the store even if the first finishes later.
+        const emptyPixel = [pixel[0] + 100, pixel[1]];
+        const emptyCoordinate = mapViewer.map.getCoordinateFromPixel(emptyPixel);
+        const secondQuery = layerSetController.performMapClickAction({
+          lonlat: mapViewer.convertCoordinateMapProjToLonLat(emptyCoordinate),
+          pixel: emptyPixel,
+          projected: emptyCoordinate,
+          dragging: false,
+        });
+        pendingQueries.push(secondQuery);
+        await secondQuery;
+        releaseDeferredFeatureInfo?.();
+        const [staleQueryResult] = await Promise.all([firstQuery]);
+        const latestCountAfterStaleResponse = getStoreDetailsFeatures(mapId, layerPath)?.length;
+        const latestStatusAfterStaleResponse = getStoreDetailsQueryStatus(mapId, layerPath);
+        const latestQueryReachedFixture = controlledQueryCalls >= 2;
+        restoreLayerFeatureInfo?.();
+
+        // Supersede a click before its first yielded query step so its returned result must settle locally.
+        const earlySupersededQuery = layerSetController.performMapClickAction({ lonlat, pixel, projected: center, dragging: false });
+        const earlyCurrentQuery = layerSetController.performMapClickAction({
+          lonlat: mapViewer.convertCoordinateMapProjToLonLat(emptyCoordinate),
+          pixel: emptyPixel,
+          projected: emptyCoordinate,
+          dragging: false,
+        });
+        pendingQueries.push(earlySupersededQuery, earlyCurrentQuery);
+        const [earlySupersededResult] = await Promise.all([earlySupersededQuery, earlyCurrentQuery]);
+
+        return {
+          expected,
+          actual,
+          cancelled,
+          cancelledDuringReplay,
+          processingImmediately,
+          feedbackBeforeResults,
+          loadingAnnouncementVisible,
+          supersededBeforeQueryStatus: earlySupersededResult[layerPath]?.queryStatus,
+          latestCount: getStoreDetailsFeatures(mapId, layerPath)?.length,
+          latestStatus: getStoreDetailsQueryStatus(mapId, layerPath),
+          staleQueryStatus: staleQueryResult[layerPath]?.queryStatus,
+          latestCountAfterStaleResponse,
+          latestStatusAfterStaleResponse,
+          latestQueryReachedFixture,
+        };
+      },
+      (_test, result) => {
+        // Cooperative execution must preserve every hit and its draw order.
+        Test.assertIsEqual(result.expected.length >= 192 && result.expected.length < DetailsTester.QUERY_POINT_COUNT, true);
+        Test.assertIsArrayEqual(result.actual, result.expected);
+
+        // Cancellation must remain observable as an abort, not as a successful query with missing hits.
+        Test.assertIsEqual(result.cancelled, true);
+        Test.assertIsEqual(result.cancelledDuringReplay, true);
+
+        // Processing and rendered feedback must precede completion, even without an existing selection.
+        Test.assertIsEqual(result.processingImmediately, true);
+        Test.assertIsEqual(result.feedbackBeforeResults, true);
+
+        // A separate live status announces loading while the visual skeleton remains busy.
+        Test.assertIsEqual(result.loadingAnnouncementVisible, true);
+
+        // The superseded query must not replace the second click's empty, successfully processed result.
+        Test.assertIsEqual(result.latestCount, 0);
+        Test.assertIsEqual(result.latestStatus, 'processed');
+
+        // Cancellation before per-layer work starts must produce a terminal caller-local result.
+        Test.assertIsEqual(result.supersededBeforeQueryStatus, 'cancelled');
+
+        // A non-empty response released after a newer empty response must not overwrite current store state.
+        Test.assertIsEqual(result.latestQueryReachedFixture, true);
+        Test.assertIsEqual(result.staleQueryStatus, 'cancelled');
+        Test.assertIsEqual(result.latestCountAfterStaleResponse, 0);
+        Test.assertIsEqual(result.latestStatusAfterStaleResponse, 'processed');
+      },
+      async (test) => {
+        // Restore the test-owned method and release its held result before awaiting every started query.
+        restoreLayerFeatureInfo?.();
+        releaseDeferredFeatureInfo?.();
+        await Promise.allSettled(pendingQueries);
+
+        // Remove the owned fixture before restoring shared query state.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        await this.toggleAppbarTabDetails(test, initialPanelOpen);
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(initialSelectedLayer);
+        setStoreDetailsCurrentFeatureIndex(mapId, initialFeatureIndex);
+        setStoreDetailsLayerDataArray(mapId, initialLayerDataArray);
+        await propagateStoreFeatureInfoBatch(mapId, initialLayerDataArray);
+        setStoreDetailsLayerDataArrayBatch(mapId, initialLayerDataArrayBatch);
+        setStoreDetailsLayerDataArrayBatchLayerPathBypass(mapId, initialBatchBypassLayerPath);
+        setStoreMapClickCoordinates(mapId, initialClickCoordinates, initialClickOrigin);
+        setStoreMapHighlightedFeatures(mapId, initialHighlightedFeatures);
+        if (initialClickMarker) this.getMapViewer().clickMarkerIconShow(initialClickMarker);
+        else setStoreMapClickMarker(mapId, undefined);
+      }
+    );
+  }
+
+  /**
+   * Tests that large and displaced point symbols remain queryable outside the candidate point's hit tolerance.
+   *
+   * @returns A promise resolving with OpenLayers and GeoView hit identities
+   */
+  testPointQueryPreservesSymbolHitBounds(): Promise<Test<PointQueryBoundsResult>> {
+    let rootLayerPath: string | undefined;
+    const mapId = this.getMapId();
+
+    // Restore the layer selection in case adding the fixture makes it the active Details layer.
+    const initialSelectedLayer = getStoreDetailsSelectedLayerPath(mapId);
+
+    return this.test(
+      'Test point query bounds include oversized and displaced symbols...',
+      async (test) => {
+        // Use an owned blank layer so the test exercises the fast path without depending on an external service.
+        const layer = await this.addLayerGeoJSONBlank(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const mapViewer = this.getMapViewer();
+        const { layerSetController } = this.getControllersRegistry();
+        const pointStyle = layer.getStyle()?.Point;
+        if (!pointStyle) throw new Error('Point query fixture needs the blank layer point style');
+        layer.setStyle({ Point: pointStyle });
+        const center = mapViewer.getView().getCenter();
+        if (!center) throw new Error('Point query fixture needs a defined map center');
+        const pixel = mapViewer.map.getPixelFromCoordinate(center);
+        const layerPath = layer.getLayerPath();
+        const mapSize = mapViewer.map.getSize();
+        const renderBuffer = layer.getOLLayer().getRenderBuffer();
+        if (!mapSize || renderBuffer === undefined) throw new Error('Point query fixture needs a rendered map and vector render buffer');
+
+        test.addStep('Creating displaced and oversized point symbols outside their geometry query bounds...');
+
+        // Keep both geometries on-screen and give each symbol a separate target beyond the old candidate extent.
+        const availableRight = mapSize[0] - pixel[0] - 1;
+        const availableLeft = pixel[0] - 1;
+        const direction = availableRight >= availableLeft ? 1 : -1;
+        const availableOffset = Math.max(availableRight, availableLeft);
+        const symbolOffset = renderBuffer + Math.round(layer.getHitTolerance()) + 20;
+        const targetSeparation = symbolOffset + 30;
+        if (availableOffset <= symbolOffset + targetSeparation)
+          throw new Error('Point query test map is too narrow for separate symbol-bound targets');
+        const oversizedPixel = [pixel[0] + direction * targetSeparation, pixel[1]];
+        const displacedCoordinate = mapViewer.convertCoordinateMapProjToLonLat(
+          mapViewer.map.getCoordinateFromPixel([pixel[0] + direction * symbolOffset, pixel[1]])
+        );
+        const oversizedCoordinate = mapViewer.convertCoordinateMapProjToLonLat(
+          mapViewer.map.getCoordinateFromPixel([oversizedPixel[0] + direction * symbolOffset, pixel[1] + 10])
+        );
+        const fixture: GeoJSONObject = {
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              id: 'query-point-displaced',
+              properties: {},
+              geometry: { type: 'Point', coordinates: displacedCoordinate },
+            },
+            {
+              type: 'Feature',
+              id: 'query-point-oversized',
+              properties: {},
+              geometry: { type: 'Point', coordinates: oversizedCoordinate },
+            },
+          ],
+        };
+        await mapViewer.layer.setGeojsonSource(layerPath, fixture);
+        await layerSetController.allFeatureInfoLayerSet.waitForLayerQueryToFinish(layerPath);
+
+        // Remove the optional text overlay so the helper can replay this source independently.
+        const textLayer = layer.getTextOLLayer();
+        if (textLayer) mapViewer.map.removeLayer(textLayer);
+
+        // Give the initial default style time to initialize before assigning the two custom symbol footprints.
+        await mapViewer.waitForRender();
+        const sourceFeatures = layer.getOLLayer().getSource()?.getFeatures() ?? [];
+        const displacedFeature = sourceFeatures.find((feature) => feature.getId() === 'query-point-displaced');
+        const oversizedFeature = sourceFeatures.find((feature) => feature.getId() === 'query-point-oversized');
+        if (!displacedFeature || !oversizedFeature) throw new Error('Point query fixture features were not loaded');
+
+        // Add visible pixels, shift the small symbol back to the click, and make the other circle cover it.
+        const symbolFill = new Fill({ color: '#000000' });
+        displacedFeature.setStyle(
+          new Style({ image: new CircleStyle({ radius: 8, displacement: [-direction * symbolOffset, 0], fill: symbolFill }) })
+        );
+        oversizedFeature.setStyle(new Style({ image: new CircleStyle({ radius: symbolOffset + 10, fill: symbolFill }) }));
+        await mapViewer.waitForRender();
+
+        test.addStep('Comparing OpenLayers, replay, and full layer-query results...');
+
+        // Capture the standard OpenLayers results for each target to prove both coordinates are true symbol hits.
+        const expectedDisplaced = mapViewer.map
+          .getFeaturesAtPixel(pixel, {
+            hitTolerance: layer.getHitTolerance(),
+            layerFilter: (candidate) => candidate === layer.getOLLayer(),
+          })
+          .map((feature) => feature.getId());
+        const expectedOversized = mapViewer.map
+          .getFeaturesAtPixel(oversizedPixel, {
+            hitTolerance: layer.getHitTolerance(),
+            layerFilter: (candidate) => candidate === layer.getOLLayer(),
+          })
+          .map((feature) => feature.getId());
+
+        // Exercise both the point replay and the layer's complete feature-info path against the same targets.
+        const queriedDisplaced = await queryPointFeaturesAtPixel(mapViewer.map, layer.getOLLayer(), pixel, layer.getHitTolerance());
+        const queriedOversized = await queryPointFeaturesAtPixel(
+          mapViewer.map,
+          layer.getOLLayer(),
+          oversizedPixel,
+          layer.getHitTolerance()
+        );
+        if (!queriedDisplaced || !queriedOversized) throw new Error('Point query fixture could not use independent replay');
+        const integratedDisplaced = await layer.getFeatureInfo(mapViewer.map, 'at_pixel', pixel, true, 'en');
+        const integratedOversized = await layer.getFeatureInfo(mapViewer.map, 'at_pixel', oversizedPixel, true, 'en');
+        return {
+          expectedDisplaced,
+          expectedOversized,
+          actualDisplaced: queriedDisplaced.map((feature) => feature.getId()),
+          actualOversized: queriedOversized.map((feature) => feature.getId()),
+          integratedDisplaced: integratedDisplaced.results.map((entry) => entry.feature?.getId()),
+          integratedOversized: integratedOversized.results.map((entry) => entry.feature?.getId()),
+        };
+      },
+      (_test, result) => {
+        // The fixture must produce one known OpenLayers hit at each target, outside the old geometry candidate extent.
+        Test.assertIsArrayEqual(result.expectedDisplaced, ['query-point-displaced']);
+        Test.assertIsArrayEqual(result.expectedOversized, ['query-point-oversized']);
+
+        // Cooperative replay and the full layer query must preserve OpenLayers' hit identities and ordering.
+        Test.assertIsArrayEqual(result.actualDisplaced, result.expectedDisplaced);
+        Test.assertIsArrayEqual(result.actualOversized, result.expectedOversized);
+        Test.assertIsArrayEqual(result.integratedDisplaced, result.expectedDisplaced);
+        Test.assertIsArrayEqual(result.integratedOversized, result.expectedOversized);
+      },
+      (test) => {
+        // Remove the test-owned layer so its custom feature styles cannot affect later tests.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(initialSelectedLayer);
+      }
+    );
   }
 
   /**
@@ -1258,6 +1684,54 @@ export class DetailsTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Results of cooperative hit detection and overlapping Details queries. */
+type ResponsivePointQueryResult = {
+  /** Feature IDs in the standard OpenLayers hit order. */
+  expected: (string | number | undefined)[];
+  /** Feature IDs returned by the cooperative query in result order. */
+  actual: (string | number | undefined)[];
+  /** Whether the aborted direct query rejected with RequestAbortedError. */
+  cancelled: boolean;
+  /** Whether cancellation rejected a replay that had already yielded to cooperative execution. */
+  cancelledDuringReplay: boolean;
+  /** Whether the fixture was processing immediately after starting the click, before awaiting feedback. */
+  processingImmediately: boolean;
+  /** Whether loading was rendered with the panel open and a marker set before the first click completed. */
+  feedbackBeforeResults: boolean;
+  /** Whether the loading status is announced in the current display language. */
+  loadingAnnouncementVisible: boolean;
+  /** The status returned for a click superseded before its per-layer query began. */
+  supersededBeforeQueryStatus: string | undefined;
+  /** The fixture's result count after both clicks settle, or undefined when results are absent. */
+  latestCount: number | undefined;
+  /** The fixture's query status after both clicks settle, or undefined when unavailable. */
+  latestStatus: string | undefined;
+  /** The status returned for an older query whose non-empty response arrived after a newer query. */
+  staleQueryStatus: string | undefined;
+  /** The fixture's feature count after the stale response arrived, or undefined when unavailable. */
+  latestCountAfterStaleResponse: number | undefined;
+  /** The fixture's query status after the stale response arrived, or undefined when unavailable. */
+  latestStatusAfterStaleResponse: string | undefined;
+  /** Whether the newer controlled query reached the fixture layer. */
+  latestQueryReachedFixture: boolean;
+};
+
+/** OpenLayers and GeoView hit identities for point symbols with non-default footprints. */
+type PointQueryBoundsResult = {
+  /** Feature IDs returned by standard OpenLayers hit detection for the displaced symbol. */
+  expectedDisplaced: (string | number | undefined)[];
+  /** Feature IDs returned by standard OpenLayers hit detection for the oversized symbol. */
+  expectedOversized: (string | number | undefined)[];
+  /** Feature IDs returned by the cooperative query for the displaced symbol. */
+  actualDisplaced: (string | number | undefined)[];
+  /** Feature IDs returned by the cooperative query for the oversized symbol. */
+  actualOversized: (string | number | undefined)[];
+  /** Feature IDs returned by the complete layer feature-info path for the displaced symbol. */
+  integratedDisplaced: (string | number | undefined)[];
+  /** Feature IDs returned by the complete layer feature-info path for the oversized symbol. */
+  integratedOversized: (string | number | undefined)[];
+};
 
 /** Coordinate information captured after a settled lookup and React render. */
 type CoordinateInfoObservation = {

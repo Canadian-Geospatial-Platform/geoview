@@ -27,6 +27,8 @@ import type { LayerFilters } from '@/geo/layer/gv-layers/layer-filters';
 import { GeoUtilities } from '@/geo/utils/utilities';
 import { Projection } from '@/geo/utils/projection';
 import { GeoviewTextRenderer } from '@/geo/utils/renderer/geoview-text-renderer';
+import { queryPointFeaturesAtPixel } from '@/geo/layer/gv-layers/vector/query-point-features';
+import { RequestAbortedError } from '@/core/exceptions/core-exceptions';
 
 /**
  * Abstract Geoview Layer managing an OpenLayer vector type layer.
@@ -284,22 +286,22 @@ export abstract class AbstractGVVector extends AbstractGVLayer {
   }
 
   /**
-   * Overrides the return of feature information at a given pixel location.
+   * Queries feature information at a pixel, using cooperative hit detection for supported point symbols.
    *
    * @param map - The Map where to get Feature Info At Pixel from
    * @param location - The pixel coordinate that will be used by the query
-   * @param queryGeometry - Whether to include geometry in the query, default is true
+   * @param queryGeometry - Unused for vector queries; returned features retain their geometries
    * @param language - The display language, used to guess the best name field if `nameField` is not provided
    * @param abortController - Optional {@link AbortController} to cancel the operation
    * @returns A promise that resolves with the feature info result
+   * @throws {RequestAbortedError} When cancellation is observed before formatting the hits
    */
-  protected override getFeatureInfoAtPixel(
+  protected override async getFeatureInfoAtPixel(
     map: OLMap,
     location: Pixel,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     queryGeometry = true,
     language: TypeDisplayLanguage, // Used if we have to guess the field name for the 'nameField'
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     abortController: AbortController | undefined = undefined
   ): Promise<TypeFeatureInfoResult> {
     // Get the OpenLayers source (not the configured source property)
@@ -312,17 +314,27 @@ export abstract class AbstractGVVector extends AbstractGVLayer {
       return layerSource && candidateSource && layerSource === candidateSource;
     };
 
-    // Query the map using the layer filter and a hit tolerance
-    const features = map.getFeaturesAtPixel(location, {
-      hitTolerance: this.getHitTolerance(),
-      layerFilter,
-    }) as Feature[];
+    // Text overlays and mixed geometry styles require the map's complete hit-detection replay.
+    const layerStyle = this.getStyle();
+    const pointFeatures =
+      !this.#textOLLayer && layerStyle?.Point && Object.keys(layerStyle).length === 1
+        ? await queryPointFeaturesAtPixel(map, this.getOLLayer(), location, this.getHitTolerance(), abortController?.signal)
+        : undefined;
+    if (abortController?.signal.aborted) throw new RequestAbortedError(abortController.signal);
+
+    // An empty array is a completed query with no hits; only undefined requests the standard map fallback.
+    const features =
+      pointFeatures ??
+      (map.getFeaturesAtPixel(location, {
+        hitTolerance: this.getHitTolerance(),
+        layerFilter,
+      }) as Feature[]);
 
     // Get the layer config
     const layerConfig = this.getLayerConfig();
 
     // Format and return the features
-    return Promise.resolve({
+    return {
       results: this.formatFeatureInfoResult(
         features,
         layerConfig,
@@ -332,7 +344,7 @@ export abstract class AbstractGVVector extends AbstractGVLayer {
         layerConfig.getServiceDateTimezone(),
         layerConfig.getServiceDateTemporalMode()
       ),
-    });
+    };
   }
 
   /**

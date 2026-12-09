@@ -128,7 +128,7 @@ labels: ["testing", "release"]
 ## 10 — Details
 
 - [ ] [Basic Queries](../docs/programming/release-testing/10-details.md#basic-queries) (3 tests)
-- [ ] [Layer Query Status](../docs/programming/release-testing/10-details.md#layer-query-status) (2 tests)
+- [ ] [Layer Query Status](../docs/programming/release-testing/10-details.md#layer-query-status) (3 tests)
 - [ ] [Highlighting](../../docs/programming/release-testing/10-details.md#highlighting) (5 tests)
 - [ ] [Active Layer Selection](../docs/programming/release-testing/10-details.md#active-layer-selection) (2 tests)
 - [ ] [Lightbox Images](../docs/programming/release-testing/10-details.md#lightbox-images) (2 tests)

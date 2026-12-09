@@ -1135,8 +1135,8 @@ export interface TypeIconSymbolVectorConfig extends TypeBaseVectorGeometryConfig
 
 // #region RESULT SET
 
-/** Status values for feature queries. */
-export type TypeQueryStatus = 'init' | 'processing' | 'processed' | 'error';
+/** Status values for feature queries; cancelled indicates a superseded query that did not finish. */
+export type TypeQueryStatus = 'init' | 'processing' | 'processed' | 'error' | 'cancelled';
 
 /** Supported feature query methods. */
 export type QueryType = 'at_pixel' | 'at_coordinate' | 'at_lon_lat' | 'using_a_bounding_box' | 'using_a_polygon' | 'all';
@@ -1199,7 +1199,7 @@ export type TypeLayerData = {
   /**
    * Current query status.
    *
-   * When property features is undefined, we are waiting for the query result.
+   * When property features is undefined, the query is pending or was cancelled before returning a result.
    * When Array.isArray(features) is true, the features property contains the query result.
    * When property features is null, the query ended with an error.
    */
