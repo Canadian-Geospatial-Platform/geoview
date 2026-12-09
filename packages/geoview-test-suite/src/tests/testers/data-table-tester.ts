@@ -14,7 +14,12 @@ import {
   getStoreLayerSelectedLayerPath,
   getStoreLayerLegendLayerByPath,
 } from 'geoview-core/core/stores/states/layer-state';
-import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
+import {
+  getStoreUIActiveAppBarTab,
+  getStoreUIActiveFooterBarTab,
+  type ActiveAppBarTabType,
+  type ActiveFooterBarTabType,
+} from 'geoview-core/core/stores/states/ui-state';
 import {
   getStoreDataTableFeaturesByPath,
   getStoreDataTableLayerSettings,
@@ -613,7 +618,14 @@ export class DataTableTester extends GVAbstractTester {
           const button = DataTableTester.#getDataTableShortcutButton(panel);
           return button?.checkVisibility() && button.getAttribute('aria-disabled') === 'false' ? button : undefined;
         });
-        const enabledAvailable = !!enabledButton && !enabledButton.disabled;
+        if (!enabledButton) throw new Error('The enabled Data Table shortcut was not rendered');
+
+        // Snapshot the enabled control before selecting the other fixture, which may reuse the same DOM element.
+        const enabledShortcut = {
+          visible: enabledButton.checkVisibility(),
+          disabled: enabledButton.disabled,
+          ariaDisabled: enabledButton.getAttribute('aria-disabled'),
+        };
 
         // Disabled shortcuts remain discoverable for screen readers, but their handlers must reject clicks.
         test.addStep('Selecting the controls.table=false fixture and clicking its disabled shortcut...');
@@ -626,29 +638,45 @@ export class DataTableTester extends GVAbstractTester {
         if (!disabledButton) throw new Error('The disabled Data Table shortcut was not rendered');
 
         // Snapshot state immediately before activation to detect any navigation or selection side effect.
-        const footerBefore = { ...getStoreUIActiveFooterBarTab(mapId) };
-        const appBarBefore = { ...getStoreUIActiveAppBarTab(mapId) };
-        const selectedBefore = getStoreDataTableSelectedLayerPath(mapId);
+        const navigationBefore = {
+          footer: { ...getStoreUIActiveFooterBarTab(mapId) },
+          appBar: { ...getStoreUIActiveAppBarTab(mapId) },
+          selectedLayer: getStoreDataTableSelectedLayerPath(mapId),
+        };
         disabledButton.click();
 
         // An immediate assertion could miss navigation scheduled by the shortcut's delayed callback.
         await delay(TestConstants.UI_SCROLL_SETTLE_MS);
         await DomHelper.waitForReactIdle();
         return {
-          enabledAvailable,
-          configuredDisabled: getStoreLayerLegendLayerByPath(mapId, disabled.getLayerPath())?.controls?.table === false,
-          disabled: disabledButton.getAttribute('aria-disabled') === 'true',
-          footerUnchanged: JSON.stringify(getStoreUIActiveFooterBarTab(mapId)) === JSON.stringify(footerBefore),
-          appBarUnchanged: JSON.stringify(getStoreUIActiveAppBarTab(mapId)) === JSON.stringify(appBarBefore),
-          selectionUnchanged: getStoreDataTableSelectedLayerPath(mapId) === selectedBefore,
+          enabledShortcut,
+          tableControl: getStoreLayerLegendLayerByPath(mapId, disabled.getLayerPath())?.controls?.table,
+          disabledShortcutAriaDisabled: disabledButton.getAttribute('aria-disabled'),
+          navigationBefore,
+          navigationAfter: {
+            footer: { ...getStoreUIActiveFooterBarTab(mapId) },
+            appBar: { ...getStoreUIActiveAppBarTab(mapId) },
+            selectedLayer: getStoreDataTableSelectedLayerPath(mapId),
+          },
         };
       },
       (test, result): void => {
-        // Require the configured disabled state and every no-navigation observation to hold.
-        Object.entries(result).forEach(([name, value]): void => {
-          test.addStep(`Verifying ${name}...`);
-          Test.assertIsEqual(value, true);
-        });
+        // The enabled fixture confirms the panel exposes a visible, operable shortcut.
+        test.addStep('Verifying the enabled Data Table shortcut is available...');
+        Test.assertIsEqual(result.enabledShortcut.visible, true);
+        Test.assertIsEqual(result.enabledShortcut.disabled, false);
+        Test.assertIsEqual(result.enabledShortcut.ariaDisabled, 'false');
+
+        // The other fixture must retain its disabled configuration and expose the corresponding ARIA state.
+        test.addStep('Verifying the configured and rendered disabled states...');
+        Test.assertIsEqual(result.tableControl, false);
+        Test.assertIsEqual(result.disabledShortcutAriaDisabled, 'true');
+
+        // Neither panel nor the selected table layer should change after clicking the disabled control.
+        test.addStep('Verifying the disabled shortcut did not change navigation or selection...');
+        Test.assertIsEqual(JSON.stringify(result.navigationAfter.footer), JSON.stringify(result.navigationBefore.footer));
+        Test.assertIsEqual(JSON.stringify(result.navigationAfter.appBar), JSON.stringify(result.navigationBefore.appBar));
+        Test.assertIsEqual(result.navigationAfter.selectedLayer, result.navigationBefore.selectedLayer);
       },
       async (test): Promise<void> => {
         // Clean up both fixtures even if setup or one of the UI waits fails.
@@ -1088,12 +1116,22 @@ export class DataTableTester extends GVAbstractTester {
 
 /** Observations proving configuration-disabled shortcuts cannot change panel navigation. */
 type DisabledDataTableShortcutResult = {
-  enabledAvailable: boolean;
-  configuredDisabled: boolean;
-  disabled: boolean;
-  footerUnchanged: boolean;
-  appBarUnchanged: boolean;
-  selectionUnchanged: boolean;
+  enabledShortcut: {
+    visible: boolean;
+    disabled: boolean;
+    ariaDisabled: string | null;
+  };
+  tableControl: boolean | undefined;
+  disabledShortcutAriaDisabled: string | null;
+  navigationBefore: DataTableShortcutNavigationState;
+  navigationAfter: DataTableShortcutNavigationState;
+};
+
+/** Panel and selected-layer state captured around shortcut activation. */
+type DataTableShortcutNavigationState = {
+  footer: ActiveFooterBarTabType;
+  appBar: ActiveAppBarTabType;
+  selectedLayer: string;
 };
 
 /** Queried features and the rendered empty-field data table. */

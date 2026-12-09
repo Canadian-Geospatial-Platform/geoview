@@ -2168,8 +2168,7 @@ export abstract class DomHelper {
     static async waitForNextFeatureButton(mapId: string, timeout?: number): Promise<HTMLButtonElement> {
       const button = await whenThisThen(
         () => DomHelper.queryGVSelector<HTMLButtonElement>(mapId, 'button[aria-label="Next feature"]'),
-        timeout,
-        50
+        timeout
       );
       if (!button) throw new Error(`Details next-feature button not found for map '${mapId}'`);
       return button;
@@ -2193,6 +2192,19 @@ export abstract class DomHelper {
      */
     static getCoordinateInfoContent(mapId: string): HTMLElement | undefined {
       return DomHelper.getAppBarPanelDetails(mapId)?.querySelector<HTMLElement>('.coordinate-info-content') ?? undefined;
+    }
+
+    /**
+     * Waits for coordinate information content in this map's Details panel.
+     *
+     * @param mapId - The map identifier
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered coordinate information content
+     */
+    static async waitForCoordinateInfoContent(mapId: string, timeout?: number): Promise<HTMLElement> {
+      const content = await whenThisThen(() => this.getCoordinateInfoContent(mapId), timeout);
+      if (!content) throw new Error(`Coordinate information content was not rendered for map '${mapId}'`);
+      return content;
     }
 
     /**

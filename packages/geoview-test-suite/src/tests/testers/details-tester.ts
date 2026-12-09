@@ -179,11 +179,7 @@ export class DetailsTester extends GVAbstractTester {
         // Refresh the original coordinate information only if it was enabled before this test.
         if (initialEnabled) {
           mapController.toggleCoordinateInfoEnabled(new AbortController().signal);
-          await whenThisThen(
-            () => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed',
-            TestConstants.UI_STATE_TIMEOUT_MS,
-            50
-          );
+          await whenThisThen(() => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed');
         }
 
         // Restore the selected layer after the coordinate lookup has settled.
@@ -1147,16 +1143,14 @@ export class DetailsTester extends GVAbstractTester {
 
         // Capture the initial availability before zooming changes the button's aria-disabled state.
         test.addStep('Waiting for the zoom to all results button...');
-        const button = await DomHelper.Details.waitForZoomToResultsButton(mapId, undefined, TestConstants.UI_STATE_TIMEOUT_MS);
+        const button = await DomHelper.Details.waitForZoomToResultsButton(mapId);
         const disabledBefore = button.getAttribute('aria-disabled') ?? undefined;
 
         // Click it and wait for it to become unavailable once the zoom completed
         test.addStep('Clicking the zoom to all results button...');
         button.click();
         const disabledAfterZoom =
-          (await DomHelper.Details.waitForZoomToResultsButton(mapId, true, TestConstants.UI_STATE_TIMEOUT_MS)).getAttribute(
-            'aria-disabled'
-          ) ?? undefined;
+          (await DomHelper.Details.waitForZoomToResultsButton(mapId, true)).getAttribute('aria-disabled') ?? undefined;
 
         // Change the map view and wait for the button to become available again
         test.addStep('Changing the map view...');
@@ -1168,15 +1162,13 @@ export class DetailsTester extends GVAbstractTester {
           TestConstants.USE_ZOOM_ANIMATION
         );
         const disabledAfterViewChange =
-          (await DomHelper.Details.waitForZoomToResultsButton(mapId, false, TestConstants.UI_STATE_TIMEOUT_MS)).getAttribute(
-            'aria-disabled'
-          ) ?? undefined;
+          (await DomHelper.Details.waitForZoomToResultsButton(mapId, false)).getAttribute('aria-disabled') ?? undefined;
 
         // Zoom to the feature, then leave the layer and come back: the next feature must not be followed anymore
         test.addStep('Zooming to a feature, then switching away and back to the layer...');
-        const featureButton = await DomHelper.Details.waitForZoomToFeatureButton(mapId, undefined, TestConstants.UI_STATE_TIMEOUT_MS);
+        const featureButton = await DomHelper.Details.waitForZoomToFeatureButton(mapId);
         featureButton.click();
-        await DomHelper.Details.waitForZoomToFeatureButton(mapId, true, TestConstants.UI_STATE_TIMEOUT_MS);
+        await DomHelper.Details.waitForZoomToFeatureButton(mapId, true);
 
         // Let Details observe the cleared selection before reselecting the same layer.
         const { detailsController } = this.getControllersRegistry();
@@ -1188,7 +1180,7 @@ export class DetailsTester extends GVAbstractTester {
 
         // Copy the center so later view updates cannot mutate the navigation baseline.
         const centerBeforeNavigation = [...this.getMapViewer().getView().getCenter()!];
-        const nextButton = await DomHelper.Details.waitForNextFeatureButton(mapId, TestConstants.UI_STATE_TIMEOUT_MS);
+        const nextButton = await DomHelper.Details.waitForNextFeatureButton(mapId);
         nextButton.click();
         await DomHelper.waitForReactIdle();
 
@@ -1356,7 +1348,7 @@ export class DetailsTester extends GVAbstractTester {
 
           // A completed language change does not guarantee React has replaced the displayed date yet.
           // eslint-disable-next-line no-await-in-loop -- Capture this locale's rendered date before proceeding.
-          await whenThisThen(() => DomHelper.Details.getFieldValue(mapId, 'Creation Date') === expected, TestConstants.UI_STATE_TIMEOUT_MS);
+          await whenThisThen(() => DomHelper.Details.getFieldValue(mapId, 'Creation Date') === expected);
           observations.push({ expected, actual: DomHelper.Details.getFieldValue(mapId, 'Creation Date') });
         }
         return observations;
@@ -1389,22 +1381,17 @@ export class DetailsTester extends GVAbstractTester {
    */
   async #readCoordinateInfo(coordinate: number[], toggle: HTMLInputElement): Promise<CoordinateInfoObservation> {
     const mapId = this.getMapId();
-    await whenThisThen(
-      () => {
-        const feature = getStoreDetailsLayerDataArrayFeature(mapId);
-        return (
-          getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed' &&
-          feature?.fieldInfo.latitude?.value === coordinate[1].toFixed(6) &&
-          feature?.fieldInfo.longitude?.value === coordinate[0].toFixed(6)
-        );
-      },
-      TestConstants.UI_STATE_TIMEOUT_MS,
-      50
-    );
+    await whenThisThen(() => {
+      const feature = getStoreDetailsLayerDataArrayFeature(mapId);
+      return (
+        getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed' &&
+        feature?.fieldInfo.latitude?.value === coordinate[1].toFixed(6) &&
+        feature?.fieldInfo.longitude?.value === coordinate[0].toFixed(6)
+      );
+    });
     this.getControllersRegistry().detailsController.setSelectedLayerPath(LAYER_PATH_COORDINATE_INFO);
     await DomHelper.waitForReactIdle();
-    const content = await whenThisThen(() => DomHelper.Details.getCoordinateInfoContent(mapId), TestConstants.UI_STATE_TIMEOUT_MS, 50);
-    if (!content) throw new Error('Coordinate information content was not rendered');
+    const content = await DomHelper.Details.waitForCoordinateInfoContent(mapId);
     return {
       checked: toggle.checked,
       ariaChecked: toggle.getAttribute('aria-checked') ?? undefined,
