@@ -6,10 +6,9 @@ import { AbstractTester } from '../core/abstract-tester';
 import { Test } from '../core/test';
 import type { API } from 'geoview-core/api/api';
 import type { TypeGeoviewLayerConfig } from 'geoview-core/api/types/layer-schema-types';
-import { DomHelper } from 'geoview-core/core/utils/dom-helper';
+import { DomHelper, type TypePanelShortcut } from 'geoview-core/core/utils/dom-helper';
 import { NotImplementedError } from 'geoview-core/core/exceptions/core-exceptions';
-import { delay, generateId, getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
-import { getStoreAppDisplayLanguage } from 'geoview-core/core/stores/states/app-state';
+import { delay, generateId, whenThisThen } from 'geoview-core/core/utils/utilities';
 import {
   getStoreUIActiveAppBarTab,
   getStoreUIActiveFooterBarTab,
@@ -1695,22 +1694,6 @@ export abstract class GVAbstractTester extends AbstractTester {
   }
 
   /**
-   * Clicks an enabled, localized shortcut inside the selected source panel.
-   *
-   * @param test - The test recording the interaction
-   * @param panel - The source panel or its specific layer entry
-   * @param translationKey - The shortcut's accessible-label translation key
-   * @returns Completion after the actual shortcut button has been clicked
-   */
-  protected async clickPanelShortcut(test: Test, panel: HTMLElement, translationKey: string): Promise<void> {
-    const label = getLocalizedMessage(getStoreAppDisplayLanguage(this.getMapId()), translationKey);
-    test.addStep(`Clicking the "${label}" shortcut...`);
-    const button = await whenThisThen(() => DomHelper.getEnabledButtonByAccessibleLabel(panel, label));
-    if (!button) throw new Error(`The "${label}" shortcut was not rendered or enabled`);
-    button.click();
-  }
-
-  /**
    * Retrieves a layer from the map, performs a feature info query at a specific coordinate,
    * and sets up the details UI with that layer. Steps are logged to the provided test instance.
    *
@@ -2095,6 +2078,24 @@ export abstract class GVAbstractTester extends AbstractTester {
   }
 
   // #endregion STATIC METHODS PUBLIC
+
+  // #region STATIC METHODS PROTECTED
+
+  /**
+   * Clicks an enabled shortcut inside the selected source panel.
+   *
+   * @param test - The test recording the interaction
+   * @param panel - The source panel or its specific layer entry
+   * @param shortcut - The stable shortcut action identifier
+   * @returns Completion after the actual shortcut button has been clicked
+   */
+  protected static async clickPanelShortcut(test: Test, panel: HTMLElement, shortcut: TypePanelShortcut): Promise<void> {
+    test.addStep(`Clicking the "${shortcut}" shortcut...`);
+    const button = await DomHelper.waitForPanelShortcutButton(panel, shortcut, TestConstants.UI_STATE_TIMEOUT_MS);
+    button.click();
+  }
+
+  // #endregion STATIC METHODS PROTECTED
 }
 
 // #region TYPES AND INTERFACES

@@ -538,7 +538,7 @@ export class DataTableTester extends GVAbstractTester {
         const panel = await this.openShortcutPanel(test, 'layers');
         layerController.setSelectedLayerPath(layerPath);
         await DomHelper.waitForReactIdle();
-        await this.clickPanelShortcut(test, panel, 'dataTable.accessAdvancedFunctions');
+        await GVAbstractTester.clickPanelShortcut(test, panel, 'layers-data-table');
 
         // Tab activation precedes the delayed layer selection and table rendering.
         await DomHelper.waitForTabSelected(mapId, 'data-table', 'footerBar');
@@ -604,14 +604,13 @@ export class DataTableTester extends GVAbstractTester {
         // Keep the destination unselected and scope button lookups to the opened Layers panel.
         dataTableController.setSelectedLayerPath('');
         const panel = await this.openShortcutPanel(test, 'layers');
-        const getButton = (): HTMLButtonElement | undefined => DomHelper.getLayersDataTableShortcutButton(panel);
 
         // The enabled sibling rules out a missing panel or keyboard-mode suppression.
         test.addStep('Checking the enabled fixture exposes an available Data Table shortcut...');
         layerController.setSelectedLayerPath(enabled.getLayerPath());
         await DomHelper.waitForReactIdle();
         const enabledButton = await whenThisThen(() => {
-          const button = getButton();
+          const button = DataTableTester.#getDataTableShortcutButton(panel);
           return button?.checkVisibility() && button.getAttribute('aria-disabled') === 'false' ? button : undefined;
         });
         const enabledAvailable = !!enabledButton && !enabledButton.disabled;
@@ -621,7 +620,7 @@ export class DataTableTester extends GVAbstractTester {
         layerController.setSelectedLayerPath(disabled.getLayerPath());
         await DomHelper.waitForReactIdle();
         const disabledButton = await whenThisThen(() => {
-          const button = getButton();
+          const button = DataTableTester.#getDataTableShortcutButton(panel);
           return button?.getAttribute('aria-disabled') === 'true' ? button : undefined;
         });
         if (!disabledButton) throw new Error('The disabled Data Table shortcut was not rendered');
@@ -1042,6 +1041,16 @@ export class DataTableTester extends GVAbstractTester {
     test.addStep('Verifying the row zoom highlight appeared and then expired...');
     Test.assertIsEqual(result.highlightShown, true);
     Test.assertIsEqual(result.highlightRemaining, false);
+  }
+
+  /**
+   * Finds the Data Table shortcut, including when it is disabled.
+   *
+   * @param panel - The source Layers panel
+   * @returns The shortcut button, or undefined if it is not rendered
+   */
+  static #getDataTableShortcutButton(panel: HTMLElement): HTMLButtonElement | undefined {
+    return DomHelper.getLayersDataTableShortcutButton(panel);
   }
 
   /**

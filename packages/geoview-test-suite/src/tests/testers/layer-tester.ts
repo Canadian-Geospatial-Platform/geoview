@@ -4451,7 +4451,7 @@ export class LayerTester extends GVAbstractTester {
         await this.openShortcutPanel(test, 'legend');
         const containerType = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('legend') ? 'footerBar' : 'appBar';
         const entry = await DomHelper.waitForLayerBoxInLegendPanel(mapId, layerPath, containerType, TestConstants.UI_STATE_TIMEOUT_MS);
-        await this.clickPanelShortcut(test, entry, 'legend.selectLayerAndScroll');
+        await this.clickPanelShortcut(test, entry, 'legend-layers');
 
         // Footer is preferred when Layers exists in both locations, matching the navigation hook.
         const layersContainerType = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('layers') ? 'footerBar' : 'appBar';

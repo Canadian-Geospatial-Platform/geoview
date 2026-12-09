@@ -267,7 +267,7 @@ export class GeochartTester extends GVAbstractTester {
 
         // Wait for Details to render the selected layer's shortcut before clicking it.
         await DomHelper.waitForReactIdle();
-        await this.clickPanelShortcut(test, panel, 'details.selectLayerAndScrollChart');
+        await GVAbstractTester.clickPanelShortcut(test, panel, 'details-geochart');
 
         // The navigation hook selects the layer after its delayed tab transition.
         await DomHelper.waitForTabSelected(mapId, 'geochart', 'footerBar');
