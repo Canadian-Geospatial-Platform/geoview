@@ -6,6 +6,52 @@ import type { IGeoViewMapArtwork } from '@/ui/style/types';
 
 /** Read GeoView palette extensions with external MUI theme fallbacks; add new resolvers here. */
 
+/** A search-highlight background and its readable foreground. */
+export interface SearchHighlightColor {
+  background: string;
+  text: string;
+}
+
+/** Match and current-match colours for text search highlights. */
+export interface SearchHighlightColors {
+  match: SearchHighlightColor;
+  current: SearchHighlightColor;
+}
+
+// Search highlights are their own role, independent of the warning colour.
+const LIGHT_SEARCH_HIGHLIGHT: SearchHighlightColors = {
+  match: { background: '#f7c499', text: '#000000' },
+  current: { background: '#ed6c02', text: '#000000' },
+};
+
+const DARK_SEARCH_HIGHLIGHT: SearchHighlightColors = {
+  match: { background: '#5d2b04', text: '#ffffff' },
+  current: { background: '#9e4f0a', text: '#ffffff' },
+};
+
+/**
+ * Creates default search-highlight colours for the current palette mode.
+ *
+ * @param mode - The theme's palette mode
+ * @returns Search-highlight backgrounds and readable foregrounds
+ */
+export const createSearchHighlight = (mode: PaletteMode): SearchHighlightColors => {
+  const colors = mode === 'dark' ? DARK_SEARCH_HIGHLIGHT : LIGHT_SEARCH_HIGHLIGHT;
+  return {
+    match: { ...colors.match },
+    current: { ...colors.current },
+  };
+};
+
+/**
+ * Gets theme-owned search-highlight colours, with a fallback for external MUI themes.
+ *
+ * @param theme - The theme object
+ * @returns Search-highlight backgrounds and readable foregrounds
+ */
+export const getSearchHighlight = (theme: Theme): SearchHighlightColors =>
+  theme.palette.searchHighlight ?? createSearchHighlight(theme.palette.mode);
+
 /** Background and overlay colours used by table rows. */
 export interface TableRowColors {
   base: string;

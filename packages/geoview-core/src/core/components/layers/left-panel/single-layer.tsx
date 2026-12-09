@@ -877,18 +877,17 @@ export function SingleLayer({
    */
   const memoListItemButtonSx = useMemo((): SxProps => {
     // Log
-    logger.logTraceUseMemo('SINGLE-LAYER - memoListItemButtonSx', inVisibleRange, parentHidden, isVisible, layerStatus);
+    logger.logTraceUseMemo('SINGLE-LAYER - memoListItemButtonSx', inVisibleRange, parentHidden, isVisible);
 
     return [
       memoSxClasses.listItemButton,
       memoSxClasses.singleLayerListItemButton,
-      (!inVisibleRange || parentHidden || !isVisible || layerStatus === 'error') && memoSxClasses.outOfRange,
+      (!inVisibleRange || parentHidden || !isVisible) && memoSxClasses.outOfRange,
     ] as SxProps;
   }, [
     inVisibleRange,
     parentHidden,
     isVisible,
-    layerStatus,
     memoSxClasses.listItemButton,
     memoSxClasses.singleLayerListItemButton,
     memoSxClasses.outOfRange,

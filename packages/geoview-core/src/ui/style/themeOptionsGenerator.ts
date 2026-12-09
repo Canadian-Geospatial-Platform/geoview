@@ -14,7 +14,16 @@ import {
   TYPOGRAPHY_SCALE,
 } from '@/ui/style/default';
 import { logger } from '@/core/utils/logger';
-import { createTableRowColors } from '@/ui/style/palette-extensions';
+import { createSearchHighlight, createTableRowColors } from '@/ui/style/palette-extensions';
+
+/**
+ * Light themes follow MUI's standard Alert recipe; dark uses a gentler step to avoid near-black rows.
+ *
+ * @param theme - Current theme
+ * @param color - Severity palette light colour
+ * @returns Background tint for a layer status
+ */
+const getStatusTint = (theme: Theme, color: string): string => (theme.palette.mode === 'light' ? lighten(color, 0.9) : darken(color, 0.6));
 
 /**
  * Resolves a severity graphic shade against the theme's normal surfaces.
@@ -323,6 +332,7 @@ export const generateThemeOptions = ({
       },
       surface,
       severityGraphic: severityGraphicColors,
+      searchHighlight: createSearchHighlight(mode),
 
       // Preserve the existing light stripe from bgColor.main; dark uses the helper's base-relative stripe.
       tableRows: createTableRowColors(
@@ -350,26 +360,18 @@ export const generateThemeOptions = ({
       },
       error: {
         main: geoViewColors.error.main,
-        light: geoViewColors.error.light[600],
-        dark: geoViewColors.error.dark[300],
         contrastText: common.white,
       },
       warning: {
         main: geoViewColors.warning.main,
-        light: geoViewColors.warning.light[600],
-        dark: geoViewColors.warning.dark[300],
         contrastText: common.white,
       },
       info: {
         main: geoViewColors.info.main,
-        light: geoViewColors.info.light[600],
-        dark: geoViewColors.info.dark[300],
         contrastText: common.white,
       },
       success: {
         main: geoViewColors.success.main,
-        light: geoViewColors.success.light[600],
-        dark: geoViewColors.success.dark[300],
         contrastText: common.white,
       },
       contrastThreshold: 3,
@@ -561,7 +563,6 @@ export const generateThemeOptions = ({
 
               '&[data-layer-depth] &:not([data-layer-depth="0"])': {
                 borderRadius: GEOVIEW_SHAPE.borderRadiusNone,
-                backgroundColor: 'unset',
                 // Flatten nested rows unless selected, so the selection border remains visible.
                 '&:not(.selectedLayer):not(.selected)': {
                   border: 'unset',
@@ -578,29 +579,12 @@ export const generateThemeOptions = ({
                 borderWidth: '2px',
                 borderStyle: 'solid',
               },
-              // for handling layer status
+              // Busy states (including registered, which is still loading metadata) use the info tint.
+              '&.loading, &.processing, &.query-processing, &.registered': {
+                backgroundColor: getStatusTint(theme, theme.palette.info.light),
+              },
               '&.error, &.query-error': {
-                background: geoViewColors.error.lighten(0.7, 0.6),
-                '& .MuiListItemText-secondary': {
-                  fontWeight: theme.typography.fontWeightBold,
-                  color: theme.palette.error.main,
-                },
-              },
-              // for handling loading layer status
-              '&.loading, &.processing, &.query-processing': {
-                background: geoViewColors.info.lighten(0.7, 0.6),
-                '& .MuiListItemText-secondary': {
-                  fontWeight: theme.typography.fontWeightBold,
-                  color: theme.palette.info.main,
-                },
-              },
-              // for handling registered layer status - means we are unable to query metadata, server is slow
-              '&.registered': {
-                background: geoViewColors.grey.lighten(0.7, 0.6),
-                '& .MuiListItemText-secondary': {
-                  fontWeight: theme.typography.fontWeightBold,
-                  color: geoViewColors.info.main,
-                },
+                backgroundColor: getStatusTint(theme, theme.palette.error.light),
               },
             },
           }),
