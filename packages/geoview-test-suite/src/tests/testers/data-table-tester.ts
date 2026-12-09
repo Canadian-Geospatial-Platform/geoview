@@ -586,7 +586,9 @@ export class DataTableTester extends GVAbstractTester {
       async (test): Promise<DisabledDataTableShortcutResult> => {
         const { layerController, dataTableController } = this.getControllersRegistry();
 
-        // Set controls before addition, so metadata processing and the legend store receive the configuration.
+        // Create two copies of the same fixture, differing only in initialSettings.controls.table.
+        // The helper applies this flag before adding the layer so it reaches the legend store and Layers UI.
+        // Record each generated root as soon as it is known, even if a later setup step fails.
         const enabled = await this.addLayerGeoJSONWithMetadataPolygons(
           test,
           {
@@ -606,14 +608,17 @@ export class DataTableTester extends GVAbstractTester {
           false
         );
 
-        // Keep the destination unselected and scope button lookups to the opened Layers panel.
+        // Start with no Data Table selection and open Layers, whose selected layer determines the displayed shortcut.
         dataTableController.setSelectedLayerPath('');
         const panel = await this.openShortcutPanel(test, 'layers');
 
-        // The enabled sibling rules out a missing panel or keyboard-mode suppression.
+        // Select the table-enabled fixture first as a positive control: a missing panel or a shortcut hidden
+        // in keyboard mode must not be mistaken for successful disabling of the second fixture.
         test.addStep('Checking the enabled fixture exposes an available Data Table shortcut...');
         layerController.setSelectedLayerPath(enabled.getLayerPath());
         await DomHelper.waitForReactIdle();
+
+        // React may update the selected-layer details asynchronously; wait for its visible, aria-enabled button.
         const enabledButton = await whenThisThen(() => {
           const button = DataTableTester.#getDataTableShortcutButton(panel);
           return button?.checkVisibility() && button.getAttribute('aria-disabled') === 'false' ? button : undefined;
@@ -627,17 +632,21 @@ export class DataTableTester extends GVAbstractTester {
           ariaDisabled: enabledButton.getAttribute('aria-disabled'),
         };
 
-        // Disabled shortcuts remain discoverable for screen readers, but their handlers must reject clicks.
+        // Select the fixture configured with controls.table=false. Its shortcut is still rendered with
+        // aria-disabled=true for screen-reader discovery; ARIA alone does not prevent click events.
         test.addStep('Selecting the controls.table=false fixture and clicking its disabled shortcut...');
         layerController.setSelectedLayerPath(disabled.getLayerPath());
         await DomHelper.waitForReactIdle();
+
+        // Wait for the selected-layer details to reflect the disabled fixture rather than the previous one.
         const disabledButton = await whenThisThen(() => {
           const button = DataTableTester.#getDataTableShortcutButton(panel);
           return button?.getAttribute('aria-disabled') === 'true' ? button : undefined;
         });
         if (!disabledButton) throw new Error('The disabled Data Table shortcut was not rendered');
 
-        // Snapshot state immediately before activation to detect any navigation or selection side effect.
+        // Capture both possible navigation destinations and the Data Table selection before invoking the
+        // click handler directly. The handler itself must reject the click because aria-disabled does not.
         const navigationBefore = {
           footer: { ...getStoreUIActiveFooterBarTab(mapId) },
           appBar: { ...getStoreUIActiveAppBarTab(mapId) },
@@ -645,7 +654,8 @@ export class DataTableTester extends GVAbstractTester {
         };
         disabledButton.click();
 
-        // An immediate assertion could miss navigation scheduled by the shortcut's delayed callback.
+        // The normal shortcut can schedule layer selection after tab activation; wait for that delay and
+        // React rendering before collecting the final state, so delayed side effects are not missed.
         await delay(TestConstants.UI_SCROLL_SETTLE_MS);
         await DomHelper.waitForReactIdle();
         return {
@@ -661,13 +671,13 @@ export class DataTableTester extends GVAbstractTester {
         };
       },
       (test, result): void => {
-        // The enabled fixture confirms the panel exposes a visible, operable shortcut.
+        // The positive control must be visible, natively enabled and marked aria-disabled=false.
         test.addStep('Verifying the enabled Data Table shortcut is available...');
         Test.assertIsEqual(result.enabledShortcut.visible, true);
         Test.assertIsEqual(result.enabledShortcut.disabled, false);
         Test.assertIsEqual(result.enabledShortcut.ariaDisabled, 'false');
 
-        // The other fixture must retain its disabled configuration and expose the corresponding ARIA state.
+        // Confirm both that the false flag reached the legend store and that the rendered shortcut reflects it.
         test.addStep('Verifying the configured and rendered disabled states...');
         Test.assertIsEqual(result.tableControl, false);
         Test.assertIsEqual(result.disabledShortcutAriaDisabled, 'true');
@@ -679,7 +689,8 @@ export class DataTableTester extends GVAbstractTester {
         Test.assertIsEqual(result.navigationAfter.selectedLayer, result.navigationBefore.selectedLayer);
       },
       async (test): Promise<void> => {
-        // Clean up both fixtures even if setup or one of the UI waits fails.
+        // Remove every registered fixture even if setup or a UI wait fails, then restore both selections
+        // and the original panel state so this test does not affect later tests.
         roots.forEach((root): void => this.removeLayerConfigAndAssert(test, root));
         this.getControllersRegistry().dataTableController.setSelectedLayerPath(initialTableLayer);
         this.getControllersRegistry().layerController.setSelectedLayerPath(initialLayersLayer);

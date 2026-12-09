@@ -25,21 +25,9 @@ Read only the linked section of each doc: search for its heading and read to the
 
 ## Enforcement reminders
 
-- A Test Suite owns exactly one MapViewer. Its testers inspect and mutate only their assigned viewer
-  through `getMapViewer()`, `getMapId()` and their controller registry; never jump to another map via
-  `getApi()` or a supplied map ID. Register other-viewer coverage with that viewer's own suite
-  ([accessor contract](../../docs/app/testing/creating-tests.md#accessor-methods)).
-- Put `Test.assert*` calls in `callbackAssert`, never in the execution `callback`; return observations for assertion, use `callbackFinalize` for cleanup, and match `Test<T>` to the result.
-- Use `test.addStep`, generated IDs, shared constants, instance helpers and `testError` for expected errors.
-- **Comment the test logic** in all three callbacks; `test.addStep()` does not count as a comment. Every setup
-  block and every group of assertions needs a `//` comment saying what it proves and why the expected value is
-  correct ([Comment the Test Logic](../../docs/app/testing/creating-tests.md#comment-the-test-logic)).
-  Before finishing, reread each new or changed test and fill gaps; reviewers have repeatedly flagged this.
-- Tester-class test functions need generous explanatory line comments across setup, execution, assertions and cleanup,
-  not just JSDoc or `test.addStep()` messages. Explain meaningful blocks, synchronization, synthetic-input limitations
-  and restoration rationale without narrating trivial statements; see the [scoped authoring rules](../instructions/test-suite.instructions.md).
+- Follow the [scoped test-suite authoring rules](../instructions/test-suite.instructions.md).
+- Match `Test<T>` to the result. Use `test.addStep` and generated IDs.
 - Shared readonly test constants live in `TestConstants` in `testers/constants.ts`; tester-specific constants stay with their tester.
-- Map-state-changing tests run sequentially after independent parallel tests.
 - Registration lifecycle regressions use the map's existing layer controllers and shared domain, not a separate
   `LayerDomain`. Run them after parallel work settles and remove test-owned configurations in `callbackFinalize`.
 - Page-level mutations require `await this.lockPageExclusivityForSuiteExecution()` after settling all
@@ -47,16 +35,7 @@ Read only the linked section of each doc: search for its heading and read to the
   relinquishes shared admission during upgrades, and unlocks only after finalization (including failures).
   Never replace this ownership with a point-in-time active-suite count. Direct tester calls bypass admission.
   See the [suite execution contract](../../docs/app/testing/creating-tests.md#step-2-create-a-test-suite).
-- When `onLaunchTestSuite()` calls change, review and update `getDescriptionAsHtml()` to reflect the
-  current coverage in source call order. Group only adjacent related tests; split nonadjacent topics.
-  Parallel calls follow launch order, not completion order
-  ([suite authoring](../../docs/app/testing/creating-tests.md#step-2-create-a-test-suite)).
-- Keep each changed suite's `getTestsTotalFinal()` aligned with its full-pipeline calls; include heavy-gated
-  tests and exclude debug/commented calls. The catalog is unnumbered and the release checklist has no test
-  totals, so test changes do not require documentation count reconciliation.
-- Do not modify framework `tests/core/` merely to implement a feature test.
-- Tester files declare every `type`/`interface` in a `// #region TYPES AND INTERFACES` at the bottom, after the class
-  (see [Step 1](../../docs/app/testing/creating-tests.md#step-1-create-a-tester)); never above the class.
+- When reconciling suite counts, include heavy-gated tests and exclude debug/commented calls.
 - Successful fixture setup lives in specific `GVAbstractTester.addLayer...` helpers
   ([helper contract](../../docs/app/testing/creating-tests.md#helper-methods)). Preserve source options,
   legend acceptance flags, sibling waits, and metadata-derived paths when extracting setup. Keep

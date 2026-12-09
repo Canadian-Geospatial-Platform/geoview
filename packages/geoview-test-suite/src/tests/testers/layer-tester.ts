@@ -39,7 +39,7 @@ import {
 } from 'geoview-core/core/stores/states/layer-state';
 import { getStoreUIActiveAppBarTab, getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
 import { getStoreAppDisplayLanguage, getStoreAppNotifications } from 'geoview-core/core/stores/states/app-state';
-import { generateId, getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { CONTAINER_TYPE } from 'geoview-core/core/utils/constant';
 import type { TypeContainerBox } from 'geoview-core/core/types/global-types';
@@ -55,22 +55,6 @@ import { AbstractGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-gv-la
 import { GVEsriDynamic } from 'geoview-core/geo/layer/gv-layers/raster/gv-esri-dynamic';
 import { GVGroupLayer } from 'geoview-core/geo/layer/gv-layers/gv-group-layer';
 import { GVWMS } from 'geoview-core/geo/layer/gv-layers/raster/gv-wms';
-import { GVImageStatic } from 'geoview-core/geo/layer/gv-layers/raster/gv-image-static';
-import { EsriDynamic } from 'geoview-core/geo/layer/geoview-layers/raster/esri-dynamic';
-import { EsriFeature } from 'geoview-core/geo/layer/geoview-layers/vector/esri-feature';
-import { EsriImage } from 'geoview-core/geo/layer/geoview-layers/raster/esri-image';
-import { ImageStatic } from 'geoview-core/geo/layer/geoview-layers/raster/image-static';
-import { WMS } from 'geoview-core/geo/layer/geoview-layers/raster/wms';
-import { WMTS } from 'geoview-core/geo/layer/geoview-layers/raster/wmts';
-import { XYZTiles } from 'geoview-core/geo/layer/geoview-layers/raster/xyz-tiles';
-import { VectorTiles } from 'geoview-core/geo/layer/geoview-layers/raster/vector-tiles';
-import { WFS } from 'geoview-core/geo/layer/geoview-layers/vector/wfs';
-import { GeoJSON } from 'geoview-core/geo/layer/geoview-layers/vector/geojson';
-import { GeoTIFF } from 'geoview-core/geo/layer/geoview-layers/raster/geotiff';
-import { CSV } from 'geoview-core/geo/layer/geoview-layers/vector/csv';
-import { OgcFeature } from 'geoview-core/geo/layer/geoview-layers/vector/ogc-feature';
-import { WKB } from 'geoview-core/geo/layer/geoview-layers/vector/wkb';
-import { KML } from 'geoview-core/geo/layer/geoview-layers/vector/kml';
 import type { TypeGeoviewLayerConfig } from 'geoview-core/api/types/layer-schema-types';
 import { AbstractBaseLayerEntryConfig } from 'geoview-core/api/config/validation-classes/abstract-base-layer-entry-config';
 
@@ -222,25 +206,18 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise that resolves with the test result
    */
   testAddEsriDynamicBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.HISTORICAL_FLOOD_LAYER_ID}`;
-    const gvLayerName = `Esri Dynamic Histo Flood Events ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding Esri Dynamic with bad url...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = EsriDynamic.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.HISTORICAL_FLOOD_LAYER_ID },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
+        // Capture the path before addition so the failed fixture can be removed after the expected metadata error.
+        await this.addLayerEsriDynamicWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       (test, error) => {
         // The metadata failure must also reach this map's notification panel.
@@ -248,7 +225,7 @@ export class LayerTester extends GVAbstractTester {
       },
       (test) => {
         // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -357,33 +334,26 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise that resolves with the test result
    */
   testAddEsriFeatureBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.FOREST_INDUSTRY_LAYER_ID}`;
-    const gvLayerName = `Esri Feature Forest Industry ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding Esri Feature with bad url...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = EsriFeature.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.FOREST_INDUSTRY_LAYER_ID },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerEsriFeatureWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       (test, error) => {
         // The metadata failure must also reach this map's notification panel.
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -509,36 +479,26 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise that resolves with the test result
    */
   testAddEsriImageBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = `${TestConstants.BAD_URL}/${TestConstants.IMAGE_SERVER_ELEVATION_LAYER_ID}/ImageServer`; // Has to be formatted like this, because we're guessing the layer id with url parsing!
-    const layerPath = `${gvLayerId}/${TestConstants.IMAGE_SERVER_ELEVATION_LAYER_ID}`;
-    const gvLayerName = `Esri Image Elevation ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding Esri Image with bad url...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Creating the configuration
-        test.addStep('Creating the GeoView Layer Configuration...');
-
-        // Create the config
-        const gvConfig = EsriImage.createGeoviewLayerConfigSimple(gvLayerId, gvLayerName, layerUrl, false);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerEsriImageWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       (test, error) => {
         // The metadata failure must also reach this map's notification panel.
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1205,43 +1165,26 @@ export class LayerTester extends GVAbstractTester {
   testAddWMSBadUrl(): Promise<Test<LayerNoCapabilitiesError>> {
     // GV: In the case of a WMS, since a proxy is used when the url fails, and that proxy always returns a 200 response (with an internal error inside)
     // GV: We can't really test the LayerServiceMetadataUnableToFetchError error exception.
+    let rootLayerPath: string | undefined;
 
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.DATACUBE_MSI_LAYER_NAME_MSI_OR_MORE}`;
-    const gvLayerName = `Datacube MSI ${gvLayerId}`;
-
-    // Test
     return this.testError(
       `Test Adding WMS with bad url...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = WMS.createGeoviewLayerConfig(
-          gvLayerId,
-          gvLayerName,
-          layerUrl,
-          undefined,
-          false,
-          [{ id: TestConstants.DATACUBE_MSI_LAYER_NAME_MSI_OR_MORE }],
-          false
-        );
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerWMSWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       (test, error) => {
         // The metadata failure must also reach this map's notification panel.
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1372,39 +1315,26 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise that resolves with the test result
    */
   testAddWMTSBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.WORLD_TIMEZONES_WMTS_URL_LAYER_ID}`;
-    const gvLayerName = `World Timezones WMTS ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding WMTS with bad url...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = WMTS.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          {
-            id: TestConstants.WORLD_TIMEZONES_WMTS_URL_LAYER_ID,
-            tileMatrixSet: TestConstants.WORLD_TIMEZONES_WMTS_URL_MATRIX_SET_ID,
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerWMTSWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
           },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        });
       },
       (test, error) => {
         // The metadata failure must also reach this map's notification panel.
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1452,36 +1382,26 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise that resolves with the test result
    */
   testAddXYZTilesBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.XYZ_TILES_OSM_LAYER_ID}`;
-    const gvLayerName = `${TestConstants.XYZ_TILES_OSM_LAYER_ID} ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding XYZ Tiles with bad url...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = XYZTiles.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.XYZ_TILES_OSM_LAYER_ID },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerXYZTilesWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       (test, error) => {
         // The metadata failure must also reach this map's notification panel.
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1521,32 +1441,22 @@ export class LayerTester extends GVAbstractTester {
       );
     }
 
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.VECTOR_TILES_CBMT_3978_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.VECTOR_TILES_CBMT_3978_LAYER_NAME}`;
-    const gvLayerName = TestConstants.VECTOR_TILES_CBMT_3978_LAYER_NAME;
-
-    // Create the config
-    const gvConfig = VectorTiles.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-      { id: TestConstants.VECTOR_TILES_CBMT_3978_LAYER_NAME },
-    ]);
-
     // Test a true negative, it's supposed to crash
     return this.testError(
       `Test Adding Vector Tiles CBMT 3978 on map with wrong projection...`,
       LayerEntryNotSupportingProjectionError,
       async (test) => {
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Use the same CBMT fixture and retain its root for cleanup when projection validation fails.
+        await this.addLayerVectorTilesCBMT(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       undefined,
       (test) => {
         // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1561,36 +1471,26 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise that resolves with the test result
    */
   testAddVectorTilesBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.VECTOR_TILES_CBMT_3978_LAYER_NAME}`;
-    const gvLayerName = `${TestConstants.VECTOR_TILES_CBMT_3978_LAYER_NAME} ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding Vector Tiles with bad url...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = VectorTiles.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.VECTOR_TILES_CBMT_3978_LAYER_NAME },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerVectorTilesWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       (test, error) => {
         // The metadata failure must also reach this map's notification panel.
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1647,36 +1547,26 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise that resolves with the test result
    */
   testAddWFSBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.GEOMET_URL_CURRENT_COND_LAYER_ID}`;
-    const gvLayerName = `Current Conditions ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding WFS with bad url...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = WFS.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, 'all', [
-          { id: TestConstants.GEOMET_URL_CURRENT_COND_LAYER_ID },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerWFSWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       (test, error) => {
         // The metadata failure must also reach this map's notification panel.
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1690,33 +1580,23 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise that resolves with the test result
    */
   testAddWFSOkayUrlNoCap(): Promise<Test<LayerNoCapabilitiesError>> {
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.FAKE_URL_ALWAYS_RETURNING_RESPONSE_INSTEAD_OF_NETWORK_ERROR;
-    const layerPath = `${gvLayerId}/${TestConstants.GEOMET_URL_CURRENT_COND_LAYER_ID}`;
-    const gvLayerName = 'Current Conditions';
+    let rootLayerPath: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding WFS with okay url no capabilities...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = WFS.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, 'all', [
-          { id: TestConstants.GEOMET_URL_CURRENT_COND_LAYER_ID },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerWFSWithoutCapabilities(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       undefined,
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after verifying its expected error.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1803,36 +1683,29 @@ export class LayerTester extends GVAbstractTester {
   testAddGeoJSONBadUrl(): Promise<Test<LayerStatusErrorError>> {
     // GV: In the case of a GeoJSON, since we don't validate the url until we try to fetch the data,
     // GV: we have to wait until the layer gets on the map and throws an error, which will since the layer can't reach the data.
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.GEOJSON_POLYGONS}`;
-    const gvLayerName = `Polygons JSON ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
+    let layerName: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding GeoJSON with bad url...`,
       LayerStatusErrorError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = GeoJSON.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.GEOJSON_POLYGONS, layerName: gvLayerName },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Find the layer and wait until its ready
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerGeoJSONWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+            layerName = `Polygons JSON ${rootPath}`;
+          },
+        });
       },
       (test) => {
-        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
-        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+        // The user-facing notification describes the source failure rather than the waiter's status error.
+        if (!layerName) throw new TestError('The fixture layer name was not reported');
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(layerName));
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1883,36 +1756,29 @@ export class LayerTester extends GVAbstractTester {
   testAddGeoTIFFWithBadUrl(): Promise<Test<LayerStatusErrorError>> {
     // GV: In the case of a GeoTIFF, since we don't validate the url until we try to fetch the data,
     // GV: we have to wait until the layer gets on the map and throws an error, which will since the layer can't reach the data.
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.GEOTIFF_VEGETATION_FILE}`;
-    const gvLayerName = `GeoTIFF Vegetation ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
+    let layerName: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding GeoTIFF with bad url...`,
       LayerStatusErrorError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = GeoTIFF.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.GEOTIFF_VEGETATION_FILE, layerName: gvLayerName },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Find the layer and wait until its ready
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerGeoTIFFWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+            layerName = `GeoTIFF Vegetation ${rootPath}`;
+          },
+        });
       },
       (test) => {
-        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
-        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+        // The user-facing notification describes the source failure rather than the waiter's status error.
+        if (!layerName) throw new TestError('The fixture layer name was not reported');
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(layerName));
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -1970,36 +1836,29 @@ export class LayerTester extends GVAbstractTester {
   testAddCSVWithBadUrl(): Promise<Test<LayerStatusErrorError>> {
     // GV: In the case of a CSV, since we don't validate the url until we try to fetch the data,
     // GV: we have to wait until the layer gets on the map and throws an error, which will since the layer can't reach the data.
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.CSV_STATION_LIST_FILE}`;
-    const gvLayerName = `Station List CSV ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
+    let layerName: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding CSV with bad url...`,
       LayerStatusErrorError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = CSV.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.CSV_STATION_LIST_FILE, layerName: gvLayerName },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Find the layer and wait until its ready
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerCSVWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+            layerName = `Station List CSV ${rootPath}`;
+          },
+        });
       },
       (test) => {
-        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
-        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+        // The user-facing notification describes the source failure rather than the waiter's status error.
+        if (!layerName) throw new TestError('The fixture layer name was not reported');
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(layerName));
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -2055,36 +1914,26 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise that resolves with the test result
    */
   testAddOGCFeatureWithBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.PYGEOAPI_B6RYUVAKK5_LAKES}`;
-    const gvLayerName = `${TestConstants.PYGEOAPI_B6RYUVAKK5_LAKES} ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding OGC Feature with bad url...`,
       LayerServiceMetadataUnableToFetchError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = OgcFeature.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.PYGEOAPI_B6RYUVAKK5_LAKES },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerOGCFeatureWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
       },
       (test, error) => {
         // The metadata failure must also reach this map's notification panel.
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -2135,36 +1984,29 @@ export class LayerTester extends GVAbstractTester {
   testAddWKBWithBadUrl(): Promise<Test<LayerStatusErrorError>> {
     // GV: In the case of a WKB, since we don't validate the url until we try to fetch the data,
     // GV: we have to wait until the layer gets on the map and throws an error, which will since the layer can't reach the data.
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.WKB_SOUTH_AFRICA}`;
-    const gvLayerName = `${TestConstants.WKB_SOUTH_AFRICA} ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
+    let layerName: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding WKB with bad url...`,
       LayerStatusErrorError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = WKB.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.WKB_SOUTH_AFRICA, layerName: gvLayerName },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Wait for the layer to be loaded
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerWKBWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+            layerName = `${TestConstants.WKB_SOUTH_AFRICA} ${rootPath}`;
+          },
+        });
       },
       (test) => {
-        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
-        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+        // The user-facing notification describes the source failure rather than the waiter's status error.
+        if (!layerName) throw new TestError('The fixture layer name was not reported');
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(layerName));
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -2302,36 +2144,29 @@ export class LayerTester extends GVAbstractTester {
   testAddKMLWithBadUrl(): Promise<Test<LayerStatusErrorError>> {
     // GV: In the case of a KML, since we don't validate the url until we try to fetch the data,
     // GV: we have to wait until the layer gets on the map and throws an error, which will since the layer can't reach the data.
-    // Create a random geoview layer id
-    const gvLayerId = generateId();
-    const layerUrl = TestConstants.BAD_URL;
-    const layerPath = `${gvLayerId}/${TestConstants.KML_TORNADO_FILE}`;
-    const gvLayerName = `${TestConstants.KML_TORNADO_FILE} ${gvLayerId}`;
+    let rootLayerPath: string | undefined;
+    let layerName: string | undefined;
 
-    // Test
     return this.testError(
       `Test Adding KML with bad url...`,
       LayerStatusErrorError,
       async (test) => {
-        // Create the config
-        test.addStep('Creating the GeoView Layer Configuration...');
-        const gvConfig = KML.createGeoviewLayerConfig(gvLayerId, gvLayerName, layerUrl, false, [
-          { id: TestConstants.KML_TORNADO_FILE, layerName: gvLayerName },
-        ]);
-
-        // Redirect to helper to add the layer to the map and wait
-        await this.addLayerOnMap(test, gvConfig, layerPath);
-
-        // Find the layer and wait until its ready
-        await this.waitLayerAtLayerPath(test, layerPath);
+        // Capture the root before addition so cleanup still runs after the expected failure.
+        await this.addLayerKMLWithBadUrl(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+            layerName = `${TestConstants.KML_TORNADO_FILE} ${rootPath}`;
+          },
+        });
       },
       (test) => {
-        // The status error is a waiter's wrapper; the user sees the underlying source-load error.
-        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(gvLayerName));
+        // The user-facing notification describes the source failure rather than the waiter's status error.
+        if (!layerName) throw new TestError('The fixture layer name was not reported');
+        return this.#assertLayerErrorNotification(test, new LayerSourceFailedToLoadError(layerName));
       },
       (test) => {
-        // Clear the layer from the map and assert it was removed
-        this.removeLayerConfigAndAssert(test, layerPath);
+        // Remove the failed fixture after the error and notification assertions.
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -4966,23 +4801,25 @@ export class LayerTester extends GVAbstractTester {
    * @returns A promise resolving with the expected layer status error
    */
   #testAddImageStaticError(url: string, file: string): Promise<Test<LayerStatusErrorError>> {
-    const rootId = generateId();
-    const layerName = `Static image ${rootId}`;
-    const layerPath = `${rootId}/${file}`;
+    let rootId: string | undefined;
+    let layerName: string | undefined;
+    let layerPath: string | undefined;
     return this.testError(
       `Test adding static image with bad URL: ${file}...`,
       LayerStatusErrorError,
       async (test) => {
         // Use the navigator fixture extent with one broken directory or filename.
-        const config = ImageStatic.createGeoviewLayerConfig(rootId, layerName, url, false, [
-          { id: file, layerName, source: { extent: TestConstants.STATIC_IMAGE_EXTENT, projection: 4326 } },
-        ]);
-        await this.addLayerOnMap(test, config, layerPath);
+        const layer = await this.addLayerImageStaticFixture(test, url, file, {
+          onLayerPath: (root, path): void => {
+            rootId = root;
+            layerName = `Static image ${root}`;
+            layerPath = path;
+          },
+        });
 
         // Request the source image directly so loading does not depend on the shared map view or render frames.
         const { layerController } = this.getControllersRegistry();
-        const layer = await layerController.waitForLayerRegistered(layerPath);
-        if (!(layer instanceof GVImageStatic)) throw new TestError('The static image layer was not registered');
+        if (!layerPath) throw new TestError('The static image layer path was not reported');
         const source = layer.getOLLayer().getSource();
         const projection = source?.getProjection();
         if (!source || !projection) throw new TestError('The static image source or its projection is missing');
@@ -4999,11 +4836,12 @@ export class LayerTester extends GVAbstractTester {
       },
       (test) => {
         // The user-facing notification describes the image failure rather than the waiter's status error.
+        if (!layerName) throw new TestError('The static image layer name was not reported');
         return this.#assertLayerErrorNotification(test, new LayerImageFailedToLoadError(layerName));
       },
       (test) => {
         // Remove the failed fixture without altering the map view used by parallel tests.
-        this.removeLayerConfigAndAssert(test, rootId);
+        if (rootId) this.removeLayerConfigAndAssert(test, rootId);
       }
     );
   }
