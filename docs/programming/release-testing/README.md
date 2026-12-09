@@ -29,7 +29,7 @@ in the plan and change their Auto flag to `A`, so readers can still find the cov
 automation candidates in `27-automation-candidates.md`, which stays last in the plan.
 
 Summarize completed test, page, configuration, and infrastructure changes in the release candidate
-tracker. Update its count tables when the underlying totals change.
+tracker without recording test totals.
 
 ### Release candidate maintenance
 
@@ -57,7 +57,7 @@ Archive and reset the tracker when the team starts a new release cycle, not duri
 
 1. Confirm the completed version, next version, and archive destination. A versioned file such as `RELEASE-CANDIDATE-v2.3.0.md` beside the active tracker is suitable; do not overwrite an existing archive.
 2. Preserve the completed tracker in the archive before changing the active file.
-3. Create a fresh `RELEASE-CANDIDATE.md` with the next version and the same reusable instructions/category structure, but no prior-cycle entries or stale counts.
+3. Create a fresh `RELEASE-CANDIDATE.md` with the next version and the same reusable instructions/category structure, but no prior-cycle entries or test totals.
 4. Verify the archive retains the completed contents and the fresh tracker is ready for new entries. Link the archive from this guide so developers can find past release cycles.
 
 ### Maintaining automated coverage and counts

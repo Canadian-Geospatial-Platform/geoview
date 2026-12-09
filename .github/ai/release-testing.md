@@ -42,7 +42,7 @@ entry requirements and release-cycle archival are canonical in the
    apply the public entry requirements, including migration guidance.
 4. **Reconcile and write.** Follow the public deduplication/category rules. Preserve unrelated entries,
    version, structure, and formatting. If impact or classification remains materially unclear, ask
-   rather than guess. Update counts only when underlying totals changed.
+   rather than guess. Do not record test totals in the tracker.
 5. **Verify and report.** Check evidence, category placement, and duplication. Report additions,
    updates, exclusions, or why no entry was warranted. Explicit read-only requests propose entries
    without editing.
