@@ -15,7 +15,7 @@ This section contains comprehensive documentation for GeoView's package system, 
 
 ## 🔌 Core Packages
 
-GeoView includes eight built-in packages that extend the viewer's functionality:
+GeoView includes ten built-in packages that extend the viewer's functionality:
 
 | Package           | Description                                | Location    |
 | ----------------- | ------------------------------------------ | ----------- |
@@ -27,6 +27,8 @@ GeoView includes eight built-in packages that extend the viewer's functionality:
 | **custom-legend** | Advanced legend customization              | App bar     |
 | **about-panel**   | Information panel with Markdown support    | App bar     |
 | **filter-panel**  | Layer attribute filtering and search       | App bar     |
+| **stac-browser**  | STAC catalog search and item preview       | App bar     |
+| **test-suite**    | In-browser automated tests                 | Test pages  |
 
 **See:** [Core Packages Reference](./geoview-core-packages.md) for detailed documentation.
 
@@ -42,6 +44,21 @@ GeoView includes eight built-in packages that extend the viewer's functionality:
 - **External Packages**: Third-party packages developed outside the GeoView repository
 
 ### Loading Packages
+
+A package loads when its id is listed in the map configuration property below. Package-specific configuration is documented in each package README.
+
+| Package id      | Add the id to         |
+| --------------- | --------------------- |
+| `about-panel`   | `appBar.tabs.core`    |
+| `aoi-panel`     | `appBar.tabs.core`    |
+| `custom-legend` | `appBar.tabs.core`    |
+| `filter-panel`  | `appBar.tabs.core`    |
+| `stac-browser`  | `appBar.tabs.core`    |
+| `geochart`      | `footerBar.tabs.core` |
+| `time-slider`   | `footerBar.tabs.core` |
+| `drawer`        | `navBar`              |
+| `swiper`        | `corePackages`        |
+| `test-suite`    | `corePackages`        |
 
 **Map Packages (swiper):**
 

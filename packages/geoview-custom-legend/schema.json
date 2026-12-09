@@ -5,36 +5,34 @@
   "type": "object",
   "version": 1.0,
   "comments": "Configuration for the GeoView custom legend package.",
-  "definitions": {
-    "TypeCustomLegendConfig": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "isOpen": {
-          "type": "boolean",
-          "description": "Whether the custom legend panel is initially open.",
-          "default": false
-        },
-        "title": {
-          "type": "string",
-          "description": "The text for the legend title"
-        },
-        "legendList": {
-          "type": "array",
-          "description": "Ordered list of custom legend items to render.",
-          "items": {
-            "$ref": "#/definitions/TypeLegendItem"
-          },
-          "default": []
-        },
-        "version": {
-          "type": "string",
-          "enum": ["1.0"],
-          "description": "Schema version used to validate this configuration."
-        }
-      },
-      "required": ["legendList"]
+  "description": "Root schema for custom legend configuration.",
+  "additionalProperties": false,
+  "properties": {
+    "isOpen": {
+      "type": "boolean",
+      "description": "Whether the custom legend panel is initially open.",
+      "default": false
     },
+    "title": {
+      "type": "string",
+      "description": "The text for the legend title"
+    },
+    "legendList": {
+      "type": "array",
+      "description": "Ordered list of custom legend items to render.",
+      "items": {
+        "$ref": "#/definitions/TypeLegendItem"
+      },
+      "default": []
+    },
+    "version": {
+      "type": "string",
+      "enum": ["1.0"],
+      "description": "Schema version used to validate this configuration."
+    }
+  },
+  "required": ["legendList"],
+  "definitions": {
     "TypeLegendItem": {
       "description": "Union type for all possible legend item types.",
       "oneOf": [
@@ -64,6 +62,10 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "itemId": {
+          "type": "string",
+          "description": "Unique identifier of the item within its list. Generated from the text and position when omitted."
+        },
         "type": {
           "const": "header",
           "description": "Discriminator field for header items."
@@ -84,7 +86,6 @@
           "type": "number",
           "description": "Deprecated: use fontSizeStep. Exact design-pixel size converted through the owning map's calibrated pxToRem; ignored when fontSizeStep is set.",
           "deprecated": true,
-          "default": 16,
           "minimum": 8,
           "maximum": 32
         },
@@ -101,6 +102,10 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "itemId": {
+          "type": "string",
+          "description": "Unique identifier of the item within its list. Generated from the text and position when omitted."
+        },
         "type": {
           "const": "group",
           "description": "Discriminator field for group items."
@@ -126,17 +131,18 @@
           "minItems": 1
         }
       },
-      "required": ["type", "groupTitle", "children"]
+      "required": ["type", "text", "children"]
     },
     "TypeDescription": {
       "description": "The description configuration",
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "text": {
           "type": "string",
           "description": "The text for the description that will be displayed"
         },
-        "collpased": {
+        "collapsed": {
           "type": "boolean",
           "description": "Whether the description should be collapsed by default",
           "default": false
@@ -144,6 +150,5 @@
       },
       "required": ["text"]
     }
-  },
-  "description": "Root schema for custom legend configuration."
+  }
 }
