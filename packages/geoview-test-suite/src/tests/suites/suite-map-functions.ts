@@ -55,7 +55,7 @@ export class GVTestSuiteMapFunctions extends GVAbstractTestSuite {
       <b>UI tabs and Guide</b> — Select footer and app-bar tabs, create a footer tab, read footer height from a non-React consumer,
       confirm the Details Guide has no Top anchor, and open Guide from Legend, Layers, Data Table and Details across panel switches<br/>
       <b>Geolocator</b> — Search by name, postal code, coordinates, address and NTS mapsheet; check loading, province/type filters, French results, Tab navigation
-      and the empty-results message; zoom to results using click and Enter<br/>
+      and result zoom using click and Enter. The empty-results case is currently skipped pending the live service fix<br/>
       <b>Fullscreen</b> — Restore center, resolution and rotation without interaction; preserve an interacted view and clean up after a rejected request<br/>
       <b>Notifications</b> — Check the badge and panel, success/info/warning/error icons and snackbar auto-dismissal, notification-only delivery,
       repetition stacking, individual and bulk removal, and close/reopen persistence<br/>

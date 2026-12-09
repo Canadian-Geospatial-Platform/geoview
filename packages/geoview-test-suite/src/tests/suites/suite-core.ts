@@ -45,6 +45,8 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
       <b>URL validation</b> — Ping a reachable URL, XYZ tiles and an unauthorized XYZ endpoint; check invalid formats,
       unreachable URLs and a WMS service. A 401 tile response is valid but unreachable<br/>
       <b>Legends</b> — Check GeometryCollection canvases have dimensions and an Esri picture-fill legend renders its loaded pattern<br/>
+      <b>Drawer styles and geometry</b> — Preserve independent text and icon styles through history cloning;
+      keep a Star sketch reusable after undoing its first point<br/>
       <b>WMS and WFS metadata</b> — Fetch GetCapabilities through the proxy, verify Capability and FeatureTypeList respectively,
       and check bad-URL failures<br/>
       <b>WFS style</b> — Convert an SLD with a text-only rule and retain its line style<br/>
@@ -60,7 +62,7 @@ export class GVTestSuiteCore extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 18;
+    return 19;
   }
 
   /**

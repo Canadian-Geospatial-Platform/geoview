@@ -51,8 +51,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
     return `Tests isolated map configuration overrides, viewport calculations, and feature-info presentation:<br/>
       <b>Share and layout</b> — Hide the Share button without data-shared; retain the requested fixed height without a footer and within
       one pixel with collapsed footer chrome<br/>
-      <b>Details</b> — Query Ontario, hide and restore its layer, toggle the Alberta legend class, and zoom to a feature;
-      inspect configured nameField, summary and alias values in query results<br/>
+      <b>Details</b> — Query Ontario, hide and restore its layer, toggle the Alberta legend class, and zoom to a feature<br/>
       <b>Footer and app bar</b> — Preselect Data Table in each bar, resolve a GeoCore UUID to its first selected layer,
       check loaded table data, default and empty tab lists, and duplicate-panel removal with one warning<br/>
       <b>Navigation and initial view</b> — Compare omitted nav-bar defaults with an empty controls array. In static mode,

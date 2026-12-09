@@ -68,7 +68,8 @@ export class GVTestSuiteUtilities extends GVAbstractTestSuite {
       create OGC ranges and check constants, Dayjs, epoch, US-standard and special-format parsing<br/>
       <b>Geographic helpers</b> — Extract base and MapServer URLs, format DMS coordinates, test points and extents including boundaries,
       union and buffer extents, check longitude/latitude bounds, recognize GeoJSON, convert geometry types,
-      build service request URLs and intersect extents; compare geodesic length, area and distance across projections<br/>
+      build service request URLs and intersect extents; compare geodesic length, area and distance across projections;
+      sanitize measurement HTML while preserving localized HTML and canvas labels<br/>
       <b>Projections</b> — Look up LCC, Web Mercator and CRS:84 names and EPSG numbers, get longitude/latitude, transform points and extents,
       and resolve projection strings<br/>
       <b>Feature readers</b> — Transform a named point to Web Mercator from GeoJSON and EsriJSON using projection objects;
