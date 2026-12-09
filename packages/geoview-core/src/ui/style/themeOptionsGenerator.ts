@@ -14,7 +14,7 @@ import {
   TYPOGRAPHY_SCALE,
 } from '@/ui/style/default';
 import { logger } from '@/core/utils/logger';
-import { createTableRowColors } from '@/ui/style/table-row-colors';
+import { createTableRowColors } from '@/ui/style/palette-extensions';
 
 /**
  * Resolves a severity graphic shade against the theme's normal surfaces.

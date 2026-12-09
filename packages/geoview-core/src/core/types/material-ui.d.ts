@@ -1,7 +1,7 @@
 import type { ComponentsVariants, ComponentsOverrides, ComponentsProps } from '@mui/material';
 import type { CSSProperties } from 'react';
 import type { IGeoViewColors, IGeoViewFontSizes, IGeoViewSpacingAndSizing } from '@/ui/style/types';
-import type { TableRowColors } from '@/ui/style/table-row-colors';
+import type { TableRowColors } from '@/ui/style/palette-extensions';
 
 /** MUI theme augmentation. See https://material-ui.com/guides/typescript/ */
 

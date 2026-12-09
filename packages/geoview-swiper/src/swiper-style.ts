@@ -1,7 +1,5 @@
 import type { Theme, SxStyles } from 'geoview-core/ui/style/types';
-
-/** Shared translucent background color for the swiper handle and divider. */
-const SWIPE_CONTROL_BACKGROUND_COLOR = 'rgba(50, 50, 50, 0.75)';
+import { getMapArtwork } from 'geoview-core/ui/style/palette-extensions';
 
 /**
  * Gets custom sx classes for the swiper.
@@ -18,7 +16,7 @@ export const getSxClasses = (theme: Theme, mapHeight: number): SxStyles => ({
   },
 
   handle: {
-    backgroundColor: SWIPE_CONTROL_BACKGROUND_COLOR,
+    backgroundColor: getMapArtwork(theme).swiper.control,
     color: theme.palette.common.white,
     width: '24px',
     height: '24px',
@@ -26,7 +24,7 @@ export const getSxClasses = (theme: Theme, mapHeight: number): SxStyles => ({
 
   bar: {
     position: 'absolute',
-    backgroundColor: SWIPE_CONTROL_BACKGROUND_COLOR,
+    backgroundColor: getMapArtwork(theme).swiper.control,
     zIndex: 151,
     boxSizing: 'content-box',
     margin: theme.spacing(0),

@@ -1,5 +1,5 @@
 import { lightBlue } from '@mui/material/colors';
-import type { IGeoViewColors, IGeoViewFontSizes } from '@/ui/style/types';
+import type { IGeoViewColors, IGeoViewFontSizes, IGeoViewMapArtwork } from '@/ui/style/types';
 import { GeoViewColorClass } from '@/ui/style/types';
 
 /** Default font family stack for GeoView UI components */
@@ -113,9 +113,19 @@ export const opacity = {
   activatedOpacity: 0.24,
 };
 
+/** Map artwork colours are independent of semantic UI colours. */
+export const defaultMapArtwork: IGeoViewMapArtwork = {
+  clickMarker: '#ed6c02',
+  crosshair: '#616161',
+  northArrow: { fill: '#fff', outline: '#000', shadeDark: '#6d6d6d', shadeLight: '#d6d6d6' },
+  overview: { button: '#cccccc', extent: 'rgba(0, 0, 0, 0.2)', shadow: 'rgb(0 0 0 / 65%)' },
+  swiper: { control: 'rgba(50, 50, 50, 0.75)' },
+};
+
 /** Default GeoView color palette with primary, secondary, and semantic colors */
 export const geoViewColors: IGeoViewColors = {
   white: '#FFFFFF',
+  mapArtwork: defaultMapArtwork,
 
   bgColor: new GeoViewColorClass('#F1F2F5'),
   primary: new GeoViewColorClass('#515BA5'),

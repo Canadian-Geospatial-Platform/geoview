@@ -2,6 +2,7 @@ import type { Theme } from '@mui/material/styles';
 import type { SxStyles } from '@/ui/style/types';
 import { getFocusIndicatorStyles } from '@/ui/style/themeOptionsGenerator';
 import { geoViewColors as defaultGeoViewColors } from '@/ui/style/default';
+import { getMapArtwork } from '@/ui/style/palette-extensions';
 
 /**
  * Gets custom sx classes for the map.
@@ -62,12 +63,12 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
         margin: theme.spacing(0.75),
       },
       '&:not(.ol-collapsed)': {
-        boxShadow: '0 1px 5px rgb(0 0 0 / 65%)',
+        boxShadow: `0 1px 5px ${getMapArtwork(theme).overview.shadow}`,
         borderRadius: theme.shape.borderRadiusSm,
         border: 'none',
       },
       '&:is(.ol-collapsed)': {
-        boxShadow: '0 1px 5px rgb(0 0 0 / 65%)',
+        boxShadow: `0 1px 5px ${getMapArtwork(theme).overview.shadow}`,
         borderRadius: theme.shape.borderRadiusSm,
         border: 'none',
       },
@@ -78,7 +79,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
         right: 0,
         left: 'auto !important',
         bottom: 'auto !important',
-        backgroundColor: '#cccccc',
+        backgroundColor: getMapArtwork(theme).overview.button,
       },
       // Override ol.css' .ol-control button:hover/:focus (higher specificity needed to win over ol.css)
       '& button:focus': {
@@ -99,7 +100,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
         top: 0,
       },
       '& .ol-overviewmap-box': {
-        backgroundColor: 'rgba(0, 0, 0, 0.2)',
+        backgroundColor: getMapArtwork(theme).overview.extent,
       },
       '& .ol-viewport': {
         borderRadius: theme.shape.borderRadiusSm,
