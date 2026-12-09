@@ -203,6 +203,30 @@ export abstract class GVAbstractTester extends AbstractTester {
   }
 
   /**
+   * Adds a CESI Esri Dynamic fixture with one valid and one missing sublayer and waits for the valid layer and legend.
+   *
+   * @param test - The test instance used to log layer setup
+   * @param callbacks - Optional selected-path and registered-configuration callbacks
+   * @returns The loaded valid layer after its legend is queried
+   */
+  async addLayerEsriDynamicWithOneInvalidLayerEntry(
+    test: Test,
+    callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>
+  ): Promise<GVEsriDynamic> {
+    const geoviewLayerId = generateId();
+    const layerPath = `${geoviewLayerId}/base-group/${TestConstants.CESI_VALID_SUBLAYER_ID}`;
+    const gvConfig = EsriDynamic.createGeoviewLayerConfig(
+      geoviewLayerId,
+      'CESI partial sublayer fixture',
+      TestConstants.CESI_MAP_SERVER,
+      false,
+      [{ id: TestConstants.CESI_VALID_SUBLAYER_ID }, { id: TestConstants.CESI_INVALID_SUBLAYER_ID }]
+    );
+    await this.addLayerOnMap<EsriDynamicLayerEntryConfig>(test, gvConfig, layerPath, callbacks);
+    return this.waitLayerAtLayerPath<GVEsriDynamic>(test, layerPath);
+  }
+
+  /**
    * Adds the historical flood events as an Esri Feature layer.
    *
    * @param test - The test instance used to log layer setup

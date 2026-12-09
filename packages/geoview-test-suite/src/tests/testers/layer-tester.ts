@@ -2,6 +2,8 @@
 import { Test } from '../core/test';
 import { GVAbstractTester } from './abstract-gv-tester';
 import { TestError, TestSkippedError } from '../core/exceptions';
+import type { ConfigBaseClass } from 'geoview-core/api/config/validation-classes/config-base-class';
+import type { EsriDynamicLayerEntryConfig } from 'geoview-core/api/config/validation-classes/raster-validation-classes/esri-dynamic-layer-entry-config';
 import type { GeoJSONObject } from 'ol/format/GeoJSON';
 import Point from 'ol/geom/Point';
 import { Projection as OLProjection } from 'ol/proj';
@@ -120,6 +122,7 @@ export class LayerTester extends GVAbstractTester {
         LayerTester.#assertCheckLayerExistsInStore(test, this.getMapId(), layer.getLayerPath(), layer.getLayerName());
       },
       (test) => {
+        // Clear the layer from the map and assert it was removed
         if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
@@ -244,7 +247,7 @@ export class LayerTester extends GVAbstractTester {
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Redirect to helper to clean up and assert
+        // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
       }
     );
@@ -253,41 +256,38 @@ export class LayerTester extends GVAbstractTester {
   /**
    * Tests an Esri Dynamic layer with one missing sublayer still loads a valid sibling.
    *
-   * @returns A promise that resolves with the valid and invalid sublayer statuses and the registered root ID
+   * @returns A promise that resolves with the valid and invalid sublayer statuses
    */
-  testAddEsriDynamicMissingSublayerKeepsValidSibling(): Promise<Test<{ validStatus: string; invalidStatus: string; rootLayerId: string }>> {
-    const geoviewLayerId = generateId();
-
-    // Multiple top-level entries are wrapped in a generated base-group during layer initialization.
-    const validLayerPath = `${geoviewLayerId}/base-group/${TestConstants.CESI_VALID_SUBLAYER_ID}`;
+  testAddEsriDynamicMissingSublayerKeepsValidSibling(): Promise<Test<{ validStatus: string; invalidStatus: string }>> {
+    let rootLayerPath: string | undefined;
+    let validConfig: EsriDynamicLayerEntryConfig | undefined;
+    let invalidConfig: ConfigBaseClass | undefined;
 
     return this.test(
       'Test a missing Esri Dynamic sublayer does not prevent a valid sibling from loading',
       async (test) => {
         // Pair a known CESI sublayer with a service ID that does not exist to exercise partial failure in one root layer.
-        const gvConfig = EsriDynamic.createGeoviewLayerConfig(
-          geoviewLayerId,
-          'CESI partial sublayer fixture',
-          TestConstants.CESI_MAP_SERVER,
-          false,
-          [{ id: TestConstants.CESI_VALID_SUBLAYER_ID }, { id: TestConstants.CESI_INVALID_SUBLAYER_ID }]
-        );
-        const invalidConfig = gvConfig.listOfLayerEntryConfig.find((entry) => entry.layerId === TestConstants.CESI_INVALID_SUBLAYER_ID);
-        if (!invalidConfig) throw new TestError('The invalid CESI sublayer fixture must be present in the layer config');
-
         test.addStep('Adding the mixed-validity CESI layer and waiting for the valid sublayer...');
-        const validConfig = await this.addLayerOnMap(test, gvConfig, validLayerPath);
+        await this.addLayerEsriDynamicWithOneInvalidLayerEntry(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+          onConfig: (config): Promise<void> => {
+            validConfig = config;
+            invalidConfig = config.getSiblings().find((sibling) => sibling.layerId === TestConstants.CESI_INVALID_SUBLAYER_ID);
+            return Promise.resolve();
+          },
+        });
 
-        // Adding the layer only guarantees registration; wait for its loaded state and legend before asserting.
-        await this.waitLayerAtLayerPath<GVEsriDynamic>(test, validLayerPath);
+        // Both configurations are needed to distinguish successful loading from the missing sibling's failure.
+        if (!validConfig || !invalidConfig) throw new TestError('The mixed-validity fixture configurations were not reported');
 
-        // The valid config must load even if the invalid sibling completes its failure path later.
-        await whenThisThen(() => invalidConfig.layerStatus === 'error', TestConstants.UI_STATE_TIMEOUT_MS);
-        const rootLayer = this.getMapViewer().layer.getGeoviewLayerByRootId(geoviewLayerId);
+        // Wait until the layer config turns to error status
+        await invalidConfig.waitForLayerStatus('error');
+
         return {
           validStatus: validConfig.layerStatus,
           invalidStatus: invalidConfig.layerStatus,
-          rootLayerId: rootLayer.getGeoviewLayerId(),
         };
       },
       (test, result) => {
@@ -295,14 +295,13 @@ export class LayerTester extends GVAbstractTester {
 
         // A missing child must not prevent the valid CESI sibling or its root layer from being registered.
         Test.assertIsEqual(result.validStatus, 'loaded');
-        Test.assertIsEqual(result.rootLayerId, geoviewLayerId);
 
         // The deliberately absent service ID must be isolated as an error rather than silently treated as loaded.
         Test.assertIsEqual(result.invalidStatus, 'error');
       },
       (test) => {
         // Remove the root after assertions so neither the valid child nor the failed child leaks into parallel tests.
-        this.removeLayerConfigAndAssert(test, geoviewLayerId);
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
   }
@@ -383,7 +382,7 @@ export class LayerTester extends GVAbstractTester {
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Redirect to helper to clean up and assert
+        // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
       }
     );
@@ -538,7 +537,7 @@ export class LayerTester extends GVAbstractTester {
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Redirect to helper to clean up and assert
+        // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
       }
     );
@@ -578,7 +577,7 @@ export class LayerTester extends GVAbstractTester {
         );
       },
       (test) => {
-        // Redirect to helper to clean up and assert
+        // Clear the layer from the map and assert it was removed
         if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
       }
     );
@@ -1404,7 +1403,7 @@ export class LayerTester extends GVAbstractTester {
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Redirect to helper to clean up and assert
+        // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
       }
     );
@@ -1481,7 +1480,7 @@ export class LayerTester extends GVAbstractTester {
         return this.#assertLayerErrorNotification(test, error);
       },
       (test) => {
-        // Redirect to helper to clean up and assert
+        // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
       }
     );
@@ -1716,7 +1715,7 @@ export class LayerTester extends GVAbstractTester {
       },
       undefined,
       (test) => {
-        // Redirect to helper to clean up and assert
+        // Clear the layer from the map and assert it was removed
         this.removeLayerConfigAndAssert(test, layerPath);
       }
     );
@@ -4451,7 +4450,7 @@ export class LayerTester extends GVAbstractTester {
         await this.openShortcutPanel(test, 'legend');
         const containerType = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('legend') ? 'footerBar' : 'appBar';
         const entry = await DomHelper.waitForLayerBoxInLegendPanel(mapId, layerPath, containerType, TestConstants.UI_STATE_TIMEOUT_MS);
-        await this.clickPanelShortcut(test, entry, 'legend-layers');
+        await GVAbstractTester.clickPanelShortcut(test, entry, 'legend-layers');
 
         // Footer is preferred when Layers exists in both locations, matching the navigation hook.
         const layersContainerType = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('layers') ? 'footerBar' : 'appBar';

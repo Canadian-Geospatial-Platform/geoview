@@ -760,6 +760,19 @@ export abstract class ConfigBaseClass {
   }
 
   /**
+   * Waits for this configuration's status to exactly match the requested status.
+   *
+   * Only a current or future exact match resolves the promise; there is no timeout or cancellation.
+   *
+   * @param status - The exact layer status to wait for
+   * @returns A promise that resolves when the status matches
+   */
+  async waitForLayerStatus(status: TypeLayerStatus): Promise<void> {
+    if (this.layerStatus === status) return;
+    await this.onceLayerStatusChanged((event) => event.layerStatus === status);
+  }
+
+  /**
    * Creates and returns a deep clone of the layer entry configuration properties.
    *
    * This method returns a cloned copy of the original properties (`layerEntryProps`)
