@@ -188,7 +188,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
       color: theme.palette.text.secondary,
       fontStyle: 'italic',
     },
-    '& > div > p': {
+    '& > span > span': {
       fontStyle: 'italic',
     },
   },

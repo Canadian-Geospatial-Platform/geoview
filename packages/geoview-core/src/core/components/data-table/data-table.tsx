@@ -66,6 +66,7 @@ import type { DataTableProps, DataTableRow } from './data-table-types';
 import { useStoreGeoViewMapId } from '@/core/stores/geoview-store';
 import { GeoviewRenderer } from '@/geo/utils/renderer/geoview-renderer';
 import { LayerFilters } from '@/geo/layer/gv-layers/layer-filters';
+import { getSearchHighlight } from '@/ui/style/palette-extensions';
 
 /** The possible filters for numeric columns */
 const NUMERIC_FIELD_FILTERS = [
@@ -500,10 +501,17 @@ function DataTable({
    *
    * @param cellValue - Cell value to be displayed
    * @param cellId - ID of the cell
+   * @param feature - Feature metadata used for image accessibility labels
+   * @param renderedCellValue - MRT-rendered value, including any filter-match highlight
    * @returns The cell element
    */
   const getCellValueWithTooltip = useCallback(
-    (cellValue: string | number | JSX.Element, cellId: string, feature?: TypeFeatureInfoEntry): JSX.Element => {
+    (
+      cellValue: string | number | JSX.Element,
+      cellId: string,
+      feature?: TypeFeatureInfoEntry,
+      renderedCellValue?: ReactNode
+    ): JSX.Element => {
       const isImageValue = typeof cellValue === 'string' && isImage(cellValue);
 
       // For images, the button handles its own tooltip
@@ -515,20 +523,21 @@ function DataTable({
         );
       }
 
-      // Extract tooltip text
-      let tooltipTitle: string;
       if (typeof cellValue === 'string' || typeof cellValue === 'number') {
-        tooltipTitle = extractTooltipText(cellValue);
-      } else {
-        tooltipTitle = String(cellValue);
+        const tooltipTitle = extractTooltipText(cellValue);
+        const lightBoxValue = createLightBoxButton(cellValue, cellId);
+        // Preserve generated link markup; plain values can use MRT's highlighted renderer.
+        const displayValue =
+          typeof lightBoxValue === 'string' || typeof lightBoxValue === 'number' ? (renderedCellValue ?? lightBoxValue) : lightBoxValue;
+
+        return (
+          <FocusAwareTooltipCell cellId={cellId} title={tooltipTitle}>
+            {displayValue}
+          </FocusAwareTooltipCell>
+        );
       }
 
-      // TooltipCell directly wraps the content - NO extra Box wrapper
-      return typeof cellValue === 'string' || typeof cellValue === 'number' ? (
-        <FocusAwareTooltipCell cellId={cellId} title={tooltipTitle}>
-          {createLightBoxButton(cellValue, cellId)}
-        </FocusAwareTooltipCell>
-      ) : (
+      return (
         <Box component="div" sx={density === 'compact' ? memoSxClasses.tableCell : {}}>
           {cellValue}
         </Box>
@@ -635,7 +644,13 @@ function DataTable({
         visibleInShowHideMenu: value.id !== 'icon' && value.id !== 'zoom' && value.id !== 'details',
 
         Header: ({ column }) => getTableHeader(column.columnDef.header, column.id),
-        Cell: ({ cell }) => getCellValueWithTooltip(cell.getValue() as string | number | JSX.Element, cell.id, cell.row.original.gvFeature),
+        Cell: ({ cell, renderedCellValue }) =>
+          getCellValueWithTooltip(
+            cell.getValue() as string | number | JSX.Element,
+            cell.id,
+            cell.row.original.gvFeature,
+            renderedCellValue
+          ),
 
         // Spread in the filter config
         ...filterConfig,
@@ -1185,6 +1200,9 @@ function DataTable({
       ]
     ),
     enableFilterMatchHighlighting: true,
+    mrtTheme: {
+      matchHighlightColor: getSearchHighlight(sxtheme).match.background,
+    },
     enableColumnResizing: true,
     enableColumnVirtualization: true,
     enablePagination: false,

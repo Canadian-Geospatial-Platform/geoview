@@ -2,6 +2,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import type { SxStyles } from '@/ui/style/types';
 import { visuallyHidden } from '@/ui/style/default';
 import { FOCUS_OUTLINE_WIDTH } from '@/ui/style/themeOptionsGenerator';
+import { getSearchHighlight } from '@/ui/style/palette-extensions';
 
 /**
  * Gets reusable guide box styles for guide content.
@@ -123,13 +124,14 @@ export const getSxClasses = (theme: Theme): SxStyles =>
     rightPanelContainer: {
       color: theme.palette.text.primary,
       '& .search-highlight': {
-        backgroundColor: theme.palette.warning.light,
+        backgroundColor: getSearchHighlight(theme).match.background,
+        color: getSearchHighlight(theme).match.text,
         padding: theme.spacing(0.25, 0.5),
         borderRadius: theme.shape.borderRadiusSm,
       },
       '& .current-match': {
-        backgroundColor: theme.palette.warning.main,
-        color: theme.palette.warning.contrastText,
+        backgroundColor: getSearchHighlight(theme).current.background,
+        color: getSearchHighlight(theme).current.text,
         fontWeight: theme.typography.fontWeightBold,
       },
     },
