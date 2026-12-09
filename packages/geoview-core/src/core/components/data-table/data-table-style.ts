@@ -3,7 +3,7 @@ import type { Theme } from '@mui/material/styles';
 import type { SxProps, SxStyles } from '@/ui/style/types';
 import { ellipsisOverflow } from '@/ui/style/default';
 import { FOCUS_OUTLINE_WIDTH } from '@/ui/style/themeOptionsGenerator';
-import { getTableRowColors } from '@/ui/style/table-row-colors';
+import { getTableRowColors } from '@/ui/style/palette-extensions';
 
 /**
  * Styles the data table modal content area.

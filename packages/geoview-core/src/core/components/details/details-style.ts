@@ -1,7 +1,7 @@
 import type { Theme } from '@mui/material/styles';
 import type { SxStyles } from '@/ui/style/types';
 import { visuallyHidden } from '@/ui/style/default';
-import { getTableRowColors } from '@/ui/style/table-row-colors';
+import { getTableRowColors } from '@/ui/style/palette-extensions';
 
 /**
  * Gets the sx classes for the details components.

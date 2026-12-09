@@ -1,4 +1,6 @@
 import { memo } from 'react';
+import { useTheme } from '@mui/material/styles';
+import { getMapArtwork } from '@/ui/style/palette-extensions';
 
 /** Properties for the north arrow icon. */
 interface NorthArrowIconProps {
@@ -11,13 +13,15 @@ interface NorthArrowIconProps {
 /**
  * Creates a north arrow SVG icon.
  *
- * Memoized to prevent re-renders when the parent updates but icon dimensions remain unchanged.
+ * Memoized to prevent re-renders when dimensions and theme remain unchanged.
  *
  * @param props - The north arrow icon properties
  * @returns The north arrow SVG element
  */
 export const NorthArrowIcon = memo((props: NorthArrowIconProps): JSX.Element => {
   const { width, height } = props;
+  const theme = useTheme();
+  const { northArrow } = getMapArtwork(theme);
 
   return (
     <svg
@@ -30,26 +34,31 @@ export const NorthArrowIcon = memo((props: NorthArrowIconProps): JSX.Element => 
       <g transform="translate(-285.24 -142.234)">
         <path
           d="M305.91 156.648a8.652 8.652 0 0 1-8.654 8.653 8.652 8.652 0 0 1-8.653-8.653 8.653 8.653 0 0 1 8.653-8.653 8.653 8.653 0 0 1 8.653 8.653z"
-          fill="#fff"
-          stroke="#fff"
+          fill={northArrow.fill}
+          stroke={northArrow.fill}
           strokeWidth=".895"
         />
         <path
           d="M304.982 156.648a7.725 7.725 0 0 1-7.726 7.726 7.725 7.725 0 0 1-7.726-7.726 7.725 7.725 0 0 1 7.726-7.726 7.725 7.725 0 0 1 7.726 7.726z"
           fill="none"
-          stroke="#6d6d6d"
+          stroke={northArrow.shadeDark}
           strokeWidth=".799"
         />
-        <path d="M297.256 156.648v-8.525" fill="none" stroke="#000" strokeWidth=".067" />
-        <path d="M297.258 143.48l8.793 22.432-8.811-8.812-8.812 8.812z" fill="#fff" stroke="#fff" strokeWidth=".912" />
+        <path d="M297.256 156.648v-8.525" fill="none" stroke={northArrow.outline} strokeWidth=".067" />
+        <path
+          d="M297.258 143.48l8.793 22.432-8.811-8.812-8.812 8.812z"
+          fill={northArrow.fill}
+          stroke={northArrow.fill}
+          strokeWidth=".912"
+        />
         <path
           d="M297.256 144.805l7.726 19.568-7.726-7.726-7.726 7.726z"
-          fill="#d6d6d6"
-          stroke="#000"
+          fill={northArrow.shadeLight}
+          stroke={northArrow.outline}
           strokeWidth=".266"
           strokeLinecap="square"
         />
-        <path d="M297.256 144.666l-7.726 19.568 7.726-7.726" fill="#6d6d6d" strokeWidth=".296" strokeLinecap="square" />
+        <path d="M297.256 144.666l-7.726 19.568 7.726-7.726" fill={northArrow.shadeDark} strokeWidth=".296" strokeLinecap="square" />
       </g>
     </svg>
   );

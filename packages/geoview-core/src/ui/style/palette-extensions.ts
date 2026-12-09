@@ -1,6 +1,10 @@
 import type { PaletteMode } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import { alpha, darken, lighten } from '@mui/material/styles';
+import { defaultMapArtwork } from '@/ui/style/default';
+import type { IGeoViewMapArtwork } from '@/ui/style/types';
+
+/** Read GeoView palette extensions with external MUI theme fallbacks; add new resolvers here. */
 
 /** Background and overlay colours used by table rows. */
 export interface TableRowColors {
@@ -42,3 +46,11 @@ export const getTableRowColors = (theme: Theme): TableRowColors => {
   if (tableRows?.base && tableRows.stripe && tableRows.hover) return tableRows;
   return createTableRowColors(background.default, mode, tableRows);
 };
+
+/**
+ * Gets map artwork colours, with defaults for external MUI themes.
+ *
+ * @param theme - The theme object
+ * @returns Resolved map artwork colours
+ */
+export const getMapArtwork = (theme: Theme): IGeoViewMapArtwork => theme.palette.geoViewColor?.mapArtwork ?? defaultMapArtwork;
