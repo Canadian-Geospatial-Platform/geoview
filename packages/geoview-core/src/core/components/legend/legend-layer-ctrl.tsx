@@ -260,6 +260,7 @@ export function SecondaryControls({ layerPath }: SecondaryControlsProps): JSX.El
         {hasLayersTab && !isFocusTrap && (
           <Box sx={memoSxClasses.buttonDivider}>
             <IconButton
+              data-panel-shortcut="legend-layers"
               tooltip={t('legend.selectLayerAndScroll')}
               className="buttonOutline"
               onClick={handleNavigateToLayers}

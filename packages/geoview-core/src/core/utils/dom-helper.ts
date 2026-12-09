@@ -16,6 +16,9 @@ const TABBABLE_SELECTOR = 'input, select, textarea, a[href], button, [tabindex],
 /** The observers to monitor element removals from the DOM tree */
 const observers: Record<string, MutationObserver> = {};
 
+/** Cross-panel shortcut actions identified independently of their translated labels. */
+export type TypePanelShortcut = 'details-geochart' | 'legend-layers' | 'layers-data-table' | 'layers-time-slider';
+
 /**
  * Provides map-scoped DOM utilities and shared page scroll locking.
  */
@@ -176,6 +179,37 @@ export abstract class DomHelper {
         button.checkVisibility()
       );
     });
+  }
+
+  /**
+   * Finds an enabled, visible shortcut within the selected panel or layer entry.
+   *
+   * @param container - The source panel or layer entry
+   * @param shortcut - The stable shortcut action identifier
+   * @returns The matching button, or undefined when unavailable
+   */
+  static getEnabledPanelShortcutButton(container: HTMLElement, shortcut: TypePanelShortcut): HTMLButtonElement | undefined {
+    return Array.from(container.querySelectorAll<HTMLButtonElement>(`button[data-panel-shortcut="${shortcut}"]`)).find(
+      (button): boolean => !button.disabled && button.getAttribute('aria-disabled') !== 'true' && button.checkVisibility()
+    );
+  }
+
+  /**
+   * Waits for an enabled, visible shortcut within the selected panel or layer entry.
+   *
+   * @param container - The source panel or layer entry
+   * @param shortcut - The stable shortcut action identifier
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns The rendered shortcut button
+   */
+  static async waitForPanelShortcutButton(
+    container: HTMLElement,
+    shortcut: TypePanelShortcut,
+    timeout?: number
+  ): Promise<HTMLButtonElement> {
+    const button = await whenThisThen(() => this.getEnabledPanelShortcutButton(container, shortcut), timeout, 50);
+    if (!button) throw new Error(`The "${shortcut}" shortcut was not rendered or enabled`);
+    return button;
   }
 
   /**

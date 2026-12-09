@@ -142,6 +142,7 @@ const FeatureHeader = memo(
           {hasGeochart && !isFocusTrap && (
             <IconButton
               color="primary"
+              data-panel-shortcut="details-geochart"
               aria-label={t('details.selectLayerAndScrollChart')}
               tooltipPlacement="top"
               onClick={onGeochart}

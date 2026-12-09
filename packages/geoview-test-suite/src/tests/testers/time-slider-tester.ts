@@ -529,7 +529,7 @@ export class TimeSliderTester extends GVAbstractTester {
         const panel = await this.openShortcutPanel(test, 'layers');
         layerController.setSelectedLayerPath(layerPath);
         await DomHelper.waitForReactIdle();
-        await this.clickPanelShortcut(test, panel, 'layers.selectLayerAndScrollTimeSlider');
+        await GVAbstractTester.clickPanelShortcut(test, panel, 'layers-time-slider');
 
         // Wait for both tab activation and the navigation hook's delayed layer selection.
         await DomHelper.waitForTabSelected(mapId, 'time-slider', 'footerBar');
