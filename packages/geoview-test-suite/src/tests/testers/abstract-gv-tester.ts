@@ -2091,7 +2091,7 @@ export abstract class GVAbstractTester extends AbstractTester {
    */
   protected static async clickPanelShortcut(test: Test, panel: HTMLElement, shortcut: TypePanelShortcut): Promise<void> {
     test.addStep(`Clicking the "${shortcut}" shortcut...`);
-    const button = await DomHelper.waitForPanelShortcutButton(panel, shortcut, TestConstants.UI_STATE_TIMEOUT_MS);
+    const button = await DomHelper.waitForPanelShortcutButton(panel, shortcut);
     button.click();
   }
 
