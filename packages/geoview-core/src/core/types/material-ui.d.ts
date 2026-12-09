@@ -1,7 +1,7 @@
 import type { ComponentsVariants, ComponentsOverrides, ComponentsProps } from '@mui/material';
 import type { CSSProperties } from 'react';
 import type { IGeoViewColors, IGeoViewFontSizes, IGeoViewSpacingAndSizing } from '@/ui/style/types';
-import type { SearchHighlightColors, TableRowColors } from '@/ui/style/palette-extensions';
+import type { SearchHighlightColors, SeverityGraphicColors, TableRowColors } from '@/ui/style/palette-extensions';
 
 /** MUI theme augmentation. See https://material-ui.com/guides/typescript/ */
 
@@ -73,8 +73,8 @@ declare module '@mui/material/styles/createPalette' {
     surface?: { low: string; high: string };
     searchHighlight?: SearchHighlightColors;
     tableRows?: TableRowColors;
-    /** Use for severity icons and graphics in sx; fall back to palette[severity].main. */
-    severityGraphic?: { error: string; warning: string; info: string; success: string };
+    /** Severity icon/graphic colours; read via getSeverityGraphic(theme). */
+    severityGraphic?: SeverityGraphicColors;
     // GV No theme when this UI component is used by external component (e.g. GeoChart). All geoViewColor and geoViewFontSize properties need to have the "?" to support when no theme are set (no map).
     geoViewColor?: IGeoViewColors;
     /** @deprecated Read sizes from the owning map's theme.typography instead. */
@@ -88,7 +88,7 @@ declare module '@mui/material/styles/createPalette' {
     surface?: { low?: string; high?: string };
     searchHighlight?: SearchHighlightColors;
     tableRows?: Partial<TableRowColors>;
-    severityGraphic?: { error?: string; warning?: string; info?: string; success?: string };
+    severityGraphic?: Partial<SeverityGraphicColors>;
     // GV No theme when this UI component is used by external component (e.g. GeoChart). All geoViewColor and geoViewFontSize properties need to have the "?" to support when no theme are set (no map).
     geoViewColor?: IGeoViewColors;
     /** @deprecated Configure sizes through scale-key typography overrides instead. */

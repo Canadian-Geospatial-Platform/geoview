@@ -6,6 +6,14 @@ import type { IGeoViewMapArtwork } from '@/ui/style/types';
 
 /** Read GeoView palette extensions with external MUI theme fallbacks; add new resolvers here. */
 
+/** Contrast-adjusted colours for severity icons and graphics. */
+export interface SeverityGraphicColors {
+  error: string;
+  warning: string;
+  info: string;
+  success: string;
+}
+
 /** A search-highlight background and its readable foreground. */
 export interface SearchHighlightColor {
   background: string;
@@ -51,6 +59,22 @@ export const createSearchHighlight = (mode: PaletteMode): SearchHighlightColors 
  */
 export const getSearchHighlight = (theme: Theme): SearchHighlightColors =>
   theme.palette.searchHighlight ?? createSearchHighlight(theme.palette.mode);
+
+/**
+ * Gets theme-owned severity graphic colours, with palette-main fallbacks for external MUI themes.
+ *
+ * @param theme - The theme object
+ * @returns Severity graphic colours
+ */
+export const getSeverityGraphic = (theme: Theme): SeverityGraphicColors => {
+  const { severityGraphic } = theme.palette;
+  return {
+    error: severityGraphic?.error ?? theme.palette.error.main,
+    warning: severityGraphic?.warning ?? theme.palette.warning.main,
+    info: severityGraphic?.info ?? theme.palette.info.main,
+    success: severityGraphic?.success ?? theme.palette.success.main,
+  };
+};
 
 /** Background and overlay colours used by table rows. */
 export interface TableRowColors {

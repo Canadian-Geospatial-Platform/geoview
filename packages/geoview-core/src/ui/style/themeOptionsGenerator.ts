@@ -14,7 +14,7 @@ import {
   TYPOGRAPHY_SCALE,
 } from '@/ui/style/default';
 import { logger } from '@/core/utils/logger';
-import { createSearchHighlight, createTableRowColors } from '@/ui/style/palette-extensions';
+import { createSearchHighlight, createTableRowColors, getSeverityGraphic } from '@/ui/style/palette-extensions';
 
 /**
  * Light themes follow MUI's standard Alert recipe; dark uses a gentler step to avoid near-black rows.
@@ -493,7 +493,7 @@ export const generateThemeOptions = ({
           root: ({ theme, ownerState }) => {
             const { color } = ownerState;
             if (color === 'error' || color === 'warning' || color === 'info' || color === 'success') {
-              return { color: theme.palette.severityGraphic?.[color] ?? theme.palette[color].main };
+              return { color: getSeverityGraphic(theme)[color] };
             }
             return {};
           },
