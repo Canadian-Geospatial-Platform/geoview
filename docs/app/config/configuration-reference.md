@@ -872,8 +872,7 @@ See package-specific sections ([Swiper](#swiper-package), [GeoChart](#geochart-p
       "layers": [
         { "layerPath": "layer1", "side": "left" },
         { "layerPath": "layer2", "side": "left" }
-      ],
-      "keyboardOffset": 20
+      ]
     }
   }
 ]
@@ -2480,7 +2479,6 @@ interface SwiperConfig {
 
   // Optional
   interactive?: boolean;
-  keyboardOffset?: number;
   version?: string;
 }
 ```
@@ -2494,7 +2492,6 @@ interface SwiperConfig {
   - `layerPath` - The layer path to include in the swiper
   - `side` - The **visible** side of the bar for this layer. Use `"left"`/`"right"` with a vertical bar and `"up"`/`"down"` with a horizontal bar. `"left"` means the layer stays visible on the left of the divider, and so on (default: `"left"`)
 - **interactive**: When `true`, users can add/remove layers from the swiper and choose each layer's side directly from the layer settings panel (right panel → settings gear). When `false` (default), the swiper is static and author-defined
-- **keyboardOffset**: Pixel offset when using keyboard (default: 10, range: 10-100)
 - **version**: Schema version (default: "1.1")
 
 #### Example
@@ -2505,7 +2502,6 @@ interface SwiperConfig {
     "swiper": {
       "orientation": "vertical",
       "interactive": true,
-      "keyboardOffset": 20,
       "layers": [
         { "layerPath": "satellite-imagery", "side": "left" },
         { "layerPath": "street-map", "side": "right" }
@@ -2882,7 +2878,7 @@ interface TypeDescription {
   - **text** (Required): Descriptive text to display below header
   - **collapsed** (Optional): Whether description starts collapsed (default: false)
 - **fontSizeStep**: Named typography size: `xs` (12), `sm` (14), `default` (16), `md` (18), `lg` (20), `xl` (24), `xxl` (32), or `display` (48 design pixels). Uses the owning map's calibrated theme and takes precedence over `fontSize`.
-- **fontSize** (deprecated; removed in the next breaking release): Exact design-pixel size (range: 8-32, schema default: 16), converted through the owning map's calibrated `pxToRem` without rounding. Prefer `fontSizeStep`. With neither property, existing default sizing is unchanged.
+- **fontSize** (deprecated; removed in the next breaking release): Exact design-pixel size (range: 8-32), converted through the owning map's calibrated `pxToRem` without rounding. Prefer `fontSizeStep`. With neither property, existing default sizing is unchanged.
 - **fontWeight**: Font weight (`"normal"` or `"bold"`, default: "bold")
 
 **TypeGroupLayer** - Display a collapsible group of legend items:
@@ -3453,8 +3449,7 @@ Domain mapping displays user-friendly labels instead of raw codes. When `filterM
         "layers": [
           { "layerPath": "weather-data", "side": "left" },
           { "layerPath": "satellite-layer", "side": "right" }
-        ],
-        "keyboardOffset": 20
+        ]
       }
     }
   ]

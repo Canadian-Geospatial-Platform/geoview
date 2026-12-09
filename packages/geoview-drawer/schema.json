@@ -5,9 +5,24 @@
   "type": "object",
   "properties": {
     "style": {
-      "fillColor": "string",
-      "strokeColor": "string",
-      "strokeWidth": "number"
+      "type": "object",
+      "properties": {
+        "fillColor": {
+          "type": "string",
+          "description": "CSS fill color of drawings.",
+          "default": "rgba(252, 241, 0, 0.3)"
+        },
+        "strokeColor": {
+          "type": "string",
+          "description": "CSS outline color of drawings.",
+          "default": "#000000"
+        },
+        "strokeWidth": {
+          "type": "number",
+          "description": "Outline width in pixels.",
+          "default": 1.3
+        }
+      }
     },
     "activeGeom": {
       "description": "The currently active geometry type.",

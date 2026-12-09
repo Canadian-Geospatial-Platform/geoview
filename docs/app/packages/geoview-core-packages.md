@@ -632,7 +632,6 @@ if (swiperPlugin) {
     {
       "swiper": {
         "orientation": "horizontal",
-        "keyboardOffset": 10,
         "interactive": true,
         "layers": [{ "layerPath": "esriFeatureLYR4/0", "side": "up" }]
       }
@@ -1010,7 +1009,7 @@ interface TypeDescription {
      - **text** (required): Descriptive text to display below header
      - **collapsed** (optional): Whether description starts collapsed (default: false)
    - **fontSizeStep**: Named typography size: `xs` (12), `sm` (14), `default` (16), `md` (18), `lg` (20), `xl` (24), `xxl` (32), or `display` (48 design pixels). Uses the owning map's calibrated theme and takes precedence over `fontSize`.
-   - **fontSize** (deprecated; removed in the next breaking release; number, range: 8-32, schema default: 16): Exact design-pixel size converted through the owning map's calibrated `pxToRem`, without rounding. Prefer `fontSizeStep`. With neither property, existing default sizing is unchanged.
+   - **fontSize** (deprecated; removed in the next breaking release; number, range: 8-32): Exact design-pixel size converted through the owning map's calibrated `pxToRem`, without rounding. Prefer `fontSizeStep`. With neither property, existing default sizing is unchanged.
    - **fontWeight** (string, default: "bold"): Font weight ("normal" or "bold")
 
 3. **TypeGroupLayer** - Display a collapsible group of legend items:
@@ -1776,7 +1775,7 @@ type DateFilterAttribute = {
 - **defaultValues** (object | null): Initial range with `min` and `max` properties (e.g., `{ "min": 0, "max": 100 }`)
 - **rangeStep** (number, default: 1): Keyboard arrow key increment for range slider navigation. Useful for large ranges (e.g., 0-100000 with step of 1000) or small/decimal ranges (e.g., 0.0-1.0 with step of 0.01). Must be a positive number.
 - **numberFormat** (string, default: "number"): Display formatting for the slider's value labels. `"number"` shows plain numbers grouped with thousand separators; `"currency"` adds a currency symbol and two decimal places. Formatting is locale-aware based on the viewer's display language (e.g., `1,234.56` in English vs `1 234,56` in French).
-- **currency** (string, default: "USD"): [ISO 4217](https://en.wikipedia.org/wiki/ISO_4217) currency code used when `numberFormat` is `"currency"` (e.g., `"CAD"`, `"USD"`, `"JPY"`, `"EUR"`).
+- **currency** (string, default: "CAD"): [ISO 4217](https://en.wikipedia.org/wiki/ISO_4217) currency code used when `numberFormat` is `"currency"` (e.g., `"CAD"`, `"USD"`, `"JPY"`, `"EUR"`).
 
 **Date filter properties:**
 

@@ -48,7 +48,6 @@
     {
       "swiper": {
         "orientation": "horizontal",
-        "keyboardOffset": 10,
         "interactive": true,
         "layers": [
           { "layerPath": "esriFeatureLYR4/0", "side": "up" }
