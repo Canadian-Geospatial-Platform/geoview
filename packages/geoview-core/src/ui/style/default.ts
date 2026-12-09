@@ -1,3 +1,4 @@
+import { lightBlue } from '@mui/material/colors';
 import type { IGeoViewColors, IGeoViewFontSizes } from '@/ui/style/types';
 import { GeoViewColorClass } from '@/ui/style/types';
 
@@ -123,10 +124,11 @@ export const geoViewColors: IGeoViewColors = {
   // rather than falling back to MUI's default.
   secondary: new GeoViewColorClass('#515BA5'),
   textColor: new GeoViewColorClass('#393939'),
-  success: new GeoViewColorClass('#2e7d32'), // Same as info for now
+  success: new GeoViewColorClass('#2e7d32'),
   error: new GeoViewColorClass('#d32f2f'),
-  warning: new GeoViewColorClass('#ed6c02'),
-  info: new GeoViewColorClass('#2e7d32'), // Same as success for now
+  // MUI has no orange that passes AA with white without reading as red.
+  warning: new GeoViewColorClass('#b45309'),
+  info: new GeoViewColorClass(lightBlue[800]),
   grey: new GeoViewColorClass('#9e9e9e'),
 
   /** Default focus indicator for WCAG compliance (geo.ca theme baseline) */

@@ -72,6 +72,8 @@ declare module '@mui/material/styles/createPalette' {
     layerVisibility?: { checked: string; unchecked: string };
     surface?: { low: string; high: string };
     tableRows?: TableRowColors;
+    /** Use for severity icons and graphics in sx; fall back to palette[severity].main. */
+    severityGraphic?: { error: string; warning: string; info: string; success: string };
     // GV No theme when this UI component is used by external component (e.g. GeoChart). All geoViewColor and geoViewFontSize properties need to have the "?" to support when no theme are set (no map).
     geoViewColor?: IGeoViewColors;
     /** @deprecated Read sizes from the owning map's theme.typography instead. */
@@ -84,6 +86,7 @@ declare module '@mui/material/styles/createPalette' {
     layerVisibility?: { checked?: string; unchecked?: string };
     surface?: { low?: string; high?: string };
     tableRows?: Partial<TableRowColors>;
+    severityGraphic?: { error?: string; warning?: string; info?: string; success?: string };
     // GV No theme when this UI component is used by external component (e.g. GeoChart). All geoViewColor and geoViewFontSize properties need to have the "?" to support when no theme are set (no map).
     geoViewColor?: IGeoViewColors;
     /** @deprecated Configure sizes through scale-key typography overrides instead. */

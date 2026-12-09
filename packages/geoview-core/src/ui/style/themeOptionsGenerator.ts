@@ -1,5 +1,7 @@
 import type { PaletteMode, ThemeOptions } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
+import { darken, getContrastRatio, lighten } from '@mui/material/styles';
+import { common } from '@mui/material/colors';
 import type { CSSObject } from '@mui/system';
 import type { IGeoViewColors, ThemeTypographyInput, TypographyVariant, TypographyScaleKey } from '@/ui/style/types';
 import {
@@ -13,6 +15,36 @@ import {
 } from '@/ui/style/default';
 import { logger } from '@/core/utils/logger';
 import { createTableRowColors } from '@/ui/style/table-row-colors';
+
+/**
+ * Resolves a severity graphic shade against the theme's normal surfaces.
+ *
+ * @param color - Severity palette main colour
+ * @param mode - Theme palette mode
+ * @param surfaces - Background colours used by application chrome
+ * @returns A shade with at least 3:1 contrast, or the best available shade
+ */
+const getSeverityGraphicColor = (color: string, mode: PaletteMode, surfaces: string[]): string => {
+  const minimumContrast = (candidate: string): number => Math.min(...surfaces.map((surface) => getContrastRatio(candidate, surface)));
+  let bestColor = color;
+  let bestContrast = minimumContrast(color);
+  if (bestContrast >= 3) return color;
+
+  for (const adjust of mode === 'dark' ? [lighten, darken] : [darken, lighten]) {
+    for (let step = 1; step <= 20; step++) {
+      const shade = adjust(color, step / 20);
+      const contrast = minimumContrast(shade);
+      if (contrast >= 3) return shade;
+      if (contrast > bestContrast) {
+        bestColor = shade;
+        bestContrast = contrast;
+      }
+    }
+  }
+
+  logger.logWarning(`Unable to provide a 3:1 severity graphic shade for ${color}; best minimum contrast is ${bestContrast.toFixed(2)}:1.`);
+  return bestColor;
+};
 
 /**
  * Returns the fullscreen element container for tooltip popper placement.
@@ -251,6 +283,23 @@ export const generateThemeOptions = ({
     fontFamily: themeFont,
   };
 
+  const background = {
+    paper: geoViewColors.bgColor.light[600],
+    default: geoViewColors.bgColor.light[500],
+  };
+  // Surface levels describe depth, not lightness; their luminance direction inverts in dark mode.
+  const surface = {
+    low: geoViewColors.bgColor.dark[50],
+    high: geoViewColors.bgColor.main,
+  };
+  const normalSurfaces = [background.paper, background.default, surface.low, surface.high];
+  const severityGraphicColors = {
+    error: getSeverityGraphicColor(geoViewColors.error.main, mode, normalSurfaces),
+    warning: getSeverityGraphicColor(geoViewColors.warning.main, mode, normalSurfaces),
+    info: getSeverityGraphicColor(geoViewColors.info.main, mode, normalSurfaces),
+    success: getSeverityGraphicColor(geoViewColors.success.main, mode, normalSurfaces),
+  };
+
   const themeOptions: ThemeOptions = {
     focusVisible: {
       outlineWidth: FOCUS_OUTLINE_WIDTH,
@@ -272,15 +321,12 @@ export const generateThemeOptions = ({
         unchecked: geoViewColors.bgColor.dark[200],
         checked: geoViewColors.bgColor.dark[600],
       },
-      // Surface levels describe depth, not lightness; their luminance direction inverts in dark mode.
-      surface: {
-        low: geoViewColors.bgColor.dark[50],
-        high: geoViewColors.bgColor.main,
-      },
+      surface,
+      severityGraphic: severityGraphicColors,
 
       // Preserve the existing light stripe from bgColor.main; dark uses the helper's base-relative stripe.
       tableRows: createTableRowColors(
-        geoViewColors.bgColor.light[500],
+        background.default,
         mode,
         mode === 'light' ? { stripe: geoViewColors.bgColor.darken(0.01) } : undefined
       ),
@@ -306,25 +352,25 @@ export const generateThemeOptions = ({
         main: geoViewColors.error.main,
         light: geoViewColors.error.light[600],
         dark: geoViewColors.error.dark[300],
-        contrastText: geoViewColors.error.contrastText(),
+        contrastText: common.white,
       },
       warning: {
         main: geoViewColors.warning.main,
         light: geoViewColors.warning.light[600],
         dark: geoViewColors.warning.dark[300],
-        contrastText: geoViewColors.warning.contrastText(),
+        contrastText: common.white,
       },
       info: {
         main: geoViewColors.info.main,
         light: geoViewColors.info.light[600],
         dark: geoViewColors.info.dark[300],
-        contrastText: geoViewColors.info.contrastText(),
+        contrastText: common.white,
       },
       success: {
         main: geoViewColors.success.main,
         light: geoViewColors.success.light[600],
         dark: geoViewColors.success.dark[300],
-        contrastText: geoViewColors.success.contrastText(),
+        contrastText: common.white,
       },
       contrastThreshold: 3,
       tonalOffset: 0.2,
@@ -332,10 +378,7 @@ export const generateThemeOptions = ({
         primary: geoViewColors.textColor.main,
         secondary: geoViewColors.textColor.light[200], // WCAG - ensures sufficient contrast for accessibility
       },
-      background: {
-        paper: geoViewColors.bgColor.light[600],
-        default: geoViewColors.bgColor.light[500],
-      },
+      background,
       action: {
         active: geoViewColors.primary.main,
         hover: geoViewColors.primary.opacity(opacity.hoverOpacity),
@@ -443,6 +486,17 @@ export const generateThemeOptions = ({
       ...GEOVIEW_SHAPE,
     },
     components: {
+      MuiSvgIcon: {
+        styleOverrides: {
+          root: ({ theme, ownerState }) => {
+            const { color } = ownerState;
+            if (color === 'error' || color === 'warning' || color === 'info' || color === 'success') {
+              return { color: theme.palette.severityGraphic?.[color] ?? theme.palette[color].main };
+            }
+            return {};
+          },
+        },
+      },
       MuiTooltip: {
         defaultProps: {
           slotProps: {

@@ -63,6 +63,8 @@ export const ClickMarker = memo((): JSX.Element => {
     >
       <ClickMapMarker
         sx={{
+          // Map artwork, like the crosshair and north arrow, stays independent of UI warning colours for visibility over imagery.
+          color: '#ed6c02',
           animation: 'opacity 1s ease-in',
           '@keyframes opacity': {
             from: {
@@ -74,7 +76,6 @@ export const ClickMarker = memo((): JSX.Element => {
           },
         }}
         fontSize="large"
-        color="warning"
       />
     </Box>
   );
