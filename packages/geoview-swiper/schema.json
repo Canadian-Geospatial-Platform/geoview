@@ -13,13 +13,6 @@
       "description": "Orientation of the swiper bar.",
       "default": "vertical"
     },
-    "keyboardOffset": {
-      "type": "number",
-      "minimum": 10,
-      "maximum": 100,
-      "description": "The offset value when swiper is moved from the keyboard.",
-      "default": 10
-    },
     "interactive": {
       "type": "boolean",
       "description": "When true, users can add/remove layers from the swiper and choose the revealed side directly from the layer settings panel. When false, the swiper stays static.",

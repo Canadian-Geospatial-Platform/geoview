@@ -287,7 +287,6 @@
     {
       "swiper": {
         "orientation": "vertical",
-        "keyboardOffset": 10,
         "layers": [
           { "layerPath": "5a65ad7c-561a-466a-8375-8d876624df9d:Water", "side": "left" },
           { "layerPath": "5a65ad7c-561a-466a-8375-8d876624df9d:Facility_Emissions", "side": "left" },
