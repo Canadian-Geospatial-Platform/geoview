@@ -298,6 +298,7 @@ export class MapTester extends GVAbstractTester {
    * @returns A promise that resolves with the view states observed for each exit scenario
    */
   testFullscreenViewRestoration(): Promise<Test<TypeFullscreenViewRestorationResult>> {
+    // Keep the original camera and map dimensions so synthetic fullscreen resizes can be undone.
     const { map } = this.getMapViewer();
     const view = this.getMapViewer().getView();
     const shellElement = DomHelper.getShellElement(this.getMapId());
@@ -306,6 +307,8 @@ export class MapTester extends GVAbstractTester {
     const originalResolution = view.getResolution();
     const originalRotation = view.getRotation();
 
+    // Record the original fullscreen property descriptors before replacing the browser API for this test.
+    // The local state emulates fullscreenchange without requiring a real browser fullscreen window.
     let originalFullscreenElementDescriptor: PropertyDescriptor | undefined;
     let originalExitFullscreenDescriptor: PropertyDescriptor | undefined;
     let originalRequestFullscreenDescriptor: PropertyDescriptor | undefined;
@@ -315,15 +318,18 @@ export class MapTester extends GVAbstractTester {
     return this.test(
       'Test fullscreen view restoration and interaction preservation',
       async (test) => {
+        // A missing shell or incomplete view would make the fullscreen and restoration observations invalid.
         if (!shellElement) throw new TestError(`The map shell for '${this.getMapId()}' was not found.`);
         if (!originalSize || !originalCenter || originalResolution === undefined) {
           throw new TestError('The map size, center and resolution must be defined before testing fullscreen.');
         }
 
+        // Preserve own-property descriptors so cleanup can restore them or remove the temporary overrides.
         originalFullscreenElementDescriptor = Object.getOwnPropertyDescriptor(document, 'fullscreenElement');
         originalExitFullscreenDescriptor = Object.getOwnPropertyDescriptor(document, 'exitFullscreen');
         originalRequestFullscreenDescriptor = Object.getOwnPropertyDescriptor(shellElement, 'requestFullscreen');
 
+        // Simulate the browser's fullscreen APIs and events; the rejection switch exercises the failure path.
         Object.defineProperty(document, 'fullscreenElement', {
           configurable: true,
           get: () => fullscreenState.element,
@@ -344,9 +350,11 @@ export class MapTester extends GVAbstractTester {
           },
         });
 
+        // Use the incoming view as the baseline and make fullscreen large enough to trigger a meaningful resize.
         const initial = this.#getViewState();
         const fullscreenSize: Size = [Math.max(originalSize[0] * 2, 1200), Math.max(originalSize[1] * 0.75, 500)];
 
+        // With no user interaction, exiting through the UI controller should restore the baseline camera.
         test.addStep('Entering fullscreen, changing map size, and exiting through the fullscreen API...');
         this.getControllersRegistry().uiController.setFullScreen(true, shellElement);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
@@ -356,6 +364,7 @@ export class MapTester extends GVAbstractTester {
         map.renderSync();
         const afterButtonExit = this.#getViewState();
 
+        // A browser-driven fullscreenchange, like Escape, should restore the same untouched camera.
         test.addStep('Repeating fullscreen with an Esc-style fullscreenchange exit...');
         this.getControllersRegistry().uiController.setFullScreen(true, shellElement);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
@@ -365,6 +374,8 @@ export class MapTester extends GVAbstractTester {
         map.renderSync();
         const afterEscExit = this.#getViewState();
 
+        // Change center and resolution after entering fullscreen, then capture that camera before exit.
+        // The exit must retain the user's changes rather than restoring the pre-fullscreen baseline.
         test.addStep('Changing the view while fullscreen, then exiting...');
         this.getControllersRegistry().uiController.setFullScreen(true, shellElement);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
@@ -385,6 +396,8 @@ export class MapTester extends GVAbstractTester {
         map.renderSync();
         const afterInteractiveExit = this.#getViewState();
 
+        // Repeat the interaction with another resize before exit, as a footer change can resize the map.
+        // This verifies the later resize does not cause exit to discard the interacted view.
         test.addStep('Changing the view while fullscreen, resizing again (e.g. footer resize), then exiting...');
         this.getControllersRegistry().uiController.setFullScreen(true, shellElement);
         await delay(50); // TODO: Fix the delay call here, or explain it with a GV comment or use a defined shared constant value
@@ -410,6 +423,7 @@ export class MapTester extends GVAbstractTester {
         map.renderSync();
         const afterInteractiveResizeExit = this.#getViewState();
 
+        // A rejected browser request must leave the application's fullscreen state inactive.
         test.addStep('Rejecting a fullscreen request and verifying fullscreen state cleanup...');
         shouldRejectFullscreenRequest = true;
         this.getControllersRegistry().uiController.setFullScreen(true, shellElement);
@@ -429,6 +443,7 @@ export class MapTester extends GVAbstractTester {
         };
       },
       (test, result) => {
+        // Compare all camera components, not just zoom: rotation and center must also survive each exit.
         const assertViewStateEqual = (label: string, actual: TypeFullscreenViewState, expected: TypeFullscreenViewState): void => {
           test.addStep(`Verifying ${label} center, resolution and rotation...`);
           Test.assertIsEqual(actual.center[0], expected.center[0]);
@@ -437,11 +452,16 @@ export class MapTester extends GVAbstractTester {
           Test.assertIsEqual(actual.rotation, expected.rotation);
         };
 
+        // Confirm the interaction really changed the camera before asserting that the changes were retained.
         test.addStep('Verifying the fullscreen interaction changed the center and resolution...');
         Test.assertIsNotEqual(result.expectedInteractiveView.center[0], result.initial.center[0]);
         Test.assertIsNotEqual(result.expectedInteractiveView.resolution, result.initial.resolution);
+
+        // Both exit paths must restore the original camera when no interaction occurred.
         assertViewStateEqual('button exit without interaction restores the original', result.afterButtonExit, result.initial);
         assertViewStateEqual('Esc exit without interaction restores the original', result.afterEscExit, result.initial);
+
+        // Once the user changes the camera, preserve that view through exit, including after another resize.
         assertViewStateEqual(
           'fullscreen exit after interaction keeps the current view',
           result.afterInteractiveExit,
@@ -453,13 +473,18 @@ export class MapTester extends GVAbstractTester {
           result.afterInteractiveResizeExit,
           result.expectedInteractiveResizeView
         );
+
+        // The rejection path must not leave the application reporting an active fullscreen session.
         Test.assertIsEqual(result.rejectedRequestIsInactive, true);
       },
       (test) => {
+        // Exit simulated fullscreen first while the temporary APIs are still installed.
         test.addStep('Restoring fullscreen APIs, map size and view...');
         shouldRejectFullscreenRequest = false;
         if (fullscreenState.element) MapTester.#dispatchFullscreenChange(fullscreenState, null);
         if (getStoreAppIsFullscreenActive(this.getMapId())) this.getControllersRegistry().uiController.setFullScreen(false);
+
+        // Restore the original browser API descriptors, deleting overrides that had no own-property predecessor.
         if (originalFullscreenElementDescriptor) {
           Object.defineProperty(document, 'fullscreenElement', originalFullscreenElementDescriptor);
         } else {
@@ -477,6 +502,8 @@ export class MapTester extends GVAbstractTester {
             Reflect.deleteProperty(shellElement, 'requestFullscreen');
           }
         }
+
+        // Restore size before the camera so the next test sees the original viewport and view state.
         if (originalSize) this.#setMapSize(originalSize);
         if (originalCenter && originalResolution !== undefined) {
           view.setRotation(originalRotation);
@@ -750,10 +777,7 @@ export class MapTester extends GVAbstractTester {
         test.addStep(`Selecting EPSG:${projection} through the navbar and waiting for GeoJSON reinjection...`);
         const choice = await this.#openProjectionChoice(projection);
         choice.click();
-        await whenThisThen(
-          (): boolean => mapViewer.getProjectionNumber() === projection && loadedEvents > 0,
-          TestConstants.UI_STATE_TIMEOUT_MS
-        );
+        await whenThisThen((): boolean => mapViewer.getProjectionNumber() === projection && loadedEvents > 0);
 
         // Fit a small geographic neighbourhood after reinjection so the point has a predictable visible pixel.
         // zoomToExtent takes map units, not longitude/latitude: explicitly transform this WGS84 fixture extent.
@@ -1016,6 +1040,7 @@ export class MapTester extends GVAbstractTester {
    * @returns A promise that resolves with the Test containing the selected tab id
    */
   testAppBarSelectTab(): Promise<Test<string>> {
+    // Geolocator is a configured app-bar tab on the viewer assigned to this suite.
     const targetTab = 'geolocator';
 
     return this.test(
@@ -1023,12 +1048,13 @@ export class MapTester extends GVAbstractTester {
       async (test) => {
         test.addStep(`Selecting app bar tab '${targetTab}'...`);
 
-        // Select the tab
+        // Use the shared toggle helper so selection waits for the tab to open.
         await this.toggleAppbarTab(test, targetTab, true);
 
         return targetTab;
       },
       (test, result) => {
+        // Read the active tab from the store to verify the app-bar selection actually changed.
         test.addStep('Verifying tab is selected...');
         const activeTab = getStoreUIActiveAppBarTab(this.getMapId());
         Test.assertIsEqual(activeTab?.tabId, result);
@@ -1105,20 +1131,27 @@ export class MapTester extends GVAbstractTester {
    */
   testGeolocatorFiltersAndLanguage(): Promise<Test<GeolocatorFiltersResult>> {
     const mapId = this.getMapId();
+
+    // Capture the incoming search, filters, language and panel state before changing the shared viewer.
     const restore = this.#preserveGeolocatorState();
     return this.test(
       'Test live Geolocator province/type filters and language switching...',
       async (test): Promise<GeolocatorFiltersResult> => {
-        // A broad place-name query supplies multiple provinces and feature categories.
+        // Establish an English baseline using Victoria, expected to yield multiple provinces and types.
+        // The helper drives the real input, waits for loading, and rejects an explicit service error.
         await this.getMapViewer().setLanguage('en');
         const baseline = await this.#searchGeolocator(test, 'Victoria');
+
+        // Filter index 0 is province. Pick a nonempty value and require multiple choices so a filter that
+        // never narrows the results cannot pass because the response only contains one province.
         const provinces = await DomHelper.openGeolocatorFilter(mapId, 0);
         const province = provinces.find((value): boolean => value.length > 0);
         if (!province || provinces.length < 3) throw new TestError('The live Victoria results must contain multiple provinces');
         await DomHelper.selectGeolocatorFilterOption(mapId, province);
         const provinceLabels = this.#readGeolocatorLabels();
 
-        // Clear province before testing type so each filter is verified independently.
+        // Clear province before selecting filter index 1 (type), so each filter is tested independently.
+        // Again require multiple choices and keep the rendered labels for the assertion callback.
         await DomHelper.openGeolocatorFilter(mapId, 0);
         await DomHelper.selectGeolocatorFilterOption(mapId, '');
         const categories = await DomHelper.openGeolocatorFilter(mapId, 1);
@@ -1126,20 +1159,28 @@ export class MapTester extends GVAbstractTester {
         if (!category || categories.length < 3) throw new TestError('The live Victoria results must contain multiple types');
         await DomHelper.selectGeolocatorFilterOption(mapId, category);
         const categoryLabels = this.#readGeolocatorLabels();
+
+        // Remove the type filter before switching language, so French results can be compared with the
+        // unfiltered English baseline instead of being restricted by an English category value.
         await DomHelper.openGeolocatorFilter(mapId, 1);
         await DomHelper.selectGeolocatorFilterOption(mapId, '');
 
-        // Language changes must re-fetch the displayed query, not merely translate the control labels.
+        // Language changes must re-fetch the displayed query, not merely translate control labels.
+        // Wait for changed labels because a cached response may finish loading before it can be observed.
         test.addStep('Switching the displayed search results to French...');
         await this.getMapViewer().setLanguage('fr');
         await DomHelper.waitForGeolocatorResultsChanged(mapId, baseline);
         const frenchLabels = this.#readGeolocatorLabels();
         this.#checkGeolocatorService();
+
+        // Collect the translated options for each filter independently, closing each menu afterward.
         const frenchProvinces = await DomHelper.openGeolocatorFilter(mapId, 0);
         await DomHelper.selectGeolocatorFilterOption(mapId, '');
         const frenchCategories = await DomHelper.openGeolocatorFilter(mapId, 1);
         await DomHelper.selectGeolocatorFilterOption(mapId, '');
         const panel = DomHelper.getAppBarPanel(mapId, 'geolocator');
+
+        // Return observations rather than asserting during execution, including the rendered filter labels.
         return {
           baseline,
           province,
@@ -1155,6 +1196,8 @@ export class MapTester extends GVAbstractTester {
         };
       },
       (test, result): void => {
+        // Each filter must retain at least one result, remove some baseline results, and match every label.
+        // These checks catch both a no-op filter and an incorrectly filtered list.
         test.addStep('Verifying filters reduce the displayed results without changing their source data...');
         Test.assertIsEqual(result.provinceLabels.length > 0 && result.provinceLabels.length < result.baseline.length, true);
         Test.assertIsEqual(
@@ -1166,6 +1209,9 @@ export class MapTester extends GVAbstractTester {
           result.categoryLabels.every((label): boolean => label.endsWith(result.category)),
           true
         );
+
+        // The same query must have nonempty French results, changed option lists, and translated UI labels;
+        // checking the options separately catches a UI that translates only its controls.
         test.addStep('Verifying translated results, province/type options, and filter labels...');
         Test.assertIsEqual(result.frenchLabels.length > 0, true);
         Test.assertIsEqual(JSON.stringify(result.frenchLabels) !== JSON.stringify(result.baseline), true);
@@ -1174,6 +1220,7 @@ export class MapTester extends GVAbstractTester {
         Test.assertIsEqual(result.frenchControls.includes(getLocalizedMessage('fr', 'geolocator.province')), true);
         Test.assertIsEqual(result.frenchControls.includes(getLocalizedMessage('fr', 'geolocator.category')), true);
       },
+      // Restore the incoming language, search and filters before returning the original panel state.
       restore
     );
   }
@@ -1585,8 +1632,7 @@ export class MapTester extends GVAbstractTester {
             // Click the entry's own control and wait for both history and rendered list to update.
             remove.click();
             await whenThisThen(
-              (): boolean => !getStoreAppNotifications(this.getMapId()).some((entry): boolean => entry.message === message),
-              TestConstants.UI_STATE_TIMEOUT_MS
+              (): boolean => !getStoreAppNotifications(this.getMapId()).some((entry): boolean => entry.message === message)
             );
             await DomHelper.waitForReactIdle();
             checks.push(
@@ -1601,7 +1647,7 @@ export class MapTester extends GVAbstractTester {
 
             // Verify the empty UI state as well as the cleared store; bulk removal must disable its own button.
             removeAll.click();
-            await whenThisThen((): boolean => getStoreAppNotifications(this.getMapId()).length === 0, TestConstants.UI_STATE_TIMEOUT_MS);
+            await whenThisThen((): boolean => getStoreAppNotifications(this.getMapId()).length === 0);
             await DomHelper.waitForReactIdle();
             checks.push(
               { label: 'Remove All clears rendered rows', passed: panel.querySelectorAll('li').length === 0 },
@@ -1683,7 +1729,7 @@ export class MapTester extends GVAbstractTester {
           const popup = await whenThisThen((): HTMLElement | undefined => {
             const element = DomHelper.getGVElementById(this.getMapId(), 'snackbar');
             return element?.textContent?.includes(message) ? element : undefined;
-          }, TestConstants.UI_STATE_TIMEOUT_MS);
+          });
           if (!popup) throw new TestError('Message must render its snackbar');
           checks.push({ label: 'Message renders its snackbar', passed: popup.textContent?.includes(message) === true });
           checks.push({
@@ -1743,6 +1789,7 @@ export class MapTester extends GVAbstractTester {
    * @returns A promise that resolves with the Test containing the created tab id
    */
   testFooterBarCreateTab(): Promise<Test<string>> {
+    // Use a recognizable ID and content so the new custom tab can be found independently of built-in tabs.
     const customTabId = 'custom-test-tab';
     const customTabConfig = {
       id: customTabId,
@@ -1756,12 +1803,13 @@ export class MapTester extends GVAbstractTester {
       (test) => {
         test.addStep('Creating custom footer bar tab...');
 
-        // Create the tab
+        // Create the tab through the public footer API, then return its configured ID for the store lookup.
         this.getMapViewer().footerBarApi.createTab(customTabConfig);
 
         return customTabId;
       },
       (test, result) => {
+        // Check the store contains the created tab before comparing its identifier with the requested ID.
         test.addStep('Verifying custom tab exists in store...');
         const footerTabs = getStoreUIFooterTabs(this.getMapId());
         const customTab = footerTabs.find((tab) => tab.id === result);
@@ -1800,6 +1848,7 @@ export class MapTester extends GVAbstractTester {
         return getStoreAppDisplayLanguage(this.getMapId());
       },
       (test, result) => {
+        // The domain change should also propagate to the app store read during execution.
         test.addStep('Verifying language changed...');
         Test.assertIsEqual(result, targetLanguage);
       },
@@ -1819,6 +1868,8 @@ export class MapTester extends GVAbstractTester {
    */
   testLanguageSwitchUI(targetLanguage: TypeDisplayLanguage): Promise<Test<LanguageSwitchUIResult>> {
     const mapId = this.getMapId();
+
+    // Preserve the actual incoming locale and panels; each scenario starts in the opposite language.
     const originalLanguage = getStoreAppDisplayLanguage(mapId);
     const sourceLanguage = targetLanguage === 'fr' ? 'en' : 'fr';
     const restorePanels = this.preserveShortcutPanelState();
@@ -1837,6 +1888,8 @@ export class MapTester extends GVAbstractTester {
         test.addStep(`Preparing the ${sourceLanguage} UI...`);
         await this.getMapViewer().setLanguage(sourceLanguage);
         await DomHelper.waitForReactIdle();
+
+        // Keep the source labels and tooltips so the assertions can detect a UI that never updated.
         const before = this.#readLanguageLabels();
         const sourceTooltips = await this.#readLanguageTooltips();
 
@@ -1845,6 +1898,8 @@ export class MapTester extends GVAbstractTester {
         await this.getMapViewer().setLanguage(targetLanguage);
         const expected = this.#getLanguageLabelKeys().map((key) => getLocalizedMessage(targetLanguage, key));
         await whenThisThen(() => JSON.stringify(this.#readLanguageLabels()) === JSON.stringify(expected));
+
+        // Wait for translated labels before opening tooltips, then capture the rendered destination text.
         const tooltips = await this.#readLanguageTooltips();
         return {
           before,
@@ -1857,11 +1912,13 @@ export class MapTester extends GVAbstractTester {
         };
       },
       (test, result): void => {
+        // Verify the store language and rendered labels match the target translations, and the label list changed.
         test.addStep('Verifying both translated navigation controls and the active language...');
         Test.assertIsEqual(result.language, targetLanguage);
         Test.assertIsArrayEqual(result.after, result.expected);
         Test.assertIsEqual(JSON.stringify(result.before) !== JSON.stringify(result.after), true);
 
+        // Tooltip text must also change; translating only visible button labels is insufficient.
         test.addStep('Verifying actual tooltip text updates for every inventory button...');
         Test.assertIsArrayEqual(result.tooltips, result.expectedTooltips);
         Test.assertIsEqual(JSON.stringify(result.sourceTooltips) !== JSON.stringify(result.tooltips), true);
@@ -1889,14 +1946,17 @@ export class MapTester extends GVAbstractTester {
     return this.test(
       'Test Details Panel - Select and Find Top Anchor',
       async (test) => {
+        // Open Details and wait for the tab selection before looking for its Guide container.
         test.addStep('Selecting details panel and wait for the UI to refresh...');
         this.getControllersRegistry().uiController.setActiveAppBarTab('details', true, false);
         await DomHelper.waitForTabSelected(mapId, 'details', 'appBar');
 
+        // A missing container is a setup failure, not evidence that the Top anchor is absent.
         test.addStep('Finding guide-container div...');
         const guideContainer = DomHelper.getGuideContainer(mapId);
         if (!guideContainer) throw new Error('guide-container div not found');
 
+        // Inspect all anchors and return a matching element if one is rendered.
         test.addStep('Searching for "Top" anchor tag within guide-container...');
         const anchorElements = guideContainer.querySelectorAll('a');
         let foundTopAnchor: HTMLAnchorElement | null = null;
@@ -1912,6 +1972,7 @@ export class MapTester extends GVAbstractTester {
         return foundTopAnchor;
       },
       (test, result) => {
+        // This Guide should not include a Top anchor; a null observation proves no matching element was found.
         test.addStep('Verifying "Top" anchor tag was not found...');
         Test.assertIsEqual(result, null);
       }
@@ -1925,6 +1986,8 @@ export class MapTester extends GVAbstractTester {
    */
   testGuideAccessAcrossPanels(): Promise<Test<GuideAccessResult>> {
     const mapId = this.getMapId();
+
+    // Preserve incoming panel and focus state before visiting several panels in sequence.
     const restorePanels = this.preserveShortcutPanelState();
     const sourcePanels: GuideSourcePanel[] = ['legend', 'layers', 'data-table', 'details'];
     let rootLayerPath: string | undefined;
@@ -1939,6 +2002,7 @@ export class MapTester extends GVAbstractTester {
           },
         });
 
+        // Exercise each source panel independently and capture whether its Guide contains rendered text.
         const accessResults = [
           await this.#openGuideFromPanel(test, 'legend'),
           await this.#openGuideFromPanel(test, 'layers'),
@@ -1946,25 +2010,17 @@ export class MapTester extends GVAbstractTester {
           await this.#openGuideFromPanel(test, 'details'),
         ];
 
+        // Open Layers Guide, leave it for Data Table, then return to see whether its open state persists.
         test.addStep('Opening the Layers Guide, switching panels, and returning to Layers...');
         const layersContainerType = await this.#selectGuidePanelTab(test, 'layers');
-        const layersGuideButton = await DomHelper.waitForPanelGuideToggleButton(
-          mapId,
-          'layers',
-          layersContainerType,
-          TestConstants.UI_STATE_TIMEOUT_MS
-        );
+        const layersGuideButton = await DomHelper.waitForPanelGuideToggleButton(mapId, 'layers', layersContainerType);
         if (layersGuideButton.getAttribute('aria-pressed') !== 'true') layersGuideButton.click();
-        await DomHelper.waitForPanelGuideContent(mapId, 'layers', layersContainerType, TestConstants.UI_STATE_TIMEOUT_MS);
+        await DomHelper.waitForPanelGuideContent(mapId, 'layers', layersContainerType);
 
+        // Switching away and back exercises persistence rather than merely reopening the Guide directly.
         await this.#selectGuidePanelTab(test, 'data-table');
         await this.#selectGuidePanelTab(test, 'layers');
-        const persistentGuideContent = await DomHelper.waitForPanelGuideContent(
-          mapId,
-          'layers',
-          layersContainerType,
-          TestConstants.UI_STATE_TIMEOUT_MS
-        );
+        const persistentGuideContent = await DomHelper.waitForPanelGuideContent(mapId, 'layers', layersContainerType);
 
         return {
           accessResults,
@@ -1972,6 +2028,7 @@ export class MapTester extends GVAbstractTester {
         };
       },
       (test, result): void => {
+        // Every configured source must yield nonempty Guide content; one successful panel is not enough.
         test.addStep('Verifying Guide content loaded from all four panels...');
         Test.assertIsEqual(result.accessResults.length, sourcePanels.length);
         Test.assertIsEqual(result.accessResults[0].hasContent, true);
@@ -1979,10 +2036,12 @@ export class MapTester extends GVAbstractTester {
         Test.assertIsEqual(result.accessResults[2].hasContent, true);
         Test.assertIsEqual(result.accessResults[3].hasContent, true);
 
+        // Check the separately observed Layers Guide after the round trip through another panel.
         test.addStep('Verifying the Guide remains open after switching away and back...');
         Test.assertIsEqual(result.guidePersisted, true);
       },
       async (test): Promise<void> => {
+        // Remove the test-owned layer before restoring the original panel selection and focus.
         if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
 
         // Restore the incoming panel selection and keyboard focus state after navigating through Guide.
@@ -2056,10 +2115,12 @@ export class MapTester extends GVAbstractTester {
     return this.test(
       'Test UIController.getFooterHeight (non-React consumer)',
       (test) => {
+        // Read the footer height through the non-React DOM helper using the assigned viewer's app height.
         test.addStep('Calling getFooterHeight via the controller registry (non-React path)...');
         return DomHelper.getDataFooterHeight(this.getMapId(), getStoreAppHeight(this.getMapId()));
       },
       (test, result) => {
+        // Consumers need a defined CSS length, not an empty or unitless value.
         test.addStep('Verifying a CSS length string was returned...');
         Test.assertIsDefined('footerHeight', result);
         Test.assertIsEqual(/(px|%)$/.test(result), true);
@@ -2075,6 +2136,7 @@ export class MapTester extends GVAbstractTester {
    * @returns A promise that resolves with the Test containing the basemap id
    */
   testCreateAndSetBasemap(): Promise<Test<string>> {
+    // The target must differ from the active basemap or a no-op could appear to succeed.
     const targetBasemapId: TypeBasemapId = 'simple';
     const originalBasemap = this.getMapViewer().basemap.activeBasemap;
 
@@ -2087,7 +2149,7 @@ export class MapTester extends GVAbstractTester {
           throw new TestError(`False precondition, basemap is already set to '${targetBasemapId}'`);
         }
 
-        // Create the basemap
+        // Create the unshaded, unlabelled target basemap and activate it through the basemap API.
         const basemapOptions = { basemapId: targetBasemapId, shaded: false, labeled: false };
         const basemap = await this.getMapViewer().basemap.createCoreBasemap(basemapOptions);
 
@@ -2096,6 +2158,7 @@ export class MapTester extends GVAbstractTester {
         // Set the basemap
         this.getMapViewer().basemap.setBasemap(basemap);
 
+        // Read the active basemap after setting it, rather than returning the requested ID as the result.
         const activeBasemapId = this.getMapViewer().basemap.activeBasemap?.basemapId;
         if (!activeBasemapId) {
           throw new TestError('Failed to get active basemap ID after setting basemap');
@@ -2103,6 +2166,7 @@ export class MapTester extends GVAbstractTester {
         return activeBasemapId;
       },
       (test, result) => {
+        // Verify the active basemap is the newly requested one.
         test.addStep('Verifying basemap changed...');
         Test.assertIsEqual(result, targetBasemapId);
       }
@@ -2388,6 +2452,7 @@ export class MapTester extends GVAbstractTester {
         else if (scenario === 'click-marker') return this.#runMapClickMarkerInteraction(context, test);
         throw new TestError(`Unsupported map interaction scenario: ${scenario}`);
       },
+      // Shared assertions interpret each scenario's observations; cleanup restores the captured camera and focus.
       MapTester.#assertMapInteraction.bind(MapTester),
       this.#restoreMapInteraction.bind(this, context)
     );
@@ -2973,7 +3038,7 @@ export class MapTester extends GVAbstractTester {
   static async #settleMapInteraction(viewer: MapViewer, view: TypeMapInteractionView): Promise<void> {
     // Allow OpenLayers' wheel debounce and gesture animation to begin before checking their state.
     await GVAbstractTester.waitForMapInteractionStart();
-    await whenThisThen(MapTester.#isMapInteractionSettled.bind(MapTester, view), TestConstants.UI_STATE_TIMEOUT_MS);
+    await whenThisThen(MapTester.#isMapInteractionSettled.bind(MapTester, view));
     viewer.map.renderSync();
   }
 
@@ -3019,7 +3084,7 @@ export class MapTester extends GVAbstractTester {
    * @returns The visible click marker element
    */
   static async #waitForVisibleClickMarker(mapId: string): Promise<HTMLElement> {
-    const marker = await whenThisThen(MapTester.#getVisibleClickMarker.bind(MapTester, mapId), TestConstants.UI_STATE_TIMEOUT_MS);
+    const marker = await whenThisThen(MapTester.#getVisibleClickMarker.bind(MapTester, mapId));
     if (!marker) throw new TestError('The click marker did not become visible');
     return marker;
   }
@@ -3180,14 +3245,14 @@ export class MapTester extends GVAbstractTester {
     // Open the real panel only if needed; clicking an already-open toggle would close it. Wait for React
     // to mount the reset button before looking up its associated Fix North switch.
     if (!panelInitiallyOpen) rotationButton.click();
-    const reset = await DomHelper.waitForRotationResetButton(this.getMapId(), TestConstants.UI_STATE_TIMEOUT_MS);
+    const reset = await DomHelper.waitForRotationResetButton(this.getMapId());
     const fixNorthSwitch = reset.parentElement?.querySelector<HTMLInputElement>('input[role="switch"]');
     if (!fixNorthSwitch) throw new TestError('LCC rotation panel must contain the Fix North switch');
 
     // Start from a known nonzero rotation with Fix North off. Wait for the reset button and switch to
     // reflect that state before activating either control, or a stale render could invalidate the test.
     mapController.rotate(0.7, false);
-    await whenThisThen((): boolean => !reset.disabled && !fixNorthSwitch.checked, TestConstants.UI_STATE_TIMEOUT_MS);
+    await whenThisThen((): boolean => !reset.disabled && !fixNorthSwitch.checked);
     checks.push({ label: 'Rotated view enables reset and leaves Fix North off', passed: !reset.disabled && !fixNorthSwitch.checked });
     if (scenario === 'reset') {
       // Activate the real Reset button rather than setting rotation directly; the control is the subject.
@@ -3197,8 +3262,7 @@ export class MapTester extends GVAbstractTester {
       // Reset animates asynchronously and focuses the slider on the next frame. Require both the completed
       // zero rotation and the disabled button so a transient intermediate frame cannot pass.
       await whenThisThen(
-        (): boolean => Math.abs(viewer.getView().getRotation()) < 0.001 && !viewer.getView().getAnimating() && reset.disabled,
-        TestConstants.UI_STATE_TIMEOUT_MS
+        (): boolean => Math.abs(viewer.getView().getRotation()) < 0.001 && !viewer.getView().getAnimating() && reset.disabled
       );
       checks.push({ label: 'Reset restores zero map rotation', passed: Math.abs(viewer.getView().getRotation()) < 0.001 });
       checks.push({ label: 'Reset is disabled at the default orientation', passed: reset.disabled });
@@ -3210,8 +3274,7 @@ export class MapTester extends GVAbstractTester {
       // The switch triggers an animated correction from the north-arrow hook. Wait for the view to
       // move and settle, then independently compare the projected pole direction with screen-up.
       await whenThisThen(
-        (): boolean => fixNorthSwitch.checked && Math.abs(viewer.getView().getRotation() - 0.7) > 0.05 && !viewer.getView().getAnimating(),
-        TestConstants.UI_STATE_TIMEOUT_MS
+        (): boolean => fixNorthSwitch.checked && Math.abs(viewer.getView().getRotation() - 0.7) > 0.05 && !viewer.getView().getAnimating()
       );
       const indicator = await this.#readNorthIndicator();
 
@@ -3309,9 +3372,8 @@ export class MapTester extends GVAbstractTester {
     const button = DomHelper.getGVElementById<HTMLButtonElement>(mapId, 'projection-navbar-button');
     if (!button) throw new TestError('Projection rendering tests require the projection navbar control');
     button.click();
-    const choice = await whenThisThen(
-      (): HTMLButtonElement | undefined => DomHelper.getGVElementById<HTMLButtonElement>(mapId, `proj-${projection}`),
-      TestConstants.UI_STATE_TIMEOUT_MS
+    const choice = await whenThisThen((): HTMLButtonElement | undefined =>
+      DomHelper.getGVElementById<HTMLButtonElement>(mapId, `proj-${projection}`)
     );
     if (!choice) throw new TestError(`Projection selector must offer EPSG:${projection}`);
     return choice;
@@ -3356,9 +3418,8 @@ export class MapTester extends GVAbstractTester {
    * @returns A promise resolving when the asynchronous controller/store operation has completed
    */
   async #waitForNotificationCount(message: string, count: number): Promise<void> {
-    await whenThisThen(
-      (): boolean => getStoreAppNotifications(this.getMapId()).some((entry): boolean => entry.message === message && entry.count === count),
-      TestConstants.UI_STATE_TIMEOUT_MS
+    await whenThisThen((): boolean =>
+      getStoreAppNotifications(this.getMapId()).some((entry): boolean => entry.message === message && entry.count === count)
     );
   }
 
@@ -3403,10 +3464,7 @@ export class MapTester extends GVAbstractTester {
 
     // The popover portal lives in this viewer's shell, so no page-wide dialog lookup is needed.
     bell.click();
-    const panel = await whenThisThen(
-      (): HTMLElement | undefined => DomHelper.getGVElementById(mapId, 'notification-dialog'),
-      TestConstants.UI_STATE_TIMEOUT_MS
-    );
+    const panel = await whenThisThen((): HTMLElement | undefined => DomHelper.getGVElementById(mapId, 'notification-dialog'));
     if (!panel) throw new TestError('Notification panel did not open');
     await DomHelper.waitForReactIdle();
     return panel;
@@ -3423,7 +3481,7 @@ export class MapTester extends GVAbstractTester {
     const close = DomHelper.getGVElementById<HTMLButtonElement>(mapId, 'notification-close-button');
     if (!close) throw new TestError('The open notification panel must contain Close');
     close.click();
-    await whenThisThen((): boolean => !DomHelper.getGVElementById(mapId, 'notification-dialog'), TestConstants.UI_STATE_TIMEOUT_MS);
+    await whenThisThen((): boolean => !DomHelper.getGVElementById(mapId, 'notification-dialog'));
   }
 
   // #endregion PRIVATE METHODS - NOTIFICATIONS
@@ -3445,8 +3503,7 @@ export class MapTester extends GVAbstractTester {
     button.click();
     const dialog = await DomHelper.waitForDomElement(
       '[role="dialog"][aria-labelledby="share-dialog-title"][aria-modal="true"]',
-      button.ownerDocument.body,
-      TestConstants.UI_STATE_TIMEOUT_MS
+      button.ownerDocument.body
     );
     if (!(dialog instanceof HTMLElement)) throw new TestError('Share must open an HTML dialog');
     return dialog;
@@ -3469,7 +3526,7 @@ export class MapTester extends GVAbstractTester {
 
     // Wait for removal, not just React idle: the exiting modal still locks scrolling and focus during its transition.
     cancel.click();
-    await whenThisThen((): boolean => !dialog.isConnected, TestConstants.UI_STATE_TIMEOUT_MS);
+    await whenThisThen((): boolean => !dialog.isConnected);
   }
 
   // #endregion PRIVATE METHODS - SHARE URL
