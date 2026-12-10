@@ -1100,8 +1100,12 @@ export class MapTester extends GVAbstractTester {
           // Coordinates are injected by the client as the first result.
           Test.assertIsEqual(labels[0], '45.5,-73.5, Latitude/Longitude');
         } else if (scenario === 'postal') {
-          // Postal searches can return nearby places without repeating the postal code in their labels.
+          // Require the postal prefix and category on the same result, plus a nearby Montréal/Québec result.
           Test.assertIsEqual(normalizedTerm, 'H2X1Y4');
+          Test.assertIsEqual(
+            labels.some((label): boolean => /^H2X,\s*(?:.*,\s*)?PostalCode$/i.test(label)),
+            true
+          );
           Test.assertIsEqual(
             labels.some((label): boolean => /Montr[eé]al/i.test(label) && /Qu[eé]bec/i.test(label)),
             true
