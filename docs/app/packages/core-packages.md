@@ -295,11 +295,21 @@ If you need a new Icon that does not exist in packages/geoview-core/src/ui/icons
 CropOriginal as AoiIcon,
 ```
 
+## Package Management
+
+### Installing and updating dependencies
+
+Run these commands from the repository root:
+
+- `rush install` to restore dependencies from the committed lockfile, for example after cloning or pulling changes.
+- `rush update` after you add the package to `rush.json` or change a dependency in its `package.json`.
+
+To add a dependency to one package, run `rush add -p <dependency>` from that package's folder. Rush updates its manifest and the shared lockfile. Do not use `npm install` for repository dependencies. See [Dependency Management](programming/dependency-management.md) for dependency audits and upgrades.
+
 ### Building and testing the package
 
 Run these commands from the repository root:
 
-- `rush update` after you add the package to `rush.json` or change a dependency in its `package.json`. To add or update a dependency, follow [Dependency Management](programming/dependency-management.md).
 - `rush build` to build all the packages, including the new one. The `geoview-core` webpack build produces the package bundle, `corePackages/geoview-<id>.js`.
 - `rush serve` to start the development server at http://localhost:8080 and try the package.
 
