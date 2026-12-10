@@ -32,7 +32,7 @@ Orientation for agents to cut exploratory searches. Source of truth: `packages/g
 Outside `src`, `packages/geoview-core/public/locales/{en,fr}/translation.json` holds paired i18n strings;
 `packages/geoview-core/{schema.json,schema-default-config.json}` holds schema/reference defaults.
 
-`geoview-{aoi-panel,custom-legend,drawer,geochart,swiper,time-slider}` consume core APIs via `ControllerRegistry`. `geoview-test-suite/src/tests/{core,suites,testers}` holds the in-browser test engine.
+`geoview-{about-panel,aoi-panel,custom-legend,drawer,filter-panel,geochart,stac-browser,swiper,time-slider}` consume core APIs via `ControllerRegistry`. `geoview-test-suite/src/tests/{core,suites,testers}` holds the in-browser test engine.
 
 For package integration, schema/defaults, lifecycle, translations, and package-specific runtime,
 use the [package reference](packages.md#shared-integration).

@@ -56,6 +56,7 @@ Put package settings directly in [corePackagesConfig](app/config/configuration-r
 ## Development
 
 - **[Core Package Development](./core-packages.md)**: create a TypeScript package in the Rush monorepo (recommended).
+- **[Package Management](./core-packages.md#package-management)**: install dependencies, build and test packages.
 - **[JavaScript Package Development](./javascript-packages.md)**: create a vanilla JavaScript package (legacy).
 
 ## Related Documentation

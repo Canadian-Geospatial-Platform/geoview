@@ -1,6 +1,6 @@
 # GeoView – Agent Guide (tool-neutral)
 
-Rush monorepo (`packages/`): `geoview-core` (APIs, layers, UI, map) + plugins (`aoi-panel`, `custom-legend`, `drawer`, `geochart`, `swiper`, `time-slider`) + `geoview-test-suite` (in-browser test engine, NOT Jest).
+Rush monorepo (`packages/`): `geoview-core` (APIs, layers, UI, map) + plugins (`about-panel`, `aoi-panel`, `custom-legend`, `drawer`, `filter-panel`, `geochart`, `stac-browser`, `swiper`, `time-slider`; see [Loading Packages](docs/app/packages/README.md#loading-packages)) + `geoview-test-suite` (in-browser test engine, NOT Jest).
 
 ## Commands
 
