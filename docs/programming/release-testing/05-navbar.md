@@ -1,6 +1,6 @@
 # 05 — Navigation Bar
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-05-navbar.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-05-navbar.html) — Map 1 has all 9 navbar buttons, Map 2 has only zoom + rotation.
 

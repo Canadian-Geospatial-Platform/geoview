@@ -168,9 +168,10 @@ const iconStyle = {
 
 ```typescript
 // Geometry added
-mapViewer.geometry.onGeometryAdded((sender, feature) => {
+const handler = (sender, feature) => {
   console.log("Geometry added:", feature.get("featureId"));
-});
+};
+mapViewer.geometry.onGeometryAdded(handler);
 
 // Clean up
 mapViewer.geometry.offGeometryAdded(handler);
@@ -178,21 +179,9 @@ mapViewer.geometry.offGeometryAdded(handler);
 
 ---
 
-## Static Utility Methods
+## Static Geometry Helpers
 
-```typescript
-import { GeometryApi } from "@/geo/layer/geometry/geometry";
-
-// Create OL geometry from type + coordinates
-const polygon = GeometryApi.createGeometryFromType("Polygon", [
-  [[-75.7, 45.4], [-75.6, 45.4], [-75.6, 45.5], [-75.7, 45.5], [-75.7, 45.4]],
-]);
-
-// Type guards
-GeometryApi.isCoordinates(coords);
-GeometryApi.isArrayOfCoordinates(coords);
-GeometryApi.isArrayOfArrayOfCoordinates(coords);
-```
+`GeometryApi` also exposes static geometry-construction and coordinate type-guard helpers. See [GeometryApi TypeDoc](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/GeometryApi.html) for the complete member reference.
 
 ---
 

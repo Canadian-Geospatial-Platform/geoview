@@ -69,7 +69,7 @@ Once the types are mapped to cgpv, you should be able to use types on mapped obj
 
 ### Important - Updating the module in your project
 
-Because the types are hosted in a github branch and not [npmjs.com](npmjs.com), there is no version patching available each time a new build is pushed to the branch. Therefore, you need to uninstall and re-install the module regularly.
+Because the types are hosted in a github branch and not [npmjs.com](https://www.npmjs.com/), there is no version patching available each time a new build is pushed to the branch. Therefore, you need to uninstall and re-install the module regularly.
 
 To do that, in the root of your project, in a command line type:
 

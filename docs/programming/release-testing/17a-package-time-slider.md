@@ -1,6 +1,6 @@
 # 17a — Time Slider
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-17a-time-slider.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-17a-time-slider.html) — Map 1 (GeoCore HFE + NAPL with time slider in footer bar); Map 2 is the empty harness for the automated Time Slider suite.
 >

@@ -13,11 +13,7 @@ const mapViewer = cgpv.api.getMapViewer("mapId");
 const layerApi = mapViewer.layer;
 ```
 
-## Layer Types Supported
-
-- **Vector:** GeoJSON, WFS, OGC Feature, ESRI Feature, CSV, KML, WKB
-- **Raster:** WMS, ESRI Dynamic, ESRI Image, XYZ Tiles, Vector Tiles, Image Static
-- **Special:** GeoCore, GeoPackage, Shapefile, RCS
+For the supported layer types and their behavior, see the [Layers guide](app/layers/layers.md#layer-types-reference). The configuration reference lists the accepted [`geoviewLayerType` values](app/config/configuration-reference.md#geoviewlayertype-required).
 
 ---
 
@@ -189,83 +185,13 @@ const olLayer = await mapViewer.layer.getOLLayerAsync("myLayer", 5000);
 
 ## Event Handling
 
-The Layer API exposes events via the [EventHelper delegate pattern](programming/event-helper.md). Each event has an `onXxx()` to subscribe and `offXxx()` to unsubscribe.
-
-### Layer Lifecycle Events
-
-```typescript
-// Layer created
-mapViewer.layer.onLayerCreated((sender, event) => {
-  console.log("Layer created:", event.layerPath);
-});
-
-// First load
-mapViewer.layer.onLayerFirstLoaded((sender, event) => { ... });
-
-// Loading / Loaded
-mapViewer.layer.onLayerLoading((sender, event) => { ... });
-mapViewer.layer.onLayerLoaded((sender, event) => { ... });
-
-// All layers finished loading
-mapViewer.layer.onLayerAllLoaded((sender, event) => {
-  console.log("All layers loaded");
-});
-
-// Error
-mapViewer.layer.onLayerError((sender, event) => {
-  console.error("Layer error:", event.layerPath, event.error);
-});
-```
-
-### Status and Visibility Events
-
-```typescript
-mapViewer.layer.onLayerStatusChanged((sender, event) => {
-  console.log(`Layer ${event.layerPath} status: ${event.status}`);
-});
-
-mapViewer.layer.onLayerVisibilityToggled((sender, event) => {
-  console.log(`Layer ${event.layerPath} visible: ${event.visible}`);
-});
-
-mapViewer.layer.onLayerItemVisibilityToggled((sender, event) => { ... });
-```
-
-### Configuration Events
-
-```typescript
-mapViewer.layer.onLayerConfigAdded((sender, event) => { ... });
-mapViewer.layer.onLayerConfigRemoved((sender, event) => { ... });
-mapViewer.layer.onLayerConfigError((sender, event) => { ... });
-```
-
-### Cleaning Up Listeners
-
-```typescript
-const handler = (sender, event) => { ... };
-mapViewer.layer.onLayerLoaded(handler);
-// Later:
-mapViewer.layer.offLayerLoaded(handler);
-```
+Layer events use paired `on...` and `off...` methods. For the event catalog, registration examples, and cleanup guidance, see [Layer Events](app/events/layer-events.md).
 
 ---
 
 ## Layer Sets
 
-The Layer API maintains specialized layer sets for different query purposes:
-
-| Layer Set                  | Purpose                              |
-| -------------------------- | ------------------------------------ |
-| `legendsLayerSet`          | Legend/symbology data                |
-| `featureInfoLayerSet`      | Feature info from map clicks         |
-| `allFeatureInfoLayerSet`   | All features (data tables, exports)  |
-| `hoverFeatureInfoLayerSet` | Feature info under cursor (tooltips) |
-
-```typescript
-const legendsLayerSet = mapViewer.layer.legendsLayerSet;
-```
-
-For details, see the [Layer Sets Guide](./layersets.md).
+The Layer API exposes layer sets for legends, click and hover queries, and all-feature results. See the [Layer Sets Guide](app/layers/layersets.md) for their purpose and the [Layer Set Events](app/events/layerset-events.md) page for update and query events.
 
 ---
 
@@ -298,7 +224,7 @@ try {
 ## See Also
 
 - **[LayerApi — TypeDoc](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/LayerApi.html)** — Complete method reference
-- [Layer Sets Guide](./layersets.md) — Working with layer sets
+- [Layer Sets Guide](app/layers/layersets.md) — Working with layer sets
 - [Controllers API](app/events/controllers.md) — Controllers for performing actions
 - [Configuration Reference](app/config/configuration-reference.md) — Layer configuration options
 - [API Reference](api.md) — Main API entry points

@@ -223,7 +223,7 @@ mapViewer.controllers.geoChartController?.setSelectedLayerPath('myLayerId/0');
 const selectedLayerPath = mapViewer.stateApi.getPluginState('geochart', 'selectedLayerPath');
 ```
 
-See [Geochart Plugin](../../docs/app/events/controllers.md#geochart-plugin) in the Controllers API. The package has no package-specific events.
+The package has no package-specific events.
 
 ## Notes
 

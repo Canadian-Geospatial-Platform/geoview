@@ -1,6 +1,6 @@
 # 06 — Overview Map
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-06-overview-map.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-06-overview-map.html) — Map 1 (LCC with overview map, hideOnZoom: 7, projection switch), Map 2 (no overview map).
 

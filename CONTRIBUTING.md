@@ -113,7 +113,7 @@ Open your browser then navigate to http://localhost:8080 to see the viewer in ac
 
 ## Meta Documentation
 
-We document the code with [JSDoc](https://jsdoc.app/) comments. See [JSDoc Best Practices](docs/programming/best-practices.md#documentation-standards) for the project rules.
+We document the code with [JSDoc](https://jsdoc.app/) comments. See [JSDoc Best Practices](docs/programming/best-practices.md#documentation-conventions) for the project rules.
 
 A documentation block starts with `/**`, has a summary sentence ending with a period, then `@param` and `@returns` tags without types (TypeScript already provides them) or trailing periods:
 

@@ -1,6 +1,6 @@
 # 22 — API & Programmatic Usage
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-22-api-programmatic.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-22-api-programmatic.html) — Links to demo-function-event, geometry, inter-all, bounding-box-selector, panels demo pages.
 

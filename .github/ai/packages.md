@@ -84,4 +84,4 @@ diagonal drag and resize/unmount restoration.
 Activation must update sides even when membership already exists: `addStoreSwiperLayerPath` deduplicates
 `layerPaths` but always writes the resolved side. The interactive settings subscribe to both paths and
 sides; preserve the `interactive` gate rather than exposing controls for static swipers.
-See the [activation contract](../../docs/app/events/controllers.md#swiper-plugin) (#3790).
+See the [activation contract](../../packages/geoview-swiper/README.md#plugin-methods) (#3790).

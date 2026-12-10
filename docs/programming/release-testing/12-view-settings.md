@@ -1,6 +1,6 @@
 # 12 — View Settings
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-12-view-settings.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-12-view-settings.html) — Map 1 (restricted zoom 6–8), Map 2 (max extent override), Map 3 (rotation + homeView ≠ initialView), Map 4 (initial extent), Map 5 (initial click coordinate), Map 6 (enableRotation: false).
 

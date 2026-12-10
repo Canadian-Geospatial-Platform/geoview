@@ -1,6 +1,6 @@
 # 07 — Legend
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-07-legend.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-07-legend.html) — Map 1 (Fieldnotes + Hydro GeoCore groups + simple layer + ESRI uniqueValue/classBreaks layers, collapse/expand/visibility buttons), Map 2 (4 WMS layers — MSI datacube, GeoMet, NAPL, Man-made).
 >

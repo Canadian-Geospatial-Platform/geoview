@@ -99,7 +99,7 @@ Test definitions (this folder) are separated from pass/fail tracking (GitHub Iss
 
 ### Starting a Release Test Cycle
 
-1. **Create a new issue** from the [Release Testing template](../../../.github/ISSUE_TEMPLATE/release-testing.md)
+1. **Create a new issue** from the [Release Testing template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md)
 2. **Fill in the header**: version number, RC branch/tag link, test environment URL, start date
 3. **Assign testers**: Edit the assignee table to split sections across team members
 4. **Test**: Each tester works through their assigned test definition files, checking off sections in the issue as they pass
