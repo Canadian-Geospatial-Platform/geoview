@@ -71,9 +71,7 @@ The theme's `MuiSvgIcon` override already applies these graphic colours to
 `<ErrorIcon color="error" />`, `<WarningIcon color="warning" />`, `<InfoIcon color="info" />`, and
 `<CheckIcon color="success" />`. Do not add a per-component colour override for those icons.
 
-Layer status-row backgrounds are owned by the theme. Keep status text neutral; do not add
-severity-coloured text or per-component status tints. See
-[the severity and status palette](../app/ui/theming.md#semantic-severity-colours).
+See [the severity and status palette](../app/ui/theming.md#semantic-severity-colours) for layer-status colour roles and behavior.
 
 Do not add one-off UI or component colour literals to `themeOptionsGenerator.ts`; compose styling
 from palette roles and tokens. The canonical MUI `common.black` and `common.white` values are the
