@@ -14,7 +14,7 @@ are grouped by topic; follow the linked guides for implementation details.
 
 ## 1- Packages and configuration
 
-See the [package reference](../app/packages/geoview-core-packages.md) and
+See the [packages overview](../app/packages/README.md) and
 [configuration reference](../app/config/configuration-reference.md).
 
 | Term                  | Meaning                                                                                                                                                                                              |

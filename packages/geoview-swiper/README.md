@@ -24,8 +24,8 @@ The package id is `swiper`. See [Loading Packages](../../docs/app/packages/READM
 
 The package uses the first configuration it finds:
 
-1. The `swiper` entry of the map's `corePackagesConfig` array: `"corePackagesConfig": [{ "swiper": { ... } }]`.
-2. A `<map-config-name>-swiper.json` file next to the map configuration, when the map configuration is loaded from a URL (for example, `my-map-swiper.json` next to `my-map.json`).
+1. **Recommended:** Set `"corePackagesConfig": [{ "swiper": { ... } }]` in the map configuration.
+2. **File fallback:** Without a `swiper` entry, a map loaded with `data-config-url` checks for `<map-config-name>-swiper.json` beside the map configuration (for example, `my-map-swiper.json` beside `my-map.json`).
 3. The default configuration, [default-config-swiper.json](./default-config-swiper.json).
 
 The selected object replaces the default configuration; it is not merged with it, so always include the required `orientation` and `layers` properties. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.

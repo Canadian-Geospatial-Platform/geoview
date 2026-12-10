@@ -25,8 +25,8 @@ The package id is `drawer`. See [Loading Packages](../../docs/app/packages/READM
 
 The package uses the first configuration it finds:
 
-1. The `drawer` entry of the map's `corePackagesConfig` array: `"corePackagesConfig": [{ "drawer": { ... } }]`.
-2. A `<map-config-name>-drawer.json` file next to the map configuration, when the map configuration is loaded from a URL (for example, `my-map-drawer.json` next to `my-map.json`).
+1. **Recommended:** Set `"corePackagesConfig": [{ "drawer": { ... } }]` in the map configuration.
+2. **File fallback:** Without a `drawer` entry, a map loaded with `data-config-url` checks for `<map-config-name>-drawer.json` beside the map configuration (for example, `my-map-drawer.json` beside `my-map.json`).
 3. The default configuration, [default-config-drawer.json](./default-config-drawer.json).
 
 The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.

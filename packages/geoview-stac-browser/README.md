@@ -23,8 +23,8 @@ The package id is `stac-browser`. See [Loading Packages](../../docs/app/packages
 
 The package uses the first configuration it finds:
 
-1. The `stac-browser` entry of the map's `corePackagesConfig` array: `"corePackagesConfig": [{ "stac-browser": { ... } }]`.
-2. A `<map-config-name>-stac-browser.json` file next to the map configuration, when the map configuration is loaded from a URL (for example, `my-map-stac-browser.json` next to `my-map.json`).
+1. **Recommended:** Set `"corePackagesConfig": [{ "stac-browser": { ... } }]` in the map configuration.
+2. **File fallback:** Without a `stac-browser` entry, a map loaded with `data-config-url` checks for `<map-config-name>-stac-browser.json` beside the map configuration (for example, `my-map-stac-browser.json` beside `my-map.json`).
 3. The default configuration, [default-config-stac-browser.json](./default-config-stac-browser.json), which uses the `https://datacube.services.geo.ca/stac/api` STAC API.
 
 Package settings, such as `stacUrl`, come from one of these sources, never from the bar entry that loads the package. The selected object replaces the default configuration; it is not merged with it, so always include `stacUrl`. The package itself applies the defaults listed in [Properties](#properties) to the optional properties you omit. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.

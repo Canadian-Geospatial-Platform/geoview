@@ -19,8 +19,8 @@ The package id is `aoi-panel`. See [Loading Packages](../../docs/app/packages/RE
 
 The package uses the first configuration it finds:
 
-1. The `aoi-panel` entry of the map's `corePackagesConfig` array: `"corePackagesConfig": [{ "aoi-panel": { ... } }]`.
-2. A `<map-config-name>-aoi-panel.json` file next to the map configuration, when the map configuration is loaded from a URL with `data-config-url` (for example, `my-map-aoi-panel.json` next to `my-map.json`).
+1. **Recommended:** Set `"corePackagesConfig": [{ "aoi-panel": { ... } }]` in the map configuration.
+2. **File fallback:** Without an `aoi-panel` entry, a map loaded with `data-config-url` checks for `<map-config-name>-aoi-panel.json` beside the map configuration (for example, `my-map-aoi-panel.json` beside `my-map.json`).
 3. The default configuration, [default-config-aoi-panel.json](./default-config-aoi-panel.json), which has an empty `aoiList`.
 
 The selected object replaces the default configuration; it is not merged with it, so always include `aoiList`. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.

@@ -1,8 +1,6 @@
-# Core Packages
+# Core Package Development
 
-> **📘 For Complete Geoview Core Package Guide:** See [Core Packages Reference](./geoview-core-packages.md) for comprehensive API reference and modern package development patterns.
->
-> This document focuses on the **Rush.js monorepo setup** for core package development.
+This guide explains how to create a TypeScript core package in the GeoView Rush monorepo: register it with Rush and webpack, write its plugin class, add its id to the core configuration, and document it. The list of existing packages and how a map loads them are in the [Packages Overview](./README.md).
 
 ## Creating a Core package
 
@@ -89,6 +87,10 @@ This configuration tells Webpack how to handle the new package geoview-aoi-panel
 - Definition: This specifies the output filename pattern for the bundled file.
 - Role: It tells Webpack where to place the output file and what naming convention to use. Here, corePackages/[name].js means the bundled file will be placed in the corePackages directory, and the [name] placeholder will be replaced by the package name (geoview-aoi-panel).
 
+5. Entry name:
+
+- The entry key must be `geoview-` followed by the package id (`geoview-aoi-panel` for the `aoi-panel` id). The viewer loads a package from `corePackages/geoview-<id>.js`, so a bundle with another name is never found.
+
 ### Process of Adding a New Package in Webpack
 
 1. Create the Entry Point:
@@ -123,26 +125,30 @@ When creating a new package in the monorepo it will involve creating necessary f
 
 1. Create the package Directory
 
-   First of all you should create a folder acting as the **Package Directory** in the packages directory. The folder name should look like **geoview-_nameOfPackage_-panel** lets say we want to create a package named area of interest (aoi), the folder should look like: **geoview-aoi-panel**.
+   First of all you should create a folder acting as the **Package Directory** in the packages directory. Name the folder `geoview-` followed by the package id. For example, a package with the `aoi-panel` id lives in **geoview-aoi-panel**.
 
 2. Add Top-Level Files
 
    Within your new package directory, create the following files:
    - README.md
 
-     Provides documentation for the package. Include an overview, installation instructions, usage examples, etc.
+     Documents the package. Write it from the [Package README template](#package-readme-template).
 
-   - default-config-_nameOfPackage_-panel.json
+   - default-config-_package-id_.json
 
-     Contains default configuration settings for the package. In our case the file name is default-config-aoi-panel.json
+     Contains the default configuration for the package. In our case the file name is default-config-aoi-panel.json
 
    - package.json
 
-     Defines the package and its dependencies. Customize the content as needed.
+     Defines the package and its dependencies. Copy the `package.json` of an existing package, such as [`geoview-aoi-panel/package.json`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-aoi-panel/package.json), and change the name, description and keywords. Keep its `peerDependencies` and `devDependencies` versions so that every package uses the same React, Zustand and TypeScript versions as `geoview-core`.
 
    - schema.json
 
-     Defines the schema for the configuration. This is use for validation and auto-completion in editors.
+     Defines the schema for the configuration. It is used for validation and auto-completion in editors.
+
+   - tsconfig.json
+
+     TypeScript configuration for the package.
 
 3. Create the src Directory
 
@@ -151,23 +157,93 @@ When creating a new package in the monorepo it will involve creating necessary f
 4. Add the Source Files
 
    Within the **src** directory create the following files:
-   - _nameOfPackage_-panels.tsx
+   - _package-id_.tsx
 
-     Defines the react components or functionalities of the panel.
+     Defines the React components of the package.
 
-   - _nameOfPackage_-style.ts
+   - _package-id_-style.ts
 
-     Contains styling for the package panel components.
+     Contains styling for the package components.
 
    - index.tsx
 
-     The entry point for the plugin. This file imports and exports the main components and styles. It also contains translation information.
+     The entry point for the plugin. It defines the plugin class, its translations, and registers the class so the viewer can find it. See [Creating the plugin entry point](#creating-the-plugin-entry-point).
 
-   - tsconfig.json
+> **Note:** Controllers live in `geoview-core/src/core/controllers/`, not inside the package. If your package needs a controller, create it in `packages/geoview-core/src/core/controllers/` and register it in the `ControllerRegistry`. See [Controller Architecture](programming/controller-architecture.md).
 
-     TypeScript configuration for the package.
+### Creating the plugin entry point
 
-In conclusion, by following these steps, you can create and configure a new package within your monorepo. This ensures that the package is properly integrated and can be built, tested, and used consistently with the rest of your project.
+The `index.tsx` file exports a class that extends one of the plugin base classes in `geoview-core/api/plugin/`. Choose the base class from where the package appears:
+
+| Base class       | Used for                                            | Methods to override                                                       |
+| ---------------- | --------------------------------------------------- | ------------------------------------------------------------------------- |
+| `AppBarPlugin`   | App bar packages (`appBar.tabs.core`)               | `onCreateButtonProps()`, `onCreateContentProps()` and `onCreateContent()` |
+| `FooterPlugin`   | Footer bar packages (`footerBar.tabs.core`)         | `onCreateContentProps()`                                                  |
+| `NavBarPlugin`   | Nav bar packages (`navBar`)                         | `onCreateButtonConfigs()`                                                 |
+| `MapPlugin`      | Map packages (`corePackages`)                       | `onCreateContent()`                                                       |
+| `AbstractPlugin` | Packages without their own UI, such as `test-suite` | `onAdd()` and `onRemove()`                                                |
+
+Every plugin class must also implement `schema()` and `defaultConfig()`, which return the package `schema.json` and default configuration. It can override `defaultTranslations()` (see [Adding translation information](#adding-translation-information-to-indextsx)), `onSelect()`, `onAdded()` and `onRemoved()`. `getConfig()` returns `unknown`, so override it to return the package configuration type. Button labels and panel titles are translation keys, such as `'AoiPanel.title'`.
+
+After the class, the entry point adds it to `window.geoviewPlugins` under the package id. It does so only when the React it imports is the viewer's React (`window.cgpv.reactUtilities.react`), which avoids conflicts on pages that load several copies of React.
+
+```tsx
+import React from 'react';
+import { AppBarPlugin } from 'geoview-core/api/plugin/appbar-plugin';
+import { AoiIcon } from 'geoview-core/ui/icons';
+import type { IconButtonPropsExtend } from 'geoview-core/ui/icon-button/icon-button';
+import type { TypePanelProps } from 'geoview-core/ui/panel/panel-types';
+import type { TypeAoiProps } from './aoi-panel';
+import { AoiPanel } from './aoi-panel';
+import schema from '../schema.json';
+import defaultConfig from '../default-config-aoi-panel.json';
+
+class AoiPanelPlugin extends AppBarPlugin {
+  override schema(): unknown {
+    return schema;
+  }
+
+  override defaultConfig(): unknown {
+    return defaultConfig;
+  }
+
+  override getConfig(): TypeAoiProps {
+    return super.getConfig() as TypeAoiProps;
+  }
+
+  override onCreateButtonProps(): IconButtonPropsExtend {
+    return {
+      id: 'aoi-panel',
+      'aria-label': 'AoiPanel.title',
+      tooltipPlacement: 'right',
+      children: <AoiIcon />,
+      visible: true,
+    };
+  }
+
+  override onCreateContentProps(): TypePanelProps {
+    return {
+      title: 'AoiPanel.title',
+      icon: <AoiIcon />,
+      width: 30,
+      status: this.getConfig().isOpen,
+    };
+  }
+
+  override onCreateContent = (): JSX.Element => {
+    return <AoiPanel config={this.getConfig()} />;
+  };
+}
+
+export default AoiPanelPlugin;
+
+if (React === window.cgpv.reactUtilities.react) {
+  window.geoviewPlugins = window.geoviewPlugins || {};
+  window.geoviewPlugins['aoi-panel'] = AoiPanelPlugin;
+}
+```
+
+The complete example, with JSDoc and typed configuration, is [`geoview-aoi-panel/src/index.tsx`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-aoi-panel/src/index.tsx).
 
 ### Adding translation information to index.tsx
 
@@ -197,75 +273,19 @@ To add translation information, override the `defaultTranslations()` method in y
 
 ### Adding your plugin ID to the concerned files
 
-1. schema.json
-   Let's say we want to add a new package having the aoi-panel ID. To be detected as being valid, you must add your package ID to the schema (`packages/geoview-core/schema.json`). Find the `TypeValidAppBarCoreProps` definition and add your package ID to the enum array.
+The map configuration schema and the TypeScript types list the valid ids for each place a package can load. Add the package id to the definitions that match where the package loads:
 
-```json
-    "TypeValidAppBarCoreProps": {
-      "description": "Valid values for the app bar tabs core array.",
-      "additionalProperties": false,
-      "enum": [
-        "about-panel",
-        "geolocator",
-        "export",
-        "geochart",
-        "details",
-        "legend",
-        "guide",
-        "data-table",
-        "layers",
-        "share",
-        "aoi-panel",
-        "custom-legend"
-      ]
-    },
-```
+| Package loads from                 | Definition in `packages/geoview-core/schema.json` | Type in `packages/geoview-core/src/api/types/map-schema-types.ts` |
+| ---------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
+| App bar (`appBar.tabs.core`)       | `TypeValidAppBarCoreProps`                        | `TypeValidAppBarCoreProps`                                        |
+| Footer bar (`footerBar.tabs.core`) | `TypeValidFooterBarTabsCoreProps`                 | `TypeValidFooterBarTabsCoreProps`                                 |
+| Nav bar (`navBar`)                 | `TypeValidNavBarProps`                            | `TypeValidNavBarProps`                                            |
+| Map (`corePackages`)               | `TypeValidMapCorePackageProps`                    | `TypeValidMapCorePackageProps`                                    |
 
-2. map-schema-types.ts
-   The file `packages/geoview-core/src/api/types/map-schema-types.ts` contains the TypeScript definitions that mirror the JSON schema. You must add your package ID to the `TypeValidAppBarCoreProps` type:
-
-```typescript
-/** Supported app bar values. */
-export type TypeValidAppBarCoreProps =
-  | "geolocator"
-  | "export"
-  | "aoi-panel"
-  | "about-panel"
-  | "custom-legend"
-  | "guide"
-  | "legend"
-  | "details"
-  | "data-table"
-  | "layers";
-```
-
-> **Note:** Some packages appear in the **app bar** (`TypeValidAppBarCoreProps`) and others in the **footer bar** (`TypeValidFooterBarTabsCoreProps`). Make sure you add your package ID to the correct type.
-
-3. loading-packages-config.json
-   Adding the plugin ID to `packages/geoview-core/public/configs/loading-packages-config.json` ensures that your new package is loaded by default. For **app bar** packages, add the ID to the `appBar.tabs.core` array:
-
-```json
-{
-  "corePackages": [],
-  "appBar": {
-    "tabs": {
-      "core": [
-        "geolocator",
-        "export",
-        "about-panel",
-        "aoi-panel",
-        "custom-legend",
-        "guide",
-        "details",
-        "data-table",
-        "layers"
-      ]
-    }
-  }
-}
-```
-
-> **Note:** For **map-level** core packages (like `swiper` or `test-suite`), add the ID to the `corePackages` array instead. The valid map core packages are defined in `TypeValidMapCorePackageProps` in `schema.json`.
+1. Add the id to the `enum` array of the schema definition.
+2. Add the id to the union of the TypeScript type.
+3. Add the package to the [Core Packages](./README.md#core-packages) table of the Packages Overview.
+4. Optionally, to try the package on the Loading Packages demo page (`packages/geoview-core/public/templates/demos/loading-packages.html`), add the id to that page's configuration, `packages/geoview-core/public/configs/loading-packages-config.json`.
 
 ### Icons definition (Optional)
 
@@ -275,11 +295,25 @@ If you need a new Icon that does not exist in packages/geoview-core/src/ui/icons
 CropOriginal as AoiIcon,
 ```
 
-### Run Rush Commands:
+### Building and testing the package
 
-- After updating rush.json, run rush update to update the monorepo's dependencies and integrate the new package.
-- Use rush build to build the package along with the other packages in the monorepo.
-- To test the code will working on it you can always use the **rush serve** command.
+Run these commands from the repository root:
+
+- `rush update` after you add the package to `rush.json` or change a dependency in its `package.json`. To add or update a dependency, follow [Dependency Management](programming/dependency-management.md).
+- `rush build` to build all the packages, including the new one. The `geoview-core` webpack build produces the package bundle, `corePackages/geoview-<id>.js`.
+- `rush serve` to start the development server at http://localhost:8080 and try the package.
+
+To type-check only your package, run `npm run build` (`tsc --build`) in its folder.
+
+## Package Best Practices
+
+1. **Use controllers:** components get data and run actions through controllers and the store, not through `MapViewer`. See [Controller Architecture](programming/controller-architecture.md).
+2. **Type safety:** type every interface and configuration object; do not use `any`.
+3. **Accessibility:** make the package UI usable with a keyboard and a screen reader (WCAG 2.1 AA). See the [Accessibility guide](app/accessibility.md).
+4. **Internationalization:** provide every string in English and French.
+5. **Error handling:** handle errors and tell the user when an action fails.
+6. **Documentation:** document the configuration and public API in the package README.
+7. **Testing:** add tests to the [test suite](app/testing/README.md) for the package behavior.
 
 ## Package README template
 
@@ -299,8 +333,8 @@ The package `README.md` is the single source of truth for the package (see [Wher
 
 ## Configuration
 
-<!-- Where the configuration goes (`corePackagesConfig` or a `<config-file-name>-<package-name>.json` file),
-     with links to `schema.json` and the default configuration file. -->
+<!-- Show the recommended inline `corePackagesConfig` entry first. Describe the companion file only as a fallback
+     for a URL-loaded map with no entry for this package. Link to `schema.json` and the package defaults. -->
 
 ## Properties
 
@@ -320,53 +354,18 @@ The package `README.md` is the single source of truth for the package (see [Wher
 <!-- Limitations, known issues, and links to related concept docs. -->
 ```
 
-## Custom Package Configuration
+## How the package configuration is resolved
 
-Each core package is associated with a default schema and configuration file. Users can customize a package by providing a custom configuration file.
+When the package loads, the viewer selects its configuration from the first source found:
 
-To associate a custom configuration with a package:
+1. **Recommended:** The inline `corePackagesConfig` entry keyed by the package id.
+2. **File fallback:** If that entry is absent and the map configuration was loaded with `data-config-url`, the viewer looks for `<map-config-name>-<package-id>.json` next to it.
+3. The object returned by `defaultConfig()`.
 
-1. Provide a JSON configuration file using `data-config-url`:
-
-```html
-<div
-  id="mapLCC"
-  class="geoview-map"
-  data-lang="en"
-  data-config-url="./configs/my-map-config.json"
-></div>
-```
-
-2. In the configuration file, specify the desired core packages:
-
-```json
-{
-  "corePackages": ["swiper"],
-  "footerBar": {
-    "tabs": {
-      "core": ["time-slider"]
-    }
-  }
-}
-```
-
-3. Create a configuration file for the package named `<config-file-name>-<package-name>.json` (e.g., `my-map-config-time-slider.json`)
-4. Place both configuration files in the same folder
-
-For example, the time-slider package has a [schema](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/schema.json) and [default configuration](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/default-config-time-slider-panel.json) that can be overridden.
+The selected object replaces the default configuration; it is not merged with it. The viewer validates it against the object returned by `schema()` and only logs validation errors to the console, then passes it to the plugin, which reads it with `getConfig()`. Describe these sources and the package properties in the **Configuration** and **Properties** sections of the package README.
 
 ## See Also
 
-- **[Core Packages Reference](./geoview-core-packages.md)** - Complete package development guide with API reference
+- **[Packages Overview](./README.md)** - Package list and how packages are loaded
 - **[Controllers API](app/events/controllers.md)** - Controllers for performing actions
 - **[Package Examples](https://github.com/Canadian-Geospatial-Platform/geoview/tree/develop/packages)** - Real package implementations
-
-## Available core packages
-
-**App bar packages:** `aoi-panel`, `about-panel`, `custom-legend`, `filter-panel`
-
-**Footer bar packages:** `geochart`, `time-slider`
-
-**Nav bar packages:** `drawer`
-
-**Map core packages (via `corePackages`):** `swiper`, `test-suite`

@@ -29,8 +29,8 @@ The package id is `filter-panel`. See [Loading Packages](../../docs/app/packages
 
 The core loader takes the package configuration from the first source found:
 
-1. The `corePackagesConfig` entry keyed by the package id: `"corePackagesConfig": [{ "filter-panel": { ... } }]`.
-2. When the map configuration is loaded from a URL, a `<map-config-name>-filter-panel.json` file next to it (for example `my-map-filter-panel.json` for `my-map.json`).
+1. **Recommended:** Set `"corePackagesConfig": [{ "filter-panel": { ... } }]` in the map configuration.
+2. **File fallback:** Without a `filter-panel` entry, a map loaded with `data-config-url` checks for `<map-config-name>-filter-panel.json` beside the map configuration (for example, `my-map-filter-panel.json` beside `my-map.json`).
 3. The [default configuration](./default-config-filter-panel.json), which has no layers.
 
 The selected object replaces the default configuration: properties are not merged and schema defaults are not filled in. The object is validated against [`schema.json`](./schema.json); validation errors are only logged to the console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for the general mechanism.

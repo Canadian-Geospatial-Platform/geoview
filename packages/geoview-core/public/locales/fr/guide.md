@@ -268,7 +268,7 @@ Les dessins peuvent être sauvegardés et partagés :
 - **Exporter** (**Maj.+S**) : Télécharge tous les dessins sous forme de fichier GeoJSON avec propriétés de style intégrées
 - **Importer** (**Maj.+O**) : Charge des géométries à partir d'un fichier GeoJSON
 
-_N.B. : Le module Drawer doit être inclus dans la configuration de la carte pour utiliser ces fonctionnalités. Consultez la [documentation des modules de base](../../docs/app/packages/geoview-core-packages.md) pour les détails de configuration._
+_N.B. : Le module Drawer doit être inclus dans la configuration de la carte pour utiliser ces fonctionnalités. Consultez la [documentation du module Drawer](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-drawer/README.md#configuration) (en anglais) pour les détails de configuration._
 =1!mapInformationBar=
 
 # Barre d’information sur la carte

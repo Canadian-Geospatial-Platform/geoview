@@ -14,8 +14,8 @@ The package id is `test-suite`. See [Loading Packages](../../docs/app/packages/R
 
 The package uses the first configuration it finds:
 
-1. The `test-suite` entry of the map's `corePackagesConfig` array: `"corePackagesConfig": [{ "test-suite": { ... } }]`.
-2. A `<map-config-name>-test-suite.json` file next to the map configuration, when the map configuration is loaded from a URL.
+1. **Recommended:** Set `"corePackagesConfig": [{ "test-suite": { ... } }]` in the map configuration.
+2. **File fallback:** Without a `test-suite` entry, a map loaded with `data-config-url` checks for `<map-config-name>-test-suite.json` beside the map configuration.
 
 The package has no `schema.json` and no default configuration file: its schema and default configuration are empty objects, so validation accepts any object. When no configuration provides at least one suite, the package throws an error when it is added to the map. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
 

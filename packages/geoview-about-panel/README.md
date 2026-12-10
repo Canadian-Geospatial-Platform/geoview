@@ -27,8 +27,8 @@ The package id is `about-panel`. See [Loading Packages](../../docs/app/packages/
 
 The package uses the first configuration it finds:
 
-1. The `about-panel` entry of the map's `corePackagesConfig` array: `"corePackagesConfig": [{ "about-panel": { ... } }]`.
-2. A `<map-config-name>-about-panel.json` file next to the map configuration, when the map configuration is loaded from a URL with `data-config-url` (for example, `my-map-about-panel.json` next to `my-map.json`).
+1. **Recommended:** Set `"corePackagesConfig": [{ "about-panel": { ... } }]` in the map configuration.
+2. **File fallback:** Without an `about-panel` entry, a map loaded with `data-config-url` checks for `<map-config-name>-about-panel.json` beside the map configuration (for example, `my-map-about-panel.json` beside `my-map.json`).
 3. The default configuration, [default-config-about-panel.json](./default-config-about-panel.json).
 
 The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.

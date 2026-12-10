@@ -62,8 +62,7 @@ Map creation and configuration:
 
 Package system and development:
 
-- **[Packages Overview](app/packages/)** - Package system introduction
-- **[Core Packages](app/packages/geoview-core-packages.md)** - Built-in packages (time-slider, geochart, swiper, drawer, aoi-panel, custom-legend)
+- **[Packages Overview](app/packages/)** - Package list, loading, and links to each package README
 
 ### Testing
 
@@ -117,8 +116,7 @@ Guides for extending GeoView functionality:
 
 ### Package Development
 
-- **[Packages](app/packages/)** - Overview, core packages, and development guides
-- **[Core Package Reference](app/packages/geoview-core-packages.md)** - Complete package reference
+- **[Packages](app/packages/)** - Package list, loading, and links to each package README
 - **[Core Package Development](app/packages/core-packages.md)** - Creating TypeScript packages (Rush.js)
 - **[JavaScript Package Development](app/packages/javascript-packages.md)** - Creating vanilla JS packages (legacy)
 
