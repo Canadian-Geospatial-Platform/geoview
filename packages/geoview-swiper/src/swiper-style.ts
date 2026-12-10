@@ -36,7 +36,7 @@ export const getSxClasses = (theme: Theme, mapHeight: number): SxStyles => ({
     width: '8px',
     height: '100%',
     cursor: 'col-resize',
-    top: '0px!important',
+    top: '0!important',
 
     '& .handleContainer': {
       position: 'relative',
@@ -62,7 +62,7 @@ export const getSxClasses = (theme: Theme, mapHeight: number): SxStyles => ({
     width: '100%',
     height: '8px',
     cursor: 'row-resize',
-    left: '0px!important',
+    left: '0!important',
 
     '& .handleContainer': {
       position: 'relative',

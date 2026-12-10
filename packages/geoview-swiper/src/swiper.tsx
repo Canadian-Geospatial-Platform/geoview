@@ -267,7 +267,7 @@ export function Swiper(props: SwiperProps): JSX.Element {
 
       // Apply new style to the bar
       swiperRef.current!.style.transform =
-        orientation === 'vertical' ? `translate(${styleValues[0] + move}px, 0px)` : `translate(0px, ${styleValues[1] + move}px)`;
+        orientation === 'vertical' ? `translate(${styleValues[0] + move}px, 0)` : `translate(0, ${styleValues[1] + move}px)`;
 
       // Send the onStop event to update layers
       delay(100)

@@ -29,7 +29,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     alignItems: 'center',
     padding: theme.spacing(2.5),
     gap: theme.spacing(2),
-    boxShadow: '0px 12px 9px -13px #E0E0E0',
+    boxShadow: '0 12px 9px -13px #E0E0E0',
     flexWrap: 'wrap',
   },
   centeredContainer: {

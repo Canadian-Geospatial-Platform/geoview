@@ -81,7 +81,7 @@ export const HoverTooltip = memo((): JSX.Element | null => {
     // Early return in memo
     // Check for all required conditions upfront
     if (!pointerPosition?.pixel || !mapElem || memoValue === undefined || !isMouseouseInMap) {
-      return { left: '0px', top: '0px', isValid: false };
+      return { left: '0', top: '0', isValid: false };
     }
     logger.logTraceUseMemo('HOVER TOOLTIP - position', pointerPosition);
 

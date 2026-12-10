@@ -14,8 +14,8 @@ export const getFocusTrapSxClasses = (theme: Theme): SxStyles => {
       justifyContent: 'center',
       alignItems: 'center',
       position: 'absolute',
-      top: '0px',
-      left: '0px',
+      top: '0',
+      left: '0',
       width: '100%',
       zIndex: theme.zIndex.focusDialog,
       overflow: 'hidden',
@@ -64,11 +64,11 @@ export const getShellSxClasses = (theme: Theme, appHeight: number): SxStyles => 
 
     '.bordered': {
       border: `1px solid ${theme.palette.divider}`,
-      boxShadow: `0px 12px 9px -13px ${theme.palette.geoViewColor?.bgColor.darken(0.2, 0.5)}`,
+      boxShadow: `0 12px 9px -13px ${theme.palette.geoViewColor?.bgColor.darken(0.2, 0.5)}`,
     },
     '.bordered-primary': {
       border: `1px solid ${theme.palette.primary.main}`,
-      boxShadow: `0px 12px 9px -13px ${theme.palette.geoViewColor?.bgColor.dark[200]}`,
+      boxShadow: `0 12px 9px -13px ${theme.palette.geoViewColor?.bgColor.dark[200]}`,
     },
   },
   shell: {

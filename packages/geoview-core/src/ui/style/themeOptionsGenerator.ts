@@ -531,7 +531,7 @@ export const generateThemeOptions = ({
             borderWidth: '1px',
             borderColor: theme.palette.divider,
             borderStyle: 'solid',
-            boxShadow: `0px 12px 9px -13px ${geoViewColors.bgColor.darken(0.2, 0.5)}`,
+            boxShadow: `0 12px 9px -13px ${geoViewColors.bgColor.darken(0.2, 0.5)}`,
 
             '&.unbordered': {
               borderStyle: 'none',
