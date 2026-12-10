@@ -1,6 +1,6 @@
 # 19 — Integration Flows
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-19-integration-flows.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-19-integration-flows.html) — Links to referenced test pages and navigator configs.
 

@@ -1,6 +1,6 @@
 # 18 — Global Settings
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-18-global-settings.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-18-global-settings.html) — Map 1 (geo.ca theme + global settings), Map 2 (dark theme), Map 3 (light theme), Map 4 (Canada.ca theme), Map 5 (red highlight color), Map 6 (ISO date display mode).
 

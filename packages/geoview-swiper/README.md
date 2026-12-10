@@ -109,7 +109,7 @@ swiper.deActivateForLayer('myLayerId/sublayer');
 
 ### Swiper controller
 
-For bulk or advanced operations, such as replacing all layers with `setLayers()`, turning interactive mode on or off with `setInteractive()`, or moving the bar with `setSwiperPosition()` (0 to 100), use `mapViewer.controllers.swiperController`. The controller exists only when the swiper package is configured for the map. See [Swiper Plugin](../../docs/app/events/controllers.md#swiper-plugin) for examples and the [SwiperController TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/SwiperController.html) for every method.
+For bulk or advanced operations, such as replacing all layers with `setLayers()`, turning interactive mode on or off with `setInteractive()`, or moving the bar with `setSwiperPosition()` (0 to 100), use `mapViewer.controllers.swiperController`. The controller exists only when the swiper package is configured for the map. See the [SwiperController TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/SwiperController.html) for every method.
 
 The package has no package-specific events.
 

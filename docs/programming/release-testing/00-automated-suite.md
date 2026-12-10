@@ -25,7 +25,7 @@ rush serve
 - [Test Catalog](../../app/testing/test-catalog.md) — Complete inventory of all existing tests
 - [Test Architecture](../../app/testing/test-architecture.md) — Framework design and execution model
 - [API Reference](../../app/testing/api-reference.md) — Assertion API and test lifecycle
-- [Test Suite Package](../../../packages/geoview-test-suite/) — Source code for `geoview-test-suite`
+- [Test Suite Package](https://github.com/Canadian-Geospatial-Platform/geoview/tree/develop/packages/geoview-test-suite) — Source code for `geoview-test-suite`
 
 The checklist has one row for each suite execution. `suite-layer` appears twice because it runs on both LCC (EPSG:3978) and Web Mercator (EPSG:3857).
 

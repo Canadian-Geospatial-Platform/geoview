@@ -1,6 +1,6 @@
 # 14 — Map Info Bar
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-14-map-info.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-14-map-info.html) — Map 1 (dynamic with full map info bar), Map 2 (static with simplified bar).
 

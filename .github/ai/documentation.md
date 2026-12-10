@@ -33,6 +33,10 @@ Keep one owner for each kind of information, not two complete copies of the topi
   Use a repository-hosted URL for `.github/` files, which are not published on the documentation site;
   use relative links from AI files back to public Markdown. Do not add internal maintenance links
   to the viewer guides unless users need them.
+- Within published `docs/`, use docs-root paths (for example, `app/config/create-map.md`) for
+  cross-page links and `#heading` for same-page anchors. Avoid `./` and `../` for cross-page links:
+  the Docsify hash router can resolve them to invalid routes. See the
+  [linking rules](../../docs/README.md#linking-rules).
 - When behavior or implementation changes, inspect both ends and affected EN/FR guide text.
   Update the contract, implementation notes, and links together where affected; remove obsolete
   notes rather than retaining historical workarounds as current requirements.

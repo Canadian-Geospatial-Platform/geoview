@@ -43,7 +43,7 @@ From this point:
 
 ### Phase 2 — Release Testing (2-3 Weeks)
 
-1. Create a **Release Testing Issue** from the [issue template](../../.github/ISSUE_TEMPLATE/release-testing.md) targeting the release branch
+1. Create a **Release Testing Issue** from the [issue template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) targeting the release branch
 2. Deploy the release branch to a testing environment
 3. Testers run the [release testing checklist](release-testing/README.md) against the deployed release branch
 4. Failures become bug fix PRs targeting `release/vX.Y.Z`
