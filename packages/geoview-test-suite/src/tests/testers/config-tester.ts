@@ -1907,7 +1907,8 @@ export class ConfigTester extends GVAbstractTester {
               {
                 ...sourceConfig,
                 // Plain inline group props are accepted before prevalidation despite the class-only list type.
-                listOfLayerEntryConfig: resolution.selectedListOfLayerEntryConfig as TypeLayerEntryConfig[],
+                // GV For some reason, and only upon running rush build (not in VSCode itself) TypeScript requires an explicit cast here even though prevalidation accepts plain props.
+                listOfLayerEntryConfig: resolution.selectedListOfLayerEntryConfig as unknown as TypeLayerEntryConfig[],
               },
             ],
             (error) => {

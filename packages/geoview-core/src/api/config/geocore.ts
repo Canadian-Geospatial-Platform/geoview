@@ -3,19 +3,14 @@ import { UUIDmapConfigReader } from '@/api/config/reader/uuid-config-reader';
 import { Config } from '@/api/config/config';
 import { ConfigValidation } from '@/api/config/config-validation';
 import { ConfigBaseClass } from '@/api/config/validation-classes/config-base-class';
-import type { ConfigClassOrType } from '@/api/types/layer-schema-types';
 import type { GroupLayerEntryConfigProps } from '@/api/config/validation-classes/group-layer-entry-config';
 import { generateId } from '@/core/utils/utilities';
 
 import type { TypeDisplayLanguage } from '@/api/types/map-schema-types';
 import { DEFAULT_MAP_FEATURE_CONFIG } from '@/api/types/map-schema-types';
-import type { GeoCoreLayerConfig, TypeGeoviewLayerConfig, TypeLayerEntryConfig } from '@/api/types/layer-schema-types';
+import type { ConfigClassOrType, GeoCoreLayerConfig, TypeGeoviewLayerConfig, TypeLayerEntryConfig } from '@/api/types/layer-schema-types';
 import type { GeoViewError } from '@/core/exceptions/geoview-exceptions';
 import { getStoreMapConfigServiceUrls, getStoreMapConfigState } from '@/core/stores/states/map-state';
-
-type GeoCoreLayerEntryInput = ConfigClassOrType & {
-  listOfLayerEntryConfig?: TypeLayerEntryConfig[];
-};
 
 /**
  * Resolves the selected GeoCore entries and any empty inline group wrapper.
@@ -26,13 +21,13 @@ type GeoCoreLayerEntryInput = ConfigClassOrType & {
  * @returns The selected entries and the source used for fallback
  */
 export function resolveGeoCoreLayerEntries(
-  inlineEntries: GeoCoreLayerEntryInput[] | undefined,
+  inlineEntries: ConfigClassOrType[] | undefined,
   customEntries: TypeLayerEntryConfig[] | undefined,
   rcsEntries: TypeLayerEntryConfig[]
 ): {
-  inlineGroup: GeoCoreLayerEntryInput | undefined;
+  inlineGroup: ConfigClassOrType | undefined;
   resolvedEntries: TypeLayerEntryConfig[];
-  selectedListOfLayerEntryConfig: GeoCoreLayerEntryInput[];
+  selectedListOfLayerEntryConfig: ConfigClassOrType[];
   useRcsFallback: boolean;
 } {
   // A lone empty inline group is a wrapper for resolved entries, not an explicit sublayer selection.
@@ -46,7 +41,7 @@ export function resolveGeoCoreLayerEntries(
   // An empty custom list does not override the RCS defaults.
   const resolvedEntries = customEntries?.length ? customEntries : rcsEntries;
   const useRcsFallback = (!inlineEntries?.length || !!inlineGroup) && !customEntries?.length;
-  let selectedListOfLayerEntryConfig: GeoCoreLayerEntryInput[] = inlineEntries?.length ? inlineEntries : resolvedEntries;
+  let selectedListOfLayerEntryConfig: ConfigClassOrType[] = inlineEntries?.length ? inlineEntries : resolvedEntries;
   if (inlineGroup) {
     const group = inlineGroup instanceof ConfigBaseClass ? inlineGroup.toJson<TypeLayerEntryConfig>() : Object.assign({}, inlineGroup);
     if (inlineGroup instanceof ConfigBaseClass) {
@@ -75,7 +70,7 @@ export function resolveGeoCoreLayerEntries(
  */
 export function attachGeoCoreResolvedEntries(
   validatedConfig: TypeGeoviewLayerConfig,
-  inlineGroup: GeoCoreLayerEntryInput | undefined,
+  inlineGroup: ConfigClassOrType | undefined,
   resolvedEntries: TypeLayerEntryConfig[]
 ): void {
   const configToUpdate = validatedConfig;

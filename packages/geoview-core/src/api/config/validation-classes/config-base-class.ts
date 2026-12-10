@@ -47,6 +47,7 @@ export interface ConfigBaseClassProps {
   ogcApiFeaturesUrl?: string;
   ogcApiFeaturesLayerId?: string;
   vectorTimeField?: string;
+  listOfLayerEntryConfig?: TypeLayerEntryConfig[];
 }
 
 /**
