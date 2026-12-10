@@ -24,8 +24,8 @@ The package id is `time-slider`. See [Loading Packages](../../docs/app/packages/
 
 GeoView takes the package configuration from the first source found:
 
-1. The `corePackagesConfig` entry keyed by the package id, for example `"corePackagesConfig": [{ "time-slider": { ... } }]`.
-2. A `<map-config-name>-time-slider.json` file next to a map configuration loaded from a URL (for example `my-map-time-slider.json` for `my-map.json`).
+1. **Recommended:** Set `"corePackagesConfig": [{ "time-slider": { ... } }]` in the map configuration.
+2. **File fallback:** Without a `time-slider` entry, a map loaded with `data-config-url` checks for `<map-config-name>-time-slider.json` beside the map configuration (for example, `my-map-time-slider.json` beside `my-map.json`).
 3. The default configuration, [`default-config-time-slider-panel.json`](./default-config-time-slider-panel.json) (`{ "sliders": [] }`).
 
 The selected object replaces the default configuration; it is not merged with it. GeoView validates it against [`schema.json`](./schema.json) and only logs validation errors to the console. With the default configuration, layers with a time dimension in their metadata still get a slider; add a `sliders` entry only to override metadata values or to add a slider to a layer without time metadata.

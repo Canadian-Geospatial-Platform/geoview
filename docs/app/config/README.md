@@ -104,7 +104,7 @@ Config
 ## 🔗 Related Documentation
 
 - **[Layer API](app/api/layer-api.md)** - Programmatically managing layers
-- **[Core GeoView Packages](app/packages/geoview-core-packages.md)** - Available packages and their configuration
+- **[Packages](app/packages/README.md)** - Available packages, how to load them, and links to their configuration
 - **[API Reference](app/api/api.md)** - Core API methods
 - **[Layers Guide](app/layers/layers.md)** - Understanding layer types
 

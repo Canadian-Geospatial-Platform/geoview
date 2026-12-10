@@ -34,7 +34,6 @@
 
 - **Packages**
   - [Packages Overview](app/packages/README.md)
-  - [Core Packages](app/packages/geoview-core-packages.md)
   - [Creating Core Packages](app/packages/core-packages.md)
   - [JavaScript Packages](app/packages/javascript-packages.md)
 

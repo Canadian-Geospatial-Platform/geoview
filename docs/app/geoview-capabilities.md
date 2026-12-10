@@ -70,7 +70,7 @@ Neither is a complete session/data backup. The host provides file persistence, a
 - **STAC Browser (`stac-browser`):** browse/filter compatible catalogs, inspect items, and add supported assets to the map.
 - **Swiper and Custom Legend:** compare layer views and tailor legend presentation.
 
-Availability depends on the build, package configuration, and source capabilities. The [Core Packages Reference](packages/geoview-core-packages.md) provides feature/configuration details.
+Availability depends on the build, package configuration, and source capabilities. The [Packages Overview](packages/README.md) lists each package and links to its README for feature and configuration details.
 
 ### Customize from HTML, scripts, or packages
 
@@ -95,5 +95,5 @@ This is not blanket WCAG certification. The [Accessibility guide](accessibility.
 ## Developer starting points
 
 - **Create your first map:** [Installing GeoView](config/create-map.md#installing-geoview) and [Creating Maps](config/create-map.md).
-- **Choose data and workflows:** [Layers](layers/layers.md), [Configuration Reference](config/configuration-reference.md), and [Core Packages](packages/geoview-core-packages.md).
+- **Choose data and workflows:** [Layers](layers/layers.md), [Configuration Reference](config/configuration-reference.md), and [Packages](packages/README.md).
 - **Integrate or extend:** [API entry points](api/api.md), [Events](events/event-system.md), [package development](packages/core-packages.md), and the full [TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/).

@@ -246,6 +246,6 @@ The viewer is bundled with core packages. Load them by adding their ID to the ap
 ## See Also
 
 - **[Core Package Development](./core-packages.md)** - Modern TypeScript package development (recommended)
-- **[Core Packages Reference](./geoview-core-packages.md)** - API reference for all bundled packages
+- **[Packages Overview](./README.md)** - Bundled packages and links to their READMEs
 - **[Controllers API](app/events/controllers.md)** - Controllers for performing actions
 - **[API Reference](app/api/api.md)** - Main API methods

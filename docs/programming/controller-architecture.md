@@ -834,7 +834,7 @@ No domain subscriptions. Provides zoom operations (`zoomToExtent`, `zoomToInitia
 Owns Swiper layer registration and render clipping, and provides the divider hit test used by
 LayerSetController. Package UI coordinates drag lifecycle through controller APIs; MapController
 provides generic map operations rather than owning Swiper-specific behavior.
-See [Swiper runtime integration](../app/packages/geoview-core-packages.md#swiper-runtime-integration)
+See [Swiper implementation notes](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/packages.md#swiper-runtime)
 for cross-controller responsibilities and runtime safeguards.
 
 ### LayerController

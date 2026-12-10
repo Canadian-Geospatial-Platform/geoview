@@ -1,147 +1,69 @@
-# Packages Documentation
+# Packages
 
-This section contains comprehensive documentation for GeoView's package system, including core packages, development guides, and architecture.
+Packages add optional features to the GeoView viewer. Each package is built as a separate script that the viewer loads only when the map configuration lists the package id.
 
-## 📚 Documentation Structure
+This page lists the packages and explains how to load them. Each package README is the reference for that package: its configuration, properties, examples and API.
 
-### Core Package Reference
+## Package Types
 
-- **[Core Packages](./geoview-core-packages.md)** - Complete reference for all built-in packages (time-slider, geochart, swiper, drawer, aoi-panel, custom-legend)
+**Components** are basic, reusable building blocks that are part of `geoview-core`, such as the legend and the data table.
 
-### Development Guides
+**Packages** are collections of components that extend the viewer:
 
-- **[Creating Core Packages](./core-packages.md)** - Rush.js monorepo setup and TypeScript package development
-- **[Creating JavaScript Packages](./javascript-packages.md)** - Vanilla JavaScript package development guide (legacy)
+- **Core packages** are maintained by the GeoView team in this repository. They are listed in [Core Packages](#core-packages).
+- **External packages** are developed outside the GeoView repository. See [JavaScript Package Development](./javascript-packages.md).
 
-## 🔌 Core Packages
+## Core Packages
 
-GeoView includes ten built-in packages that extend the viewer's functionality:
+| Package id      | Purpose                                               | Add the id to         | Documentation                                                                                                           |
+| --------------- | ----------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `about-panel`   | Information panel with Markdown or simple content     | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-about-panel/README.md)   |
+| `aoi-panel`     | List of predefined areas of interest to zoom to       | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-aoi-panel/README.md)     |
+| `custom-legend` | Legend with a configured order, headers and groups    | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-custom-legend/README.md) |
+| `filter-panel`  | Attribute filters for map layers                      | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-filter-panel/README.md)  |
+| `stac-browser`  | Browse, search and preview STAC collections and items | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-stac-browser/README.md)  |
+| `geochart`      | Charts built from the features selected on the map    | `footerBar.tabs.core` | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-geochart/README.md)      |
+| `time-slider`   | Filters time-aware layers by date                     | `footerBar.tabs.core` | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md)   |
+| `drawer`        | Drawing, editing and measuring tools                  | `navBar`              | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-drawer/README.md)        |
+| `swiper`        | Draggable bar that compares layers side by side       | `corePackages`        | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-swiper/README.md)        |
+| `test-suite`    | In-browser automated tests (for testing only)         | `corePackages`        | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-test-suite/README.md)    |
 
-| Package           | Description                                | Location    |
-| ----------------- | ------------------------------------------ | ----------- |
-| **time-slider**   | Time dimension support for WMS/ESRI layers | Footer bar  |
-| **geochart**      | Interactive data visualization charts      | Footer bar  |
-| **swiper**        | Layer comparison with swipe control        | Map overlay |
-| **drawer**        | Drawing and geometry editing tools         | Nav bar     |
-| **aoi-panel**     | Area of Interest selection and management  | App bar     |
-| **custom-legend** | Advanced legend customization              | App bar     |
-| **about-panel**   | Information panel with Markdown support    | App bar     |
-| **filter-panel**  | Layer attribute filtering and search       | App bar     |
-| **stac-browser**  | STAC catalog search and item preview       | App bar     |
-| **test-suite**    | In-browser automated tests                 | Test pages  |
+## Loading Packages
 
-**See:** [Core Packages Reference](./geoview-core-packages.md) for detailed documentation.
+To load a package, add its id to the map configuration property shown in the **Add the id to** column of the [Core Packages](#core-packages) table. The viewer then loads the package script, `corePackages/geoview-<id>.js`, from the folder that contains `cgpv-main.js`.
 
-## 📦 Package Types
-
-### Components vs Packages
-
-**Components** are basic, reusable building blocks (e.g., legends, data tables) that are part of geoview-core.
-
-**Packages** are collections of components that extend functionality:
-
-- **Core Packages**: Maintained by GeoView team (time-slider, geochart, swiper, etc.)
-- **External Packages**: Third-party packages developed outside the GeoView repository
-
-### Loading Packages
-
-A package loads when its id is listed in the map configuration property below. Package-specific configuration is documented in each package README.
-
-| Package id      | Add the id to         |
-| --------------- | --------------------- |
-| `about-panel`   | `appBar.tabs.core`    |
-| `aoi-panel`     | `appBar.tabs.core`    |
-| `custom-legend` | `appBar.tabs.core`    |
-| `filter-panel`  | `appBar.tabs.core`    |
-| `stac-browser`  | `appBar.tabs.core`    |
-| `geochart`      | `footerBar.tabs.core` |
-| `time-slider`   | `footerBar.tabs.core` |
-| `drawer`        | `navBar`              |
-| `swiper`        | `corePackages`        |
-| `test-suite`    | `corePackages`        |
-
-**Map Packages (swiper):**
+Each of these properties is a list that replaces its default list; it is not merged with it. Keep the built-in entries you want in the list along with the package id. This example keeps the default entries and adds one package to each property:
 
 ```json
 {
+  "navBar": ["zoom", "rotation", "fullscreen", "home", "basemap-select", "drawer"],
+  "appBar": {
+    "tabs": {
+      "core": ["geolocator", "legend", "details", "export", "aoi-panel"]
+    }
+  },
+  "footerBar": {
+    "tabs": {
+      "core": ["layers", "data-table", "time-slider"]
+    }
+  },
   "corePackages": ["swiper"]
 }
 ```
 
-**App Bar Packages (aoi-panel):**
+Put package settings directly in [corePackagesConfig](app/config/configuration-reference.md#corepackagesconfig-optional), keyed by package id. This is the recommended method. A companion file is only a fallback when the map configuration was loaded from a URL and has no inline entry for that package. Each package README lists its settings.
 
-```json
-{
-  "appBar": {
-    "tabs": {
-      "core": ["aoi-panel"]
-    }
-  }
-}
-```
+## Development
 
-**Footer Bar Packages (time-slider, geochart):**
+- **[Core Package Development](./core-packages.md)**: create a TypeScript package in the Rush monorepo (recommended).
+- **[JavaScript Package Development](./javascript-packages.md)**: create a vanilla JavaScript package (legacy).
 
-```json
-{
-  "footerBar": {
-    "tabs": {
-      "core": ["time-slider", "geochart"]
-    }
-  }
-}
-```
+## Related Documentation
 
-**Nav Bar Packages (drawer):**
-
-```json
-{
-  "navBar": ["drawer"]
-}
-```
-
-## 🛠️ Development
-
-### Quick Start
-
-**TypeScript Package (Recommended):**
-
-1. Create package structure in `packages/`
-2. Update `rush.json` with package entry
-3. Update `webpack.common.js` with bundle config
-4. Create plugin class extending `AppBarPlugin`, `FooterPlugin`, or `NavBarPlugin`
-5. Create React component using GeoView hooks
-6. Export package and register
-
-**JavaScript Package (Legacy):**
-
-1. Create IIFE-wrapped class
-2. Implement `onAdd()` and `onRemove()` lifecycle methods
-3. Export class via `window.geoviewPlugins`
-4. Load via `cgpv.api.plugin.addPlugin()`
-
-### Development Guides
-
-- **[Core Package Development](./core-packages.md)** - TypeScript, Rush.js, Webpack setup
-- **[JavaScript Package Development](./javascript-packages.md)** - Vanilla JS package creation (legacy)
-
-## 🔗 Related Documentation
-
-- **[Controllers API](app/events/controllers.md)** - Controllers for performing actions
-- **[Configuration Reference](app/config/configuration-reference.md)** - Package configuration options
-- **[API Reference](app/api/api.md)** - Core API methods
-- **[State Management](programming/using-store.md)** - Zustand store architecture
-
-## 📋 Quick Reference
-
-### Common Tasks
-
-| Task                      | Documentation                                                    |
-| ------------------------- | ---------------------------------------------------------------- |
-| Use a core package        | [Core Packages Reference](./geoview-core-packages.md)            |
-| Create TypeScript package | [Core Package Development](./core-packages.md)                   |
-| Create JavaScript package | [JavaScript Package Development](./javascript-packages.md)       |
-| Configure package         | [Configuration Reference](app/config/configuration-reference.md) |
+- **[Configuration Reference](app/config/configuration-reference.md#package-configuration)**: package configuration in the map schema
+- **[Controllers API](app/events/controllers.md)**: controllers for performing actions
+- **[API Reference](app/api/api.md)**: core API methods
+- **[State Management](programming/using-store.md)**: Zustand store architecture
 
 ---
 
