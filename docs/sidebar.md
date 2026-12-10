@@ -54,7 +54,7 @@
 - **Release Testing**
   - [Test Plan Overview](programming/release-testing/README.md)
   - [Automated Suite](programming/release-testing/00-automated-suite.md)
-  - [Automation Candidates](programming/release-testing/21-automation-candidates.md)
+  - [Automation Candidates](programming/release-testing/27-automation-candidates.md)
 
 - **Developer Documentation**
   - [Best Practices](programming/best-practices.md)
@@ -75,4 +75,4 @@
   - [Using AI Assistants](programming/using-ai.md)
 
 - **TypeDoc API**
-  - [TypeScript API Reference](../docs/typedoc/index.html ':ignore')
+  - [TypeScript API Reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/ ':ignore')

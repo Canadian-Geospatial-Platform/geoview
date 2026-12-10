@@ -101,7 +101,7 @@ Sources: [`projection.ts`](../../packages/geoview-core/src/geo/utils/projection.
 
 ## Measurement geometries and projection switches
 
-Public contract: [State Change Events](../../docs/app/api/map-viewer-api.md#state-change-events).
+Public contract: [Map State Events](../../docs/app/events/map-events.md#state-events).
 
 - Each owner reprojects its own geometry group: `DrawerController` handles `draw-group`, and `MapController.#reprojectMeasurements`
   handles `MEASURE_GROUP_KEY` (`geoview-measurement`, in `@/core/utils/constant`) from `#handleMapProjectionChanged`. It stops the active Measure

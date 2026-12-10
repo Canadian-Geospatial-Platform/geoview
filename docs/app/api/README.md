@@ -1,6 +1,6 @@
 # GeoView API Reference
 
-Complete API reference for interacting with GeoView maps and components.
+Guides for using the GeoView API. These pages focus on access patterns and common workflows; use the [TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/) for complete class, member, and method details.
 
 ## Core API
 

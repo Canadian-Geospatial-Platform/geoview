@@ -1,10 +1,10 @@
 # 08 — Layers Panel
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-08-layers.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-08-layers.html) — Map 1 (groups + uniqueValue/classBreaks layers, collapse/expand/visibility buttons, layers in footer bar), Map 2 (WMS + ESRI Image for settings tests), Maps 3–8 (layer type configs: Esri Dynamic groups, projections, Vector Tiles, WKB, Shapefile, GeoJSON Multi), Map 9 (all-layer zoom levels), Map 10 (WMS duplicate group names, #3521), Map 11 (Available/Hidden lists, grouped Airborne chart, four-layer custom time slider).
 >
-> **Add Layer tests**: Use the [Add Layers demo page](../../../packages/geoview-core/public/templates/demos/add-layers.html).
+> **Add Layer tests**: Use the [Add Layers demo page](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/templates/demos/add-layers.html).
 >
 > **Navigator configs** (for detailed/edge-case tests): `layers/all-layers.json`, `layers/esri-feature.json`, `layers/wms.json`, `layers/esri-image.json`, `demos/23b-initial-settings-states-controls.json`, `demos/24-configured-feature-labels.json`, `demos/07-layer-zoom-levels.json`, `demos/08-all-layer-zoom-levels.json`, `layers/esri-dynamic-group-of-groups.json`, `layers/esri-dynamic-projections.json`, `layers/vector-tile.json`, `layers/wkb.json`, `layers/shapefile.json`, `layers/geojson-multi.json`
 
@@ -65,7 +65,7 @@ The delete button uses a timer-based undo pattern — always visible, even for l
 
 ## Hidden Layers in Component Panels
 
-Config: [`configs/navigator/demos/08-hidden-layer-lists.json`](../../../packages/geoview-core/public/configs/navigator/demos/08-hidden-layer-lists.json), shared by **Map 11** in [the test page source](../../../packages/geoview-core/public/templates/release-testing/rt-08-layers.html).
+Config: [`configs/navigator/demos/08-hidden-layer-lists.json`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/configs/navigator/demos/08-hidden-layer-lists.json), shared by **Map 11** in [the test page source](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/templates/release-testing/rt-08-layers.html).
 
 This config retains the four-layer custom slider from `12-package-time-slider-custom.json` and the Airborne chart definition from `13-package-geochart.json`. The Airborne chart uses station fields `OBJECTID` and `Location_Emplacement`, the related table at service layer `3`, and the existing `CollectionStart_DebutPrelevement`, `Activity_Activite_mBqm3`, and `Radionuclide_Radionucleide` fields. Only its configured station path is nested under a new explicit group.
 

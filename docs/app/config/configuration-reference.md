@@ -22,7 +22,6 @@ Complete reference for GeoView configuration objects. This guide covers all conf
 - [Temporal Configuration](#temporal-configuration)
 - [Layer Types](#layer-types)
 - [Package Configuration](#package-configuration)
-- [Complete Examples](#complete-examples)
 
 ---
 
@@ -86,7 +85,7 @@ Object affected: 4326
 ### Validation Tips
 
 - Start with a minimal valid configuration and add properties incrementally
-- Use the [Sandbox](./sandbox.html) page to test configurations interactively
+- Use the [Configuration Sandbox](https://canadian-geospatial-platform.github.io/geoview/public/config-sandbox.html) page to test configurations interactively
 - Refer to this documentation for valid property values
 - Check the schema files in `packages/geoview-core/` for complete type definitions
 
@@ -125,7 +124,7 @@ interface TypeMapFeaturesInstance {
 
 ### Canonical Property Order
 
-When writing or editing map configuration JSON files, properties **must** follow the canonical order defined in [`schema-default-config.json`](../../../packages/geoview-core/schema-default-config.json). This order groups related properties logically — metadata first, then the map definition, then UI elements, then services and extensions — making configs easier to read, review, and diff.
+When writing or editing map configuration JSON files, properties **must** follow the canonical order defined in [`schema-default-config.json`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/schema-default-config.json). This order groups related properties logically — metadata first, then the map definition, then UI elements, then services and extensions — making configs easier to read, review, and diff.
 
 **Root-level property order:**
 
@@ -2251,121 +2250,7 @@ See [Time Dimension Architecture](../../programming/time-dimension.md) for metad
 
 ## Layer Types
 
-### WMS Layer
-
-```json
-{
-  "geoviewLayerId": "my-wms",
-  "geoviewLayerType": "ogcWms",
-  "geoviewLayerName": "WMS Layer",
-  "metadataAccessPath": "https://example.com/wms",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "layer-name",
-      "layerName": "Layer Name",
-      "initialSettings": {
-        "visible": true,
-        "states": { "opacity": 0.8 }
-      }
-    }
-  ]
-}
-```
-
----
-
-### ESRI Feature Service
-
-```json
-{
-  "geoviewLayerId": "esri-features",
-  "geoviewLayerType": "esriFeature",
-  "geoviewLayerName": "ESRI Features",
-  "metadataAccessPath": "https://example.com/FeatureServer/0",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "0",
-      "layerName": "Features",
-      "source": {
-        "featureInfo": {
-          "queryable": true,
-          "outfields": ["*"]
-        }
-      }
-    }
-  ]
-}
-```
-
----
-
-### GeoJSON Layer
-
-```json
-{
-  "geoviewLayerId": "geojson-data",
-  "geoviewLayerType": "GeoJSON",
-  "geoviewLayerName": "GeoJSON Layer",
-  "metadataAccessPath": "/data/features",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "polygons",
-      "layerName": "Features",
-      "layerStyle": {
-        "fillColor": "#FF0000",
-        "strokeColor": "#000000",
-        "strokeWidth": 2
-      }
-    }
-  ]
-}
-```
-
----
-
-### CSV Layer
-
-```json
-{
-  "geoviewLayerId": "csv-points",
-  "geoviewLayerType": "CSV",
-  "geoviewLayerName": "CSV Points",
-  "metadataAccessPath": "/data/",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "points",
-      "layerName": "Points",
-      "source": {
-        "format": "CSV",
-        "latitudeField": "latitude",
-        "longitudeField": "longitude"
-      }
-    }
-  ]
-}
-```
-
----
-
-### XYZ Tiles Layer
-
-```json
-{
-  "geoviewLayerId": "xyzTilesLYR2",
-  "geoviewLayerName": "GNOSIS_Blue_Marble",
-  "metadataAccessPath": "https://maps.gnosis.earth/ogcapi/collections/blueMarble/map/tiles/WebMercatorQuad",
-  "geoviewLayerType": "xyzTiles",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "blueMarble",
-      "layerName": "GNOSIS Blue Marble",
-      "source": {
-        "dataAccessPath": "https://maps.gnosis.earth/ogcapi/collections/blueMarble/map/tiles/WebMercatorQuad/{z}/{y}/{x}.jpg"
-      }
-    }
-  ]
-}
-```
+The supported `geoviewLayerType` values are listed under [geoviewLayerType](#geoviewlayertype-required). For service-specific behavior and layer examples, see the [Layer Types Reference](../layers/layers.md#layer-types-reference).
 
 ---
 
@@ -2387,132 +2272,6 @@ GeoView packages are enabled through the map configuration property shown below.
 | `time-slider`               | `footerBar.tabs.core` | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration)   |
 
 Configure these packages inline with [corePackagesConfig](#corepackagesconfig-optional). That section also explains when GeoView looks for a companion file instead.
-
-## Complete Examples
-
-### Complex WMS Configuration
-
-```json
-{
-  "geoviewLayerId": "weather-layers",
-  "geoviewLayerType": "ogcWms",
-  "geoviewLayerName": "Weather Data",
-  "metadataAccessPath": "https://example.com/wms",
-  "initialSettings": {
-    "visible": true,
-    "bounds": [-140, 40, -50, 83],
-    "states": {
-      "opacity": 0.7,
-      "queryable": true
-    }
-  },
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "temperature",
-      "layerName": "Temperature",
-      "initialSettings": {
-        "visible": true,
-        "minZoom": 0,
-        "maxZoom": 10
-      }
-    },
-    {
-      "layerId": "precipitation",
-      "layerName": "Precipitation",
-      "initialSettings": {
-        "visible": false
-      }
-    }
-  ]
-}
-```
-
----
-
-### Styled GeoJSON Layer
-
-```json
-{
-  "geoviewLayerId": "styled-features",
-  "geoviewLayerType": "GeoJSON",
-  "geoviewLayerName": "Styled Features",
-  "metadataAccessPath": "/data/features.geojson",
-  "initialSettings": {
-    "visible": true,
-    "states": {
-      "opacity": 0.8,
-      "queryable": true,
-      "hoverable": true
-    }
-  },
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "features",
-      "layerName": "Features",
-      "layerStyle": {
-        "styleType": "simple",
-        "fillColor": "#4CAF50",
-        "strokeColor": "#1B5E20",
-        "strokeWidth": 2
-      },
-      "source": {
-        "featureInfo": {
-          "queryable": true,
-          "nameField": "name",
-          "outfields": ["name", "description", "category"]
-        }
-      }
-    }
-  ]
-}
-```
-
----
-
-### Multi-Layer ESRI Service
-
-```json
-{
-  "geoviewLayerId": "esri-service",
-  "geoviewLayerType": "esriDynamic",
-  "geoviewLayerName": "ESRI Service",
-  "metadataAccessPath": "https://example.com/MapServer",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "group-1",
-      "layerName": "Administrative",
-      "listOfLayerEntryConfig": [
-        {
-          "layerId": "0",
-          "layerName": "Provinces",
-          "initialSettings": {
-            "minZoom": 0,
-            "maxZoom": 8
-          }
-        },
-        {
-          "layerId": "1",
-          "layerName": "Cities",
-          "initialSettings": {
-            "minZoom": 8,
-            "maxZoom": 18
-          }
-        }
-      ]
-    },
-    {
-      "layerId": "2",
-      "layerName": "Roads",
-      "initialSettings": {
-        "visible": false,
-        "minZoom": 10
-      }
-    }
-  ]
-}
-```
-
----
 
 ## Best Practices
 
