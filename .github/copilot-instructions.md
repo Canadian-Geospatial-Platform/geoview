@@ -5,7 +5,7 @@
 GeoView is a lightweight React+TypeScript geospatial viewer built on OpenLayers for the Canadian Geospatial Platform. This is a **Rush monorepo** with multiple packages under `packages/`:
 
 - **geoview-core**: Main package - the webpack starter/loader that provides APIs, layers, UI, and map rendering
-- **geoview-{aoi-panel,custom-legend,drawer,geochart,swiper,time-slider}**: Plugin packages that consume geoview-core APIs
+- **geoview-{about-panel,aoi-panel,custom-legend,drawer,filter-panel,geochart,stac-browser,swiper,time-slider}**: Plugin packages that consume geoview-core APIs. Package index and where each id is added: [Loading Packages](../docs/app/packages/README.md#loading-packages)
 - **geoview-test-suite**: Test engine package for creating and running tests
 
 **Key Architecture**: Plugins import and use geoview-core APIs. Core is the foundation; plugins extend functionality.

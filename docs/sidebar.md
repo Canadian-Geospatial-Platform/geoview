@@ -34,7 +34,8 @@
 
 - **Packages**
   - [Packages Overview](app/packages/README.md)
-  - [Creating Core Packages](app/packages/core-packages.md)
+  - [Loading Packages](app/packages/README.md#loading-packages)
+  - [Core Package Development](app/packages/core-packages.md)
   - [JavaScript Packages](app/packages/javascript-packages.md)
 
 - **Testing**
@@ -74,4 +75,4 @@
   - [Using AI Assistants](programming/using-ai.md)
 
 - **TypeDoc API**
-  - [TypeScript API Reference](../docs/typedoc/index.html ":ignore")
+  - [TypeScript API Reference](../docs/typedoc/index.html ':ignore')

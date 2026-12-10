@@ -6,13 +6,14 @@ behavior implemented in core controllers/stores, rather than duplicating shared 
 
 ## Shared integration
 
-| Topic                                                         | Canonical section                                                                                             |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Rush/webpack package registration                             | [Creating a core package](../../docs/app/packages/core-packages.md#creating-a-core-package)                   |
-| Plugin lifecycle and package development                      | [Creating the plugin entry point](../../docs/app/packages/core-packages.md#creating-the-plugin-entry-point)   |
-| Loading through app bar, footer bar, nav bar, or corePackages | [Loading Packages](../../docs/app/packages/README.md#loading-packages)                                         |
-| Component/controller/store ownership                          | [Controller relationships](../../docs/programming/controller-architecture.md#the-controller-paradigm)         |
-| UI wrappers, styles, and translation conventions              | [UI reference](ui-style-a11y-i18n.md#source-navigation-and-translation-workflow)                              |
+| Topic                                                         | Canonical section                                                                                           |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Rush/webpack package registration                             | [Creating a core package](../../docs/app/packages/core-packages.md#creating-a-core-package)                 |
+| Plugin lifecycle and package development                      | [Creating the plugin entry point](../../docs/app/packages/core-packages.md#creating-the-plugin-entry-point) |
+| Package dependencies, building, and testing                   | [Package Management](../../docs/app/packages/core-packages.md#package-management)                           |
+| Loading through app bar, footer bar, nav bar, or corePackages | [Loading Packages](../../docs/app/packages/README.md#loading-packages)                                      |
+| Component/controller/store ownership                          | [Controller relationships](../../docs/programming/controller-architecture.md#the-controller-paradigm)       |
+| UI wrappers, styles, and translation conventions              | [UI reference](ui-style-a11y-i18n.md#source-navigation-and-translation-workflow)                            |
 
 For a selected package, start with `packages/geoview-<name>/src/index.tsx`: inspect its plugin base,
 `schema()`, `defaultConfig()`, `defaultTranslations()`, and lifecycle overrides when present.
@@ -23,17 +24,17 @@ for automated tests rather than treating the test engine as a normal viewer plug
 
 ## Package-specific sections
 
-| Package       | Canonical section                                                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package       | Canonical section                                                                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Time slider   | [Time slider README](../../packages/geoview-time-slider/README.md), [Time dimension overrides](../../docs/programming/time-dimension.md#plugin-config-override) |
-| Geochart      | [Geochart README](../../packages/geoview-geochart/README.md)                                                                                            |
-| Swiper        | [Swiper README](../../packages/geoview-swiper/README.md)                                                                                                |
-| Drawer        | [Drawer README](../../packages/geoview-drawer/README.md)                                                                                                |
-| AOI panel     | [AOI panel README](../../packages/geoview-aoi-panel/README.md)                                                                                          |
-| Custom legend | [Custom legend README](../../packages/geoview-custom-legend/README.md)                                                                                  |
-| About panel   | [About panel README](../../packages/geoview-about-panel/README.md)                                                                                      |
-| Filter panel  | [Filter panel README](../../packages/geoview-filter-panel/README.md)                                                                                    |
-| STAC browser  | [STAC browser README](../../packages/geoview-stac-browser/README.md)                                                                                    |
+| Geochart      | [Geochart README](../../packages/geoview-geochart/README.md)                                                                                                    |
+| Swiper        | [Swiper README](../../packages/geoview-swiper/README.md)                                                                                                        |
+| Drawer        | [Drawer README](../../packages/geoview-drawer/README.md)                                                                                                        |
+| AOI panel     | [AOI panel README](../../packages/geoview-aoi-panel/README.md)                                                                                                  |
+| Custom legend | [Custom legend README](../../packages/geoview-custom-legend/README.md)                                                                                          |
+| About panel   | [About panel README](../../packages/geoview-about-panel/README.md)                                                                                              |
+| Filter panel  | [Filter panel README](../../packages/geoview-filter-panel/README.md)                                                                                            |
+| STAC browser  | [STAC browser README](../../packages/geoview-stac-browser/README.md)                                                                                            |
 
 For packages without a dedicated public section, inspect their entry point and record verified
 shared behavior in the appropriate public doc before adding a routing link here.
