@@ -1,6 +1,7 @@
 import type { PaletteMode } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import { alpha, darken, lighten } from '@mui/material/styles';
+
 import { defaultMapArtwork } from '@/ui/style/default';
 import type { IGeoViewMapArtwork } from '@/ui/style/types';
 
@@ -26,12 +27,13 @@ export interface SearchHighlightColors {
   current: SearchHighlightColor;
 }
 
-// Search highlights are their own role, independent of the warning colour.
+/** Default light-mode search-highlight colours, independent of the warning role. */
 const LIGHT_SEARCH_HIGHLIGHT: SearchHighlightColors = {
   match: { background: '#f7c499', text: '#000000' },
   current: { background: '#ed6c02', text: '#000000' },
 };
 
+/** Default dark-mode search-highlight colours, independent of the warning role. */
 const DARK_SEARCH_HIGHLIGHT: SearchHighlightColors = {
   match: { background: '#5d2b04', text: '#ffffff' },
   current: { background: '#9e4f0a', text: '#ffffff' },

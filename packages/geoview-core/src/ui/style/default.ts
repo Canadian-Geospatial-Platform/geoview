@@ -1,4 +1,5 @@
 import { lightBlue } from '@mui/material/colors';
+
 import type { IGeoViewColors, IGeoViewFontSizes, IGeoViewMapArtwork } from '@/ui/style/types';
 import { GeoViewColorClass } from '@/ui/style/types';
 

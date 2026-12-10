@@ -12,13 +12,13 @@ While the map layers are loading for the first time, a progress bar will be disp
 
 In the **Legend** or **Layers** panel, each layer displays a spinner icon on the left (in place of the standard layer icon) while it is loading. Once a layer is fully processed and rendered for the first time, the spinner will be replaced with the layer’s corresponding icon.
 
-- Every registered layer in the **layers** tab will turn grey when Geoview attempts to retrieve the metadata. The layer status will change to processing when the metadata has been read, and the box will turn green. When layer is ready, the box will turn white. A delete option will be added if the layer loads slowly.
+- While GeoView retrieves metadata for a registered layer, its row uses the selected theme's loading color. The same color appears during processing or loading, then disappears when the layer is ready. A delete option appears if loading takes too long.
 
 ## Layers reloading
 
 Any time the map is **panned** or **zoomed**, certain layers may re-enter a loading state. When this occurs:
 
-- In the **Layers** tab, each loading layer's box in the layer list (left section) will turn green with a progress bar at the bottom.
+- In the **Layers** tab, each loading layer's row in the layer list (left section) uses the selected theme's loading color and displays a progress bar at the bottom.
 - In the **Legend** tab, a progress bar will appear below the layer's group name and controls.
 - An additional progress bar will also be shown at the bottom of the map area, just above the Map Information Bar, as long as at least one layer is still loading.
 

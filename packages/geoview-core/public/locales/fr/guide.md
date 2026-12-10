@@ -12,13 +12,13 @@ Pendant le chargement initial des couches cartographiques, une barre de progress
 
 Dans le panneau **Légende** ou **Couches**, chaque couche affiche une icône de chargement (spinner) à gauche (à la place de l’icône de couche habituelle) tant qu’elle est en cours de traitement. Une fois la couche rendue correctement pour la première fois, le spinner est remplacé par l’icône correspondante.
 
-- Chaque couche enregistrée dans l'onglet **couches** deviendra grise lorsque Geoview tentera de récupérer les métadonnées. Le statut de la couche passera à « en cours de traitement » lorsque les métadonnées auront été lues, et la case deviendra verte. Lorsque la couche sera prête, la case deviendra blanche. Une option de suppression sera ajoutée si la couche se charge lentement.
+- Pendant que GeoView récupère les métadonnées d’une couche enregistrée, sa ligne utilise la couleur de chargement du thème sélectionné. Cette couleur reste affichée pendant le traitement ou le chargement, puis disparaît lorsque la couche est prête. Une option de suppression apparaît si le chargement dure trop longtemps.
 
 ## Rechargement des couches
 
 Chaque fois que la carte est **déplacée** ou **zoomée**, certaines couches peuvent repasser en état de chargement. Lorsque cela se produit :
 
-- Dans l'onglet **Couches**, l'encadré de chaque couche en cours de chargement dans la liste des couches (section de gauche) devient vert avec une barre de progression au bas.
+- Dans l’onglet **Couches**, la ligne de chaque couche en cours de chargement dans la liste des couches (section de gauche) utilise la couleur de chargement du thème sélectionné et affiche une barre de progression au bas de la ligne.
 - Dans l'onglet **Légende**, une barre de progression apparaît sous le nom du groupe de couches et les contrôles.
 - Une barre de progression supplémentaire s'affiche également au bas de la carte, juste au-dessus de la barre d'information, tant qu'au moins une couche est encore en cours de chargement.
 

@@ -1,5 +1,8 @@
 import { memo } from 'react';
+
 import { useTheme } from '@mui/material/styles';
+
+import { logger } from '@/core/utils/logger';
 import { getMapArtwork } from '@/ui/style/palette-extensions';
 
 /** Properties for the north arrow icon. */
@@ -19,6 +22,8 @@ interface NorthArrowIconProps {
  * @returns The north arrow SVG element
  */
 export const NorthArrowIcon = memo((props: NorthArrowIconProps): JSX.Element => {
+  logger.logTraceRender('components/north-arrow/north-arrow-icon');
+
   const { width, height } = props;
   const theme = useTheme();
   const { northArrow } = getMapArtwork(theme);
