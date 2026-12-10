@@ -204,9 +204,10 @@ interface TypeGeoviewLayerConfig {
   listOfLayerEntryConfig?: TypeLayerEntryConfig[];
 
   // Temporal settings
+  isTimeAware?: boolean; // Metadata-based Time Slider registration
   serviceDateFormat?: string; // Server date format
-  displayDateFormat?: string; // User-facing date format
-  displayDateFormatShort?: string; // Optional short display date format
+  displayDateFormat?: { en: string; fr: string }; // User-facing date formats
+  displayDateFormatShort?: { en: string; fr: string }; // Optional short display formats
   displayDateTimezone?: string; // Optional display timezone
 }
 ```
@@ -343,73 +344,15 @@ See [Layer Events](app/events/layer-events.md) for complete event reference.
 
 ## Temporal Layers
 
-GeoView supports layers with temporal data (time-enabled layers).
+Set date-related options on the root GeoView layer configuration:
 
-### Date Handling
+- `isTimeAware` controls whether metadata registers the layer with the Time Slider.
+- `serviceDateFormat`, `serviceDateFormatIdentify`, `serviceDateTimezone` and `serviceDateTemporalMode` describe the service's dates.
+- `displayDateFormat` and `displayDateFormatShort` set localized display formats.
 
-GeoView uses **ISO UTC format** internally for all dates:
+See [Temporal Configuration](../config/configuration-reference.md#temporal-configuration) for the layer properties and an example. A fixed date constraint belongs in the layer entry's `layerFilter`, as described in [Filtering Layers](#filtering-layers).
 
-- Numeric dates: Milliseconds since January 1, 1970 UTC
-- String dates: ISO 8601 format (e.g., `2023-10-29T12:00:00Z`)
-
-### Configuring Date Formats
-
-If your service uses a different date format:
-
-```typescript
-{
-  geoviewLayerId: 'temporalLayer',
-  geoviewLayerType: 'esriDynamic',
-
-  // Tell GeoView how the server formats dates
-  serviceDateFormat: 'MM/DD/YYYY HH:mm:ss-05:00',
-
-  // Tell GeoView how to display dates to users
-  displayDateFormat: 'YYYY-MM-DD[THH:mm:ssZ]'
-}
-```
-
-**Supported Formats:**
-
-- `YYYY-MM-DDTHH:MM:SS(timezone)`
-- `MM-DD-YYYYTHH:MM:SS(timezone)`
-- `DD-MM-YYYYTHH:MM:SS(timezone)`
-
-**Separators:**
-
-- Date separator: `-` or `/`
-- Date/time separator: `T` or ` ` (space)
-- Timezone: `Z`, `+HH:MM`, or `-HH:MM`
-
-**Truncating Dates:**
-
-Use square brackets to remove date/time components from display:
-
-```typescript
-// Show only date, hide time
-displayDateFormat: "YYYY-MM-DD[THH:MM:SSZ]";
-
-// Show only year
-displayDateFormat: "YYYY[-MM-DDTHH:MM:SSZ]";
-
-// Show month and year
-displayDateFormat: "MM-YYYY[THH:MM:SSZ]";
-```
-
-### Temporal Filtering
-
-Temporal layers can be filtered using the layer's built-in filter mechanisms. Layer filters are applied on layer entry configuration:
-
-```typescript
-// Set a layer filter in the configuration
-{
-  layerFilter: "dateField >= date '2023-01-01T00:00:00Z' AND dateField <= date '2023-12-31T23:59:59Z'";
-}
-```
-
-For runtime temporal changes, use the configured Time Slider or the layer's `setLayerFiltersTime()` operation with an expression supported by that layer. The layer implementation applies the corresponding service parameters or local filtering. See [Unified Layer Operations](#unified-layer-operations) for the execution boundary and [time-dimension.md](../../programming/time-dimension.md) for temporal behavior.
-
-`setLayerFiltersTime()` updates and applies only the temporal filter fragment while preserving the other active filters; no separate apply call is needed. Data-table and Filter package expressions belong in `setLayerFiltersData()` and `setLayerFiltersPanel()`, respectively. These programmatic setters do not automatically synchronize the corresponding UI controls.
+For range types, handle selection, playback and runtime temporal filtering, use [Time Dimension Architecture](../../programming/time-dimension.md). For interactive slider settings and examples, use the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration).
 
 ## Filtering Layers
 
