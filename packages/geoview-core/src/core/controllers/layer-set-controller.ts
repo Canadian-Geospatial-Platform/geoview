@@ -276,28 +276,25 @@ export class LayerSetController extends AbstractMapViewerController {
   /**
    * Switches the open panel to the details tab when a map click occurs.
    *
-   * If the current footer-bar tab is neither 'details' nor 'geochart', the footer bar
-   * switches to 'details'. When the footer does not host details, the app-bar details tab
-   * is opened instead. Only one details panel is activated so two focus traps never compete
+   * Opens app-bar Details when configured. Otherwise, if the footer hosts Details and its current
+   * tab is neither 'details' nor 'geochart', the footer bar switches to 'details'.
+   * Only one details panel is activated so two focus traps never compete
    * (which caused a focus-trap loop in crosshair/WCAG mode when details was in both bars).
    *
    * @param isFocusTrapped - Optional whether to trap focus in the app-bar details panel, defaults to true.
    * Pass false when no user interaction triggered the query (e.g. the configured initial click) so focus stays where it is.
    */
   openDetailsPanelOnMapClick(isFocusTrapped = true): void {
-    const hasFooterDetails = getStoreUIFooterBarComponents(this.getMapId()).includes('details');
-
-    // Prefer the footer details tab when both bars host details (matches useNavigateToTab behavior).
-    if (hasFooterDetails) {
+    // Config normalization removes duplicate footer tabs; prefer the app bar if both are ever present (shouldn't happen here).
+    if (getStoreUIAppBarComponents(this.getMapId()).includes('details')) {
+      this.getControllersRegistry().uiController.setActiveAppBarTab('details', true, isFocusTrapped);
+    } else if (getStoreUIFooterBarComponents(this.getMapId()).includes('details')) {
       // Show details panel as soon as there is a click on the map
       // If the current tab is not 'details' nor 'geochart', switch to details
       const activeFooterBarTab = getStoreUIActiveFooterBarTab(this.getMapId());
       if (activeFooterBarTab === undefined || !['details', 'geochart'].includes(activeFooterBarTab.tabId)) {
         this.getControllersRegistry().uiController.setActiveFooterBarTab('details');
       }
-    } else if (getStoreUIAppBarComponents(this.getMapId()).includes('details')) {
-      // Open details appbar tab only when the footer does not also host details.
-      this.getControllersRegistry().uiController.setActiveAppBarTab('details', true, isFocusTrapped);
     }
   }
 

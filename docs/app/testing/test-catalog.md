@@ -827,7 +827,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testDataTableSelectedTabAppBar`          | test | Test DataTable in app bar with selectedDataTableLayerPath                                                               |
 | `testNoFooterBarAppBarConfigHasDefaults`  | test | Test no footerBar or app bar config creates default tabs (layers, data-table) and (geolocator, legend, details, export) |
 | `testEmptyFooterBarAppBarTabsHasNoFooter` | test | Test footerBar with empty tabs array has no footer bar                                                                  |
-| `testDuplicatedPanelsRemovedFromFooter`   | test | Test duplicate panels are removed from the footer bar, kept in the app bar, and reported with one warning               |
+| `testDuplicatedPanelsRemovedFromFooter`   | test | Check duplicate panels are removed from footer components and reported in one warning                                  |
 | `testNoNavBarHasDefaults`                 | test | Test no navBar config value creates default navigation controls                                                         |
 | `testEmptyNavBarHasZoomRotate`            | test | Test navBar with empty array has only zoom and rotate                                                                   |
 | `testStaticMapBlocksInput`                | test | Test static map interaction ignores pan and zoom gestures                                                               |

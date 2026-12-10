@@ -47,8 +47,18 @@ export function useNavigateToTab(tabId: string, onNavigate?: (layerPath: string)
         return;
       }
 
-      // If there are 2 components with the same tab (app bar or footer), prefer footer
-      if (hasFooterTab) {
+      // Config normalization removes duplicate footer tabs; prefer the app bar if both are ever present.
+      if (hasAppBarTab) {
+        // Open appBar tab
+        uiController.setActiveAppBarTab(tabId, true, false);
+
+        setTimeout(() => {
+          // Execute callback if provided
+          if (onNavigate && layerPath) {
+            onNavigate(layerPath);
+          }
+        }, delay);
+      } else if (hasFooterTab) {
         // Open footer tab
         uiController.setActiveFooterBarTab(tabId);
         if (!isFooterOpen) uiController.setFooterBarIsOpen(true);
@@ -61,16 +71,6 @@ export function useNavigateToTab(tabId: string, onNavigate?: (layerPath: string)
 
           // Let selection scrolling finish first, then scroll the page like a footer-bar click
           DomHelper.scrollFooterIntoViewAfterResize(mapId);
-        }, delay);
-      } else if (hasAppBarTab) {
-        // Open appBar tab
-        uiController.setActiveAppBarTab(tabId, true, false);
-
-        setTimeout(() => {
-          // Execute callback if provided
-          if (onNavigate && layerPath) {
-            onNavigate(layerPath);
-          }
         }, delay);
       }
     },

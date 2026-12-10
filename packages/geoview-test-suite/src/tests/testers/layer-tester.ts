@@ -4283,20 +4283,20 @@ export class LayerTester extends GVAbstractTester {
         // Select nothing in Layers, then click the shortcut on this fixture's own legend row.
         this.getControllersRegistry().layerController.setSelectedLayerPath('');
         await this.openShortcutPanel(test, 'legend');
-        const containerType = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('legend') ? 'footerBar' : 'appBar';
+        const containerType = this.getMapViewer().mapFeaturesConfig.appBar?.tabs.core.includes('legend') ? 'appBar' : 'footerBar';
         const entry = await DomHelper.waitForLayerBoxInLegendPanel(mapId, layerPath, containerType, TestConstants.UI_STATE_TIMEOUT_MS);
         await GVAbstractTester.clickPanelShortcut(test, entry, 'legend-layers');
 
-        // Footer is preferred when Layers exists in both locations, matching the navigation hook.
-        const layersContainerType = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('layers') ? 'footerBar' : 'appBar';
+        // Config normalization removes duplicate footer tabs; use the app bar when it hosts Layers.
+        const layersContainerType = this.getMapViewer().mapFeaturesConfig.appBar?.tabs.core.includes('layers') ? 'appBar' : 'footerBar';
         await DomHelper.waitForTabSelected(mapId, 'layers', layersContainerType);
         await whenThisThen(() => getStoreLayerSelectedLayerPath(mapId) === layerPath, TestConstants.UI_STATE_TIMEOUT_MS);
         return layerPath;
       },
       (test, layerPath): void => {
         test.addStep('Verifying Layers opened and selected the Legend fixture...');
-        const footerHostsLayers = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs.core.includes('layers');
-        const active = footerHostsLayers ? getStoreUIActiveFooterBarTab(mapId) : getStoreUIActiveAppBarTab(mapId);
+        const appBarHostsLayers = this.getMapViewer().mapFeaturesConfig.appBar?.tabs.core.includes('layers');
+        const active = appBarHostsLayers ? getStoreUIActiveAppBarTab(mapId) : getStoreUIActiveFooterBarTab(mapId);
         Test.assertIsEqual(active.tabId, 'layers');
         Test.assertIsEqual(active.isOpen, true);
         Test.assertIsEqual(getStoreLayerSelectedLayerPath(mapId), layerPath);
@@ -4439,15 +4439,15 @@ export class LayerTester extends GVAbstractTester {
   }
 
   /**
-   * Resolves the configured panel location, preferring the footer.
+   * Resolves the configured panel location.
    *
    * @param tabId - The panel identifier
    * @returns The container hosting the panel
    */
   #getVisibilityPanelContainer(tabId: 'layers' | 'legend' | 'details' | 'data-table'): TypeContainerBox {
     const config = this.getMapViewer().mapFeaturesConfig;
-    if (config.footerBar?.tabs.core.includes(tabId)) return 'footerBar';
     if (config.appBar?.tabs.core.includes(tabId)) return 'appBar';
+    if (config.footerBar?.tabs.core.includes(tabId)) return 'footerBar';
     throw new TestError(`The '${tabId}' panel is required for cross-panel visibility testing`);
   }
 

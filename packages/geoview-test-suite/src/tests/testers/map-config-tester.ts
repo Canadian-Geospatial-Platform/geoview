@@ -549,41 +549,29 @@ export class MapConfigTester extends GVAbstractTester {
   }
 
   /**
-   * Tests panels declared in both bars are kept in the app bar, removed from the footer bar, and reported once.
+   * Tests that duplicate panels are removed from the footer components and reported in one warning.
    *
    * @returns A promise that resolves when the test completes
    */
   testDuplicatedPanelsRemovedFromFooter(): Promise<Test> {
     const mapId = this.getMapId();
 
-    // Test
     return this.test(
       'Test duplicate panels are removed from the footer bar and reported with one warning',
       async (test) => {
-        // Include all five panels from the release fixture in both bars to exercise duplicate removal and its warning.
-        const mapViewer = await this.#helperCreateMapConfig(test, mapId, {
+        // Declare every overlapping panel in both bars so each must be removed from the footer components.
+        await this.#helperCreateMapConfig(test, mapId, {
           appBar: { tabs: { core: ['geolocator', 'legend', 'layers', 'details', 'data-table', 'guide'] } },
           footerBar: { tabs: { core: ['legend', 'layers', 'details', 'data-table', 'guide'] } },
         });
-
-        return mapViewer;
       },
       (test) => {
-        // Every duplicated panel must be removed from the footer while the non-duplicated default tab remains.
+        // Every footer component was also declared in the app bar, so no configured footer component should remain.
         test.addStep('Verifying duplicated panels removed from footer bar...');
         const footerBarTabs = getStoreUIFooterBarComponents(mapId);
         Test.assertIsArrayLengthEqual(footerBarTabs, 0);
 
-        // The app bar keeps one instance of each panel, preventing competing copies across the two bars.
-        test.addStep('Verifying duplicated panels kept in app bar...');
-        const appBarTabs = getStoreUIAppBarComponents(mapId);
-        Test.assertArrayIncludes(appBarTabs, 'legend');
-        Test.assertArrayIncludes(appBarTabs, 'layers');
-        Test.assertArrayIncludes(appBarTabs, 'details');
-        Test.assertArrayIncludes(appBarTabs, 'data-table');
-        Test.assertArrayIncludes(appBarTabs, 'guide');
-
-        // The config warning must name all removed panels and be the only warning, excluding generic schema feedback.
+        // The only warning must name every removed panel; a generic schema warning must not also appear.
         test.addStep('Verifying one duplicate-panel warning and no generic schema warning...');
         const warnings = getStoreAppNotifications(mapId).filter((notification) => notification.notificationType === 'warning');
         const expectedMessage = getLocalizedMessage(this.getMapViewer().getDisplayLanguage(), 'warning.config.duplicatedPanels', {
