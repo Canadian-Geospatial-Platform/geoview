@@ -221,7 +221,7 @@ export function FooterBar(props: FooterBarProps): JSX.Element | null {
       const lastChild = tabsContainer.firstElementChild?.lastElementChild as HTMLElement | null;
       if (lastChild) {
         lastChild.style.overflow = !activeFooterBarTab.isOpen ? 'unset' : '';
-        lastChild.style.height = !activeFooterBarTab.isOpen ? '0px' : '';
+        lastChild.style.height = !activeFooterBarTab.isOpen ? '0' : '';
       }
       tabsContainerRef.current = tabsContainer;
     }

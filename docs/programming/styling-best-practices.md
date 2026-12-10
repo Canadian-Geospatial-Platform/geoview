@@ -228,7 +228,7 @@ margin: 0,
 margin: '0px',
 ```
 
-**Unitless zero for other CSS lengths.** For CSS length values outside the spacing properties covered above, prefer `0` over a zero with a unit (such as `'0px'`) when CSS permits it. This convention does not replace `theme.spacing(0)` for in-scope spacing declarations. Preserve units where they affect meaning or are required, such as `%` in `0%`.
+**Unitless zero for other CSS lengths.** For CSS length values outside the spacing properties covered above, prefer `0` over a zero with a unit (such as `'0px'`) when CSS permits it. This convention does not replace `theme.spacing(0)` for in-scope spacing declarations. Preserve units where they affect meaning or are required, such as `%` in `0%`. Lint warns on plain string values in style objects; template literals and DOM style assignments are not checked.
 
 - **Exception — inline `sx` props in JSX:** shorthand is acceptable there, but per [best-practices.md](./best-practices.md) inline styles should generally be minimized — prefer moving styles into a `*-style.ts` module using explicit `theme.spacing()` instead of reaching for inline `sx`.
 

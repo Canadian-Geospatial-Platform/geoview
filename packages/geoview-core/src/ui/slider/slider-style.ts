@@ -24,7 +24,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
         boxShadow: '0 2px 12px 0 rgba(0,0,0,0.4)',
       },
       '&:hover:not(.Mui-focusVisible)': {
-        boxShadow: `0px 0px 0px 8px ${'rgb(255 255 255 / 16%)'}`,
+        boxShadow: `0 0 0 8px ${'rgb(255 255 255 / 16%)'}`,
       },
       ...(!theme.focusVisible && {
         '&.Mui-focusVisible': getFocusIndicatorStyles(theme.palette.geoViewColor ?? defaultGeoViewColors),
@@ -41,7 +41,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
       },
     },
     '& .MuiSlider-thumb:hover:not(.Mui-focusVisible)': {
-      boxShadow: 'rgba(1, 0, 155, 0.7) 0px 0px 0px 3px !important',
+      boxShadow: 'rgba(1, 0, 155, 0.7) 0 0 0 3px !important',
     },
     '& .MuiSlider-valueLabel': {
       fontSize: theme.typography.caption.fontSize,

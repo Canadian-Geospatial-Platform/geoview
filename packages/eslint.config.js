@@ -130,6 +130,23 @@ const SPACING_RESTRICTIONS = [
   },
 ];
 
+// Zero lengths should be unitless ('0', '0 solid'). Not reported:
+// - spacing keys (they use theme.spacing(0))
+// - custom properties (--*)
+// - flex/flex-basis and line-height (a bare 0 means something else there)
+// - values with calc()/min()/max()/clamp() (unitless 0 is invalid there)
+// Not checked: template literals and DOM style assignments.
+const ZERO_LENGTH_VALUE = String.raw`/(^|\s|,|\()[+-]?(?:0|0\.0|\.0)(?:px|em|rem|ex|ch|vw|vh|vi|vb|vmin|vmax|(?:s|l|d)v(?:w|h|i|b|min|max)|pt|pc|cm|mm|in|q)($|\s|,|\)|!)/i`;
+const ZERO_LENGTH_MATH_FUNCTION = String.raw`/(?:^|[^a-z-])(?:calc|min|max|clamp)\s*\(/i`;
+const ZERO_LENGTH_EXCLUDED_KEYS = '/^(?:flex|flexBasis|flex-basis|lineHeight|line-height)$/';
+
+const ZERO_LENGTH_RESTRICTIONS = [
+  {
+    selector: `Property:not(:matches([key.name=${SPACING_KEY}], [key.value=${SPACING_KEY}], [key.name=/^--/], [key.value=/^--/], [key.name=${ZERO_LENGTH_EXCLUDED_KEYS}], [key.value=${ZERO_LENGTH_EXCLUDED_KEYS}])) > Literal.value[value=${ZERO_LENGTH_VALUE}]:not([value=${ZERO_LENGTH_MATH_FUNCTION}])`,
+    message: "Write zero lengths without a unit: use '0' (e.g. '0 solid'). Spacing properties use theme.spacing(0) instead.",
+  },
+];
+
 const NON_SPACING_SYNTAX_RESTRICTIONS = [
   {
     selector: ":matches(PropertyDefinition, MethodDefinition)[accessibility='private']",
@@ -399,7 +416,7 @@ const config = [
           patterns: RESTRICTED_IMPORT_PATTERNS,
         },
       ],
-      'no-restricted-syntax': [1, ...BASE_SYNTAX_RESTRICTIONS],
+      'no-restricted-syntax': [1, ...BASE_SYNTAX_RESTRICTIONS, ...ZERO_LENGTH_RESTRICTIONS],
 
       // Prettier rules
       'prettier/prettier': [
@@ -532,6 +549,7 @@ export default [
         1, // Match the existing restricted-syntax warning level.
         ...BASE_SYNTAX_RESTRICTIONS,
         ...TYPOGRAPHY_RESTRICTIONS,
+        ...ZERO_LENGTH_RESTRICTIONS,
       ],
     },
   },
@@ -539,21 +557,21 @@ export default [
     // Keep dom-helper's existing DOM-access allowance without disabling typography checks.
     basePath: PACKAGES_ROOT,
     files: ['geoview-core/src/core/utils/dom-helper.ts'],
-    rules: { 'no-restricted-syntax': [1, ...TYPOGRAPHY_RESTRICTIONS] },
+    rules: { 'no-restricted-syntax': [1, ...TYPOGRAPHY_RESTRICTIONS, ...ZERO_LENGTH_RESTRICTIONS] },
   },
   {
     // PDF/canvas export artwork has fixed dimensions independent of the viewer theme.
     basePath: PACKAGES_ROOT,
     files: ['geoview-core/src/core/components/export/layout-styles.ts'],
     rules: {
-      'no-restricted-syntax': [1, ...NON_SPACING_SYNTAX_RESTRICTIONS],
+      'no-restricted-syntax': [1, ...NON_SPACING_SYNTAX_RESTRICTIONS, ...ZERO_LENGTH_RESTRICTIONS],
     },
   },
   {
     basePath: PACKAGES_ROOT,
     files: ['geoview-core/src/core/components/export/utilities.ts'],
     rules: {
-      'no-restricted-syntax': [1, ...NON_SPACING_SYNTAX_RESTRICTIONS, ...TYPOGRAPHY_RESTRICTIONS],
+      'no-restricted-syntax': [1, ...NON_SPACING_SYNTAX_RESTRICTIONS, ...TYPOGRAPHY_RESTRICTIONS, ...ZERO_LENGTH_RESTRICTIONS],
     },
   },
 ];
