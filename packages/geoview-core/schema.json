@@ -117,15 +117,19 @@
       "additionalProperties": false,
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "Unique identifier of the custom tab. Can be used as footerBar.selectedTab."
         },
         "label": {
-          "type": "string"
+          "type": "string",
+          "description": "Label shown on the tab."
         },
         "contentHTML": {
-          "type": "string"
+          "type": "string",
+          "description": "HTML content rendered inside the tab panel."
         }
-      }
+      },
+      "required": ["id"]
     },
     "TypeFooterBarProps": {
       "type": "object",
@@ -136,7 +140,7 @@
           "type": "object",
           "properties": {
             "core": {
-              "description": "Default core tabs of footer bar to use. NOTE: config from packages for time-slider and geochart are in the same loaction as core config (<<core config name>>-<<package name>>.json).",
+              "description": "Footer tabs to load. Configure packages such as time-slider and geochart in corePackagesConfig. A companion file is only a fallback for a URL-loaded map with no inline entry for that package.",
               "type": "array",
               "items": {
                 "$ref": "#/definitions/TypeValidFooterBarTabsCoreProps"
@@ -160,8 +164,7 @@
         },
         "selectedTab": {
           "type": "string",
-          "enum": ["", "legend", "layers", "details", "data-table", "time-slider", "geochart", "guide"],
-          "description": "Footer tab to be selected at map load, it will expand the footer"
+          "description": "Footer tab to be selected at map load, it will expand the footer. Use a core tab id (legend, layers, details, data-table, time-slider, geochart, guide) or the id of a custom tab."
         },
         "selectedDataTableLayerPath": {
           "type": "string",
@@ -169,11 +172,11 @@
         },
         "selectedDetailsLayerPath": {
           "type": "string",
-          "description": "Layerpath of details tab layer to be selected at map load"
+          "description": "Selects a layer in Details without querying features. For results on load, also set map.viewSettings.initialClickCoordinate to a point on a queryable feature of that layer."
         },
         "selectedGeochartLayerPath": {
           "type": "string",
-          "description": "Layerpath of geochart tab layer to be selected at map load"
+          "description": "Selects a layer in GeoChart without querying features. To populate its chart on load, also set map.viewSettings.initialClickCoordinate to a point on a queryable feature of that layer."
         },
         "selectedLayersLayerPath": {
           "type": "string",
@@ -193,13 +196,11 @@
         "about-panel",
         "geolocator",
         "export",
-        "geochart",
         "details",
         "legend",
         "guide",
         "data-table",
         "layers",
-        "share",
         "aoi-panel",
         "custom-legend",
         "stac-browser",
@@ -215,7 +216,7 @@
           "description": "Available tabs - controls",
           "properties": {
             "core": {
-              "description": "Default core tabs of app-bar to use. NOTE: config from packages like geochart are in the same loaction as core config (<<core config name>>-<<package name>>.json).",
+              "description": "App bar tabs to load. Configure packages such as aoi-panel in corePackagesConfig. A companion file is only a fallback for a URL-loaded map with no inline entry for that package.",
               "type": "array",
               "items": {
                 "$ref": "#/definitions/TypeValidAppBarCoreProps"
@@ -232,7 +233,6 @@
           "enum": [
             "",
             "geolocator",
-            "geochart",
             "details",
             "legend",
             "guide",
@@ -240,7 +240,9 @@
             "layers",
             "aoi-panel",
             "custom-legend",
-            "about-panel"
+            "about-panel",
+            "stac-browser",
+            "filter-panel"
           ],
           "description": "App bar tab to be selected at map load, it will open the panel"
         },
@@ -250,7 +252,7 @@
         },
         "selectedDetailsLayerPath": {
           "type": "string",
-          "description": "Layerpath of details tab layer to be selected at map load"
+          "description": "Selects a layer in Details without querying features. For results on load, also set map.viewSettings.initialClickCoordinate to a point on a queryable feature of that layer."
         },
         "selectedLayersLayerPath": {
           "type": "string",
@@ -264,7 +266,7 @@
       "additionalProperties": false,
       "properties": {
         "hideOnZoom": {
-          "description": "Minimum zoom level to show overview map",
+          "description": "The overview map is shown only when the map zoom is greater than this value. 0 means always shown (it is still hidden on small map containers).",
           "type": "number",
           "minimum": 0,
           "maximum": 10,
@@ -294,7 +296,7 @@
       "enum": ["swiper", "test-suite"]
     },
     "TypeMapCorePackages": {
-      "description": "Core map packages to initialize on viewer load. The schema for those are on their own package. NOTE: config from packages are in the same loaction as core config (<<core config name>>-<<package name>>.json).",
+      "description": "Core package ids to load. Use corePackagesConfig for their settings. A companion file is only a fallback for a URL-loaded map with no inline entry for that package.",
       "additionalProperties": false,
       "type": "array",
       "uniqueItems": true,
@@ -308,7 +310,7 @@
       "type": "array",
       "uniqueItems": true,
       "default": [],
-      "description": "Core packages configuration (optional, can be in another file).",
+      "description": "Recommended place for core package settings. Each array entry is keyed by package id. Only if a package has no inline entry and the map configuration was loaded from a URL does the viewer try <map-config-name>-<package-id>.json beside the map configuration. If neither source supplies settings, the viewer uses the package defaults.",
       "minItems": 0
     },
     "TypeExternalPackagesProps": {
@@ -363,8 +365,8 @@
         },
         "metadataUrl": {
           "type": "string",
-          "description": "Service end point to access metadata of layers.",
-          "default": "https://open.canada.ca/data/en/dataset/"
+          "description": "Service end point to access metadata of layers. When empty, the layer metadata link is not shown.",
+          "default": ""
         },
         "utmZoneUrl": {
           "type": "string",
@@ -526,32 +528,37 @@
       }
     },
     "TypeZoomAndCenter": {
-      "description": "Initial zoom and center coordinates to set map view.",
+      "description": "Initial zoom and center coordinates to set map view, as [zoom, [longitude, latitude]]. The center is always in longitude/latitude, whatever the map projection.",
       "type": "array",
-      "prefixItems": [
+      "minItems": 2,
+      "maxItems": 2,
+      "items": [
         {
           "type": "number",
           "description": "Initial map zoom level. Zoom level are define by the basemap zoom levels. Levels between whole numbers are supported to fine tune initial view.",
           "minimum": 0,
-          "maximum": 28,
-          "default": 3.5
+          "maximum": 28
         },
-        [
-          {
-            "type": "number",
-            "description": "Initial longitude value for map center.",
-            "minimum": -160,
-            "maximum": 160,
-            "default": -90
-          },
-          {
-            "type": "number",
-            "description": "Initial latitude value for map center.",
-            "minimum": -80,
-            "maximum": 80,
-            "default": 60
-          }
-        ]
+        {
+          "type": "array",
+          "description": "Initial map center as [longitude, latitude].",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": [
+            {
+              "type": "number",
+              "description": "Initial longitude value for map center.",
+              "minimum": -180,
+              "maximum": 180
+            },
+            {
+              "type": "number",
+              "description": "Initial latitude value for map center.",
+              "minimum": -90,
+              "maximum": 90
+            }
+          ]
+        }
       ],
       "default": [4.5, [-90, 60]]
     },
@@ -611,8 +618,8 @@
           "maximum": 1,
           "default": 1
         },
-        "projection": {
-          "description": "The projection code of the coordinates.",
+        "projectionCode": {
+          "description": "The EPSG projection code of the coordinates, when they are not in longitude/latitude.",
           "type": "number",
           "default": 4326
         }
@@ -643,7 +650,7 @@
           "items": {
             "type": "number"
           },
-          "description": "The initial coordinate for the map click interaction. Called with [longitude, latitude] coordinates. Once the layers are loaded, the features at this coordinate are queried and the Details panel opens, unless appBar or footerBar sets selectedTab."
+          "description": "Queries features at [longitude, latitude] after the layers load. The Details panel opens unless appBar or footerBar sets selectedTab; selecting a tab does not skip the query."
         },
         "maxExtent": {
           "type": "array",
@@ -653,17 +660,17 @@
             "type": "number"
           },
           "default": [-150, -10, -30, 90],
-          "description": "The extent that constrains the view. Called with [minX, minY, maxX, maxY] extent coordinates."
+          "description": "The extent that constrains the view, as [minLongitude, minLatitude, maxLongitude, maxLatitude] in longitude/latitude whatever the map projection. The default depends on the projection (EPSG:3978 [-150, -10, -30, 90], EPSG:3857 [-180, -85.05112877980659, 180, 85.05112877980659]). Ignored for EPSG:3573, which uses the projection extent."
         },
         "minZoom": {
           "type": "integer",
-          "description": "The minimum zoom level used to determine the resolution constraint. If not set, will use default from basemap.",
+          "description": "The minimum zoom level used to determine the resolution constraint. If not set, 0 is used.",
           "minimum": 0,
           "maximum": 20
         },
         "maxZoom": {
           "type": "integer",
-          "description": "The maximum zoom level used to determine the resolution constraint. If not set, will use default from basemap.",
+          "description": "The maximum zoom level used to determine the resolution constraint. If not set, 20 is used.",
           "minimum": 0,
           "maximum": 20
         },

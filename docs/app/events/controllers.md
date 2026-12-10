@@ -340,7 +340,7 @@ if (swiperPlugin) {
 - **[MapViewer API](app/api/map-viewer-api.md)** — MapViewer methods
 - **[Layer API](app/api/layer-api.md)** — Layer management methods
 - **[API Reference](app/api/api.md)** — Main API entry points
-- **[Packages](app/packages/geoview-core-packages.md)** — Package development
+- **[Packages](app/packages/README.md)** — Package list and development guides
 
 ---
 

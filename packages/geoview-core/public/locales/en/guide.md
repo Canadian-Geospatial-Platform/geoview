@@ -268,7 +268,7 @@ Drawings can be saved and shared:
 - **Export** (**Shift+S**): Downloads all drawings as a GeoJSON file with embedded style properties
 - **Import** (**Shift+O**): Loads geometries from a GeoJSON file
 
-_Note: The Drawer package must be included in the map configuration to use these features. See the [Core Packages documentation](../../docs/app/packages/geoview-core-packages.md) for configuration details._
+_Note: The Drawer package must be included in the map configuration to use these features. See the [Drawer package documentation](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-drawer/README.md#configuration) for configuration details._
 
 =1!mapInformationBar=
 

@@ -20,8 +20,8 @@ The package id is `custom-legend`. See [Loading Packages](../../docs/app/package
 
 The package uses the first configuration it finds:
 
-1. The `custom-legend` entry of the map's `corePackagesConfig` array: `"corePackagesConfig": [{ "custom-legend": { ... } }]`.
-2. A `<map-config-name>-custom-legend.json` file next to the map configuration, when the map configuration is loaded from a URL (for example, `my-map-custom-legend.json` next to `my-map.json`).
+1. **Recommended:** Set `"corePackagesConfig": [{ "custom-legend": { ... } }]` in the map configuration.
+2. **File fallback:** Without a `custom-legend` entry, a map loaded with `data-config-url` checks for `<map-config-name>-custom-legend.json` beside the map configuration (for example, `my-map-custom-legend.json` beside `my-map.json`).
 3. The default configuration, [default-config-custom-legend.json](./default-config-custom-legend.json).
 
 The selected object replaces the default configuration; it is not merged with it, so always include `legendList`. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console; the package still uses the configuration. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.

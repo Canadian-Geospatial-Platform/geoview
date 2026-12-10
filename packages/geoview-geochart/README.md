@@ -24,8 +24,8 @@ The package id is `geochart`. See [Loading Packages](../../docs/app/packages/REA
 
 The package uses the first configuration it finds:
 
-1. The `geochart` entry of the map's `corePackagesConfig` array: `"corePackagesConfig": [{ "geochart": { ... } }]`.
-2. A `<map-config-name>-geochart.json` file next to the map configuration, when the map configuration is loaded from a URL (for example, `my-map-geochart.json` next to `my-map.json`).
+1. **Recommended:** Set `"corePackagesConfig": [{ "geochart": { ... } }]` in the map configuration.
+2. **File fallback:** Without a `geochart` entry, a map loaded with `data-config-url` checks for `<map-config-name>-geochart.json` beside the map configuration (for example, `my-map-geochart.json` beside `my-map.json`).
 3. The default configuration, [default-config-geochart.json](./default-config-geochart.json), which has no charts.
 
 The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
@@ -241,7 +241,7 @@ The chart data depends on the chart configuration:
 - The panel lists the layers that have a chart and are in their visible scale range. Layers hidden on the map are listed but disabled, and a selected layer is deselected when it is hidden.
 - After a map click with no selected layer, the first listed layer with features is selected.
 - In the Details panel, a chart button opens the chart of the feature's layer. It appears when the layer has a chart and the click returned features. It is hidden on small screens and in [keyboard navigation mode](../../docs/app/accessibility.md#keyboard-navigation-mode).
-- Set `footerBar.selectedGeochartLayerPath` in the map configuration to select a layer when the map loads. See [footerBar](../../docs/app/config/configuration-reference.md#footerbar-optional).
+- `footerBar.selectedGeochartLayerPath` selects a layer, not a feature. To populate its chart without a map click, also set `map.viewSettings.initialClickCoordinate` to a point on a queryable feature of that layer. See [footerBar](../../docs/app/config/configuration-reference.md#footerbar-optional).
 - A GeoCore layer whose metadata includes a chart configuration adds its chart when the layer is added, from the map configuration or from the Add Layer panel. Removing the layer removes its chart, and the Chart tab is hidden when no chart remains.
 - When a map configuration is created from the current map state, the `geochart` entry of `corePackagesConfig` is replaced with the current charts, and `footerBar.selectedGeochartLayerPath` receives the selected layer.
 

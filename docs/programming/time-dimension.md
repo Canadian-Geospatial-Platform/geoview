@@ -532,4 +532,4 @@ Config values take precedence over layer metadata for all `TimeDimension` proper
 - Filter field name (`field`)
 - Default position (`default`)
 
-See [configuration-reference.md](../app/config/configuration-reference.md#time-slider-package) for the full plugin config schema.
+See the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) for package configuration options.
