@@ -2,6 +2,8 @@
 
 This document explains how GeoView handles temporal data from OGC (WMS) and ESRI services, how time dimensions are parsed into a unified internal model, and how the time slider UI is configured from that model.
 
+This is the reference for temporal behavior. For settings and examples, use [layer-level Temporal Configuration](../app/config/configuration-reference.md#temporal-configuration) or the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration).
+
 ## Table of Contents
 
 - [Service Standards](#service-standards)
@@ -9,11 +11,14 @@ This document explains how GeoView handles temporal data from OGC (WMS) and ESRI
   - [ESRI Time Dimension](#esri-time-dimension)
   - [Comparison Table](#comparison-table)
 - [Internal Model](#internal-model)
+  - [Date Representation](#date-representation)
   - [TimeDimension Type](#timedimension-type)
   - [RangeItems Type](#rangeitems-type)
 - [Range Types](#range-types)
   - [Discrete Range](#discrete-range)
   - [Absolute Range](#absolute-range)
+  - [OGC `current` Keyword](#ogc-current-keyword)
+  - [Grouped WMS Dimensions](#grouped-wms-dimensions)
   - [Relative Range](#relative-range)
   - [Detection Logic](#detection-logic)
 - [Data Flow Pipeline](#data-flow-pipeline)
@@ -23,14 +28,16 @@ This document explains how GeoView handles temporal data from OGC (WMS) and ESRI
 - [Slider Handle Modes](#slider-handle-modes)
   - [Single Handle vs Dual Handle](#single-handle-vs-dual-handle)
   - [Handle Resolution Priority](#handle-resolution-priority)
-  - [Default Values](#default-values)
+  - [Default Values and Handle Count](#default-values-and-handle-count)
 - [Filter Generation](#filter-generation)
   - [WMS TIME Parameter](#wms-time-parameter)
   - [ESRI Image](#esri-image)
-  - [ESRI Dynamic / Vector](#esri-dynamic--vector)
+  - [ESRI Dynamic](#esri-dynamic)
+  - [Vector and Data Table](#vector-and-data-table)
 - [Nearest Values Modes](#nearest-values-modes)
   - [Discrete Mode](#discrete-mode)
   - [Continuous Mode](#continuous-mode)
+- [Playback and Labels](#playback-and-labels)
 - [Plugin Config Override](#plugin-config-override)
 
 ---
@@ -134,6 +141,12 @@ ESRI services (MapServer, ImageServer, FeatureServer) expose temporal metadata v
 
 ## Internal Model
 
+### Date Representation
+
+Time-dimension ranges and defaults use ISO 8601 date strings, such as `2023-10-29T12:00:00Z`. Slider positions use milliseconds since January 1, 1970 UTC. Service date formats describe how endpoint values are parsed; display formats describe how those dates are labelled for users.
+
+Use the layer's [date-format settings](../app/config/configuration-reference.md#temporal-configuration) for service parsing and general display, or the Time Slider README's per-slider overrides.
+
 ### TimeDimension Type
 
 Both OGC and ESRI metadata are normalized into a single `TimeDimension` type defined in `date-mgt.ts`:
@@ -144,7 +157,7 @@ type TimeDimension = {
   default: string[]; // Default value(s) — 1 element (single) or 2 (range)
   unitSymbol?: string; // Unit symbol (e.g. "ISO8601")
   rangeItems: RangeItems; // Parsed range data
-  nearestValues: "discrete" | "continuous"; // Slider snap behavior
+  nearestValues: 'discrete' | 'continuous'; // Slider snap behavior
   singleHandle: boolean; // Single or dual handle mode
   displayDateFormat?: TypeDisplayDateFormat;
   displayDateFormatShort?: TypeDisplayDateFormat;
@@ -220,6 +233,8 @@ Standalone `current` values are resolved once during metadata parsing using the 
 
 For supported QGIS-style parent dimensions, a child layer can inherit the parent range and display metadata. The first direct sibling is registered as the main time-slider layer and the remaining direct siblings are added as filter targets. This synchronization applies to direct siblings; it does not imply recursive synchronization across arbitrary nested groups.
 
+When the parent dimension has no default, GeoView supplies its first range value as the default, producing a single-handle selection.
+
 ### Relative Range
 
 **Format:** `start/end` or `start/duration` — two slash-separated segments.
@@ -269,7 +284,7 @@ WMS GetCapabilities
     → createRangeOGC(dimensionObject.values)
       → Detects range type (discrete/relative/absolute)
       → Returns RangeItems { type, range[] }
-    → Builds TimeDimension { singleHandle: false, nearestValues, default, ... }
+    → Builds TimeDimension { singleHandle: default.length === 1, nearestValues, default, ... }
   → layerConfig.setTimeDimension(timeDimension)
 ```
 
@@ -337,10 +352,10 @@ ESRI Service JSON
 
 ### Single Handle vs Dual Handle
 
-| Mode              | Handles | Default Values          | Filter Output                 | UI                        |
-| ----------------- | ------- | ----------------------- | ----------------------------- | ------------------------- |
-| **Single handle** | 1       | `[lastDate]`            | Single point or narrow window | One thumb, no lock button |
-| **Dual handle**   | 2       | `[firstDate, lastDate]` | Date range between two values | Two thumbs, lock button   |
+| Mode              | Handles | Fallback Values (no default) | Filter Output                 | UI                        |
+| ----------------- | ------- | ---------------------------- | ----------------------------- | ------------------------- |
+| **Single handle** | 1       | `[lastDate]`                 | Single point or narrow window | One thumb, no lock button |
+| **Dual handle**   | 2       | `[firstDate, lastDate]`      | Date range between two values | Two thumbs, lock button   |
 
 The MUI `<Slider>` component automatically shows the correct number of thumbs based on whether `value` is a single-element or two-element array.
 
@@ -359,11 +374,13 @@ const singleHandle =
 2. **Layer metadata** (`TimeDimension.singleHandle`) — Set during metadata parsing
 3. **Default** — `false` (dual handle)
 
-Both OGC and ESRI default to `singleHandle: false` (dual handle). ESRI has no metadata that distinguishes single vs dual. OGC WMS provides two indirect signals: `default` and `multipleValues`.
+ESRI defaults to `singleHandle: false` (dual handle). OGC WMS derives the mode from `default` and `multipleValues`, as described below.
 
 ### Default Values and Handle Count
 
 **The number of slider thumbs is driven by the `default` array length**, not by `singleHandle` alone. The MUI `<Slider>` component renders one thumb when `value` is a single-element array and two thumbs when it is a two-element array.
+
+The slider uses a non-empty configured `default` array first, then the metadata default. Only when neither supplies dates does `singleHandle` choose `[lastDate]` or `[firstDate, lastDate]`. When overriding the handle mode, set both `singleHandle` and a matching one- or two-date `default` array; changing the flag alone does not replace metadata defaults.
 
 For **OGC WMS**, two attributes on `<Dimension>` act as signals:
 
@@ -421,14 +438,18 @@ For **ESRI**, `default` is always `[range[0], range[last]]` (2 elements, dual ha
 
 ## Filter Generation
 
+Changing the Time Slider updates the layer's temporal filter fragment, preserving other active filters. For programmatic changes, use `setLayerFiltersTime()` with a supported expression; it applies the filter without a separate apply call but does not synchronize slider controls. See [Layer Filter Architecture](./layer-filters.md#map-rendering) for filter composition and the runtime setter contract.
+
 `TimeSliderController.#generateFilterString()` stores service-neutral SQL-like predicates for every layer type:
 
 ```
-Single instant:       field = 'YYYY-MM-DDTHH:mm:ssZ'
-Range:                field >= 'start' and field <= 'end'
-Single (discrete):    field >= 'start' and field < 'nextStep'
-Single (continuous):  field >= 'start' and field < 'start+step'
+Single (WMS/Image):         field = 'YYYY-MM-DDTHH:mm:ssZ'
+Range (all layer types):    field >= 'start' and field <= 'end'
+Single discrete (others):  field >= 'start' and field < 'nextStep'
+Single continuous (others): field >= 'start' and field < 'start+step'
 ```
+
+At the last discrete value there is no next step, so the predicate is `field >= 'start'`. A continuous single-handle selection without an estimated step uses equality. Turning filtering off clears the temporal fragment, not the layer's other filters.
 
 The canonical predicate can be reused for client-side filtering and is converted to service-specific syntax only when an endpoint request is built.
 
@@ -467,9 +488,11 @@ estimated via `guessEstimatedStep()`.
 
 ## Nearest Values Modes
 
+The slider reads `nearestValues`, not `rangeItems.type`, to choose its interaction mode. Metadata parsing derives this setting from the range type: discrete and absolute ranges become `discrete`, while relative ranges become `continuous`. A package override can select a different mode without changing the range shape. The OGC service's `nearestValue` attribute is not the slider's `nearestValues` setting.
+
 ### Discrete Mode
 
-Set when `RangeItems.type` is `'discrete'` (from discrete or absolute range parsing).
+Selected by `nearestValues: 'discrete'`. Use it for fixed dates, such as census years or imagery acquisition dates.
 
 - Slider snaps to predefined positions only
 - Each position maps to an entry in the `range` array
@@ -478,58 +501,37 @@ Set when `RangeItems.type` is `'discrete'` (from discrete or absolute range pars
 
 ### Continuous Mode
 
-Set when `RangeItems.type` is `'relative'`.
+Selected by `nearestValues: 'continuous'`. Use it for dense temporal coverage where users select a window rather than a listed observation.
 
-- Slider allows free movement between `min` and `max`
-- Step selector is visible — controls the filter window size
-- Step is estimated from the total range span via `guessEstimatedStep()`:
+- Selection is not restricted to the dates listed in `range`; the first and last dates define the limits.
+- The step selector is visible. A selected calendar unit controls snapping and single-handle playback; it does not change the range's metadata type.
+- The initial calendar unit comes from a recognized metadata interval (`PT1H`, `P1D`, `P1W`, `P1M` or `P1Y`), otherwise from `guessEstimatedStepUnit()`. Longer ranges take precedence:
 
-| Total Range | Estimated Step |
-| ----------- | -------------- |
-| > 2 months  | 1 day          |
-| > 2 years   | 1 month        |
-| > 10 years  | 1 year         |
+| Total Range             | Estimated Calendar Unit |
+| ----------------------- | ----------------------- |
+| > 10 years (3,650 days) | year                    |
+| > 2 years (730 days)    | month                   |
+| > 60 days               | day                     |
+| 60 days or less         | none                    |
 
-- `TypeTimeSliderValues.discreteValues = false`
+`TypeTimeSliderValues.discreteValues` is `false`. Numeric filter-window estimation uses `guessEstimatedStep()` (one day, 30 days or 365 days at the same thresholds); it is separate from calendar-based playback.
+
+---
+
+## Playback and Labels
+
+Single-handle playback moves through the listed dates in discrete mode. In continuous mode it advances by the selected calendar unit, or by a numeric interval when no unit is selected. It wraps at the range limits.
+
+Dual-handle playback moves the selected window. Locking keeps the start handle fixed so the range grows; reverse playback locks the end handle instead. Reset restores the initial values, not necessarily the full available range.
+
+Discrete sliders show a labelled mark for every range value. Continuous single-handle sliders also show every value when the range has at least four entries; other continuous sliders use a small set of marks. For long labels, configure a shorter display format in the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#properties).
 
 ---
 
 ## Plugin Config Override
 
-The time slider plugin config (`corePackagesConfig → time-slider`) can override any metadata-derived value:
+When the Time Slider package is loaded, layers with a valid metadata time dimension are registered automatically unless `isTimeAware` is `false`. A layer explicitly listed in the package's sliders is considered regardless of that flag, but still needs a usable configured or metadata range. Setting `isTimeAware: true` alone does not create time metadata.
 
-```json
-{
-  "time-slider": {
-    "sliders": [
-      {
-        "layerPaths": ["myLayer/0"],
-        "timeDimension": {
-          "singleHandle": true,
-          "nearestValues": "discrete",
-          "field": "custom_date_field",
-          "default": ["2020-01-01T00:00:00Z"],
-          "rangeItems": {
-            "type": "discrete",
-            "range": [
-              "2020-01-01T00:00:00Z",
-              "2021-01-01T00:00:00Z",
-              "2022-01-01T00:00:00Z"
-            ]
-          }
-        }
-      }
-    ]
-  }
-}
-```
+Per-slider time-dimension settings overlay the metadata-derived model. The configured range replaces the metadata range; handle mode, nearest-values mode and defaults follow the resolution rules above. The main layer uses the configured filter field when supplied. Linked layers use their corresponding `fields` entry when supplied, otherwise their metadata field; the shared field override is accepted when no metadata field exists or it names an outfield on that layer.
 
-Config values take precedence over layer metadata for all `TimeDimension` properties. This allows overriding:
-
-- Handle mode (`singleHandle`)
-- Snap behavior (`nearestValues`)
-- Available dates (`rangeItems.range`)
-- Filter field name (`field`)
-- Default position (`default`)
-
-See the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) for package configuration options.
+The [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) owns the configuration properties, defaults and examples, including how to supply a dimension for a layer without time metadata. [Layer-level settings](../app/config/configuration-reference.md#temporal-configuration) remain separate from these per-slider overrides.
