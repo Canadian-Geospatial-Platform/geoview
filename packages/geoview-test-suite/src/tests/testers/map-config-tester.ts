@@ -549,27 +549,53 @@ export class MapConfigTester extends GVAbstractTester {
   }
 
   /**
-   * Tests panels declared in both bars are kept in the app bar, removed from the footer bar, and reported once.
+   * Tests duplicate panel normalization, its warning, and navigation to the retained app-bar panels.
    *
    * @returns A promise that resolves when the test completes
    */
-  testDuplicatedPanelsRemovedFromFooter(): Promise<Test> {
+  testDuplicatedPanelsRemovedFromFooter(): Promise<Test<DuplicatePanelNavigationResult>> {
     const mapId = this.getMapId();
+    let restorePanels: (() => Promise<void>) | undefined;
+    let initialLayer = '';
 
     // Test
     return this.test(
       'Test duplicate panels are removed from the footer bar and reported with one warning',
-      async (test) => {
+      async (test): Promise<DuplicatePanelNavigationResult> => {
         // Include all five panels from the release fixture in both bars to exercise duplicate removal and its warning.
-        const mapViewer = await this.#helperCreateMapConfig(test, mapId, {
+        await this.#helperCreateMapConfig(test, mapId, {
           appBar: { tabs: { core: ['geolocator', 'legend', 'layers', 'details', 'data-table', 'guide'] } },
           footerBar: { tabs: { core: ['legend', 'layers', 'details', 'data-table', 'guide'] } },
         });
 
-        return mapViewer;
+        // Preserve the replacement viewer's state, then exercise the real Legend-to-Layers shortcut.
+        restorePanels = this.preserveShortcutPanelState();
+        initialLayer = getStoreLayerSelectedLayerPath(mapId) ?? '';
+        const layerPath = 'geojsonLYR5/polygons.json';
+        this.getControllersRegistry().layerController.setSelectedLayerPath('');
+        await this.openShortcutPanel(test, 'legend');
+        const entry = await DomHelper.waitForLayerBoxInLegendPanel(mapId, layerPath, 'appBar', TestConstants.UI_STATE_TIMEOUT_MS);
+        const footerBefore = { ...getStoreUIActiveFooterBarTab(mapId) };
+        await GVAbstractTester.clickPanelShortcut(test, entry, 'legend-layers');
+        await DomHelper.waitForTabSelected(mapId, 'layers', 'appBar');
+        await whenThisThen(() => getStoreLayerSelectedLayerPath(mapId) === layerPath, TestConstants.UI_STATE_TIMEOUT_MS);
+        const layersTab = { ...getStoreUIActiveAppBarTab(mapId) };
+        const selectedLayer = getStoreLayerSelectedLayerPath(mapId);
+
+        // A map-click Details request must likewise open the retained app-bar instance without changing the footer.
+        this.getControllersRegistry().layerSetController.openDetailsPanelOnMapClick(false);
+        await DomHelper.waitForTabSelected(mapId, 'details', 'appBar');
+        return {
+          layerPath,
+          selectedLayer,
+          layersTab,
+          detailsTab: { ...getStoreUIActiveAppBarTab(mapId) },
+          footerBefore,
+          footerAfter: { ...getStoreUIActiveFooterBarTab(mapId) },
+        };
       },
-      (test) => {
-        // Every duplicated panel must be removed from the footer while the non-duplicated default tab remains.
+      (test, result) => {
+        // Every duplicated panel must be removed from the footer.
         test.addStep('Verifying duplicated panels removed from footer bar...');
         const footerBarTabs = getStoreUIFooterBarComponents(mapId);
         Test.assertIsArrayLengthEqual(footerBarTabs, 0);
@@ -591,6 +617,22 @@ export class MapConfigTester extends GVAbstractTester {
         });
         Test.assertIsArrayLengthEqual(warnings, 1);
         Test.assertIsEqual(warnings[0].message, expectedMessage);
+
+        // Navigation must use the retained app-bar panels and leave the footer selection untouched.
+        test.addStep('Verifying shortcut and map-click navigation use the app bar...');
+        Test.assertIsEqual(result.layersTab.tabId, 'layers');
+        Test.assertIsEqual(result.layersTab.isOpen, true);
+        Test.assertIsEqual(result.selectedLayer, result.layerPath);
+        Test.assertIsEqual(result.detailsTab.tabId, 'details');
+        Test.assertIsEqual(result.detailsTab.isOpen, true);
+        Test.assertIsEqual(JSON.stringify(result.footerAfter), JSON.stringify(result.footerBefore));
+      },
+      async (): Promise<void> => {
+        // Restore the replacement viewer's selection and panels even if navigation fails.
+        if (restorePanels) {
+          this.getControllersRegistry().layerController.setSelectedLayerPath(initialLayer);
+          await restorePanels();
+        }
       }
     );
   }
@@ -3595,6 +3637,16 @@ export class MapConfigTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Navigation observations after duplicate panel configuration is normalized. */
+type DuplicatePanelNavigationResult = {
+  layerPath: string;
+  selectedLayer: string | undefined;
+  layersTab: ReturnType<typeof getStoreUIActiveAppBarTab>;
+  detailsTab: ReturnType<typeof getStoreUIActiveAppBarTab>;
+  footerBefore: ReturnType<typeof getStoreUIActiveFooterBarTab>;
+  footerAfter: ReturnType<typeof getStoreUIActiveFooterBarTab>;
+};
 
 /** Rotation configuration observations before and after reprojection. */
 type RotationConfigResult = {

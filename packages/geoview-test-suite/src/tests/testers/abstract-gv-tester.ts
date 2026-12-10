@@ -2109,7 +2109,7 @@ export abstract class GVAbstractTester extends AbstractTester {
   }
 
   /**
-   * Opens a shortcut's source panel, preferring its footer instance like cross-panel navigation.
+   * Opens a shortcut's source panel in its configured navigation bar.
    *
    * @param test - The test recording navigation steps
    * @param tabId - The source panel identifier
@@ -2122,14 +2122,14 @@ export abstract class GVAbstractTester extends AbstractTester {
 
     // Shortcut icons are intentionally hidden in keyboard-trap mode.
     uiController.setActiveTrapGeoView(false);
-    if (config.footerBar?.tabs.core.includes(tabId)) {
+    if (config.appBar?.tabs.core.includes(tabId)) {
+      await this.toggleAppbarTab(test, tabId, true);
+      const panel = DomHelper.getAppBarPanel(mapId, tabId);
+      if (panel) return panel;
+    } else if (config.footerBar?.tabs.core.includes(tabId)) {
       await this.toggleFooterbarTab(test, tabId, true);
       await DomHelper.waitForReactIdle();
       const panel = DomHelper.getGVElementById(mapId, `panel-${tabId}`);
-      if (panel) return panel;
-    } else if (config.appBar?.tabs.core.includes(tabId)) {
-      await this.toggleAppbarTab(test, tabId, true);
-      const panel = DomHelper.getAppBarPanel(mapId, tabId);
       if (panel) return panel;
     }
     throw new Error(`The ${tabId} source panel is not available for the shortcut test`);

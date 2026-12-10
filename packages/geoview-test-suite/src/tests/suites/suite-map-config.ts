@@ -53,7 +53,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
       one pixel with collapsed footer chrome<br/>
       <b>Details</b> — Query Ontario, hide and restore its layer, toggle the Alberta legend class, and zoom to a feature<br/>
       <b>Footer and app bar</b> — Preselect Data Table in each bar, resolve a GeoCore UUID to its first selected layer,
-      check loaded table data, default and empty tab lists, and duplicate-panel removal with one warning<br/>
+      check loaded table data, default and empty tab lists, duplicate-panel removal with one warning, and app-bar shortcut and Details navigation<br/>
       <b>Navigation and initial view</b> — Compare omitted nav-bar defaults with an empty controls array. In static mode,
       verify inactive interactions, no zoom buttons or click marker, and unchanged center/resolution after gestures.
       Fit and center the initial extent on configured layer IDs; check Ottawa and Toronto point markers<br/>

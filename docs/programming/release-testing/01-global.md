@@ -85,9 +85,7 @@ The geolocator is an app bar tab providing place-name search with geocoding.
 The Map Functions suite exercises these scenarios against the configured live service. Postal coverage uses
 lowercase/spaced `H2X 1Y4`, checks the shared normalization output, and verifies Montréal results; the service
 currently returns no matches for the example `K1A 0B1`. Address and NTS searches verify `24 Sussex Drive`
-and mapsheet `031G05 OTTAWA` respectively; their results depend on the live service. The mapsheet test passed
-in English, but French browser runs returned empty results during validation despite a successful direct
-French service response. Empty-result coverage remains a strict assertion:
+and mapsheet `031G05 OTTAWA` respectively; their results depend on the live service. Empty-result coverage remains a strict assertion:
 the live service returned unrelated matches for the gibberish query during validation, so that test failed
 and its suite call is temporarily disabled.
 Result tab order, Tab/Shift+Tab handling, and Enter activation are automated. Proving that no request
