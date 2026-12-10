@@ -6,13 +6,11 @@ import { useTheme } from '@mui/material/styles';
 import type { DialogProps, SxProps } from '@mui/material';
 import { Box, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 
-import { animated } from '@react-spring/web';
 import { UseHtmlToReact } from '@/core/components/common/hooks/use-html-to-react';
 
 import { IconButton } from '@/ui/icon-button/icon-button';
 import { CloseIcon } from '@/ui/icons';
 import { getSxClasses } from '@/ui/modal/modal-style';
-import { useFadeIn } from '@/core/utils/useSpringAnimations';
 import { logger } from '@/core/utils/logger';
 
 /**
@@ -124,8 +122,8 @@ export interface ModalActionsType {
  * Material-UI Dialog-based Modal component with header, content, and footer sections.
  *
  * Wraps Material-UI's Dialog to provide enhanced modal dialog with configurable
- * header (title + actions), content area, and footer (actions). Supports fade
- * animation, custom closing behavior, and flexible content rendering (HTML strings
+ * header (title + actions), content area, and footer (actions). Retains the MUI
+ * Dialog's default Fade transition, custom closing behavior, and flexible content rendering (HTML strings
  * or JSX). All Material-UI Dialog props are supported and passed through directly.
  *
  * @param props - Modal configuration (see DialogPropsExtend interface)
@@ -204,8 +202,6 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
   const { t } = useTranslation();
   const theme = useTheme();
   const sxClasses = useMemo(() => getSxClasses(theme, width, height), [theme, width, height]);
-  const fadeInAnimation = useFadeIn();
-  const AnimatedDialog = animated(Dialog);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -229,13 +225,11 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
    * @returns JSX for the newly created / updated modal
    */
   const createdModal = (modal: TypeModalProps): JSX.Element => {
-    // eslint-disable-next-line react/no-unstable-nested-components
-    const CustomDialog = (): JSX.Element => (
-      <AnimatedDialog
+    return (
+      <Dialog
         open={open}
         onClose={modal.close}
         container={container}
-        style={fadeInAnimation}
         sx={
           [
             sxClasses.dialog,
@@ -301,10 +295,8 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
             }) || null}
           </DialogActions>
         ) : null}
-      </AnimatedDialog>
+      </Dialog>
     );
-
-    return <CustomDialog />;
   };
 
   return (

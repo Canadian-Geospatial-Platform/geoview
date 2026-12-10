@@ -3,8 +3,6 @@ import { forwardRef, useMemo } from 'react';
 import type { AlertProps } from '@mui/material';
 import { Alert as MaterialAlert, Snackbar as MaterialSnackbar } from '@mui/material';
 
-import { animated } from '@react-spring/web';
-import { useFadeIn } from '@/core/utils/useSpringAnimations';
 import type { SnackbarType } from '@/core/utils/notifications';
 import { logger } from '@/core/utils/logger';
 
@@ -37,7 +35,7 @@ Alert.displayName = 'Alert';
  *
  * Combines Material-UI's Snackbar with Alert to provide animated feedback messages
  * with type-based styling (success, error, warning, info). Supports close callbacks.
- * Uses React Spring animations for fade-in effect.
+ * Uses Material-UI's default Grow transition.
  *
  * @param props - Snackbar configuration (see SnackBarProps)
  * @returns Snackbar component with animated alert message
@@ -63,9 +61,6 @@ function SnackbarUI(props: SnackBarProps): JSX.Element {
   const { snackBarId, open, message, type, closeButtonText, onClose, ...rest } = props;
 
   // Hooks
-  const fadeInAnimation = useFadeIn();
-  const AnimatedSnackbar = animated(MaterialSnackbar);
-
   // Memoize static styles and props
   const memoSnackbarStyles = useMemo(
     () => ({
@@ -85,9 +80,8 @@ function SnackbarUI(props: SnackBarProps): JSX.Element {
   }, []);
 
   return (
-    <AnimatedSnackbar
+    <MaterialSnackbar
       role="status"
-      style={fadeInAnimation}
       sx={memoSnackbarStyles}
       id={snackBarId}
       open={open}
@@ -105,7 +99,7 @@ function SnackbarUI(props: SnackBarProps): JSX.Element {
       >
         {message}
       </Alert>
-    </AnimatedSnackbar>
+    </MaterialSnackbar>
   );
 }
 
