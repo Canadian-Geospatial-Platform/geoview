@@ -323,7 +323,7 @@ Permet de rechercher des endroits au Canada. Si vous cliquez sur l'icône de gé
 
 - Pour chaque résultat, vous voyez le nom (mot clé en gras), la province et la catégorie (lac, ville, village, etc.) de l’emplacement.
 - Si vous cliquez sur un résultat, ses coordonnées s’afficheront, et un zoom sera fait sur la carte à cet endroit.
-- Utilisez Tab et Maj+Tab pour parcourir les commandes de recherche et les résultats, puis appuyez sur Entrée pour zoomer sur l’emplacement ciblé.
+- Pour les utilisateurs utilisant le clavier: Utilisez Tab et Maj+Tab pour parcourir les commandes de recherche et les résultats, puis appuyez sur Entrée pour zoomer sur l’emplacement ciblé.
 
 **Recherche par RTA :** La **région de tri d’acheminement (RTA)** est un moyen de désigner une zone géographique avec les trois premiers caractères du code postal canadien. Tous les codes postaux ayant les trois mêmes premiers caractères constituent une **RTA**.
 
