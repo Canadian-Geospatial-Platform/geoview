@@ -526,9 +526,11 @@ function DataTable({
       if (typeof cellValue === 'string' || typeof cellValue === 'number') {
         const tooltipTitle = extractTooltipText(cellValue);
         const lightBoxValue = createLightBoxButton(cellValue, cellId);
-        // Preserve generated link markup; plain values can use MRT's highlighted renderer.
+        // Use MRT's highlights only when sanitization left the original value unchanged.
         const displayValue =
-          typeof lightBoxValue === 'string' || typeof lightBoxValue === 'number' ? (renderedCellValue ?? lightBoxValue) : lightBoxValue;
+          (typeof lightBoxValue === 'string' || typeof lightBoxValue === 'number') && String(lightBoxValue) === String(cellValue)
+            ? (renderedCellValue ?? lightBoxValue)
+            : lightBoxValue;
 
         return (
           <FocusAwareTooltipCell cellId={cellId} title={tooltipTitle}>
