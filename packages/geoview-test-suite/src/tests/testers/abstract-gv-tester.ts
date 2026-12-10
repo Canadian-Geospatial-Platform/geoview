@@ -7,7 +7,6 @@ import { Test } from '../core/test';
 import type { API } from 'geoview-core/api/api';
 import type { TypeGeoviewLayerConfig } from 'geoview-core/api/types/layer-schema-types';
 import { DomHelper, type TypePanelShortcut } from 'geoview-core/core/utils/dom-helper';
-import { NotImplementedError } from 'geoview-core/core/exceptions/core-exceptions';
 import { delay, generateId, whenThisThen } from 'geoview-core/core/utils/utilities';
 import {
   getStoreUIActiveAppBarTab,
@@ -325,34 +324,35 @@ export abstract class GVAbstractTester extends AbstractTester {
   }
 
   /**
-   * Reports that the former labour force GeoCore fixture is no longer supported.
+   * Adds the Regional and Community Vitality Index GeoCore fixture and selects its 2021 raster.
    *
-   * @param _test - The test instance used to log layer setup steps
-   * @param _callbacks - Optional selected-path and registered-configuration callbacks
-   * @returns A promise rejected because this fixture is no longer supported
+   * @param test - The test instance used to log layer setup steps
+   * @param callbacks - Optional selected-path and registered-configuration callbacks
+   * @returns A promise resolving with the selected raster after all fixture rasters and legends are ready
    */
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this
-  addLayerEsriDynamicWithRasterLayersViaGeocore(
-    _test: Test,
-    _callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>
+  async addLayerEsriDynamicWithRasterLayersViaGeocore(
+    test: Test,
+    callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>
   ): Promise<GVEsriDynamic> {
-    // Not supported anymore, needs replacement
-    // TODO: Find a replacement to test EsriDynamic with raster layers via geocore, because this layer uuid ac2096a6-7b4a-464e-9e08-eca7873dd88c got scrapped/replaced in the catalog
-    return Promise.reject(new NotImplementedError('addLayerEsriDynamicWithRasterLayersViaGeocore is not supported anymore'));
-    // const gvLayerId = GVAbstractTester.ESRI_DYNAMIC_LABOUR_FORCE_UUID;
-    // return (async (): Promise<GVEsriDynamic> => {
-    //   const selectedPath = `${gvLayerId}/${GVAbstractTester.ESRI_DYNAMIC_LABOUR_FORCE_CANECUMENE}`;
-    //   const config = await this.addLayerOnMapFromUUID<EsriDynamicLayerEntryConfig>(
-    //     _test, gvLayerId, selectedPath, undefined, _callbacks
-    //   );
-    //   const root = config.getGeoviewLayerId();
-    //   await this.waitLayerAtLayerPath<GVEsriDynamic>(_test, `${root}/${GVAbstractTester.ESRI_DYNAMIC_LABOUR_FORCE_PETROLEUM}`);
-    //   await this.waitLayerAtLayerPath<GVEsriDynamic>(_test, `${root}/${GVAbstractTester.ESRI_DYNAMIC_LABOUR_FORCE_MINERALS}`);
-    //   await this.waitLayerAtLayerPath<GVEsriDynamic>(_test, `${root}/${GVAbstractTester.ESRI_DYNAMIC_LABOUR_FORCE_FORESTRY}`);
-    //   await this.waitLayerAtLayerPath<GVEsriDynamic>(_test, `${root}/${GVAbstractTester.ESRI_DYNAMIC_LABOUR_FORCE_FISHERIES}`);
-    //   await this.waitLayerAtLayerPath<GVEsriDynamic>(_test, `${root}/${GVAbstractTester.ESRI_DYNAMIC_LABOUR_FORCE_AGRICULTURE}`);
-    //   return this.waitLayerAtLayerPath<GVEsriDynamic>(_test, `${root}/${GVAbstractTester.ESRI_DYNAMIC_LABOUR_FORCE_CANECUMENE}`);
-    // })();
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.GEOCORE_COMMUNITY_VITALITY_UUID}...`);
+
+    const config = await this.addLayerOnMapFromUUID<EsriDynamicLayerEntryConfig>(
+      test,
+      TestConstants.GEOCORE_COMMUNITY_VITALITY_UUID,
+      TestConstants.GEOCORE_COMMUNITY_VITALITY_RASTER_PATH,
+      undefined,
+      callbacks
+    );
+
+    // Wait for the other raster siblings using the actual root, which may have a duplicate-UUID suffix.
+    const root = config.getGeoviewLayerId();
+    await Promise.all(
+      TestConstants.GEOCORE_COMMUNITY_VITALITY_OTHER_RASTERS.map((relativePath) =>
+        this.waitLayerAtLayerPath<GVEsriDynamic>(test, `${root}/${relativePath}`)
+      )
+    );
+
+    return this.waitLayerAtLayerPath<GVEsriDynamic>(test, config.layerPath);
   }
 
   /**
@@ -366,7 +366,7 @@ export abstract class GVAbstractTester extends AbstractTester {
     test: Test,
     callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>
   ): Promise<GVEsriDynamic> {
-    test.addStep('Adding the Marine Fisheries layer on the map via UUID...');
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.GEOCORE_MARINE_FISHERIES_UUID}...`);
 
     const config = await this.addLayerOnMapFromUUID<EsriDynamicLayerEntryConfig>(
       test,
@@ -389,7 +389,7 @@ export abstract class GVAbstractTester extends AbstractTester {
     test: Test,
     callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>
   ): Promise<GVEsriDynamic> {
-    test.addStep('Adding the Commemorative layer on the map via UUID...');
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.GEOCORE_COMMEMORATIVE_UUID}...`);
 
     const config = await this.addLayerOnMapFromUUID<EsriDynamicLayerEntryConfig>(
       test,
@@ -412,7 +412,7 @@ export abstract class GVAbstractTester extends AbstractTester {
     test: Test,
     callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>
   ): Promise<GVEsriDynamic> {
-    test.addStep('Adding the Sentinelle Biodiversity layer on the map via UUID...');
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.ESRI_DYNAMIC_SENTINELLE_BIODIVERSITY_UUID}...`);
 
     const config = await this.addLayerOnMapFromUUID<EsriDynamicLayerEntryConfig>(
       test,
@@ -439,7 +439,7 @@ export abstract class GVAbstractTester extends AbstractTester {
     customLayerPath?: string,
     callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>
   ): Promise<GVEsriDynamic> {
-    test.addStep('Adding the Airborne layer on the map via UUID...');
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.AIRBORNE_RADIOACTIVITY_UUID}...`);
 
     const config = await this.addLayerOnMapFromUUID<EsriDynamicLayerEntryConfig>(
       test,
@@ -466,7 +466,7 @@ export abstract class GVAbstractTester extends AbstractTester {
     customLayerPath?: string,
     callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>
   ): Promise<GVEsriDynamic> {
-    test.addStep('Adding the CESI layer on the map via GeoCore...');
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.GEOCORE_CESI_UUID}...`);
 
     const config = await this.addLayerOnMapFromUUID<EsriDynamicLayerEntryConfig>(
       test,
@@ -646,7 +646,7 @@ export abstract class GVAbstractTester extends AbstractTester {
     test: Test,
     callbacks?: LayerAdditionCallbacks<EsriFeatureLayerEntryConfig>
   ): Promise<GVEsriFeature> {
-    test.addStep('Adding the Permafrost Ecoprovince layer on the map via UUID...');
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.GEOCORE_PERMAFROST_ECOPROVINCE_UUID}...`);
 
     const config = await this.addLayerOnMapFromUUID<EsriFeatureLayerEntryConfig>(
       test,
@@ -1087,7 +1087,7 @@ export abstract class GVAbstractTester extends AbstractTester {
     customLayerPath?: string,
     callbacks?: LayerAdditionCallbacks<EsriDynamicLayerEntryConfig>
   ): Promise<GVEsriDynamic> {
-    test.addStep('Adding the Major Economic Points layer on the map via GeoCore...');
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.WMS_MAJOR_ECONOMIC_POINT_UUID}...`);
 
     const config = await this.addLayerOnMapFromUUID<EsriDynamicLayerEntryConfig>(
       test,
@@ -1114,7 +1114,7 @@ export abstract class GVAbstractTester extends AbstractTester {
     customLayerPath?: string,
     callbacks?: LayerAdditionCallbacks<OgcWmsLayerEntryConfig>
   ): Promise<GVWMS> {
-    test.addStep('Adding the Landcover layer on the map via GeoCore...');
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.GEOCORE_LAND_COVER_UUID}...`);
 
     const config = await this.addLayerOnMapFromUUID<OgcWmsLayerEntryConfig>(
       test,
@@ -1873,7 +1873,7 @@ export abstract class GVAbstractTester extends AbstractTester {
     customLayerEntryConfig: string,
     callbacks?: LayerAdditionCallbacks<GroupLayerEntryConfig>
   ): Promise<GVGroupLayer> {
-    test.addStep('Adding the IAAC GeoCore record with an inline group...');
+    test.addStep(`Adding the layer on the map via UUID ${TestConstants.GEOCORE_IAAC_UUID}...`);
 
     const uuid = TestConstants.GEOCORE_IAAC_UUID;
     const config = await this.addLayerOnMapFromUUID<GroupLayerEntryConfig>(

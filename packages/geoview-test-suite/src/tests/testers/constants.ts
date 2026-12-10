@@ -283,6 +283,22 @@ export class TestConstants {
   static readonly GEOCORE_MARINE_FISHERIES_LAYER_PATH = TestConstants.GEOCORE_MARINE_FISHERIES_UUID + '/0';
   static readonly GEOCORE_MARINE_FISHERIES_LAYER_PATH_GROUP_NON_VISIBLE = TestConstants.GEOCORE_MARINE_FISHERIES_LAYER_PATH + '/4';
 
+  /** Regional and Community Vitality Index GeoCore record and its 2021 continuous raster. */
+  static readonly GEOCORE_COMMUNITY_VITALITY_UUID = '461123f1-1370-4709-aeda-639783ee8455';
+  static readonly GEOCORE_COMMUNITY_VITALITY_RASTER_PATH = `${TestConstants.GEOCORE_COMMUNITY_VITALITY_UUID}/0/1/2/4`;
+  /** Other continuous and discrete raster paths, relative to the resolved GeoCore root. */
+  static readonly GEOCORE_COMMUNITY_VITALITY_OTHER_RASTERS = [
+    '0/1/5/7',
+    '0/1/8/10',
+    '0/1/11/13',
+    '0/1/14/16',
+    '0/17/18/20',
+    '0/17/21/23',
+    '0/17/24/26',
+    '0/17/27/29',
+    '0/17/30/32',
+  ];
+
   /** Geocore UUID for Canada's Commemorative */
   static readonly GEOCORE_COMMEMORATIVE_UUID = 'ccc75c12-5acc-4a6a-959f-ef6f621147b9';
   static readonly GEOCORE_COMMEMORATIVE_LAYER_PATH = TestConstants.GEOCORE_COMMEMORATIVE_UUID + '/0';

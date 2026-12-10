@@ -324,7 +324,7 @@ The geolocator component functions to allow users to search for places in Canada
 
 - each search result consists of: location name (with keyword highlighted), location province, and location category (lake, city, town, etc.)
 - click on any individual result to mark its coordinates and zoom the map to center around this location
-- Use Tab and Shift+Tab to move through the search controls and results, then press Enter to zoom to the focused location.
+- Keyboard users can use Tab and Shift+Tab to move through the search controls and results, then press Enter to zoom to the focused location.
 
 **FSA search**: A **forward sortation area (FSA)** is a way to designate a geographical area based on the first three characters in a Canadian postal code. All postal codes that start with the same three characters are considered an **FSA**.
 

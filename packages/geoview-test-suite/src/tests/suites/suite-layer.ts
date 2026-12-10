@@ -108,8 +108,7 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
     const pLayerEsriDynamicCaseSensitive = this.#layerTester.testAddEsriDynamicCaseSensitiveExport();
 
     // Test adding layer EsriDynamic with Raster Layer inside, via Geocore UUID
-    // GV Commented out for now, because the layer uuid has changed and the NRCan catalog is broken to go find the new uuid for this test
-    // const pLayerEsriDynamicWithRasterLayersViaGeocore = this.#layerTester.testAddEsriDynamicWithRasterLayersViaGeocore();
+    const pLayerEsriDynamicWithRasterLayersViaGeocore = this.#layerTester.testAddEsriDynamicWithRasterLayersViaGeocore();
 
     // Test adding an annotation layer.
     const pLayerEsriDynamicAnnotation = this.#layerTester.testAddEsriDynamicAnnotation();
@@ -272,7 +271,7 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
     await Promise.all([
       pLayerEsriDynamicHistoFloods,
       pLayerEsriDynamicCaseSensitive,
-      // pLayerEsriDynamicWithRasterLayersViaGeocore,
+      pLayerEsriDynamicWithRasterLayersViaGeocore,
       pLayerEsriDynamicAnnotation,
       pLayerEsriDynamicBadUrl,
       pLayerEsriDynamicMissingSublayer,

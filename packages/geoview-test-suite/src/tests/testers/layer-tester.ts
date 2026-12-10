@@ -197,6 +197,35 @@ export class LayerTester extends GVAbstractTester {
   }
 
   /**
+   * Tests loading an Esri Dynamic GeoCore record containing raster layers and verifies the selected raster in the legend store.
+   *
+   * @returns A promise resolving with the test containing the loaded raster layer
+   */
+  testAddEsriDynamicWithRasterLayersViaGeocore(): Promise<Test<AbstractBaseGVLayer>> {
+    let rootLayerPath: string | undefined;
+
+    return this.test(
+      'Test GeoCore ESRI Dynamic with raster layers via GeoCore...',
+      (test) => {
+        // Add the layer using the UUID
+        return this.addLayerEsriDynamicWithRasterLayersViaGeocore(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+      },
+      (test, result) => {
+        // At this point, the layer successfully loaded
+        LayerTester.#assertCheckLayerExistsInStore(test, this.getMapId(), result.getLayerPath(), result.getLayerName());
+      },
+      (test) => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+      }
+    );
+  }
+
+  /**
    * Tests the behavior of initializing an Esri Dynamic layer configuration using an invalid metadata URL.
    *
    * This test verifies that when an Esri Dynamic layer configuration is initialized with an invalid or unreachable
