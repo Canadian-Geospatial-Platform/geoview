@@ -877,7 +877,11 @@ interface TypeGeoviewLayerConfig {
 
   // Temporal
   serviceDateFormat?: string;
-  externalDateFormat?: string;
+  serviceDateFormatIdentify?: string;
+  serviceDateTimezone?: string;
+  serviceDateTemporalMode?: 'calendar' | 'instant';
+  displayDateFormat?: { en: string; fr: string };
+  displayDateFormatShort?: { en: string; fr: string };
   isTimeAware?: boolean;
 
   // Scale constraints
@@ -1073,37 +1077,51 @@ serviceDateFormat?: string;
 
 ---
 
-#### externalDateFormat (Optional)
+#### displayDateFormat (Optional)
 
-Date format for user-facing display.
+Localized Day.js formats for dates shown in Details, the data table and other layer UI. When omitted, the layer uses its metadata-derived display format when available.
 
 ```typescript
-externalDateFormat?: string;
+displayDateFormat?: { en: string; fr: string };
 ```
 
-Uses same tokens as `serviceDateFormat`.
+Use `YYYY-MM-DD` for date only, `YYYY` for year only, or `MMM YYYY` for month and year. Square brackets escape literal text in Day.js; they do not hide date components.
 
 **Example:**
 
 ```json
-"serviceDateFormat": "YYYY-MM-DD"
+"displayDateFormat": { "en": "MMM D, YYYY", "fr": "D MMM YYYY" }
 ```
 
+---
+
+#### displayDateFormatShort (Optional)
+
+Localized Day.js formats for compact labels, such as Time Slider marks. Falls back to the metadata short format, then to `displayDateFormat`.
+
+```typescript
+displayDateFormatShort?: { en: string; fr: string };
+```
+
+**Example:**
+
 ```json
-"externalDateFormat": "DD/MM/YYYY"
+"displayDateFormatShort": { "en": "YYYY", "fr": "YYYY" }
 ```
 
 ---
 
 #### isTimeAware (Optional)
 
-Indicates if the layer supports temporal filtering.
+Controls automatic Time Slider registration from the layer's time metadata. Setting it to `true` does not create a time dimension.
 
 ```typescript
 isTimeAware?: boolean;
 ```
 
-**Default:** `false`
+**Default:** `true` when the resolved layer configuration omits it. GeoCore records can supply their own value.
+
+Set it to `false` to opt out of metadata-based registration. Explicit Time Slider configuration can still register the layer; see [Plugin Config Override](../../programming/time-dimension.md#plugin-config-override).
 
 **Example:**
 
@@ -2190,19 +2208,23 @@ declutterMode?: 'declutter' | 'obstacle' | 'none'; // Default: 'declutter'
 
 ## Temporal Configuration
 
-Configuration for time-aware layers.
+These optional settings belong on the root GeoView layer configuration, not on individual layer entries or the Time Slider package.
 
 ### Properties
 
-```typescript
-{
-  isTimeAware: boolean;
-  serviceDateFormat: string;
-  externalDateFormat: string;
-}
-```
+| Property                                                     | Purpose                                                                                   |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| [`isTimeAware`](#istimeaware-optional)                       | Controls automatic slider registration from metadata.                                     |
+| [`serviceDateFormat`](#servicedateformat-optional)           | Date format for service query values that are not epoch timestamps or standard ISO dates. |
+| `serviceDateFormatIdentify`                                  | Date format for the service identify endpoint.                                            |
+| `serviceDateTimezone`                                        | IANA time zone of service date values when they are not UTC or epoch timestamps.          |
+| `serviceDateTemporalMode`                                    | `calendar` for calendar dates, or `instant` for moments in time.                          |
+| [`displayDateFormat`](#displaydateformat-optional)           | Localized Day.js formats for general date labels.                                         |
+| [`displayDateFormatShort`](#displaydateformatshort-optional) | Localized Day.js formats for compact labels.                                              |
 
 ### Example
+
+This configures a layer's date handling; it does not load the Time Slider package.
 
 ```json
 {
@@ -2211,8 +2233,9 @@ Configuration for time-aware layers.
   "geoviewLayerName": "Weather Forecast",
   "metadataAccessPath": "https://example.com/wms",
   "isTimeAware": true,
-  "serviceDateFormat": "YYYY-MM-DDTHH:mm:ss",
-  "externalDateFormat": "YYYY-MM-DD HH:mm",
+  "serviceDateTemporalMode": "instant",
+  "displayDateFormat": { "en": "MMM D, YYYY HH:mm", "fr": "D MMM YYYY HH:mm" },
+  "displayDateFormatShort": { "en": "MMM D", "fr": "D MMM" },
   "listOfLayerEntryConfig": [
     {
       "layerId": "temperature",
@@ -2222,9 +2245,7 @@ Configuration for time-aware layers.
 }
 ```
 
-**Time Slider Integration:**
-
-Temporal layers automatically work with the Time Slider package. See the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md) for details.
+See [Time Dimension Architecture](../../programming/time-dimension.md) for metadata parsing, range types, handle modes and filter behavior. The [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) owns package settings and examples; [Loading Packages](../packages/README.md#loading-packages) explains how to enable it.
 
 ---
 
