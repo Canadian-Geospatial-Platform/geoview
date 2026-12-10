@@ -52,7 +52,7 @@ export function OverviewMapToggle(props: OverviewMapToggleProps): JSX.Element | 
       } else {
         overviewMapViewport.style.width = '40px';
         overviewMapViewport.style.height = '40px';
-        overviewMapViewport.style.margin = '0px';
+        overviewMapViewport.style.margin = '0';
       }
     }
   }, [overviewMap]);

@@ -318,7 +318,7 @@ export function StylePanel(): JSX.Element {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 0px 0px 8px 8px;
+        padding: 0 0 8px 8px;
       `;
       const title = paper.ownerDocument.createElement('span');
       title.className = 'color-picker-title';
