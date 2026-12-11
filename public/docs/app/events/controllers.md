@@ -1,0 +1,29 @@
+# Controllers API
+
+Applications should use GeoView's public APIs to perform actions. Per-map controllers coordinate those actions internally; their method details and responsibilities are not duplicated here.
+
+## Choose a Public API
+
+| Need                                    | Public entry point                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read or change map state                | [MapViewer API](app/api/map-viewer-api.md) and [MapViewer TypeDoc](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/MapViewer.html) |
+| Add, query, or change layers            | [Layer API](app/api/layer-api.md) and [LayerApi TypeDoc](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/LayerApi.html)            |
+| Respond to map, layer, or query changes | [Event System](./event-system.md) and its [event catalogs](./README.md)                                                                                               |
+| Use package-specific operations         | The relevant package README and its linked TypeDoc reference                                                                                                          |
+
+Use the `MapViewer` and `LayerApi` facades from application code. Core and package developers who need controller hooks or internal coordination patterns should follow [Controller Architecture](programming/controller-architecture.md).
+
+## Package APIs
+
+### Swiper Plugin
+
+The package README documents the swiper plugin facade and advanced controller operations. See its [API section](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-swiper/README.md#api) and the [SwiperController TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/SwiperController.html).
+
+### Geochart Plugin
+
+The [Geochart README API section](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-geochart/README.md#api) documents plugin access, chart operations, and state. The package does not emit package-specific events.
+
+## Core Developer Reference
+
+- [Controller Architecture](programming/controller-architecture.md) — controller responsibilities, lifecycle, and access patterns
+- [Event Helper](programming/event-helper.md) — event subscription and implementation conventions
