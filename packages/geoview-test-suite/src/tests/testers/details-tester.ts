@@ -301,6 +301,8 @@ export class DetailsTester extends GVAbstractTester {
    */
   testFeatureDetailsHtmlValues(): Promise<Test<DetailsHtmlValueResult[]>> {
     const mapId = this.getMapId();
+
+    // Preserve the incoming Details selection and panel state before loading the test-owned fixture.
     const initialSelection = getStoreDetailsSelectedLayerPath(mapId);
     const restorePanels = this.preserveShortcutPanelState();
     let rootLayerPath: string | undefined;
@@ -319,17 +321,25 @@ export class DetailsTester extends GVAbstractTester {
         const features = source.getFeatures();
         if (!features.length) throw new Error('The polygon fixture contains no features');
         const layerPath = layer.getLayerPath();
+
+        // Compare a literal less-than, permitted formatting, and escaped markup that must remain inert.
         const values = ['<2.5 Bq/kg', '< 2.5 Bq/kg <strong>sample</strong>', '&lt;img src=x onerror=alert(1)&gt;'];
         const results: DetailsHtmlValueResult[] = [];
 
         // Each observation needs a completed query and render before the shared fixture is changed again.
         const queryValue = async (value: string): Promise<DetailsHtmlValueResult> => {
           test.addStep(`Querying the polygon with Province value '${value}'...`);
+
+          // Update all fixture features so the selected polygon returns the same value at the known coordinate.
           features.forEach((feature): void => feature.set('Province', value));
           await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.ONTARIO_CENTER_LONLAT);
           this.getControllersRegistry().detailsController.setSelectedLayerPath(layerPath);
+
+          // Wait for this value, rather than a stale result from the preceding map click.
           await whenThisThen(() => getStoreDetailsFeatures(mapId, layerPath)?.[0]?.fieldInfo.Province?.value === value);
           await DomHelper.waitForReactIdle();
+
+          // Capture both the queried field and rendered nodes so text and actual HTML are checked separately.
           const table = await DomHelper.Details.waitForFeatureInfoTable(mapId);
           const row = table.querySelector<HTMLTableRowElement>('tbody tr.feature-info-row');
           const cell = row?.querySelector<HTMLTableCellElement>('td');
@@ -355,6 +365,8 @@ export class DetailsTester extends GVAbstractTester {
         Test.assertIsArrayLengthEqual(results, 3);
         Test.assertIsEqual(results[0].raw, '<2.5 Bq/kg');
         Test.assertIsEqual(results[0].text, '<2.5 Bq/kg');
+
+        // Allowed strong markup must remain an element without losing the comparison preceding it.
         Test.assertIsEqual(results[1].text, '< 2.5 Bq/kg sample');
         Test.assertIsEqual(results[1].strongText, 'sample');
 
@@ -368,6 +380,7 @@ export class DetailsTester extends GVAbstractTester {
           // Remove the owned fixture before restoring the original selection and panels.
           if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
         } finally {
+          // Restore the selection and panel state even if fixture removal or an assertion fails.
           this.getControllersRegistry().detailsController.setSelectedLayerPath(initialSelection);
           await restorePanels();
         }

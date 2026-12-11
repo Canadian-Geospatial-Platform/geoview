@@ -604,9 +604,6 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 
 `testLegendToLayersShortcut` clicks the fixture's Legend settings shortcut and verifies that Layers opens with the correct layer selected. It restores the original panels and removes the fixture.
 
-`testLegendGroupControls` exercises group expansion and visibility in the Legend, checking the nested child entry and its own versus effective visibility.
-`testLegendLayerVisibility` uses the Legend eye button and map hit-testing to verify a polygon disappears and reappears.
-
 `testGeocoreLanguageSwitch` reloads the bilingual commemorative GeoCore fixture through `setLanguage(language, true)`.
 It verifies English/French/English names agree across the runtime layer, legend store, and rendered Layers label,
 waiting for replacement configurations rather than accepting a stale loaded layer.

@@ -62,6 +62,8 @@ export class DataTableTester extends GVAbstractTester {
    */
   testDataTableHtmlValues(): Promise<Test<DataTableHtmlValueResult>> {
     const mapId = this.getMapId();
+
+    // Preserve the user's selection and panel state before opening the fixture's table.
     const initialSelection = getStoreDataTableSelectedLayerPath(mapId);
     const restorePanels = this.preserveShortcutPanelState();
     let rootLayerPath: string | undefined;
@@ -69,12 +71,14 @@ export class DataTableTester extends GVAbstractTester {
     return this.test(
       'Test Data Table cells containing comparisons and HTML...',
       async (test): Promise<DataTableHtmlValueResult> => {
-        // Use the fixture's configured Province field with three distinct, locally injected features.
+        // Capture the owned root before loading so cleanup can remove a partially added fixture.
         const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
           onLayerPath: (rootPath): void => {
             rootLayerPath = rootPath;
           },
         });
+
+        // Reuse the queryable Province field to distinguish comparisons, allowed HTML, and escaped markup.
         const values = ['<2.5 Bq/kg', '< 2.5 Bq/kg <strong>sample</strong>', '&lt;img src=x onerror=alert(1)&gt;'];
         const data: GeoJSONObject = {
           type: 'FeatureCollection',
@@ -82,9 +86,13 @@ export class DataTableTester extends GVAbstractTester {
             type: 'Feature',
             id: index,
             properties: { Province: value },
+
+            // Each feature needs geometry for the vector layer, but the table reads all three regardless of location.
             geometry: { type: 'Point', coordinates: TestConstants.ONTARIO_CENTER_LONLAT },
           })),
         };
+
+        // Replace the source through the public API so the all-features query refreshes as it does for real data.
         test.addStep('Injecting comparison, markup, and escaped-markup features...');
         await this.getMapViewer().layer.setGeojsonSource(layer.getLayerPath(), data);
         await this.openDataTableAndWait(test, layer.getLayerPath());
@@ -95,6 +103,8 @@ export class DataTableTester extends GVAbstractTester {
         );
         await DomHelper.waitForReactIdle();
         const rows = await DomHelper.DataTable.waitForRenderedDataRows(mapId, true);
+
+        // Record text and actual elements separately so literal markup cannot masquerade as rendered HTML.
         const cells = rows.flatMap((row) => Array.from(row.querySelectorAll<HTMLTableCellElement>('td[data-cell-id]')));
         return {
           texts: cells.map((cell) => cell.textContent ?? ''),
@@ -119,6 +129,7 @@ export class DataTableTester extends GVAbstractTester {
           // Remove the injected fixture before restoring the incoming panel selection.
           if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
         } finally {
+          // Restore the selection and panels even if fixture removal or an earlier assertion fails.
           this.getControllersRegistry().dataTableController.setSelectedLayerPath(initialSelection);
           await restorePanels();
         }

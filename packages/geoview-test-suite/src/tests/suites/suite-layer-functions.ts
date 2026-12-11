@@ -56,8 +56,6 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
       <b>Layer naming</b> — Repeated renaming through the public LayerApi updates runtime, legend store, and the rendered Layers panel label<br/>
       <b>Layer visibility</b> — Explicit updates and toggles through the public LayerApi, including an annotation layer; making a child and its parents visible<br/>
       <b>Cross-panel visibility</b> — Layers eye-button hiding and showing synchronize Legend styling, Data Table content, Details queries, and rendered map features<br/>
-      <b>Legend group controls</b> — Expand and collapse a group and toggle its visibility while preserving its child's visibility<br/>
-      <b>Legend visibility</b> — Hide and restore a rendered polygon through its Legend eye button<br/>
       <b>Layer opacity</b> — Parent-to-child propagation, independent child updates, runtime parent caps versus requested store opacity, and restoration from transparency<br/>
       <b>Details queryability</b> — Public LayerApi updates synchronize the legend store; disabling excludes features and re-enabling restores them<br/>
       <b>Hoverability</b> — Public LayerApi updates synchronize the legend store; disabling excludes hover results and re-enabling restores them<br/>
@@ -75,7 +73,7 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 34;
+    return 32;
   }
 
   /**
@@ -183,12 +181,6 @@ export class GVTestSuiteLayerFunctions extends GVAbstractTestSuite {
 
     // Verify hiding and restoring cross-panel visibility through the actual Layers control.
     await this.#layerTester.testCrossPanelLayerVisibility();
-
-    // Exercise group expansion and visibility using the Legend controls.
-    await this.#layerTester.testLegendGroupControls();
-
-    // Verify the Legend eye button changes rendered map features.
-    await this.#layerTester.testLegendLayerVisibility();
 
     // Test public LayerApi opacity updates after the visibility tests.
     await this.#layerTester.testSetLayerOpacity();
