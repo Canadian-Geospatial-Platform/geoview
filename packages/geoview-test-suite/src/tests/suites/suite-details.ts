@@ -44,8 +44,8 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
   override getDescriptionAsHtml(): string {
     return `Tests Details panel highlighting, selection, zoom, and feature navigation using test-owned layer fixtures:<br/>
       <b>Coordinate information</b> — Toggle coordinate content, update decimal and DMS values after map clicks, and re-enable for the latest location<br/>
-      <b>Feature information</b> — Check selected polygon, field labels, province, date format and images; query Airborne (VPN only)
-      and check location/province/date, then Cities WMS with and without WFS for city name and population<br/>
+      <b>Polygon feature information</b> — Check field labels, province, date format and images; preserve comparisons and allowed markup without interpreting escaped markup as HTML<br/>
+      <b>WMS feature information</b> — Query Airborne (VPN only) for location/province/date, then Cities with and without WFS for city name and population<br/>
       <b>Highlights</b> — Remove the click marker and feature highlights; check highlights are cleared after closing and reopening Details<br/>
       <b>Group zoom</b> — Fit five distinct points and polygon/line results; bound zoom for coincident points and tiny extents;
       handle geometry-free WMS results, missing/invalid extents, geometry lookup, stale requests and interrupted animations<br/>
@@ -63,7 +63,7 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 12;
+    return 13;
   }
 
   /**
@@ -105,6 +105,9 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
 
     // Test the rendered polygon feature information and date format
     await this.#detailsTester.testPolygonFeatureDetailsTable();
+
+    // Test comparison text, permitted HTML, and escaped markup in the rendered table.
+    await this.#detailsTester.testFeatureDetailsHtmlValues();
 
     // Test the Airborne WMS/WFS feature information
     await this.#detailsTester.testAirborneFeatureDetailsTable(this.getIsRunningOnVPN());

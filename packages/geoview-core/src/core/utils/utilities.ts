@@ -1097,13 +1097,15 @@ export function enhanceLinksAccessibility(html: string, announcementText: string
 /**
  * Converts URLs in text to accessible external links and sanitizes the resulting HTML.
  *
- * @param content - Plain text content that may contain URLs
+ * @param content - Text or HTML content that may contain URLs
  * @param announcementText - Screen reader announcement for links opening in a new tab
  * @param options - Optional caller-specific link display options
  * @returns Sanitized HTML with URLs rendered as accessible links
  */
 export function linkifyAndSanitizeHtml(content: string, announcementText: string, options?: Parameters<typeof linkifyHtml>[1]): string {
-  const linkified = linkifyHtml(content, {
+  // Sanitize first so comparisons such as "<2.5" reach the HTML-aware linkifier as text.
+  const sanitizedContent = sanitizeHtmlContent(content);
+  const linkified = linkifyHtml(sanitizedContent, {
     attributes: {
       target: '_blank',
       rel: 'noopener noreferrer',
