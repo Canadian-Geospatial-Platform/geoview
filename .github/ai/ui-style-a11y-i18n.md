@@ -124,6 +124,15 @@ Size selectors follow value containers (responsive objects/arrays, conditional b
 expressions), not helper-call arguments, lookup keys or condition tests. Preserve both positive and
 negative cases when changing these selectors.
 
+## Zero-length lint maintenance
+
+Public contract: [Unitless zero for other CSS lengths](../../docs/programming/styling-best-practices.md#5--spacing-themespacing-in-style-modules-no-sx-shorthand).
+`ZERO_LENGTH_RESTRICTIONS` in the shared [ESLint config](../../packages/eslint.config.js) flags
+unit-bearing zeroes in literal-valued object properties. It excludes spacing keys, custom properties,
+`flex`/`flex-basis`, `line-height`, and values containing `calc()`, `min()`, `max()` or `clamp()`.
+Template literals and DOM style assignments are not checked. When changing this selector, verify both
+flagged values and these exclusions.
+
 ## Shell scrolling
 
 The behavioural contract (offset, oversized alignment, map-info buttons) lives in the

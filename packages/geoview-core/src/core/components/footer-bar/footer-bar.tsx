@@ -4,6 +4,7 @@ import { useTheme } from '@mui/material/styles';
 import type { TypeTabs } from '@/ui/tabs/tabs';
 import { Box } from '@/ui/layout';
 import { Tabs } from '@/ui/tabs/tabs';
+import type { SxStyles } from '@/ui/style/types';
 // default tabs icon and class
 import { LegendIcon, InfoIcon, LayersIcon, StorageIcon, QuestionMarkIcon } from '@/ui/icons';
 
@@ -56,7 +57,7 @@ export function FooterBar(props: FooterBarProps): JSX.Element | null {
 
   // Hooks
   const theme = useTheme();
-  const memoSxClasses = useMemo(() => {
+  const memoSxClasses = useMemo((): SxStyles => {
     logger.logTraceUseMemo('FOOTER-BAR - memoSxClasses', theme);
     return getSxClasses(theme);
   }, [theme]);
@@ -155,7 +156,7 @@ export function FooterBar(props: FooterBarProps): JSX.Element | null {
   /**
    * Maps the panels with footer bar tab keys in display order.
    */
-  const memoFooterBarTabs = useMemo(() => {
+  const memoFooterBarTabs = useMemo((): TypeTabs[] => {
     // Log
     logger.logTraceUseMemo('FOOTER-BAR - memoFooterBarTabs', footerTabs, memoTabs);
 
@@ -231,11 +232,11 @@ export function FooterBar(props: FooterBarProps): JSX.Element | null {
    * Handles resizing the footerbar when toggling fullscreen.
    */
   useEffect(() => {
+    logger.logTraceUseEffect('FOOTER-BAR - handle full screen resize', activeFooterBarTab.isOpen);
+
     if (!tabsContainerRef.current) {
       return;
     }
-
-    logger.logTraceUseEffect('FOOTER-BAR - handle full screen resize', activeFooterBarTab.isOpen);
 
     // default values as set by the height of the div
     let footerHeight = 'fit-content';

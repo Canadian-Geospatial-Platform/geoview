@@ -284,6 +284,7 @@ _(Dependency updates, build config changes)_
 - **GitHub Actions modernization**: all actions SHA-pinned to Node 24 releases; explicit least-privilege permissions per job; develop preview builds the exact commit and deploys a digest-verified run artifact (no cache handoff; superseded commits skipped); type publication split into read-only generation plus an idempotent bot-attributed `new-types` PR; CodeQL v4 with `build-mode: none`; weekly Dependabot for `github-actions` only; removed `main-deprecated`. The `pull_request: locked` PR build trigger is unchanged. See `docs/programming/ci-workflows.md` (issue #3702)
 - Removed the stale tracked `package-lock.json` files (repo root and `packages/geoview-core`) that Dependabot security updates were scanning; Rush uses `common/config/rush/pnpm-lock.yaml`, and `**/package-lock.json` is now git-ignored. The webpack dev-server overlay no longer covers the viewer for the benign `ResizeObserver loop` browser notice (issue #3711)
 - Tightened `@typescript-eslint/no-floating-promises` with `ignoreVoid: false`, so `void` no longer suppresses unhandled promise rejections; added contributor guidance on handling terminal promise rejections (`6141b0b89f`, `783ce06291`)
+- Added a shared ESLint warning for zero-length CSS values with units, normalized affected CSS and component styles, documented the unitless-zero convention, and removed obsolete vendor-prefixed `.panel` shadows (#3719)
 
 ## Architecture & Performance
 
