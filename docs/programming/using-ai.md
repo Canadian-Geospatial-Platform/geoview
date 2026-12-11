@@ -126,6 +126,7 @@ Files in `.github/instructions/` carry a short rule set and an `applyTo` glob. T
 | `layers-config.instructions.md`     | Layer classes, config, types, schema files |
 | `ui-style-a11y.instructions.md`     | `.tsx`, `*-style.ts`, `ui/`, locales       |
 | `test-suite.instructions.md`        | `packages/geoview-test-suite/**`           |
+| `docs-links.instructions.md`        | Docs, package READMEs, issue templates     |
 
 Each file points to its matching specialist doc for the full details.
 

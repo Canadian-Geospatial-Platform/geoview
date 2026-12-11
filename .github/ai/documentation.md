@@ -36,9 +36,11 @@ Keep one owner for each kind of information, not two complete copies of the topi
   use relative links from AI files back to public Markdown. Do not add internal maintenance links
   to the viewer guides unless users need them.
 - Within published `docs/`, use docs-root paths (for example, `app/config/create-map.md`) for
-  cross-page links and `#heading` for same-page anchors. Avoid `./` and `../` for cross-page links:
-  the Docsify hash router can resolve them to invalid routes. See the
-  [linking rules](../../docs/README.md#linking-rules), including Docsify heading IDs.
+  cross-page links and `#heading` for same-page anchors. Avoid `./`, `../` and bare sibling names for
+  cross-page links: Docsify resolves every link from the docs root, so they become invalid routes.
+  Use absolute URLs in `.github/ISSUE_TEMPLATE/` files. See the
+  [linking rules](../../docs/README.md#linking-rules), including Docsify heading IDs. The scoped
+  `docs-links.instructions.md` loads them when you edit these files.
 - `npm run ai:check` checks links and anchors only in AI files, with GitHub heading IDs. It does not
   check `docs/` pages or package READMEs, so check their links by hand after moving or renaming content.
 - When behavior or implementation changes, inspect both ends and affected EN/FR guide text.
