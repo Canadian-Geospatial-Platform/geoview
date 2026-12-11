@@ -61,7 +61,7 @@ The sections below describe the map container attributes and the programmatic ap
 GeoView text sizes are independent of the host page's root font size and follow the user's browser
 default. Set the host's root font size **before the first map initializes**: GeoView calibrates once
 per document and does not change the host's root styles. This guarantee applies to calibrated GeoView
-themes, not standalone components using a plain external MUI theme. See [typography](../ui/theming.md#typography).
+themes, not standalone components using a plain external MUI theme. See [typography](app/ui/theming.md#typography).
 
 ### Creating Maps in GeoView
 

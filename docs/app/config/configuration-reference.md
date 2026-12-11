@@ -810,6 +810,8 @@ serviceUrls?: {
 };
 ```
 
+**Default:** `metadataUrl` is an empty string. When empty, the layer metadata link is not shown.
+
 **Example:**
 
 ```json
@@ -1140,7 +1142,7 @@ isTimeAware?: boolean;
 
 **Default:** `true` when the resolved layer configuration omits it. GeoCore records can supply their own value.
 
-Set it to `false` to opt out of metadata-based registration. Explicit Time Slider configuration can still register the layer; see [Plugin Config Override](../../programming/time-dimension.md#plugin-config-override).
+Set it to `false` to opt out of metadata-based registration. Explicit Time Slider configuration can still register the layer; see [Plugin Config Override](programming/time-dimension.md#plugin-config-override).
 
 **Example:**
 
@@ -2264,13 +2266,13 @@ This configures a layer's date handling; it does not load the Time Slider packag
 }
 ```
 
-See [Time Dimension Architecture](../../programming/time-dimension.md) for metadata parsing, range types, handle modes and filter behavior. The [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) owns package settings and examples; [Loading Packages](../packages/README.md#loading-packages) explains how to enable it.
+See [Time Dimension Architecture](programming/time-dimension.md) for metadata parsing, range types, handle modes and filter behavior. The [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) owns package settings and examples; [Loading Packages](app/packages/README.md#loading-packages) explains how to enable it.
 
 ---
 
 ## Layer Types
 
-The supported `geoviewLayerType` values are listed under [geoviewLayerType](#geoviewlayertype-required). For service-specific behavior and layer examples, see the [Layer Types Reference](../layers/layers.md#layer-types-reference).
+The supported `geoviewLayerType` values are listed under [geoviewLayerType](#geoviewlayertype-required). For service-specific behavior and layer examples, see the [Layer Types Reference](app/layers/layers.md#layer-types-reference).
 
 ---
 

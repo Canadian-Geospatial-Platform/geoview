@@ -4,7 +4,7 @@
 >
 > **Test page**: [rt-17c-swiper.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-17c-swiper.html) — Map 1 (two GeoCore layers + swiper plugin with activate/deactivate buttons).
 >
-> **Demo page:** [package-swiper.html](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/templates/demos/package-swiper.html)
+> **Demo page:** [package-swiper.html](https://canadian-geospatial-platform.github.io/geoview/public/package-swiper.html)
 
 Swiper plugin for comparing layers. The swiper is a core package plugin (`geoview-swiper`) that splits the map view to compare layers side-by-side.
 

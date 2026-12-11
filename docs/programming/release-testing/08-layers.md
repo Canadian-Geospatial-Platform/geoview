@@ -4,7 +4,7 @@
 >
 > **Test page**: [rt-08-layers.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-08-layers.html) — Map 1 (groups + uniqueValue/classBreaks layers, collapse/expand/visibility buttons, layers in footer bar), Map 2 (WMS + ESRI Image for settings tests), Maps 3–8 (layer type configs: Esri Dynamic groups, projections, Vector Tiles, WKB, Shapefile, GeoJSON Multi), Map 9 (all-layer zoom levels), Map 10 (WMS duplicate group names, #3521), Map 11 (Available/Hidden lists, grouped Airborne chart, four-layer custom time slider).
 >
-> **Add Layer tests**: Use the [Add Layers demo page](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/templates/demos/add-layers.html).
+> **Add Layer tests**: Use the [Add Layers demo page](https://canadian-geospatial-platform.github.io/geoview/public/add-layers.html).
 >
 > **Navigator configs** (for detailed/edge-case tests): `layers/all-layers.json`, `layers/esri-feature.json`, `layers/wms.json`, `layers/esri-image.json`, `demos/23b-initial-settings-states-controls.json`, `demos/24-configured-feature-labels.json`, `demos/07-layer-zoom-levels.json`, `demos/08-all-layer-zoom-levels.json`, `layers/esri-dynamic-group-of-groups.json`, `layers/esri-dynamic-projections.json`, `layers/vector-tile.json`, `layers/wkb.json`, `layers/shapefile.json`, `layers/geojson-multi.json`
 

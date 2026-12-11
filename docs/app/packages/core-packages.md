@@ -1,6 +1,6 @@
 # Core Package Development
 
-This guide explains how to create a TypeScript core package in the GeoView Rush monorepo: register it with Rush and webpack, write its plugin class, add its id to the core configuration, and document it. The list of existing packages and how a map loads them are in the [Packages Overview](./README.md).
+This guide explains how to create a TypeScript core package in the GeoView Rush monorepo: register it with Rush and webpack, write its plugin class, add its id to the core configuration, and document it. The list of existing packages and how a map loads them are in the [Packages Overview](app/packages/README.md).
 
 ## Creating a Core package
 
@@ -284,7 +284,7 @@ The map configuration schema and the TypeScript types list the valid ids for eac
 
 1. Add the id to the `enum` array of the schema definition.
 2. Add the id to the union of the TypeScript type.
-3. Add the package to the [Core Packages](./README.md#core-packages) table of the Packages Overview.
+3. Add the package to the [Core Packages](app/packages/README.md#core-packages) table of the Packages Overview.
 4. Optionally, to try the package on the Loading Packages demo page (`packages/geoview-core/public/templates/demos/loading-packages.html`), add the id to that page's configuration, `packages/geoview-core/public/configs/loading-packages-config.json`.
 
 ### Icons definition (Optional)
@@ -327,7 +327,7 @@ To type-check only your package, run `npm run build` (`tsc --build`) in its fold
 
 ## Package README template
 
-The package `README.md` is the single source of truth for the package (see [Where documentation lives](../../README.md#where-documentation-lives)). Other documents link to it instead of repeating its configuration. Use these sections in this order and omit a section only when it does not apply, such as **API** for a package without a public API. Check every example against the package `schema.json` and default configuration file.
+The package `README.md` is the single source of truth for the package (see [Where documentation lives](README.md#where-documentation-lives)). Other documents link to it instead of repeating its configuration. Use these sections in this order and omit a section only when it does not apply, such as **API** for a package without a public API. Check every example against the package `schema.json` and default configuration file.
 
 ```markdown
 # geoview-<package-name>
@@ -376,6 +376,6 @@ The selected object replaces the default configuration; it is not merged with it
 
 ## See Also
 
-- **[Packages Overview](./README.md)** - Package list and how packages are loaded
+- **[Packages Overview](app/packages/README.md)** - Package list and how packages are loaded
 - **[Controllers API](app/events/controllers.md)** - Controllers for performing actions
 - **[Package Examples](https://github.com/Canadian-Geospatial-Platform/geoview/tree/develop/packages)** - Real package implementations
