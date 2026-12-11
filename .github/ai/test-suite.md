@@ -167,8 +167,8 @@ Source boundaries most likely to produce misleading tests:
   `selected: true`, click it, then wait for selection. Compact app-bar Details suppresses hidden rows
   while its right pane is open; assert row absence there rather than waiting for the footer's
   non-interactive hidden entry.
-- MUI's automatic icon `data-testid` attributes are development-only. The Layers visibility toggle explicitly supplies
-  its icon IDs so `getVisibleButtonVisibility` also works in production; keep those props when changing the icons.
+- MUI's automatic icon `data-testid` attributes are development-only. The Layers visibility toggle and notification
+  severity icons explicitly supply their IDs so their tests also work in production; keep those props when changing the icons.
 - Prefer `waitForLayerToGetRegistered`; polling is fallback only when no event exists.
 - Geolocator live tests must finish the hook's mount/language-driven request before starting a debounced
   input request; a loading indicator by itself does not identify which request completed. Clear and restore

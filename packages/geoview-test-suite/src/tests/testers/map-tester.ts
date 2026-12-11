@@ -1693,9 +1693,9 @@ export class MapTester extends GVAbstractTester {
    *
    * @param type - The severity sent through the notification API
    * @param snackbar - Whether to use Message delivery instead of a panel-only notification
-   * @returns Named icon, delivery and dismissal observations
+   * @returns Rendered icon, delivery and dismissal observations
    */
-  testNotificationMessage(type: NotificationType, snackbar: boolean): Promise<Test<NotificationCheck[]>> {
+  testNotificationMessage(type: NotificationType, snackbar: boolean): Promise<Test<NotificationMessageResult>> {
     const message = `Notification message test ${type} ${generateId(8)}`;
     const { uiController } = this.getControllersRegistry();
     const { notifications } = this.getMapViewer();
@@ -1707,7 +1707,7 @@ export class MapTester extends GVAbstractTester {
     };
     return this.test(
       `Test ${snackbar ? 'Message' : 'Notification only'} ${type} icon and snackbar delivery...`,
-      async (test): Promise<NotificationCheck[]> => {
+      async (test): Promise<NotificationMessageResult> => {
         // Make incoming-queue waits visible before fixture delivery, rather than appearing to hang without a step.
         test.addStep('Waiting for map readiness and existing snackbars to finish before sending the fixture...');
         await this.#prepareNotifications();
@@ -1727,7 +1727,7 @@ export class MapTester extends GVAbstractTester {
           addNotification[type]();
         }
         await this.#waitForNotificationCount(message, 1);
-        const checks: NotificationCheck[] = [];
+        let popupObservation: NotificationMessageResult['popup'];
         if (snackbar) {
           // Observe the rendered popup before opening the panel; opening must not be mistaken for snackbar delivery.
           const popup = await whenThisThen((): HTMLElement | undefined => {
@@ -1735,51 +1735,70 @@ export class MapTester extends GVAbstractTester {
             return element?.textContent?.includes(message) ? element : undefined;
           });
           if (!popup) throw new TestError('Message must render its snackbar');
-          checks.push({ label: 'Message renders its snackbar', passed: popup.textContent?.includes(message) === true });
-          checks.push({
-            label: 'Snackbar uses the bottom-center viewer anchor',
-            passed: popup.classList.contains('MuiSnackbar-anchorOriginBottomCenter') && window.getComputedStyle(popup).bottom === '40px',
-          });
+          // Save rendered properties before the popup unmounts; assertions compare them after execution.
+          popupObservation = {
+            text: popup.textContent,
+            classes: [...popup.classList],
+            bottom: window.getComputedStyle(popup).bottom,
+          };
 
           // Let production timers dismiss it; clicking Close would not verify auto-dismissal.
           test.addStep('Waiting for the real snackbar to auto-dismiss without clicking Close...');
           await this.#waitForSnackbarIdle();
-          checks.push({ label: 'Message emitted exactly one snackbar', passed: observedOpen === 1 });
         } else {
           // Store readiness and React idle settle the synchronous panel-only path; inspect event, queue and DOM absence together.
           await DomHelper.waitForReactIdle();
-          checks.push({
-            label: 'Notification-only delivery produces no snackbar',
-            passed:
-              observedOpen === 0 &&
-              notifications.snackbarMessageQueue.length === 0 &&
-              !DomHelper.getGVElementById(this.getMapId(), 'snackbar'),
-          });
         }
-        const panel = await this.#openNotifications();
-        const row = this.#getNotificationRows(panel, message)[0];
-        const icons = { success: 'CheckCircleIcon', info: 'InfoIcon', warning: 'WarningIcon', error: 'ErrorIcon' };
-        const icon = row?.querySelector<SVGElement>(`svg[data-testid="${icons[type]}"]`);
 
-        // MUI severity classes select the current theme's semantic color, rather than a hard-coded hex that breaks other themes.
-        checks.push(
-          { label: 'Delivery persists one panel entry', passed: this.#getNotificationRows(panel, message).length === 1 },
-          {
-            label: `${type} has its correct icon and theme severity color`,
-            passed: !!icon?.classList.contains(`MuiSvgIcon-color${type[0].toUpperCase()}${type.slice(1)}`),
-          }
-        );
-        return checks;
+        // Capture the queue and popup before opening the panel, so panel activity cannot affect delivery observations.
+        const openCount = observedOpen;
+        const queueLength = notifications.snackbarMessageQueue.length;
+        const snackbarPresent = !!DomHelper.getGVElementById(this.getMapId(), 'snackbar');
+        const panel = await this.#openNotifications();
+        const rows = this.#getNotificationRows(panel, message);
+
+        // Inspect the leading severity icon independently of its expected identity and semantic color.
+        const icon = rows[0]?.querySelector<SVGElement>(':scope > svg');
+        return {
+          popup: popupObservation,
+          openCount,
+          queueLength,
+          snackbarPresent,
+          rowCount: rows.length,
+          iconId: icon?.getAttribute('data-testid'),
+          iconClasses: icon ? [...icon.classList] : [],
+        };
       },
-      (test, checks): void => {
-        // Verify popup behavior and persistent panel behavior independently; neither substitutes for the other.
-        checks.forEach((check): void => {
-          test.addStep(`Verifying ${check.label}...`);
-          Test.assertIsEqual(check.passed, true);
-        });
+      (test, result): void => {
+        if (snackbar) {
+          // Confirm the observed popup belongs to this fixture and is anchored inside the viewer.
+          test.addStep('Verifying Message renders its snackbar...');
+          Test.assertIsEqual(result.popup?.text?.includes(message), true);
+          test.addStep('Verifying Snackbar uses the bottom-center viewer anchor...');
+          Test.assertIsEqual(result.popup?.classes.includes('MuiSnackbar-anchorOriginBottomCenter'), true);
+          Test.assertIsEqual(result.popup?.bottom, '40px');
+
+          // The open event is counted after natural dismissal, not synthesized by the test.
+          test.addStep('Verifying Message emitted exactly one snackbar...');
+          Test.assertIsEqual(result.openCount, 1);
+        } else {
+          // Panel-only delivery must not enqueue, open or render a transient popup.
+          test.addStep('Verifying Notification-only delivery produces no snackbar...');
+          Test.assertIsEqual(result.openCount, 0);
+          Test.assertIsEqual(result.queueLength, 0);
+          Test.assertIsEqual(result.snackbarPresent, false);
+        }
+
+        // Persistent delivery and severity rendering are independent from transient snackbar behavior.
+        test.addStep('Verifying Delivery persists one panel entry...');
+        Test.assertIsEqual(result.rowCount, 1);
+        test.addStep(`Verifying ${type} has its correct icon and theme severity color...`);
+        const icons = { success: 'CheckCircleIcon', info: 'InfoIcon', warning: 'WarningIcon', error: 'ErrorIcon' };
+        Test.assertIsEqual(result.iconId, icons[type]);
+        Test.assertIsEqual(result.iconClasses.includes(`MuiSvgIcon-color${type[0].toUpperCase()}${type.slice(1)}`), true);
       },
       (): void => {
-        // Stop observing before restoration, and always remove the fixture even when delivery or rendering failed.
+        // Stop observing even if delivery or assertions fail.
         notifications.offSnackbarOpen(onOpen);
       }
     );
@@ -4212,6 +4231,17 @@ type NotificationPanelScenario = 'badge' | 'open' | 'stacking' | 'remove' | 'rem
 
 /** A named observation verified in the test assertion callback. */
 type NotificationCheck = { label: string; passed: boolean };
+
+/** Raw observations of transient delivery and the persistent notification row. */
+type NotificationMessageResult = {
+  popup: { text: string | null; classes: string[]; bottom: string } | undefined;
+  openCount: number;
+  queueLength: number;
+  snackbarPresent: boolean;
+  rowCount: number;
+  iconId: string | null | undefined;
+  iconClasses: string[];
+};
 
 /** A named observation from a north pole and arrow scenario. */
 type NorthIndicatorCheck = { label: string; passed: boolean };
