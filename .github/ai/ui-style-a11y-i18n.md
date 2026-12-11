@@ -216,7 +216,7 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
   Derive panel openness from the close-request version during render; closing through a passive
   effect schedules a second render whose focus-trap cleanup can run after map focus. New map-control
   popovers use the `useMapPopover` hook, which owns that derivation, rather than re-implementing it.
-  Keep the animated Popper wrapper at module scope: creating it during render remounts its focus trap.
+  Avoid creating Popper wrapper components during render: doing so remounts their focus trap.
   Popper does not restore focus on unmount: the dismissal owner decides whether to focus its trigger.
   Explicit Close, Escape, and Resize pointer commit restore it; click-away and superseding controller
   closes do not steal focus from their destination. Do not infer this decision from the active DOM element
