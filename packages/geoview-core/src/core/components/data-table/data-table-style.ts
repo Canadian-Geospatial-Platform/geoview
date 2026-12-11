@@ -3,6 +3,7 @@ import type { Theme } from '@mui/material/styles';
 import type { SxProps, SxStyles } from '@/ui/style/types';
 import { ellipsisOverflow } from '@/ui/style/default';
 import { FOCUS_OUTLINE_WIDTH } from '@/ui/style/themeOptionsGenerator';
+import { getTableRowColors } from '@/ui/style/palette-extensions';
 
 /**
  * Styles the data table modal content area.
@@ -266,8 +267,9 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     justifyContent: 'end',
   },
   tableBody: {
+    // MRT owns the hover and pinned-cell shading layered over these stripes.
     '& tr:nth-of-type(odd) > td': {
-      backgroundColor: theme.palette.geoViewColor?.bgColor.darken(0.01),
+      backgroundColor: getTableRowColors(theme).stripe,
     },
   },
   lightboxButton: {

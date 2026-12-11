@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles';
 import type { SxStyles } from '@/ui/style/types';
 import { visuallyHidden } from '@/ui/style/default';
+import { getTableRowColors } from '@/ui/style/palette-extensions';
 
 /**
  * Gets the sx classes for the details components.
@@ -41,6 +42,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     overflowX: 'hidden',
   },
   featureInfoRow: {
+    backgroundColor: getTableRowColors(theme).base,
     th: {
       fontWeight: theme.typography.fontWeightBold,
     },
@@ -54,8 +56,11 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
       whiteSpace: 'pre-wrap',
     },
     '&:nth-of-type(odd)': {
-      backgroundColor: theme.palette.geoViewColor?.bgColor.darken(0.1),
-      color: theme.palette.text.primary,
+      backgroundColor: getTableRowColors(theme).stripe,
+    },
+    '&:hover': {
+      // Overlay both stripe colours without replacing them, matching MRT's translucent hover.
+      backgroundImage: `linear-gradient(${getTableRowColors(theme).hover}, ${getTableRowColors(theme).hover})`,
     },
   },
   featureInfoItemValue: {

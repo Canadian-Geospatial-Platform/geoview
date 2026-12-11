@@ -163,6 +163,7 @@ _(User-facing features added or enabled)_
 
 _(Fixes discovered or applied during this cycle)_
 
+- Normalized UI colour roles across built-in display themes (#3720): semantic severity colours now meet AA contrast against white, while severity graphics, layer-status tints, search highlights, map artwork and table-row states use theme-owned colours with plain-MUI-theme fallbacks. Restored standard hover feedback for map-info controls.
 - Fixed map and view settings that were ignored or misleading ([Canadian-Geospatial-Platform/geoview#3788](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3788)):
   - **Labels without geometry:** `basemapId: 'nogeom'` with `labeled: true` now shows labels without `shaded`. The label layer supplies the tile metadata and attribution.
   - **Rotation:** `viewSettings.enableRotation: false` now reaches both OpenLayers `View` constructors, including after a projection change. It disables Alt+Shift+drag and pinch rotation, hides the navbar rotation button and starts the map at rotation 0.

@@ -1,5 +1,7 @@
 import type { PaletteMode, ThemeOptions } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
+import { darken, getContrastRatio, lighten } from '@mui/material/styles';
+import { common } from '@mui/material/colors';
 import type { CSSObject } from '@mui/system';
 import type { IGeoViewColors, ThemeTypographyInput, TypographyVariant, TypographyScaleKey } from '@/ui/style/types';
 import {
@@ -12,6 +14,46 @@ import {
   TYPOGRAPHY_SCALE,
 } from '@/ui/style/default';
 import { logger } from '@/core/utils/logger';
+import { createSearchHighlight, createTableRowColors, getSeverityGraphic } from '@/ui/style/palette-extensions';
+
+/**
+ * Light themes follow MUI's standard Alert recipe; dark uses a gentler step to avoid near-black rows.
+ *
+ * @param theme - Current theme
+ * @param color - Severity palette light colour
+ * @returns Background tint for a layer status
+ */
+const getStatusTint = (theme: Theme, color: string): string => (theme.palette.mode === 'light' ? lighten(color, 0.9) : darken(color, 0.6));
+
+/**
+ * Resolves a severity graphic shade against the theme's normal surfaces.
+ *
+ * @param color - Severity palette main colour
+ * @param mode - Theme palette mode
+ * @param surfaces - Background colours used by application chrome
+ * @returns A shade with at least 3:1 contrast, or the best available shade
+ */
+const getSeverityGraphicColor = (color: string, mode: PaletteMode, surfaces: string[]): string => {
+  const minimumContrast = (candidate: string): number => Math.min(...surfaces.map((surface) => getContrastRatio(candidate, surface)));
+  let bestColor = color;
+  let bestContrast = minimumContrast(color);
+  if (bestContrast >= 3) return color;
+
+  for (const adjust of mode === 'dark' ? [lighten, darken] : [darken, lighten]) {
+    for (let step = 1; step <= 20; step++) {
+      const shade = adjust(color, step / 20);
+      const contrast = minimumContrast(shade);
+      if (contrast >= 3) return shade;
+      if (contrast > bestContrast) {
+        bestColor = shade;
+        bestContrast = contrast;
+      }
+    }
+  }
+
+  logger.logWarning(`Unable to provide a 3:1 severity graphic shade for ${color}; best minimum contrast is ${bestContrast.toFixed(2)}:1.`);
+  return bestColor;
+};
 
 /**
  * Returns the fullscreen element container for tooltip popper placement.
@@ -250,6 +292,23 @@ export const generateThemeOptions = ({
     fontFamily: themeFont,
   };
 
+  const background = {
+    paper: geoViewColors.bgColor.light[600],
+    default: geoViewColors.bgColor.light[500],
+  };
+  // Surface levels describe depth, not lightness; their luminance direction inverts in dark mode.
+  const surface = {
+    low: geoViewColors.bgColor.dark[50],
+    high: geoViewColors.bgColor.main,
+  };
+  const normalSurfaces = [background.paper, background.default, surface.low, surface.high];
+  const severityGraphicColors = {
+    error: getSeverityGraphicColor(geoViewColors.error.main, mode, normalSurfaces),
+    warning: getSeverityGraphicColor(geoViewColors.warning.main, mode, normalSurfaces),
+    info: getSeverityGraphicColor(geoViewColors.info.main, mode, normalSurfaces),
+    success: getSeverityGraphicColor(geoViewColors.success.main, mode, normalSurfaces),
+  };
+
   const themeOptions: ThemeOptions = {
     focusVisible: {
       outlineWidth: FOCUS_OUTLINE_WIDTH,
@@ -271,11 +330,16 @@ export const generateThemeOptions = ({
         unchecked: geoViewColors.bgColor.dark[200],
         checked: geoViewColors.bgColor.dark[600],
       },
-      // Surface levels describe depth, not lightness; their luminance direction inverts in dark mode.
-      surface: {
-        low: geoViewColors.bgColor.dark[50],
-        high: geoViewColors.bgColor.main,
-      },
+      surface,
+      severityGraphic: severityGraphicColors,
+      searchHighlight: createSearchHighlight(mode),
+
+      // Preserve the existing light stripe from bgColor.main; dark uses the helper's base-relative stripe.
+      tableRows: createTableRowColors(
+        background.default,
+        mode,
+        mode === 'light' ? { stripe: geoViewColors.bgColor.darken(0.01) } : undefined
+      ),
       common: {
         black: '#000',
         white: '#fff',
@@ -296,27 +360,19 @@ export const generateThemeOptions = ({
       },
       error: {
         main: geoViewColors.error.main,
-        light: geoViewColors.error.light[600],
-        dark: geoViewColors.error.dark[300],
-        contrastText: geoViewColors.error.contrastText(),
+        contrastText: common.white,
       },
       warning: {
         main: geoViewColors.warning.main,
-        light: geoViewColors.warning.light[600],
-        dark: geoViewColors.warning.dark[300],
-        contrastText: geoViewColors.warning.contrastText(),
+        contrastText: common.white,
       },
       info: {
         main: geoViewColors.info.main,
-        light: geoViewColors.info.light[600],
-        dark: geoViewColors.info.dark[300],
-        contrastText: geoViewColors.info.contrastText(),
+        contrastText: common.white,
       },
       success: {
         main: geoViewColors.success.main,
-        light: geoViewColors.success.light[600],
-        dark: geoViewColors.success.dark[300],
-        contrastText: geoViewColors.success.contrastText(),
+        contrastText: common.white,
       },
       contrastThreshold: 3,
       tonalOffset: 0.2,
@@ -324,10 +380,7 @@ export const generateThemeOptions = ({
         primary: geoViewColors.textColor.main,
         secondary: geoViewColors.textColor.light[200], // WCAG - ensures sufficient contrast for accessibility
       },
-      background: {
-        paper: geoViewColors.bgColor.light[600],
-        default: geoViewColors.bgColor.light[500],
-      },
+      background,
       action: {
         active: geoViewColors.primary.main,
         hover: geoViewColors.primary.opacity(opacity.hoverOpacity),
@@ -435,6 +488,17 @@ export const generateThemeOptions = ({
       ...GEOVIEW_SHAPE,
     },
     components: {
+      MuiSvgIcon: {
+        styleOverrides: {
+          root: ({ theme, ownerState }) => {
+            const { color } = ownerState;
+            if (color === 'error' || color === 'warning' || color === 'info' || color === 'success') {
+              return { color: getSeverityGraphic(theme)[color] };
+            }
+            return {};
+          },
+        },
+      },
       MuiTooltip: {
         defaultProps: {
           slotProps: {
@@ -499,8 +563,10 @@ export const generateThemeOptions = ({
 
               '&[data-layer-depth] &:not([data-layer-depth="0"])': {
                 borderRadius: GEOVIEW_SHAPE.borderRadiusNone,
-                border: 'unset',
-                backgroundColor: 'unset',
+                // Flatten nested rows unless selected, so the selection border remains visible.
+                '&:not(.selectedLayer):not(.selected)': {
+                  border: 'unset',
+                },
               },
 
               '& .MuiListItemButton-root:not(.Mui-focusVisible)': {
@@ -509,33 +575,16 @@ export const generateThemeOptions = ({
 
               // for selected layer
               '&.selectedLayer, &.selected': {
-                borderColor: `${theme.palette.primary.main} !important`,
-                borderWidth: '2px !important',
-                borderStyle: 'solid !important',
+                borderColor: theme.palette.primary.main,
+                borderWidth: '2px',
+                borderStyle: 'solid',
               },
-              // for handling layer status
+              // Busy states (including registered, which is still loading metadata) use the info tint.
+              '&.loading, &.processing, &.query-processing, &.registered': {
+                backgroundColor: getStatusTint(theme, theme.palette.info.light),
+              },
               '&.error, &.query-error': {
-                background: geoViewColors.error.lighten(0.7, 0.6),
-                '& .MuiListItemText-secondary': {
-                  fontWeight: theme.typography.fontWeightBold,
-                  color: theme.palette.error.main,
-                },
-              },
-              // for handling loading layer status
-              '&.loading, &.processing, &.query-processing': {
-                background: geoViewColors.info.lighten(0.7, 0.6),
-                '& .MuiListItemText-secondary': {
-                  fontWeight: theme.typography.fontWeightBold,
-                  color: theme.palette.info.main,
-                },
-              },
-              // for handling registered layer status - means we are unable to query metadata, server is slow
-              '&.registered': {
-                background: geoViewColors.grey.lighten(0.7, 0.6),
-                '& .MuiListItemText-secondary': {
-                  fontWeight: theme.typography.fontWeightBold,
-                  color: geoViewColors.info.main,
-                },
+                backgroundColor: getStatusTint(theme, theme.palette.error.light),
               },
             },
           }),
@@ -578,9 +627,6 @@ export const generateThemeOptions = ({
           root: ({ theme }) => ({
             backgroundColor: theme.palette.background.default, // Background color for the Tabs component
           }),
-          indicator: {
-            backgroundColor: '#FF4081', // Background color for the selected tab indicator
-          },
         },
       },
       MuiTab: {

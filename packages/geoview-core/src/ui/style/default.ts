@@ -1,4 +1,4 @@
-import type { IGeoViewColors, IGeoViewFontSizes } from '@/ui/style/types';
+import type { IGeoViewColors, IGeoViewFontSizes, IGeoViewMapArtwork } from '@/ui/style/types';
 import { GeoViewColorClass } from '@/ui/style/types';
 
 /** Default font family stack for GeoView UI components */
@@ -112,9 +112,19 @@ export const opacity = {
   activatedOpacity: 0.24,
 };
 
+/** Map artwork colours are independent of semantic UI colours. */
+export const defaultMapArtwork: IGeoViewMapArtwork = {
+  clickMarker: '#ed6c02',
+  crosshair: '#616161',
+  northArrow: { fill: '#ffffff', outline: '#000000', shadeDark: '#6d6d6d', shadeLight: '#d6d6d6' },
+  overview: { button: '#cccccc', extent: 'rgba(0, 0, 0, 0.2)', shadow: 'rgba(0, 0, 0, 0.65)' },
+  swiper: { control: 'rgba(50, 50, 50, 0.75)' },
+};
+
 /** Default GeoView color palette with primary, secondary, and semantic colors */
 export const geoViewColors: IGeoViewColors = {
   white: '#FFFFFF',
+  mapArtwork: defaultMapArtwork,
 
   bgColor: new GeoViewColorClass('#F1F2F5'),
   primary: new GeoViewColorClass('#515BA5'),
@@ -123,10 +133,13 @@ export const geoViewColors: IGeoViewColors = {
   // rather than falling back to MUI's default.
   secondary: new GeoViewColorClass('#515BA5'),
   textColor: new GeoViewColorClass('#393939'),
-  success: new GeoViewColorClass('#2e7d32'), // Same as info for now
+  // success and error are MUI's defaults (green[800], red[700]).
+  success: new GeoViewColorClass('#2e7d32'),
   error: new GeoViewColorClass('#d32f2f'),
-  warning: new GeoViewColorClass('#ed6c02'),
-  info: new GeoViewColorClass('#2e7d32'), // Same as success for now
+  // Tailwind amber-700: MUI's oranges fail AA with white or read as red.
+  warning: new GeoViewColorClass('#b45309'),
+  // MUI lightBlue[800]: MUI's default info fails AA with white.
+  info: new GeoViewColorClass('#0277bd'),
   grey: new GeoViewColorClass('#9e9e9e'),
 
   /** Default focus indicator for WCAG compliance (geo.ca theme baseline) */

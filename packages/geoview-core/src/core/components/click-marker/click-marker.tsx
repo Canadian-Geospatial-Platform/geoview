@@ -3,6 +3,7 @@ import { useEffect, useRef, memo } from 'react';
 import type { Coordinate } from 'ol/coordinate';
 import { Box } from '@/ui/layout';
 import { ClickMapMarker } from '@/ui/icons';
+import { getMapArtwork } from '@/ui/style/palette-extensions';
 
 import { useStoreMapClickMarker, useStoreMapClickCoordinates } from '@/core/stores/states/map-state';
 import { logger } from '@/core/utils/logger';
@@ -62,7 +63,8 @@ export const ClickMarker = memo((): JSX.Element => {
       sx={{ position: 'absolute', visibility: clickMarker !== undefined ? 'visible' : 'hidden' }}
     >
       <ClickMapMarker
-        sx={{
+        sx={(theme) => ({
+          color: getMapArtwork(theme).clickMarker,
           animation: 'opacity 1s ease-in',
           '@keyframes opacity': {
             from: {
@@ -72,9 +74,8 @@ export const ClickMarker = memo((): JSX.Element => {
               opacity: 1,
             },
           },
-        }}
+        })}
         fontSize="large"
-        color="warning"
       />
     </Box>
   );

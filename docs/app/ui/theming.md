@@ -1,70 +1,90 @@
 # HOW TO USE THEMING TO STYLE A COMPONENT
 
-In GeoView we have a defined list of colors. These colors are defined in the [IGeoViewColors interface](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/ui/style/types.ts#L121). Every theme in our application defines/overrides these colors.
+GeoView display themes seed the MUI palette from
+[`IGeoViewColors`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/ui/style/types.ts).
+`default.ts` provides the defaults; each display theme inherits or overrides them.
 
-| Color Name | Type                | Description                                         |
-| ---------- | ------------------- | --------------------------------------------------- |
-| white      | `string`            | White color constant (`#FFFFFF`)                    |
-| bgColor    | `GeoViewColorClass` | Source color for backgrounds and surface roles      |
-| textColor  | `GeoViewColorClass` | Source color for the semantic MUI text palette      |
-| primary    | `GeoViewColorClass` | Source color for the semantic MUI primary palette   |
-| secondary  | `GeoViewColorClass` | Source color for the semantic MUI secondary palette |
-| success    | `GeoViewColorClass` | Source color for the semantic MUI success palette   |
-| error      | `GeoViewColorClass` | Source color for the semantic MUI error palette     |
-| warning    | `GeoViewColorClass` | Source color for the semantic MUI warning palette   |
-| info       | `GeoViewColorClass` | Source color for the semantic MUI info palette      |
-| grey       | `GeoViewColorClass` | GeoView grey ramp for specialized UI and map styles |
+| Colour name    | Type                    | Description                                                                                  |
+| -------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+| white          | `string`                | White constant (`#FFFFFF`)                                                                   |
+| bgColor        | `GeoViewColorClass`     | Source for generated backgrounds and surface roles                                           |
+| textColor      | `GeoViewColorClass`     | Source for the semantic MUI text palette                                                     |
+| primary        | `GeoViewColorClass`     | Source for the semantic MUI primary palette                                                  |
+| secondary      | `GeoViewColorClass`     | Source for the semantic MUI secondary palette                                                |
+| success        | `GeoViewColorClass`     | Source for the semantic MUI success palette                                                  |
+| error          | `GeoViewColorClass`     | Source for the semantic MUI error palette                                                    |
+| warning        | `GeoViewColorClass`     | Source for the semantic MUI warning palette                                                  |
+| info           | `GeoViewColorClass`     | Source for the semantic MUI info palette                                                     |
+| grey           | `GeoViewColorClass`     | GeoView grey ramp for map rendering and palette generation                                   |
+| mapArtwork?    | `IGeoViewMapArtwork`    | Role-named viewer map-artwork colours; defaults preserve existing output                     |
+| focusIndicator | `IGeoViewFocusIndicator` | Keyboard focus outline and halo colours                                                     |
 
-## Defining GeoViewColor object
+## Semantic severity colours
 
-Each theme in the application overrides the default GeoViewColor in the default file.
-An example of of a `geoViewColors` object is below;
+GeoView uses one AA-safe main colour for each semantic severity. These values are shared by
+`geo.ca`, `canada.ca`, `light`, and `dark`; mode-specific `light` and `dark` shades are derived by
+MUI from `main` using `tonalOffset: 0.2`. All four roles use white `contrastText` (badges, contained
+buttons), and MUI's default filled Alerts, including snackbars, also choose white text on these colours.
 
-```
-export  const  geoViewColors:  IGeoViewColors  = {
-	white:  '#FFFFFF',
-	bgColor:  new  GeoViewColorClass('#F1F2F5'),
-	primary:  new  GeoViewColorClass('#515BA5'),
-	secondary:  new  GeoViewColorClass('#1976d2'),
-	textColor:  new  GeoViewColorClass('#393939'),
-	success:  new  GeoViewColorClass('#2e7d32'),
-	error:  new  GeoViewColorClass('#d32f2f'),
-	warning:  new  GeoViewColorClass('#ed6c02'),
-	info:  new  GeoViewColorClass('#2e7d32'),
-	grey:  new  GeoViewColorClass('#9e9e9e'),
-};
-```
+| Severity | Main colour                     | White contrast | Purpose and rationale                                                     |
+| -------- | ------------------------------- | -------------- | -------------------------------------------------------------------------- |
+| error    | `#d32f2f`                       | 4.98:1         | MUI default red                                                            |
+| success  | `#2e7d32`                       | 5.13:1         | MUI default green                                                          |
+| info     | `lightBlue[800]` (`#0277bd`)    | 4.80:1         | Informational blue, distinct from success green                            |
+| warning  | `#b45309`                       | 5.02:1         | Tailwind amber-700; AA contrast without making the warning hue read as red |
+
+The warning colour replaces the brighter MUI orange, which does not provide AA contrast with white
+text. Keep these roles distinct: informational messages use blue, while success messages remain
+green.
 
 ### What is GeoViewColorClass?
 
-Though each color is defined as a hex sometimes in the application we need to use a shade of that color - it can be a light/darker shade. `GeoViewColorClass` takes in a hex value and gives us access to different shades of the provided colors. It also gives us methods of manipulating the given color.
+`GeoViewColorClass` takes a source colour and provides shades and manipulation methods for map
+rendering and palette generation. Ordinary UI components should use semantic MUI palette roles
+instead of selecting a ramp shade directly.
 
-For example; this is how to use the background color - but 20% darker.
+For example, a map renderer can use the background source colour 20% darker:
 `theme.palette.geoViewColor.bgColor.dark[200]`
 
-To get it 70% light..
+To get a map-rendering shade 70% lighter:
 `theme.palette.geoViewColor.bgColor.light[700]`
 
-What if you want it 55% light with an opacity of 0.3? You can use the method `lighten`
+For a 55% lighter colour with 0.3 opacity, use `lighten`:
 `theme.palette.geoViewColor.bgColor.lighten(0.55, 0.3)`
-The class also has a method `.darken(coefficient, opacity)` for getting a darker color.
+The class also has `.darken(coefficient, opacity)` for darker map-rendering colours.
 
 ## Accessing GeoViewColors in the application
 
-- GeoView colors are part of the theme palette — accessible via `theme.palette.geoViewColor`.
-- The `geoViewColor` palette provides GeoView-specific colors and ramps. Use semantic MUI palette
-  roles for ordinary application UI, such as `theme.palette.primary.main`,
-  `theme.palette.text.primary`, and `theme.palette.background.paper`.
-- To access the base color use `.main`. e.g. `theme.palette.geoViewColor.bgColor.main`
-- To access a darker shade use `.dark[50...950]`. e.g. `theme.palette.geoViewColor.bgColor.dark[500]`. Possible values are `50, 100, 150, 200, 250, ... 900, 950` (increments of 50).
-- For lighter shades use `.light[50...950]`
+- GeoView source colours are part of the theme palette at `theme.palette.geoViewColor`. Use them
+  for map rendering and palette generation; ordinary UI styles use semantic MUI roles such as
+  `theme.palette.primary.main`, `theme.palette.text.primary`, and `theme.palette.background.paper`.
+- Map renderers can access a source colour with `.main`, or a ramp shade with `.dark[50...950]` or
+  `.light[50...950]` (increments of 50).
+- `geoViewColor.mapArtwork` groups the click marker, crosshair, north arrow, overview map, and
+  swiper colours by role. Its defaults preserve the existing artwork, and the map-export path uses
+  those defaults when no GeoView palette extension is present.
 
-MUI semantic palette roles are generated from the selected GeoView colors and adapt to the theme's
-light or dark mode. Use `primary.contrastText` for content on a primary-colored surface. GeoView
+MUI semantic palette roles are generated from the selected GeoView colours and adapt to the theme's
+light or dark mode. Use `primary.contrastText` for content on a primary-coloured surface. GeoView
 also defines `surface.low` and `surface.high` for depth levels, `inverseContent` for deliberately
-contrast-reversed surfaces, and `layerVisibility` for legend visibility markers. These specialized
-roles are optional in reusable components that may receive an external MUI theme; provide a
-fallback or use optional chaining when accessing them.
+contrast-reversed surfaces, and `layerVisibility` for legend visibility markers.
+
+Layer status rows use `lighten(palette[severity].light, 0.9)` in light themes and the gentler
+`darken(palette[severity].light, 0.6)` in dark mode to avoid near-black rows. Status text stays
+neutral; registered rows share the info busy tint.
+
+GeoView also adds these palette extensions:
+
+| Extension | Contents and purpose |
+| --------- | -------------------- |
+| `severityGraphic` | Contrast-adjusted severity graphics, especially on dark surfaces |
+| `tableRows` | Shared base, stripe, and hover colours for Details and Data Table |
+| `searchHighlight` | Match/current-match background and text pairs, independent of warning |
+
+These specialized roles are optional for reusable components that may receive a plain external MUI
+theme; shared resolvers provide fallbacks. See the
+[styling rules](../../programming/styling-best-practices.md#palette-extension-getters) for how
+components consume the extensions.
 
 ## Typography
 
