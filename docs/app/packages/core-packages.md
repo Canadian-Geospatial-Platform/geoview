@@ -144,7 +144,7 @@ When creating a new package in the monorepo it will involve creating necessary f
 
    - schema.json
 
-     Defines the schema for the configuration. It is used for validation and auto-completion in editors.
+     Defines the schema for the configuration. It is used for validation and auto-completion in editors. Describe the configuration at the schema root, with `properties` or a `$ref` to a definition: a schema that only has `definitions` accepts any configuration. Follow the draft-07 rules in [Schema Validation](app/config/configuration-reference.md#schema-validation).
 
    - tsconfig.json
 
