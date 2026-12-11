@@ -5,7 +5,7 @@ Complete reference for GeoView configuration objects. This guide covers all conf
 > **Quick Start:** See [Creating Maps](app/config/create-map.md) for basic usage examples
 > **For Core Developers:** See [Adding Layer Types](programming/adding-layer-types.md) for implementation details
 
-> **⚠️ Schema Validation:** Always check the browser console for schema validation errors and discrepancies. The console will display detailed error messages including the schema path, affected property, and allowed values. Invalid configurations will be rejected with specific error messages indicating what needs to be corrected.
+> **⚠️ Schema Validation:** Always check the browser console for schema validation errors and discrepancies. The console will display detailed error messages including the schema path, affected property, and allowed values. A map with schema errors still loads, so check the console even when the map appears to work.
 
 ---
 
@@ -32,12 +32,15 @@ Runtime defaults are authoritative in `DEFAULT_MAP_FEATURE_CONFIG` (`api/types/m
 advisory `"default"` annotations in `schema.json` and the reference template `schema-default-config.json`.
 Core owns full schema validation; plugins have package schemas and use core configuration APIs.
 `geoviewLayerName` and `metadataAccessPath` are plain strings, not `{ en, fr }` objects.
+GeoView validates `schema.json` files as JSON Schema draft-07 and ignores unknown keywords, so a newer
+keyword such as `prefixItems` is silently skipped: write a fixed-length array as an `items` array with
+`minItems` and `maxItems`.
 
 GeoView uses JSON Schema validation to ensure configuration objects are valid before creating maps and layers.
 
 ### Checking for Validation Errors
 
-**Always check the browser console** for schema validation errors and discrepancies. The console will display detailed error messages when a configuration doesn't match the schema.
+**Always check the browser console** for schema validation errors and discrepancies. The console will display detailed error messages when a configuration doesn't match the schema. The map still loads when its configuration has schema errors; errors in the map configuration also show a warning notification on the map.
 
 ### Understanding Validation Errors
 
@@ -63,6 +66,23 @@ Object affected: 4326
 - **params**: Additional details, such as allowed values
 - **message**: Human-readable description of the error
 - **Object affected**: The invalid value you provided
+
+### Layer Entry Validation
+
+The map configuration schema only checks that each layer's `listOfLayerEntryConfig` is an array. GeoView validates
+the entries separately, against the `schema.json` definition for the layer's `geoviewLayerType` listed in
+`CONST_GEOVIEW_SCHEMA_BY_TYPE` (`api/types/layer-schema-types.ts`), such as `TypeVectorLayerEntryConfig` for
+`GeoJSON`, `CSV` and `esriFeature`, or `TypeOgcWmsLayerEntryConfig` for `ogcWms`. Group entries are validated
+against `TypeLayerGroupEntryConfig`.
+
+Entries are validated when a map loads its configuration, when a layer is added from the Add Layer panel, and when a
+GeoCore layer whose entries or `initialSettings` are customized is resolved. Shapefile, GeoPackage and RCS entries
+are not validated, nor are layers added with `addGeoviewLayer()`.
+
+An invalid entry shows no notification. The console shows a `Schema error:` warning with the error and the object
+affected, without the `SCHEMA VALIDATION` header. Validation stops at the first invalid entry, so fix it and reload
+to find the next one. Invalid entries are not removed and the layers continue to load. To check a layer example,
+validate each entry against the definition for its layer type, not only the map configuration.
 
 ### Common Validation Errors
 

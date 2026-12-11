@@ -22,6 +22,8 @@
   consistent numbering/navigation. Do not paste agent imperatives into a public guide unchanged.
 - When moving material, preserve unique knowledge, remove the old detailed copy, and update all
   incoming links and named-section references. Keep short safeguards only where necessary.
+  Before deleting a copy, compare its lists (events, properties, examples) with the owner and check
+  both against source: the owner can be the staler copy.
 
 ## Linking behavior and implementation
 
@@ -36,7 +38,9 @@ Keep one owner for each kind of information, not two complete copies of the topi
 - Within published `docs/`, use docs-root paths (for example, `app/config/create-map.md`) for
   cross-page links and `#heading` for same-page anchors. Avoid `./` and `../` for cross-page links:
   the Docsify hash router can resolve them to invalid routes. See the
-  [linking rules](../../docs/README.md#linking-rules).
+  [linking rules](../../docs/README.md#linking-rules), including Docsify heading IDs.
+- `npm run ai:check` checks links and anchors only in AI files, with GitHub heading IDs. It does not
+  check `docs/` pages or package READMEs, so check their links by hand after moving or renaming content.
 - When behavior or implementation changes, inspect both ends and affected EN/FR guide text.
   Update the contract, implementation notes, and links together where affected; remove obsolete
   notes rather than retaining historical workarounds as current requirements.
