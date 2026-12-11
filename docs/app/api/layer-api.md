@@ -40,7 +40,7 @@ await mapViewer.layer.addGeoviewLayerByGeoCoreUUID(
 ```
 
 GeoCore `listOfLayerEntryConfig` resolution follows the [complete-list precedence and inline-group
-override rules](../config/configuration-reference.md#listoflayerentryconfig-optional).
+override rules](app/config/configuration-reference.md#listoflayerentryconfig-optional).
 
 ### Removing Layers
 
@@ -227,5 +227,5 @@ try {
 - [Layer Sets Guide](app/layers/layersets.md) — Working with layer sets
 - [Controllers API](app/events/controllers.md) — Controllers for performing actions
 - [Configuration Reference](app/config/configuration-reference.md) — Layer configuration options
-- [API Reference](api.md) — Main API entry points
-- [Map Viewer API](map-viewer-api.md) — MapViewer instance methods
+- [API Reference](app/api/api.md) — Main API entry points
+- [Map Viewer API](app/api/map-viewer-api.md) — MapViewer instance methods

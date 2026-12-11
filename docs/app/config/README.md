@@ -14,10 +14,9 @@ This section contains comprehensive documentation for configuring GeoView maps.
 
 - **[Configuration Reference](app/config/configuration-reference.md)** - Complete configuration schema and options
   - Map configuration properties
-  - Layer configuration options
+  - Shared layer configuration structure; see the [Layers guide](app/layers/layers.md) for layer types and examples
   - UI component settings (appBar, footerBar, navBar)
   - Core package configuration
-  - Configuration examples for all layer types
 
 ## 🗺️ Quick Start
 
