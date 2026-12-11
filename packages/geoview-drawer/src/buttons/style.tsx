@@ -100,7 +100,7 @@ export function StylePanel(): JSX.Element {
   const { Box, List, ListItem, Typography, TextField, IconButton, FormatBoldIcon, FormatItalicIcon } = ui.elements;
 
   const theme = useTheme();
-  const memoSxClasses = useMemo(() => getSxClasses(theme), [theme]);
+  const memoSxClasses = useMemo((): SxStyles => getSxClasses(theme), [theme]);
 
   // Get store values
   const style = useStoreDrawerStyle();
@@ -120,17 +120,17 @@ export function StylePanel(): JSX.Element {
   // #region Handlers
 
   /**
-   * Handles when the user changes the text value
+   * Handles when the user changes the text value.
    */
   const handleTextChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
+    (event: ChangeEvent<HTMLInputElement>): void => {
       drawerController.setTextValue(event.target.value);
     },
     [drawerController]
   );
 
   /**
-   * Handles when the user changes the font
+   * Handles when the user changes the font.
    */
   const handleFontChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
@@ -148,7 +148,7 @@ export function StylePanel(): JSX.Element {
   );
 
   /**
-   * Handles when the user changes the text size
+   * Handles when the user changes the text size.
    */
   const handleTextSizeChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
@@ -159,7 +159,7 @@ export function StylePanel(): JSX.Element {
   );
 
   /**
-   * Handles when the user changes the text halo width
+   * Handles when the user changes the text halo width.
    */
   const handleTextHaloWidthChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
@@ -170,35 +170,35 @@ export function StylePanel(): JSX.Element {
   );
 
   /**
-   * Handles when the user changes the fill color
+   * Handles when the user changes the fill color.
    */
   const handleFillColorChange = useCallback((newFillColor: string): void => {
     setLocalFillColor(newFillColor);
   }, []);
 
   /**
-   * Handles when the fill color picker closes
+   * Handles when the fill color picker closes.
    */
   const handleFillColorClose = useCallback((): void => {
     drawerController.setFillColor(localFillColor);
   }, [drawerController, localFillColor]);
 
   /**
-   * Handles when the user changes the stroke color
+   * Handles when the user changes the stroke color.
    */
   const handleStrokeColorChange = useCallback((newStrokeColor: string): void => {
     setLocalStrokeColor(newStrokeColor);
   }, []);
 
   /**
-   * Handles when the stroke color picker closes
+   * Handles when the stroke color picker closes.
    */
   const handleStrokeColorClose = useCallback((): void => {
     drawerController.setStrokeColor(localStrokeColor);
   }, [drawerController, localStrokeColor]);
 
   /**
-   * Handles when the user changes the icon size
+   * Handles when the user changes the icon size.
    */
   const handleIconSizeChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
@@ -209,35 +209,35 @@ export function StylePanel(): JSX.Element {
   );
 
   /**
-   * Handles when the user changes the text color
+   * Handles when the user changes the text color.
    */
   const handleTextColorChange = useCallback((newColor: string): void => {
     setLocalTextColor(newColor);
   }, []);
 
   /**
-   * Handles when the text color picker closes
+   * Handles when the text color picker closes.
    */
   const handleTextColorClose = useCallback((): void => {
     drawerController.setTextColor(localTextColor);
   }, [drawerController, localTextColor]);
 
   /**
-   * Handles when the user changes the text halo color
+   * Handles when the user changes the text halo color.
    */
   const handleTextHaloColorChange = useCallback((newColor: string): void => {
     setLocalTextHaloColor(newColor);
   }, []);
 
   /**
-   * Handles when the text halo color picker closes
+   * Handles when the text halo color picker closes.
    */
   const handleTextHaloColorClose = useCallback((): void => {
     drawerController.setTextHaloColor(localTextHaloColor);
   }, [drawerController, localTextHaloColor]);
 
   /**
-   * Handles when the user changes the stroke width
+   * Handles when the user changes the stroke width.
    */
   const handleStrokeWidthChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
@@ -249,14 +249,14 @@ export function StylePanel(): JSX.Element {
   );
 
   /**
-   * Handles when the user toggles bold formatting
+   * Handles when the user toggles bold formatting.
    */
   const handleToggleBold = useCallback((): void => {
     drawerController.setTextBold(!style.textBold);
   }, [drawerController, style.textBold]);
 
   /**
-   * Handles when the user toggles italic formatting
+   * Handles when the user toggles italic formatting.
    */
   const handleToggleItalic = useCallback((): void => {
     drawerController.setTextItalic(!style.textItalic);
@@ -368,7 +368,7 @@ export function StylePanel(): JSX.Element {
     return { slotProps: { paper: { ref: setupColorPicker } } };
   }, [setupColorPicker]);
 
-  // Preload all Google Fonts
+  /** Preloads all Google Fonts. */
   useEffect(() => {
     logger.logTraceUseEffect('STYLE PANEL - Preload Google Fonts');
 
