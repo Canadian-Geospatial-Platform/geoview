@@ -2,6 +2,10 @@
 
 ## Choosing the owner
 
+- Public topic owners (package READMEs, Configuration Reference, packages overview, concept docs, TypeDoc)
+  and the README linking rules are listed in
+  [Where documentation lives](../../docs/README.md#where-documentation-lives). Put content in the listed
+  owner and link to it elsewhere; do not restate that table here.
 - AI-only execution, routing, approval, and reporting procedures belong in `.github/instructions/`,
   `.github/ai/`, `.github/agents/`, or `.github/skills/`, not public documentation.
 - Guidance useful to developers/users, including shared architecture, conventions, behavior, and
@@ -18,6 +22,8 @@
   consistent numbering/navigation. Do not paste agent imperatives into a public guide unchanged.
 - When moving material, preserve unique knowledge, remove the old detailed copy, and update all
   incoming links and named-section references. Keep short safeguards only where necessary.
+  Before deleting a copy, compare its lists (events, properties, examples) with the owner and check
+  both against source: the owner can be the staler copy.
 
 ## Linking behavior and implementation
 
@@ -29,6 +35,14 @@ Keep one owner for each kind of information, not two complete copies of the topi
   Use a repository-hosted URL for `.github/` files, which are not published on the documentation site;
   use relative links from AI files back to public Markdown. Do not add internal maintenance links
   to the viewer guides unless users need them.
+- Within published `docs/`, use docs-root paths (for example, `app/config/create-map.md`) for
+  cross-page links and `#heading` for same-page anchors. Avoid `./`, `../` and bare sibling names for
+  cross-page links: Docsify resolves every link from the docs root, so they become invalid routes.
+  Use absolute URLs in `.github/ISSUE_TEMPLATE/` files. See the
+  [linking rules](../../docs/README.md#linking-rules), including Docsify heading IDs. The scoped
+  `docs-links.instructions.md` loads them when you edit these files.
+- `npm run ai:check` checks links and anchors only in AI files, with GitHub heading IDs. It does not
+  check `docs/` pages or package READMEs, so check their links by hand after moving or renaming content.
 - When behavior or implementation changes, inspect both ends and affected EN/FR guide text.
   Update the contract, implementation notes, and links together where affected; remove obsolete
   notes rather than retaining historical workarounds as current requirements.

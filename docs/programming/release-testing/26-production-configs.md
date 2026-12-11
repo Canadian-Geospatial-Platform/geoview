@@ -1,6 +1,6 @@
 # 26 — Production Config Smoke Tests
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-26-production-configs.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-26-production-configs.html) — Links to all production demo pages.
 

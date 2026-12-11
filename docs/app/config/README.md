@@ -6,18 +6,17 @@ This section contains comprehensive documentation for configuring GeoView maps.
 
 ### Getting Started
 
-- **[Creating Maps](./create-map.md)** - How to create maps using declarative (HTML) and programmatic approaches
+- **[Creating Maps](app/config/create-map.md)** - How to create maps using declarative (HTML) and programmatic approaches
   - Declarative approach with `data-` attributes
   - Programmatic approach with `createMapFromConfig()`
   - Map initialization and configuration loading
   - HTML attribute reference
 
-- **[Configuration Reference](./configuration-reference.md)** - Complete configuration schema and options
+- **[Configuration Reference](app/config/configuration-reference.md)** - Complete configuration schema and options
   - Map configuration properties
-  - Layer configuration options
+  - Shared layer configuration structure; see the [Layers guide](app/layers/layers.md) for layer types and examples
   - UI component settings (appBar, footerBar, navBar)
   - Core package configuration
-  - Configuration examples for all layer types
 
 ## 🗺️ Quick Start
 
@@ -64,18 +63,18 @@ await cgpv.api.createMapFromConfig("mapId", mapConfig);
 
 ## 🔍 Common Configuration Tasks
 
-| Task                    | Documentation                                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------------------------- |
-| Create a basic map      | [Creating Maps - Declarative Approach](./create-map.md#declarative-approach-using-html)         |
-| Use programmatic API    | [Creating Maps - Programmatic Approach](./create-map.md#programmatic-approach-using-api)        |
-| Configure basemap       | [Configuration Reference - Basemap Options](./configuration-reference.md#basemapoptions)        |
-| Add layers              | [Configuration Reference - Layer Config](./configuration-reference.md#listofgeoviewlayerconfig) |
-| Configure UI components | [Configuration Reference - UI Components](./configuration-reference.md#appbar-footerbar-navbar) |
-| Set up packages         | [Configuration Reference - Core Packages](./configuration-reference.md#corepackages)            |
+| Task                    | Documentation                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Create a basic map      | [Creating Maps - Declarative Approach](app/config/create-map.md#declarative-approach-using-html)                  |
+| Use programmatic API    | [Creating Maps - Programmatic Approach](app/config/create-map.md#programmatic-approach-using-createmapfromconfig) |
+| Configure basemap       | [Configuration Reference - Basemap Options](app/config/configuration-reference.md#basemapoptions-required)        |
+| Add layers              | [Configuration Reference - Layer Config](app/config/configuration-reference.md#listofgeoviewlayerconfig-optional) |
+| Configure UI components | [Configuration Reference - UI Components](app/config/configuration-reference.md#navbar-optional)                  |
+| Set up packages         | [Configuration Reference - Core Packages](app/config/configuration-reference.md#corepackages-optional)            |
 
 ## 📋 Configuration Schema
 
-The configuration follows a hierarchical structure. Properties are listed in **canonical order** as defined in [`schema-default-config.json`](../../../packages/geoview-core/schema-default-config.json). This order should be followed in all config files for consistency.
+The configuration follows a hierarchical structure. Properties are listed in **canonical order** as defined in [`schema-default-config.json`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/schema-default-config.json). This order should be followed in all config files for consistency.
 
 ```
 Config
@@ -104,7 +103,7 @@ Config
 ## 🔗 Related Documentation
 
 - **[Layer API](app/api/layer-api.md)** - Programmatically managing layers
-- **[Core GeoView Packages](app/packages/geoview-core-packages.md)** - Available packages and their configuration
+- **[Packages](app/packages/README.md)** - Available packages, how to load them, and links to their configuration
 - **[API Reference](app/api/api.md)** - Core API methods
 - **[Layers Guide](app/layers/layers.md)** - Understanding layer types
 

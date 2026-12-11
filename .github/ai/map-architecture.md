@@ -12,7 +12,7 @@ Read only the linked section of each doc: search for its heading and read to the
 | Fixed collapsed viewer sizing and info bar                                | [MapController runtime](../../docs/programming/controller-architecture.md#mapcontroller)                                                                                                   |
 | North-pole coordinate order, rotated pixel containment, hidden transforms | [MapController runtime](../../docs/programming/controller-architecture.md#mapcontroller)                                                                                                   |
 | Effective scale/visibility                                                | [Layer runtime invariants](../../docs/programming/adding-layer-types.md#runtime-invariants)                                                                                                |
-| Config view shape and plugin loading                                      | [View settings](../../docs/app/config/configuration-reference.md#viewsettings-required), [Package loading](../../docs/app/config/configuration-reference.md#package-configuration-methods) |
+| Config view shape and plugin loading                                      | [View settings](../../docs/app/config/configuration-reference.md#viewsettings-required), [Package table](../../docs/app/config/configuration-reference.md#package-configuration) |
 | Controller/store synchronization                                          | [Store access](../../docs/programming/using-store.md#store-access-patterns)                                                                                                                |
 | Awaitable test zoom versus immediate MapViewer call                       | [Test zoom gotcha](../../docs/app/testing/test-templates.md#controllers-vs-mapviewer-for-zoom)                                                                                             |
 | Viewport boundary sampling and midpoint fitting                           | [Visible Viewport Boundary](../../docs/app/api/map-viewer-api.md#visible-viewport-boundary)                                                                                                |
@@ -101,7 +101,7 @@ Sources: [`projection.ts`](../../packages/geoview-core/src/geo/utils/projection.
 
 ## Measurement geometries and projection switches
 
-Public contract: [State Change Events](../../docs/app/api/map-viewer-api.md#state-change-events).
+Public contract: [Map State Events](../../docs/app/events/map-events.md#state-events).
 
 - Each owner reprojects its own geometry group: `DrawerController` handles `draw-group`, and `MapController.#reprojectMeasurements`
   handles `MEASURE_GROUP_KEY` (`geoview-measurement`, in `@/core/utils/constant`) from `#handleMapProjectionChanged`. It stops the active Measure

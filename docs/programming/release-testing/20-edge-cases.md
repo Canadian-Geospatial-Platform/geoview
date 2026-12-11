@@ -1,6 +1,6 @@
 # 20 — Edge Cases
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-20-edge-cases.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-20-edge-cases.html) — Links to referenced demo pages (outlier-metadata, circumpolar) and release testing pages.
 

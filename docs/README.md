@@ -42,7 +42,7 @@ Event system and event handling:
 
 - **[Event System](app/events/event-system.md)** - Core event concepts and architecture
 - **[Controllers API](app/events/controllers.md)** - Controllers for performing actions
-- **[Event Creation](app/events/event-creation.md)** - Creating custom events using the delegate pattern
+- **[Event Creation](app/events/event-creation.md)** - Core contributor entry point for adding `LayerApi` events
 - **[Map Events](app/events/map-events.md)** - Map-specific events
 - **[Layer Events](app/events/layer-events.md)** - Layer-specific events
 - **[Layer Set Events](app/events/layerset-events.md)** - Layer set events
@@ -62,8 +62,7 @@ Map creation and configuration:
 
 Package system and development:
 
-- **[Packages Overview](app/packages/)** - Package system introduction
-- **[Core Packages](app/packages/geoview-core-packages.md)** - Built-in packages (time-slider, geochart, swiper, drawer, aoi-panel, custom-legend)
+- **[Packages Overview](app/packages/)** - Package list, loading, and links to each package README
 
 ### Testing
 
@@ -117,8 +116,7 @@ Guides for extending GeoView functionality:
 
 ### Package Development
 
-- **[Packages](app/packages/)** - Overview, core packages, and development guides
-- **[Core Package Reference](app/packages/geoview-core-packages.md)** - Complete package reference
+- **[Packages](app/packages/)** - Package list, loading, and links to each package README
 - **[Core Package Development](app/packages/core-packages.md)** - Creating TypeScript packages (Rush.js)
 - **[JavaScript Package Development](app/packages/javascript-packages.md)** - Creating vanilla JS packages (legacy)
 
@@ -149,7 +147,7 @@ Guides for extending GeoView functionality:
 | Task             | Documentation                                             |
 | ---------------- | --------------------------------------------------------- |
 | Create a map     | [Creating Maps](app/config/create-map.md)                 |
-| Add a layer      | [Layer API](app/api/layer-api.md#adding-layers)           |
+| Add a layer      | [Layer API](app/api/layer-api.md#adding-a-layer)          |
 | Create a package | [Core Package Development](app/packages/core-packages.md) |
 | Handle events    | [Event System](app/events/event-system.md)                |
 | Use utilities    | [API Utilities](app/api/utilities.md)                     |
@@ -185,13 +183,14 @@ TypeDoc (Auto-generated):
 
 ### Documentation Types Explained
 
-| Type                  | Location             | Purpose                             | When to Use                             |
-| --------------------- | -------------------- | ----------------------------------- | --------------------------------------- |
-| **API Reference**     | `docs/app/api/`      | Complete API function reference     | Looking up API methods and parameters   |
-| **Configuration**     | `docs/app/config/`   | Map creation and configuration      | Setting up maps and configuring GeoView |
-| **TypeDoc Reference** | `docs/typedoc/`      | Complete TypeScript API definitions | Looking up exact types and signatures   |
-| **Developer Guides**  | `docs/programming/`  | Internal architecture and patterns  | Contributing to GeoView core            |
-| **Extension Guides**  | `docs/app/packages/` | Creating packages                   | Building GeoView extensions             |
+| Type                  | Location                       | Purpose                              | When to Use                             |
+| --------------------- | ------------------------------ | ------------------------------------ | --------------------------------------- |
+| **API Reference**     | `docs/app/api/`                | Complete API function reference      | Looking up API methods and parameters   |
+| **Configuration**     | `docs/app/config/`             | Map creation and configuration       | Setting up maps and configuring GeoView |
+| **TypeDoc Reference** | `docs/typedoc/`                | Complete TypeScript API definitions  | Looking up exact types and signatures   |
+| **Developer Guides**  | `docs/programming/`            | Internal architecture and patterns   | Contributing to GeoView core            |
+| **Extension Guides**  | `docs/app/packages/`           | Creating packages                    | Building GeoView extensions             |
+| **Package READMEs**   | `packages/<package>/README.md` | Configuration and API of one package | Configuring or using a specific package |
 
 ## 💡 Key Concepts
 
@@ -212,16 +211,33 @@ Package development uses TypeScript and the monorepo structure. See the [Core Pa
 
 ## ✍️ Contributing to Documentation
 
-When adding documentation:
+### Where documentation lives
 
-1. **API docs** → Add to `app/api/`
-2. **Configuration docs** → Add to `app/config/`
-3. **Layer docs** → Add to `app/layers/`
-4. **Event docs** → Add to `app/events/`
-5. **Package docs** → Add to `app/packages/`
-6. **Internal practices** → Add to `programming/`
-7. Update this README with links
-8. Add cross-references to related docs
+Each topic has one owner. Write the content in its owner and link to it from other documents instead of copying it: copies drift, and every change then has to be repeated in several files.
+
+| Topic                                                                          | Owner                                                                                                                                                 | Other documents                                                                                                                                                         |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One package: purpose, configuration, properties, examples, and API             | The package README, `packages/<package>/README.md`, written from the [package README template](app/packages/core-packages.md#package-readme-template) | Link to the README; do not repeat its properties or examples                                                                                                            |
+| Package system: overview, package index, and how each package is loaded        | [Packages Overview](app/packages/README.md), including [Loading Packages](app/packages/README.md#loading-packages)                                    | Notes on `appBar`, `footerBar`, `navBar`, and `corePackages` link to Loading Packages                                                                                   |
+| Creating a package                                                             | [Core Package Development](app/packages/core-packages.md)                                                                                             | Link to the guide instead of summarizing its steps                                                                                                                      |
+| Map configuration schema, including the generic `corePackagesConfig` mechanism | [Configuration Reference](app/config/configuration-reference.md)                                                                                      | Package-specific properties stay in the package README                                                                                                                  |
+| Layer types and layer behaviour                                                | [Layers](app/layers/)                                                                                                                                 | Configuration docs give the settings and link to the concept                                                                                                            |
+| Time dimension behaviour                                                       | [Time Dimension](programming/time-dimension.md)                                                                                                       | Layer and time-slider docs give their settings and link to it                                                                                                           |
+| Events and controllers                                                         | [Events](app/events/)                                                                                                                                 | Link to the relevant event page                                                                                                                                         |
+| API methods, parameters, and types                                             | [TypeDoc](#typescript-api-reference-typedoc)                                                                                                          | [API Reference](app/api/) pages keep concepts, concise summary tables, and usage examples; link to TypeDoc instead of copying code definitions or exhaustive signatures |
+| Internal architecture and development practices                                | Guides in `programming/`                                                                                                                              | Link to the guide section                                                                                                                                               |
+
+### Linking Rules
+
+- **Within published docs (`docs/`)**, use docs-root paths for links to another page, such as `app/config/create-map.md` or `README.md`; use `#heading` for a heading on the same page. Do not use `./`, `../` or a bare sibling file name such as `cgpv.md` (from a page in a sub-folder) for cross-page links. Docsify resolves every link from the docs root (`relativePath` is not set in `docs/index.html`), so these become invalid routes such as `#/./create-map` or `#/cgpv`, and `./README.md` in a sub-folder silently opens the documentation home page instead of the folder README. GitHub resolves the same links from the file, so they look correct in a GitHub preview and break only on the site.
+- **Heading anchors** must match the IDs of the site where the link is read. Docsify collapses repeated hyphens and adds `_` before a leading digit, so `## 13- Event delegate and payload type declarations` is `#_13-event-delegate-and-payload-type-declarations` in `docs/`, but `#13--event-delegate-and-payload-type-declarations` on GitHub, which package READMEs use. For the same reason, `Layers — Styles` is `#layers-styles` in `docs/` and `#layers--styles` on GitHub. Docsify also turns `&` into `amp` and `'` into `39`, as in `#layers-amp-styles`.
+- **When you write a heading that other pages link to**, prefer one whose GitHub and Docsify IDs are identical: letters, digits and single hyphens, no leading digit, and no `—`, `&` or `'`. A numbered heading such as `### 3.2.7 Initial Settings` has two different IDs, so every link to it is right on one site and broken on the other.
+- **In `.github/ISSUE_TEMPLATE/` files**, use absolute URLs (a GitHub URL on `develop` or the published docs site). The template is copied into an issue, so the relative paths of the template file no longer apply.
+- **From `docs/` to repository files outside `docs/`**, use a GitHub URL on `develop`, for example `https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-swiper/README.md`. The documentation site publishes only the `docs/` folder, so relative links to `packages/` or `.github/` work on GitHub but break on the site. Use the public URL for deployed demos and generated TypeDoc.
+- **From a package README to `docs/`**, use a relative link such as `../../docs/app/packages/README.md#loading-packages`. Package READMEs are read on GitHub.
+- When you move content, keep any information that exists only in the old location, remove the old copy, and update the links that pointed to it.
+- When you add a document, add it to [`sidebar.md`](sidebar.md) and to this README, and cross-reference related documents.
+- To find links that break on the site in a page inside a `docs/` sub-folder, search it for the regular expression `\]\((\./|\.\./|[A-Za-z0-9_-]+\.md)`. It catches most of them, but not folder-relative forms such as `packages/README.md`, and it does not check heading IDs, so compare each anchor with the Docsify ID rule above.
 
 ## API ACCESS TO MAP DEPRECATED
 

@@ -215,7 +215,7 @@
             "currency": {
               "type": "string",
               "description": "Currency code for formatting range values when numberFormat is 'currency'",
-              "default": "USD"
+              "default": "CAD"
             },
             "defaultValues": {
               "oneOf": [

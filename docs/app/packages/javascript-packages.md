@@ -2,7 +2,7 @@
 
 > **⚠️ Legacy Approach:** This document describes vanilla JavaScript package development using an IIFE pattern and external script loading.
 >
-> **For Modern Development:** Use TypeScript and the monorepo structure described in [Core Package Development](./core-packages.md) for better type safety, tooling, and integration.
+> **For Modern Development:** Use TypeScript and the monorepo structure described in [Core Package Development](app/packages/core-packages.md) for better type safety, tooling, and integration.
 
 ## Overview
 
@@ -153,7 +153,7 @@ Use `this.react.createElement` to create React elements without JSX:
 > const { t } = useTranslation<string>();
 > ```
 >
-> This avoids using `this.translate` and provides better type safety. See [Core Package Development](./core-packages.md).
+> This avoids using `this.translate` and provides better type safety. See [Core Package Development](app/packages/core-packages.md).
 
 ## Loading the Package
 
@@ -245,7 +245,7 @@ The viewer is bundled with core packages. Load them by adding their ID to the ap
 
 ## See Also
 
-- **[Core Package Development](./core-packages.md)** - Modern TypeScript package development (recommended)
-- **[Core Packages Reference](./geoview-core-packages.md)** - API reference for all bundled packages
+- **[Core Package Development](app/packages/core-packages.md)** - Modern TypeScript package development (recommended)
+- **[Packages Overview](app/packages/README.md)** - Bundled packages and links to their READMEs
 - **[Controllers API](app/events/controllers.md)** - Controllers for performing actions
 - **[API Reference](app/api/api.md)** - Main API methods

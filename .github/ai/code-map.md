@@ -24,15 +24,18 @@ Orientation for agents to cut exploratory searches. Source of truth: `packages/g
 | `geo/layer/layer-sets/`               | Legends/details/all-feature-info layer sets                                                                                                                                                                    |
 | `geo/layer/layer.ts`                  | Layer API facade                                                                                                                                                                                               |
 | `geo/map/map-viewer.ts`               | `MapViewer` (transitional; components must not use it)                                                                                                                                                         |
+| `geo/interaction/`                    | OpenLayers interaction wrappers (`draw`, `modify`, `select`, `snap`, `translate`, `extent`) and `transform/` (move, scale and rotate handles for features)                                                     |
 | `geo/utils/`                          | `GeoUtilities`, `Projection`, renderers (`renderer/`)                                                                                                                                                          |
-| `ui/`                                 | `@/ui` barrel: wrapped MUI components, icons, theme (`style/`)                                                                                                                                                 |
+| `ui/`                                 | Wrapped MUI components (one folder each), `icons/` (re-exports `@mui/icons-material`), theme and `SxStyles` type (`style/`)                                                                                    |
+
+The `@/*` path alias maps to `packages/geoview-core/src/*` (`packages/geoview-core/tsconfig.json`), so `@/api`, `@/core`, `@/geo` and `@/ui` resolve to the folders above. Import from the defining module, not from a barrel such as `@/ui`.
 
 ## Plugins and tests (`packages/`)
 
 Outside `src`, `packages/geoview-core/public/locales/{en,fr}/translation.json` holds paired i18n strings;
 `packages/geoview-core/{schema.json,schema-default-config.json}` holds schema/reference defaults.
 
-`geoview-{aoi-panel,custom-legend,drawer,geochart,swiper,time-slider}` consume core APIs via `ControllerRegistry`. `geoview-test-suite/src/tests/{core,suites,testers}` holds the in-browser test engine.
+`geoview-{about-panel,aoi-panel,custom-legend,drawer,filter-panel,geochart,stac-browser,swiper,time-slider}` consume core APIs via `ControllerRegistry`. `geoview-test-suite/src/tests/{core,suites,testers}` holds the in-browser test engine.
 
 For package integration, schema/defaults, lifecycle, translations, and package-specific runtime,
 use the [package reference](packages.md#shared-integration).

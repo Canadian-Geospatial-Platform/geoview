@@ -1,6 +1,6 @@
 # 19b — Store Verification
 
-> **Progress tracking**: Use the [Release Testing Issue Template](../../.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
+> **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 
 Consolidated Zustand store state assertions. All tests in this file verify specific store property values via React DevTools and are **automation candidates** — they should eventually be fully covered by the automated test suite (`geoview-test-suite`).
 

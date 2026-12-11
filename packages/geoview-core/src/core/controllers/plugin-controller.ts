@@ -190,17 +190,10 @@ export class PluginController extends AbstractMapViewerController {
       // if no config is provided then use default
       pluginConfigObj = defaultConfig;
 
-      /**
-       * If a user is using map config from a file then attempt to look
-       * for custom config for loaded core packages on the same path of the map config.
-       * If none exists then load the default config
-       */
       const configUrl = mapViewer.mapConfigUrl;
-
-      // Check if there is a corePackageConfig for the plugin
       const configObj = mapViewer.getCorePackageConfig(pluginId);
 
-      // If there is an inline config use it, if not try to read the file config associated with map config
+      // Prefer the package's corePackagesConfig entry. Only URL-loaded map configs have a companion-file fallback.
       if (configObj) {
         logger.logTraceCore('Plugin - addPlugin inline config', configObj);
         pluginConfigObj = configObj;

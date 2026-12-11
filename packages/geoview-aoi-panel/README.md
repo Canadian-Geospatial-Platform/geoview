@@ -1,97 +1,96 @@
-# geoview-Area-of-interest
+# geoview-aoi-panel
 
-A package that allows a user to display a collection of areas to visit on the map.
+## Overview
 
-# Area of Interest for GeoView
+The Area of Interest (AOI) package adds an app-bar panel that lists predefined areas of the map as cards. Selecting a card zooms the map to the area and highlights it. Use it to guide users to places they should look at, for example in environmental studies, urban planning or resource management.
 
-## What is it about
+Features:
 
-The **Area of Interest** or **AOI** package for GeoView allows users to define, visualize, and interact with specific geographic areas within a map. This tool is particularly useful for applications where users need to focus on or analyze specific regions, such as environmental studies, urban planning, and resource management.
+- One card per area, in configuration order, with a title and an optional thumbnail image
+- Animated zoom to the area, no closer than zoom level 14, fitted into the part of the map not covered by the panel; the panel stays open
+- A temporary outline of the area, removed after 5 seconds
+- Extents in longitude/latitude, projected to the map projection automatically
 
-## How to Configure
+## Loading
 
-### Prerequisites
+The package id is `aoi-panel`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
 
-1. **GeoView**: Ensure you have GeoView installed and properly configured.
-2. **Dependencies**: Install necessary dependencies for the package (if any).
+## Configuration
 
-### Installation
+The package uses the first configuration it finds:
 
-The installation process is not done using npm as in a traditional way. It involves running the JavaScript files that dynamicaly adds the package, installing the AOI package, which allows you to use it in your project.
+1. **Recommended:** Set `"corePackagesConfig": [{ "aoi-panel": { ... } }]` in the map configuration.
+2. **File fallback:** Without an `aoi-panel` entry, a map loaded with `data-config-url` checks for `<map-config-name>-aoi-panel.json` beside the map configuration (for example, `my-map-aoi-panel.json` beside `my-map.json`).
+3. The default configuration, [default-config-aoi-panel.json](./default-config-aoi-panel.json), which has an empty `aoiList`.
 
-### Configuration
+The selected object replaces the default configuration; it is not merged with it, so always include `aoiList`. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
 
-The user can add its own configuration by creating a config file that will replace the default one used on the map. To do so the new config file must have the same file name as the config file used by the map and append the package name to it.
+## Properties
 
-The map config file could be named **myMap.json** and it content is something similar to the following:
+| Property                          | Type               | Default | Description                                                                                                                                                       |
+| --------------------------------- | ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isOpen`                          | boolean            | `false` | Opens the panel when the map loads.                                                                                                                               |
+| `aoiList`                         | array of objects   | —       | Areas displayed in the panel, in order. The schema does not require it, but the panel fails to render without it: use `[]` when there are no areas.               |
+| `aoiList[].aoiTitle` **required** | string             | —       | Card title. It is also part of the card's accessible name ("Zoom to and highlight _title_"). Use a different title for each area.                                 |
+| `aoiList[].extent` **required**   | array of 4 numbers | —       | Area bounds in longitude/latitude degrees (EPSG:4326): `[minLon, minLat, maxLon, maxLat]`. Longitudes must be between -180 and 180, latitudes between -90 and 90. |
+| `aoiList[].imageUrl`              | string             | —       | Path or URL of the card thumbnail. The image is decorative and has no alternative text. Without it, the card shows only the title.                                |
+| `version`                         | string             | —       | Version of the configuration schema. The only accepted value is `"1.0"`, which is the value in the default configuration file.                                    |
 
-```
+## Examples
+
+### Minimal
+
+One area without a thumbnail:
+
+```json
 {
-  "map": {
-    "viewSettings": {
-      "projection": 3978
-    },
-    "basemapOptions": {
-      "basemapId": "transport",
-      "shaded": false,
-      "labeled": true
+  "corePackagesConfig": [
+    {
+      "aoi-panel": {
+        "aoiList": [
+          {
+            "aoiTitle": "CN Tower",
+            "extent": [-79.3881, 43.6416, -79.3861, 43.6436]
+          }
+        ]
+      }
     }
-  },
-  "components": ["north-arrow", "overview-map"],
-  "appBar": {
-    "tabs": {
-      "core": ["aoi-panel"] // This is were Geoview knows it needs to load the package
-    }
-  },
-  "corePackages": [],
-  "theme": "geo.ca",
+  ]
 }
 ```
 
-The file containing the AOI must use the following patern: "config file name"-aoi-panel.json (i.e.: myMapId-aoi-panel.json where myMapId is the ID of the map).
+### Complete
 
-## How to link Area of Interests to a map
+An open panel with two areas and their thumbnails:
 
-### Adding an Area of Interest
-
-To add an AOI to your map, you need to create a file as mentioned above containing the following information:
-
-```
+```json
 {
-  "isOpen": true,
-  "aoiList": [
+  "corePackagesConfig": [
     {
-      "imageUrl": "https://encrypted-tbn1.gstatic.com/licensed-image?q=tbn:ANd9GcSbleN5tjC2Dilx77SCBJD9f3CxlnDEEGx5qY786BpVlu4JLzUd1ixjIOfO1WX5mJjUQLmSSg4JFuNWgqGZJZDV7LBH8y3QBz3KrjuHdg",
-      "aoiTitle": "CN Tower",
-      "extent": [-79.3881, 43.6416, -79.3861, 43.6436]
-    },
-    {
-      "imageUrl": "https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcTCSU8D4pV4fY9MfYa6NZvpcMrCDhxE-ySOSzbxqSCC67_loNeJ9WI-2Ki7zCfU36M0Iwt7-4aw0y3_Vg8t_8sxo86xS6HVewQdYjOOXA",
-      "aoiTitle": "Parliament Hill",
-      "extent": [-75.7019, 45.4226, -75.6999, 45.4246]
+      "aoi-panel": {
+        "isOpen": true,
+        "aoiList": [
+          {
+            "imageUrl": "/images/ottawa.png",
+            "aoiTitle": "Ottawa",
+            "extent": [-76.0, 45.2, -75.5, 45.6]
+          },
+          {
+            "imageUrl": "/images/toronto.png",
+            "aoiTitle": "Toronto",
+            "extent": [-79.7, 43.5, -79.0, 43.9]
+          }
+        ],
+        "version": "1.0"
+      }
     }
-  ],
-  "version": "1.0"
+  ]
 }
 ```
 
-Where the definition of the different properties are as followed:
+## Notes
 
-- **IsOpen**: is a flag that open the side panel if the value is true.
-- **aoiList**: is an array of AOI.
-  - **imageURL**: The URL link to the image of your choice that represent the **AOI**.
-  - **aoiTitle**: The name of the **AOI**.
-  - **extent**: The geographic coordinates for the **AOI**.
-- **version**: is an optional version number of the AOI schema.
-
-### Removing an Area of Interest
-
-The curent only way to remove the **AOI** is by manualy deleting the entry in the file for the concerned AOI. However, if you want to delete the package from your project, you can use the API as follow:
-
-```
-cgpv.api.plugin.removePlugin('aoi-panel', 'myMap');
-```
-
-### Links
-
-For more details, please refer to the official documentation or reach out to our support team. You can also try our [demo page](https://canadian-geospatial-platform.github.io/geoview/public/demos-navigator.html?config=./configs/navigator/26-package-area-of-interest.json)
+- Areas are defined only in the configuration. Users cannot add, edit or remove areas, and the package has no package-specific API or events. To remove an area, delete its entry from the configuration. To remove the package from a map, use the core plugin API: `cgpv.api.plugin.removePlugin('aoi-panel', 'mapId')`.
+- The panel title is always the translated "Area of Interest" (English) or "Région d'intérêt" (French). Area titles are displayed as written in both languages.
+- Known accessibility review findings are listed under "017 - AOI Panel" in the [WCAG review explanations](../../docs/app/wcag-review-explanations.md).
+- Try the package with the [AOI demo](https://canadian-geospatial-platform.github.io/geoview/public/demos-navigator.html?config=./configs/navigator/demos/16-package-area-of-interest.json) ([configuration](../geoview-core/public/configs/navigator/demos/16-package-area-of-interest.json)).

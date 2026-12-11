@@ -34,8 +34,8 @@
 
 - **Packages**
   - [Packages Overview](app/packages/README.md)
-  - [Core Packages](app/packages/geoview-core-packages.md)
-  - [Creating Core Packages](app/packages/core-packages.md)
+  - [Loading Packages](app/packages/README.md#loading-packages)
+  - [Core Package Development](app/packages/core-packages.md)
   - [JavaScript Packages](app/packages/javascript-packages.md)
 
 - **Testing**
@@ -54,7 +54,7 @@
 - **Release Testing**
   - [Test Plan Overview](programming/release-testing/README.md)
   - [Automated Suite](programming/release-testing/00-automated-suite.md)
-  - [Automation Candidates](programming/release-testing/21-automation-candidates.md)
+  - [Automation Candidates](programming/release-testing/27-automation-candidates.md)
 
 - **Developer Documentation**
   - [Best Practices](programming/best-practices.md)
@@ -75,4 +75,4 @@
   - [Using AI Assistants](programming/using-ai.md)
 
 - **TypeDoc API**
-  - [TypeScript API Reference](../docs/typedoc/index.html ":ignore")
+  - [TypeScript API Reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/ ':ignore')

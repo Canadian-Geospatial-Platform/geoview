@@ -17,7 +17,7 @@ The `API` class is the main entry point for interacting with GeoView functionali
 | `plugin`    | `typeof Plugin`    | Access to package functionality                |
 | `utilities` | `Object`           | Collection of utility functions                |
 
-**Important Note:** Internally we use the term plugins for api reference but package when we use it as a working plugin.
+Internally, GeoView uses `plugin` in API names and `package` for the corresponding extension package.
 
 ---
 
@@ -95,4 +95,4 @@ cgpv.api.utilities.date; // Date management utilities
 - [map-viewer-api.md](map-viewer-api.md) — MapViewer instance methods
 - [layer-api.md](layer-api.md) — Layer management API
 - [controllers.md](app/events/controllers.md) — Controllers API documentation
-- [api-utilities.md](utilities.md) — Utilities documentation
+- [API Utilities](utilities.md) — Utilities documentation

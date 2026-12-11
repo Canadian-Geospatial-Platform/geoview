@@ -5,7 +5,7 @@ Complete reference for GeoView configuration objects. This guide covers all conf
 > **Quick Start:** See [Creating Maps](app/config/create-map.md) for basic usage examples
 > **For Core Developers:** See [Adding Layer Types](programming/adding-layer-types.md) for implementation details
 
-> **⚠️ Schema Validation:** Always check the browser console for schema validation errors and discrepancies. The console will display detailed error messages including the schema path, affected property, and allowed values. Invalid configurations will be rejected with specific error messages indicating what needs to be corrected.
+> **⚠️ Schema Validation:** Always check the browser console for schema validation errors and discrepancies. The console will display detailed error messages including the schema path, affected property, and allowed values. A map with schema errors still loads, so check the console even when the map appears to work.
 
 ---
 
@@ -22,7 +22,6 @@ Complete reference for GeoView configuration objects. This guide covers all conf
 - [Temporal Configuration](#temporal-configuration)
 - [Layer Types](#layer-types)
 - [Package Configuration](#package-configuration)
-- [Complete Examples](#complete-examples)
 
 ---
 
@@ -33,12 +32,15 @@ Runtime defaults are authoritative in `DEFAULT_MAP_FEATURE_CONFIG` (`api/types/m
 advisory `"default"` annotations in `schema.json` and the reference template `schema-default-config.json`.
 Core owns full schema validation; plugins have package schemas and use core configuration APIs.
 `geoviewLayerName` and `metadataAccessPath` are plain strings, not `{ en, fr }` objects.
+GeoView validates `schema.json` files as JSON Schema draft-07 and ignores unknown keywords, so a newer
+keyword such as `prefixItems` is silently skipped: write a fixed-length array as an `items` array with
+`minItems` and `maxItems`.
 
 GeoView uses JSON Schema validation to ensure configuration objects are valid before creating maps and layers.
 
 ### Checking for Validation Errors
 
-**Always check the browser console** for schema validation errors and discrepancies. The console will display detailed error messages when a configuration doesn't match the schema.
+**Always check the browser console** for schema validation errors and discrepancies. The console will display detailed error messages when a configuration doesn't match the schema. The map still loads when its configuration has schema errors; errors in the map configuration also show a warning notification on the map.
 
 ### Understanding Validation Errors
 
@@ -65,6 +67,23 @@ Object affected: 4326
 - **message**: Human-readable description of the error
 - **Object affected**: The invalid value you provided
 
+### Layer Entry Validation
+
+The map configuration schema only checks that each layer's `listOfLayerEntryConfig` is an array. GeoView validates
+the entries separately, against the `schema.json` definition for the layer's `geoviewLayerType` listed in
+`CONST_GEOVIEW_SCHEMA_BY_TYPE` (`api/types/layer-schema-types.ts`), such as `TypeVectorLayerEntryConfig` for
+`GeoJSON`, `CSV` and `esriFeature`, or `TypeOgcWmsLayerEntryConfig` for `ogcWms`. Group entries are validated
+against `TypeLayerGroupEntryConfig`.
+
+Entries are validated when a map loads its configuration, when a layer is added from the Add Layer panel, and when a
+GeoCore layer whose entries or `initialSettings` are customized is resolved. Shapefile, GeoPackage and RCS entries
+are not validated, nor are layers added with `addGeoviewLayer()`.
+
+An invalid entry shows no notification. The console shows a `Schema error:` warning with the error and the object
+affected, without the `SCHEMA VALIDATION` header. Validation stops at the first invalid entry, so fix it and reload
+to find the next one. Invalid entries are not removed and the layers continue to load. To check a layer example,
+validate each entry against the definition for its layer type, not only the map configuration.
+
 ### Common Validation Errors
 
 1. **Invalid Enum Value**
@@ -86,7 +105,7 @@ Object affected: 4326
 ### Validation Tips
 
 - Start with a minimal valid configuration and add properties incrementally
-- Use the [Sandbox](./sandbox.html) page to test configurations interactively
+- Use the [Configuration Sandbox](https://canadian-geospatial-platform.github.io/geoview/public/config-sandbox.html) page to test configurations interactively
 - Refer to this documentation for valid property values
 - Check the schema files in `packages/geoview-core/` for complete type definitions
 
@@ -125,7 +144,7 @@ interface TypeMapFeaturesInstance {
 
 ### Canonical Property Order
 
-When writing or editing map configuration JSON files, properties **must** follow the canonical order defined in [`schema-default-config.json`](../../../packages/geoview-core/schema-default-config.json). This order groups related properties logically — metadata first, then the map definition, then UI elements, then services and extensions — making configs easier to read, review, and diff.
+When writing or editing map configuration JSON files, properties **must** follow the canonical order defined in [`schema-default-config.json`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/schema-default-config.json). This order groups related properties logically — metadata first, then the map definition, then UI elements, then services and extensions — making configs easier to read, review, and diff.
 
 **Root-level property order:**
 
@@ -149,7 +168,7 @@ When writing or editing map configuration JSON files, properties **must** follow
 
 | Order | Property                   | Required | Purpose                              |
 | ----- | -------------------------- | -------- | ------------------------------------ |
-| 1     | `interaction`              | **Yes**  | Map interaction mode                 |
+| 1     | `interaction`              | No       | Map interaction mode                 |
 | 2     | `viewSettings`             | **Yes**  | Projection, zoom, center, rotation   |
 | 3     | `basemapOptions`           | **Yes**  | Basemap type and options             |
 | 4     | `highlightColor`           | No       | Feature highlight color overrides    |
@@ -166,11 +185,11 @@ Main map configuration object.
 ```typescript
 interface TypeMapConfig {
   // Required
-  interaction: TypeInteraction;
   viewSettings: TypeViewSettings;
   basemapOptions: TypeBasemapOptions;
 
   // Optional
+  interaction?: TypeInteraction;
   highlightColor?: TypeHighlightColors;
   overlayObjects?: TypeOverlayObjects;
   listOfGeoviewLayerConfig?: TypeListOfGeoviewLayerConfig;
@@ -180,7 +199,7 @@ interface TypeMapConfig {
 
 ### Map Properties
 
-#### interaction (Required)
+#### interaction (Optional)
 
 Map interaction mode.
 
@@ -217,7 +236,7 @@ viewSettings: {
   maxExtent?: Extent;
   minZoom?: number;
   maxZoom?: number;
-  projection: TypeValidMapProjectionCodes;
+  projection?: TypeValidMapProjectionCodes;
 }
 
 TypeMapViewSettings: {
@@ -229,14 +248,14 @@ TypeMapViewSettings: {
 
 **Properties:**
 
-- **projection** (Required): EPSG projection code (default: 3978)
+- **projection** (Optional): EPSG projection code (default: 3978). An unsupported code falls back to 3978.
   - `3978` - Canada Lambert Conformal Conic
   - `3857` - Web Mercator
   - `3573` - North Pole LAEA Canada
 
 - **initialView** (Optional): Settings for the initial view for map
-  - **zoomAndCenter**: [zoom, [longitude, latitude]] format. Longitude domain = [-160..160], Latitude domain = [-80..80]
-  - **extent**: [minX, minY, maxX, maxY] extent coordinates
+  - **zoomAndCenter**: [zoom, [longitude, latitude]] format. The center is always in longitude/latitude, whatever the projection. Zoom domain = [0..28], Longitude domain = [-180..180], Latitude domain = [-90..90]
+  - **extent**: [minX, minY, maxX, maxY] extent coordinates, in longitude/latitude or in the map projection (detected automatically)
   - **layerIds**: Geoview layer ID(s) or layer path(s) to use as initial map focus. If empty, will use all layers
 - **homeView** (Optional): Settings for the home nav bar button (same structure as initialView)
 
@@ -244,13 +263,13 @@ TypeMapViewSettings: {
 
 - **rotation** (Optional): The initial rotation for the view in **degrees** (positive rotation clockwise, 0 means North). Will be converted to radians by the viewer. Domain = [-360..360] (default: 0)
 
-- **initialClickCoordinate** (Optional): The initial coordinate for the map click interaction. Called with [longitude, latitude] coordinates. Once the layers are loaded, the features at this coordinate are queried and the Details panel opens, unless `appBar` or `footerBar` sets `selectedTab`.
+- **initialClickCoordinate** (Optional): Queries features at `[longitude, latitude]` after the layers load. The Details panel opens unless `appBar` or `footerBar` sets `selectedTab`; selecting a tab does not skip the query.
 
-- **maxExtent** (Optional): The extent that constrains the view. Called with [minX, minY, maxX, maxY] extent coordinates (default: [-135, 25, -50, 89])
+- **maxExtent** (Optional): The extent that constrains the view, as [minLongitude, minLatitude, maxLongitude, maxLatitude] in longitude/latitude whatever the projection. Default for EPSG:3978: [-150, -10, -30, 90]; for EPSG:3857: [-180, -85.05112877980659, 180, 85.05112877980659]. Ignored for EPSG:3573, which uses the projection extent.
 
-- **minZoom** (Optional): The minimum zoom level used to determine the resolution constraint. Domain = [0..20]. If not set, will use default from basemap (default: 0)
+- **minZoom** (Optional): The minimum zoom level used to determine the resolution constraint. Domain = [0..20] (default: 0)
 
-- **maxZoom** (Optional): The maximum zoom level used to determine the resolution constraint. Domain = [0..20]. If not set, will use default from basemap (default: 20)
+- **maxZoom** (Optional): The maximum zoom level used to determine the resolution constraint. Domain = [0..20] (default: 20)
 
 **Examples:**
 
@@ -369,16 +388,30 @@ highlightColor?: "aqua" | "black" | "white" | "red" | "green";
 
 #### overlayObjects (Optional)
 
-Additional overlay objects to add to the map.
+Non-interactive objects to add to the map. Only point markers are supported.
 
 ```typescript
-overlayObjects?: Array<object>;
+overlayObjects?: {
+  pointMarkers?: Record<string, TypePointMarker[]>; // Key = marker group name
+};
+
+TypePointMarker = {
+  id: string; // Unique within its group
+  coordinate: [number, number];
+  color?: string; // Default: "green"
+  opacity?: number; // 0 to 1, default: 1
+  projectionCode?: number; // EPSG code of the coordinate, default: 4326
+};
 ```
 
 **Example:**
 
 ```json
-"overlayObjects": []
+"overlayObjects": {
+  "pointMarkers": {
+    "cities": [{ "id": "ottawa", "coordinate": [-75.6972, 45.4215], "color": "#FF0000" }]
+  }
+}
 ```
 
 ---
@@ -414,6 +447,8 @@ Additional OpenLayers map options.
 ```typescript
 extraOptions?: object;
 ```
+
+**Default:** `{}`
 
 **Example:**
 
@@ -497,7 +532,7 @@ overviewMap?: {
 
 **Properties:**
 
-- `hideOnZoom` - Minimum zoom level at which the overview map is displayed (range: 0-10, default: 0)
+- `hideOnZoom` - The overview map is shown only when the map zoom is greater than this value; 0 means always shown (range: 0-10, default: 0). The overview map is also hidden when the map is smaller than 700 x 361 pixels.
 
 **Example:**
 
@@ -529,7 +564,7 @@ navBar?: Array<"zoom" | "rotation" | "fullscreen" | "home" | "location" | "basem
 - `"projection"` - Projection selector
 - `"drawer"` - **Drawer package** - Drawing tools
 
-**Default:** `["zoom", "fullscreen", "home", "basemap-select"]`
+**Default:** `["zoom", "rotation", "fullscreen", "home", "basemap-select"]`
 
 **Example:**
 
@@ -537,7 +572,7 @@ navBar?: Array<"zoom" | "rotation" | "fullscreen" | "home" | "location" | "basem
 "navBar": ["zoom", "fullscreen", "home", "drawer"]
 ```
 
-> **Note:** The `"drawer"` option requires the **drawer package** to be configured. See [Drawer Package](#drawer-package) configuration.
+> **Note:** The `"drawer"` option requires the Drawer package. See [Package Configuration](#package-configuration) for its README and package loading details.
 
 ---
 
@@ -550,12 +585,10 @@ appBar?: {
   tabs: {
     core: TypeValidAppBarCoreProps[];
   };
-  collapsed: boolean;
-  selectedTab: TypeValidAppBarCoreProps;
-  selectedLayersLayerPath: string;
-  selectedDetailsLayerPath: string;
-  selectedDataTableLayerPath: string;
-  selectedTimeSliderLayerPath: string;
+  selectedTab?: TypeValidAppBarCoreProps;
+  selectedLayersLayerPath?: string;
+  selectedDetailsLayerPath?: string;
+  selectedDataTableLayerPath?: string;
 };
 
 TypeValidAppBarCoreProps = "about-panel" | "geolocator" | "export" | "aoi-panel" | "custom-legend" | "guide" | "legend" | "details" | "data-table" | "layers" | "stac-browser" | "filter-panel";
@@ -578,15 +611,13 @@ TypeValidAppBarCoreProps = "about-panel" | "geolocator" | "export" | "aoi-panel"
     - `"data-table"` - Tabular data view
     - `"layers"` - Layer list and management
 
-- **selectedTab**: The initially selected tab
+- **selectedTab** (Optional): The initially selected tab. Its panel opens at map load. Any tab except `"export"`
 
-- **selectedLayersLayerPath**: Layer path for layers tab selection
+- **selectedLayersLayerPath** (Optional): Layer path for layers tab selection
 
-- **selectedDetailsLayerPath**: Layer path for details tab selection
+- **selectedDetailsLayerPath** (Optional): Selects a layer in Details without querying features. For results on load, also set `map.viewSettings.initialClickCoordinate` to a point on a queryable feature of that layer.
 
-- **selectedDataTableLayerPath**: Layer path for data table tab selection
-
-- **selectedTimeSliderLayerPath**: Layer path for time slider tab selection
+- **selectedDataTableLayerPath** (Optional): Layer path for data table tab selection
 
 **Default:** `{ tabs: { core: ["geolocator", "legend", "details", "export"] } }`
 
@@ -597,51 +628,13 @@ TypeValidAppBarCoreProps = "about-panel" | "geolocator" | "export" | "aoi-panel"
   "tabs": {
     "core": ["about-panel", "geolocator", "export", "aoi-panel", "custom-legend"]
   },
-  "collapsed": false,
   "selectedTab": "geolocator"
 }
 ```
 
-> **Note:** The `"aoi-panel"` tab requires the **aoi-panel package** to be configured. See [Area of Interest Panel Package](#area-of-interest-aoi-panel-package) configuration.
+> **Note:** Tabs provided by packages, including `"aoi-panel"`, `"custom-legend"`, `"filter-panel"` and `"stac-browser"`, require the corresponding package. See [Package Configuration](#package-configuration) for loading details and README links.
 
 > **Note:** Several panels (`legend`, `layers`, `details`, `data-table`, `guide`) are valid in both `appBar` and `footerBar`. If the same panel is declared in **both** bars, the viewer keeps the **app bar** occurrence, removes the duplicate from the **footer bar**, and shows a warning naming the removed panel(s). Declare each panel in only one bar to avoid this.
-
-#### STAC Browser package configuration
-
-The STAC Browser's service and display settings belong in `corePackagesConfig`, not directly in `appBar`. Full package configuration options are documented in the [STAC Browser README](../../../packages/geoview-stac-browser/README.md#configuration).
-
-```json
-{
-  "appBar": { "tabs": { "core": ["stac-browser"] } },
-  "corePackagesConfig": [
-    {
-      "stac-browser": {
-        "stacUrl": "https://eodms-sgdot.nrcan-rncan.gc.ca/search",
-        "collections": { "include": ["NAPL"], "default": "NAPL" },
-        "filters": {
-          "properties": ["scale", "altitude", "delivery_date"],
-          "sort": true
-        },
-        "defaults": {
-          "limit": 50,
-          "sortBy": [{ "field": "datetime", "direction": "desc" }]
-        },
-        "collectionOverrides": {
-          "NAPL": {
-            "itemView": {
-              "titleField": "properties.order_key",
-              "metadataFields": "all"
-            },
-            "preview": { "mode": "thumbnail" }
-          }
-        }
-      }
-    }
-  ]
-}
-```
-
-Property filters are generated from the STAC API's `/queryables` endpoints and sent as CQL2 JSON. When multiple collections are selected, only queryable properties common to all of them are offered. `collectionOverrides` applies collection-specific item fields, preview selection, and actions over their package-level values.
 
 ---
 
@@ -653,20 +646,22 @@ Configuration for footer bar tabs.
 footerBar?: {
   tabs: {
     core: TypeValidFooterBarTabsCoreProps[];
-    custom: TypeFooterBarTabsCustomProps[];
+    custom?: TypeFooterBarTabsCustomProps[];
   };
-  selectedTab: TypeValidFooterBarTabsCoreProps;
-  selectedLayersLayerPath: string;
-  selectedDataTableLayerPath: string;
-  selectedTimeSliderLayerPath: string;
+  selectedTab?: TypeValidFooterBarTabsCoreProps | string; // A core tab or a custom tab id
+  selectedLayersLayerPath?: string;
+  selectedDetailsLayerPath?: string;
+  selectedDataTableLayerPath?: string;
+  selectedTimeSliderLayerPath?: string;
+  selectedGeochartLayerPath?: string;
 };
 
 TypeValidFooterBarTabsCoreProps = "legend" | "layers" | "details" | "data-table" | "time-slider" | "geochart" | "guide";
 
 TypeFooterBarTabsCustomProps = {
   id: string;
-  label: string;
-  contentHTML: string;
+  label?: string;
+  contentHTML?: string;
 };
 ```
 
@@ -681,19 +676,19 @@ TypeFooterBarTabsCustomProps = {
     - `"time-slider"` - **Time Slider package** - Temporal data controls
     - `"geochart"` - **GeoChart package** - Chart visualization
     - `"guide"` - User guide tab
-  - **custom**: Array of custom tab definitions
+  - **custom** (Optional): Array of custom tab definitions (`id` required; `label` and `contentHTML` default to empty)
 
-- **selectedTab**: The initially selected tab
+- **selectedTab** (Optional): The initially selected tab. It expands the footer at map load. Use a core tab or a custom tab `id`
 
-- **selectedLayersLayerPath**: Layer path for layers tab selection
+- **selectedLayersLayerPath** (Optional): Layer path for layers tab selection
 
-- **selectedDetailsLayerPath**: Layer path for details tab selection
+- **selectedDetailsLayerPath** (Optional): Selects a layer in Details without querying features. For results on load, also set `map.viewSettings.initialClickCoordinate` to a point on a queryable feature of that layer.
 
-- **selectedDataTableLayerPath**: Layer path for data table tab selection
+- **selectedDataTableLayerPath** (Optional): Layer path for data table tab selection
 
-- **selectedTimeSliderLayerPath**: Layer path for time slider tab selection
+- **selectedTimeSliderLayerPath** (Optional): Layer path for time slider tab selection
 
-- **selectedGeochartLayerPath**: Layer path for geochart tab selection
+- **selectedGeochartLayerPath** (Optional): Selects a layer in GeoChart without querying features. To populate its chart on load, also set `map.viewSettings.initialClickCoordinate` to a point on a queryable feature of that layer. Set `footerBar.selectedTab` to `"geochart"` to open the Chart tab.
 
 **Default:** `{ tabs: { core: ["layers", "data-table"] } }`
 
@@ -709,7 +704,7 @@ TypeFooterBarTabsCustomProps = {
 }
 ```
 
-> **Note:** The `"time-slider"` and `"geochart"` tabs require their respective packages to be configured. See [Time Slider Package](#time-slider-package) and [GeoChart Package](#geochart-package) configuration.
+> **Note:** The `"time-slider"` and `"geochart"` tabs require their respective packages. See [Package Configuration](#package-configuration) for loading details and README links.
 
 > **Note:** A panel declared in both `appBar.tabs.core` and `footerBar.tabs.core` is kept in the app bar and removed from the footer bar (with a warning). The overlapping panels are `legend`, `layers`, `details`, `data-table`, and `guide`.
 
@@ -734,7 +729,7 @@ corePackages?: Array<"swiper" | "test-suite">;
 "corePackages": ["swiper"]
 ```
 
-> **Note:** Other packages (GeoChart, Time Slider, AOI Panel, Drawer) are loaded through their respective tab configurations in `appBar`, `footerBar`, or `navBar`.
+> **Note:** Other packages are loaded through their respective `appBar`, `footerBar` or `navBar` entries. See [Package Configuration](#package-configuration) for the package loading table and README links.
 
 ---
 
@@ -764,6 +759,7 @@ TypeGlobalSettings = {
 - **displayDateMode** (Optional): The display date pattern to use for the application
   - **Type:** `DisplayDateMode`
   - **Valid values:** `"iso"`, `"long"`
+  - **Default:** `"long"`
 
 - **disabledLayerTypes** (Optional): Array of layer types that should be disabled
   - **Type:** `TypeGeoviewLayerType[]`
@@ -814,6 +810,8 @@ serviceUrls?: {
 };
 ```
 
+**Default:** `metadataUrl` is an empty string. When empty, the layer metadata link is not shown.
+
 **Example:**
 
 ```json
@@ -852,69 +850,29 @@ theme?: "dark" | "light" | "geo.ca" | "canada.ca";
 
 #### corePackagesConfig (Optional)
 
-Configuration for all packages. Each array element is an object with the package name as the key.
+**Recommended:** Put core package settings directly in the map configuration, in a `corePackagesConfig` array entry keyed by the package id. This configures a package; it does not load it. See [Package Configuration](#package-configuration) for where to enable each package.
 
 ```typescript
-corePackagesConfig?: Array<{
-  [packageName: string]: PackageConfig;
-}>;
+corePackagesConfig?: TypeCorePackagesConfig;
 ```
 
-See package-specific sections ([Swiper](#swiper-package), [GeoChart](#geochart-package), [Time Slider](#time-slider-package)) for detailed configuration options.
-
-**Examples:**
+For example, this map configuration excerpt enables Swiper and sets its options inline:
 
 ```json
-"corePackagesConfig": [
-  {
-    "swiper": {
-      "orientation": "vertical",
-      "layers": [
-        { "layerPath": "layer1", "side": "left" },
-        { "layerPath": "layer2", "side": "left" }
-      ],
-      "keyboardOffset": 20
+{
+  "corePackages": ["swiper"],
+  "corePackagesConfig": [
+    {
+      "swiper": {
+        "orientation": "vertical",
+        "layers": [{ "layerPath": "ee1580ab-a23d-4f86-a09b-79763677eb47", "side": "left" }]
+      }
     }
-  }
-]
+  ]
+}
 ```
 
-```json
-"corePackagesConfig": [
-  {
-    "time-slider": {
-      "sliders": [
-        {
-          "layerPaths": ["weather-layer/temperature"],
-          "title": "Weather Timeline",
-          "delay": 1000
-        }
-      ]
-    }
-  }
-]
-```
-
-```json
-"corePackagesConfig": [
-  {
-    "swiper": {
-      "orientation": "horizontal",
-      "layers": [{ "layerPath": "layer1/0", "side": "up" }]
-    }
-  },
-  {
-    "geochart": {
-      "charts": [
-        {
-          "type": "bar",
-          "title": "Population Data"
-        }
-      ]
-    }
-  }
-]
-```
+**File fallback:** Only if that package has no inline entry and the map configuration was loaded from a URL does GeoView look for `<map-config-name>-<package-id>.json` in the same directory (for example, `my-map-swiper.json` beside `my-map.json`). The file contains just the package settings, not the `corePackagesConfig` wrapper. GeoView uses one source, not a merge; if neither provides settings, it uses the package defaults.
 
 ---
 
@@ -940,7 +898,11 @@ interface TypeGeoviewLayerConfig {
 
   // Temporal
   serviceDateFormat?: string;
-  externalDateFormat?: string;
+  serviceDateFormatIdentify?: string;
+  serviceDateTimezone?: string;
+  serviceDateTemporalMode?: 'calendar' | 'instant';
+  displayDateFormat?: { en: string; fr: string };
+  displayDateFormatShort?: { en: string; fr: string };
   isTimeAware?: boolean;
 
   // Scale constraints
@@ -1136,37 +1098,51 @@ serviceDateFormat?: string;
 
 ---
 
-#### externalDateFormat (Optional)
+#### displayDateFormat (Optional)
 
-Date format for user-facing display.
+Localized Day.js formats for dates shown in Details, the data table and other layer UI. When omitted, the layer uses its metadata-derived display format when available.
 
 ```typescript
-externalDateFormat?: string;
+displayDateFormat?: { en: string; fr: string };
 ```
 
-Uses same tokens as `serviceDateFormat`.
+Use `YYYY-MM-DD` for date only, `YYYY` for year only, or `MMM YYYY` for month and year. Square brackets escape literal text in Day.js; they do not hide date components.
 
 **Example:**
 
 ```json
-"serviceDateFormat": "YYYY-MM-DD"
+"displayDateFormat": { "en": "MMM D, YYYY", "fr": "D MMM YYYY" }
 ```
 
+---
+
+#### displayDateFormatShort (Optional)
+
+Localized Day.js formats for compact labels, such as Time Slider marks. Falls back to the metadata short format, then to `displayDateFormat`.
+
+```typescript
+displayDateFormatShort?: { en: string; fr: string };
+```
+
+**Example:**
+
 ```json
-"externalDateFormat": "DD/MM/YYYY"
+"displayDateFormatShort": { "en": "YYYY", "fr": "YYYY" }
 ```
 
 ---
 
 #### isTimeAware (Optional)
 
-Indicates if the layer supports temporal filtering.
+Controls automatic Time Slider registration from the layer's time metadata. Setting it to `true` does not create a time dimension.
 
 ```typescript
 isTimeAware?: boolean;
 ```
 
-**Default:** `false`
+**Default:** `true` when the resolved layer configuration omits it. GeoCore records can supply their own value.
+
+Set it to `false` to opt out of metadata-based registration. Explicit Time Slider configuration can still register the layer; see [Plugin Config Override](programming/time-dimension.md#plugin-config-override).
 
 **Example:**
 
@@ -2253,19 +2229,23 @@ declutterMode?: 'declutter' | 'obstacle' | 'none'; // Default: 'declutter'
 
 ## Temporal Configuration
 
-Configuration for time-aware layers.
+These optional settings belong on the root GeoView layer configuration, not on individual layer entries or the Time Slider package.
 
 ### Properties
 
-```typescript
-{
-  isTimeAware: boolean;
-  serviceDateFormat: string;
-  externalDateFormat: string;
-}
-```
+| Property                                                     | Purpose                                                                                   |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| [`isTimeAware`](#istimeaware-optional)                       | Controls automatic slider registration from metadata.                                     |
+| [`serviceDateFormat`](#servicedateformat-optional)           | Date format for service query values that are not epoch timestamps or standard ISO dates. |
+| `serviceDateFormatIdentify`                                  | Date format for the service identify endpoint.                                            |
+| `serviceDateTimezone`                                        | IANA time zone of service date values when they are not UTC or epoch timestamps.          |
+| `serviceDateTemporalMode`                                    | `calendar` for calendar dates, or `instant` for moments in time.                          |
+| [`displayDateFormat`](#displaydateformat-optional)           | Localized Day.js formats for general date labels.                                         |
+| [`displayDateFormatShort`](#displaydateformatshort-optional) | Localized Day.js formats for compact labels.                                              |
 
 ### Example
+
+This configures a layer's date handling; it does not load the Time Slider package.
 
 ```json
 {
@@ -2274,8 +2254,9 @@ Configuration for time-aware layers.
   "geoviewLayerName": "Weather Forecast",
   "metadataAccessPath": "https://example.com/wms",
   "isTimeAware": true,
-  "serviceDateFormat": "YYYY-MM-DDTHH:mm:ss",
-  "externalDateFormat": "YYYY-MM-DD HH:mm",
+  "serviceDateTemporalMode": "instant",
+  "displayDateFormat": { "en": "MMM D, YYYY HH:mm", "fr": "D MMM YYYY HH:mm" },
+  "displayDateFormatShort": { "en": "MMM D", "fr": "D MMM" },
   "listOfLayerEntryConfig": [
     {
       "layerId": "temperature",
@@ -2285,1317 +2266,34 @@ Configuration for time-aware layers.
 }
 ```
 
-**Time Slider Integration:**
-
-Temporal layers automatically work with the Time Slider package. See [Packages](app/packages/geoview-core-packages.md#geoview-time-slider) for details.
+See [Time Dimension Architecture](programming/time-dimension.md) for metadata parsing, range types, handle modes and filter behavior. The [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) owns package settings and examples; [Loading Packages](app/packages/README.md#loading-packages) explains how to enable it.
 
 ---
 
 ## Layer Types
 
-### WMS Layer
-
-```json
-{
-  "geoviewLayerId": "my-wms",
-  "geoviewLayerType": "ogcWms",
-  "geoviewLayerName": "WMS Layer",
-  "metadataAccessPath": "https://example.com/wms",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "layer-name",
-      "layerName": "Layer Name",
-      "initialSettings": {
-        "visible": true,
-        "states": { "opacity": 0.8 }
-      }
-    }
-  ]
-}
-```
-
----
-
-### ESRI Feature Service
-
-```json
-{
-  "geoviewLayerId": "esri-features",
-  "geoviewLayerType": "esriFeature",
-  "geoviewLayerName": "ESRI Features",
-  "metadataAccessPath": "https://example.com/FeatureServer/0",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "0",
-      "layerName": "Features",
-      "source": {
-        "featureInfo": {
-          "queryable": true,
-          "outfields": ["*"]
-        }
-      }
-    }
-  ]
-}
-```
-
----
-
-### GeoJSON Layer
-
-```json
-{
-  "geoviewLayerId": "geojson-data",
-  "geoviewLayerType": "GeoJSON",
-  "geoviewLayerName": "GeoJSON Layer",
-  "metadataAccessPath": "/data/features",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "polygons",
-      "layerName": "Features",
-      "layerStyle": {
-        "fillColor": "#FF0000",
-        "strokeColor": "#000000",
-        "strokeWidth": 2
-      }
-    }
-  ]
-}
-```
-
----
-
-### CSV Layer
-
-```json
-{
-  "geoviewLayerId": "csv-points",
-  "geoviewLayerType": "CSV",
-  "geoviewLayerName": "CSV Points",
-  "metadataAccessPath": "/data/",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "points",
-      "layerName": "Points",
-      "source": {
-        "format": "CSV",
-        "latitudeField": "latitude",
-        "longitudeField": "longitude"
-      }
-    }
-  ]
-}
-```
-
----
-
-### XYZ Tiles Layer
-
-```json
-{
-  "geoviewLayerId": "xyzTilesLYR2",
-  "geoviewLayerName": "GNOSIS_Blue_Marble",
-  "metadataAccessPath": "https://maps.gnosis.earth/ogcapi/collections/blueMarble/map/tiles/WebMercatorQuad",
-  "geoviewLayerType": "xyzTiles",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "blueMarble",
-      "layerName": "GNOSIS Blue Marble",
-      "source": {
-        "dataAccessPath": "https://maps.gnosis.earth/ogcapi/collections/blueMarble/map/tiles/WebMercatorQuad/{z}/{y}/{x}.jpg"
-      }
-    }
-  ]
-}
-```
+The supported `geoviewLayerType` values are listed under [geoviewLayerType](#geoviewlayertype-required). For service-specific behavior and layer examples, see the [Layer Types Reference](app/layers/layers.md#layer-types-reference).
 
 ---
 
 ## Package Configuration
 
-Configuration schemas for GeoView packages. Packages are loaded and configured through different sections of the map configuration:
-
-- **[Swiper](#swiper-package)**: Configured in `corePackages` and `corePackagesConfig`
-- **[GeoChart](#geochart-package)**: Loaded via `footerBar.tabs.core: ["geochart"]`
-- **[Time Slider](#time-slider-package)**: Loaded via `footerBar.tabs.core: ["time-slider"]`
-- **[AOI Panel](#area-of-interest-aoi-panel-package)**: Loaded via `appBar.tabs.core: ["aoi-panel"]`
-- **[Custom Legend](#custom-legend-package)**: Loaded via `appBar.tabs.core: ["custom-legend"]`
-- **[Drawer](#drawer-package)**: Loaded via `navBar: ["drawer"]`
-- **[About Panel](#about-panel-package)**: Loaded via `appBar.tabs.core: ["about-panel"]`
-- **[Filter Panel](#filter-panel-package)**: Loaded via `appBar.tabs.core: ["filter-panel"]`
-
-### Package Configuration Methods
-
-Drawer loads through `navBar`; time-slider/geochart through `footerBar.tabs.core`;
-custom-legend, aoi-panel, stac-browser and about-panel through `appBar.tabs.core`.
-Swiper is the map-overlay package loaded through `corePackages` (the test-suite uses it as test infrastructure).
-Do not load drawer/time-slider/geochart through `corePackages`.
-Panels supported by both bars (`legend`, `layers`, `details`, `data-table`, `guide`) must not appear in both.
-`MapFeatureConfig` keeps the app-bar instance and removes the footer duplicate, recording
-`duplicatedPanelsRemovedFromFooter` and logging a warning (#3648 / #3221).
-`app.tsx` displays `warning.config.duplicatedPanels` once notifications are available.
-Keep config correction in `api/config`, not in React notification code.
-
-Swiper's customization flag is `interactive` (default `false`), not `allowUserCustomization`.
-Its `layers` value is `{ layerPath, side }[]`, not a string array.
-Sides are left/right for vertical and up/down for horizontal orientation.
-Schema changes must migrate all demos/configs and bump the package schema version.
-
-#### Method 1: Core Packages (Swiper only)
-
-```json
-{
-  "corePackages": ["swiper"],
-  "corePackagesConfig": [
-    {
-      "packageName": "swiper",
-      "configObj": {}
-    }
-  ]
-}
-```
-
-#### Method 2: Tab-based Loading (GeoChart, Time Slider, AOI Panel, Drawer)
-
-These packages are automatically loaded when included in their respective UI sections and configured through their default config files or via the package-specific configuration mechanisms.
-
----
-
-### Swiper Package
-
-Layer comparison package using a swipe control.
-
-**Loading:** Include `"swiper"` in `corePackages` array and provide configuration in `corePackagesConfig`.
-
-#### Schema
-
-```typescript
-interface SwiperConfig {
-  // Required
-  orientation: 'vertical' | 'horizontal';
-  layers: Array<{
-    layerPath: string;
-    side: 'left' | 'right' | 'up' | 'down';
-  }>;
-
-  // Optional
-  interactive?: boolean;
-  keyboardOffset?: number;
-  version?: string;
-}
-```
-
-#### Properties
-
-- **orientation** (Required): Swiper bar orientation
-  - `"vertical"` - Vertical swipe bar
-  - `"horizontal"` - Horizontal swipe bar
-- **layers** (Required): Array of layer entries participating in the swiper. Each entry is an object:
-  - `layerPath` - The layer path to include in the swiper
-  - `side` - The **visible** side of the bar for this layer. Use `"left"`/`"right"` with a vertical bar and `"up"`/`"down"` with a horizontal bar. `"left"` means the layer stays visible on the left of the divider, and so on (default: `"left"`)
-- **interactive**: When `true`, users can add/remove layers from the swiper and choose each layer's side directly from the layer settings panel (right panel → settings gear). When `false` (default), the swiper is static and author-defined
-- **keyboardOffset**: Pixel offset when using keyboard (default: 10, range: 10-100)
-- **version**: Schema version (default: "1.1")
-
-#### Example
-
-```json
-"corePackagesConfig": [
-  {
-    "swiper": {
-      "orientation": "vertical",
-      "interactive": true,
-      "keyboardOffset": 20,
-      "layers": [
-        { "layerPath": "satellite-imagery", "side": "left" },
-        { "layerPath": "street-map", "side": "right" }
-      ]
-    }
-  }
-]
-```
-
----
-
-### GeoChart Package
-
-Chart visualization package for displaying data charts based on layer features.
-
-**Loading:** Include `"geochart"` in `footerBar.tabs.core` array to enable this package.
-
-#### Schema
-
-```typescript
-interface GeochartConfig {
-  charts: Array<ChartConfig>;
-  version?: string;
-}
-
-interface ChartConfig {
-  // Chart-specific properties defined in schema-chart.json
-  type: 'line' | 'bar' | 'pie' | 'area' | 'scatter';
-  title?: string;
-  data?: object;
-  // Additional chart properties...
-}
-```
-
-#### Example
-
-```json
-"corePackagesConfig": [
-  {
-    "geochart": {
-      "charts": [
-        {
-          "type": "bar",
-          "title": "Population by City",
-          "layerPath": "population-layer",
-          "xAxis": "city",
-          "yAxis": "population"
-        }
-      ]
-    }
-  }
-]
-```
-
----
-
-### Time Slider Package
-
-Temporal data control package for filtering time-aware layers.
-
-**Loading:** Include `"time-slider"` in `footerBar.tabs.core` array to enable this package.
-
-#### Schema
-
-```typescript
-interface TimeSliderConfig {
-  sliders: Array<SliderConfig>;
-}
-
-interface SliderConfig {
-  // Required
-  layerPaths: Array<string>;
-
-  // Optional
-  fields?: Array<string>;
-  title?: string;
-  description?: string;
-  delay?: 500 | 750 | 1000 | 1500 | 2000 | 3000 | 5000;
-  filtering?: boolean;
-  locked?: boolean;
-  reversed?: boolean;
-  timeDimension?: {
-    field?: string;
-    default?: Array<string>;
-    nearestValues?: 'discrete' | 'continuous';
-    singleHandle?: boolean;
-    displayPattern?: Array<{
-      datePrecision?: '' | 'year' | 'month' | 'day';
-      timePrecision?: '' | 'hour' | 'minute' | 'second';
-    }>;
-    rangeItems?: {
-      type?: string;
-      range: Array<string>;
-      durationInterval?: string;
-    };
-  };
-}
-```
-
-#### Properties
-
-- **layerPaths** (Required): Array of layer paths to control
-- **fields**: Array of field names for filtering (one per layer path)
-- **title**: Display title for the slider
-- **description**: Description text
-- **delay**: Animation delay in milliseconds (default: 1000)
-- **filtering**: Enable/disable filtering (default: true)
-- **locked**: Lock slider handles (default: false)
-- **reversed**: Reverse animation direction (default: false)
-- **timeDimension**: Temporal dimension configuration
-  - **field**: Field name for temporal filtering
-  - **default**: Default date value(s) to display
-  - **nearestValues**: Slider behavior mode
-    - `'discrete'` - Slider snaps only to values in the range array (default)
-    - `'continuous'` - Slider allows any value between min/max, uses step for filtering
-  - **singleHandle**: Use single handle (true) or range handles (false). GeoView auto-detects this from WMS metadata: if the `<Dimension>` has a `default` attribute or `multipleValues="0"`, it defaults to single handle; otherwise dual handle. Use this config property to override the auto-detected value.
-  - **displayPattern**: Date/time display format configuration
-  - **rangeItems**: Temporal range definition
-    - **type**: Normalized source shape (`'discrete'`, `'relative'`, or `'none'`)
-    - **range**: Array of date strings defining available time points
-    - **durationInterval**: Optional ISO 8601 duration retained from an interval such as `start/end/P1Y`
-
-#### Temporal Modes
-
-**Discrete Mode** (`nearestValues: 'discrete'`):
-
-- Slider handle snaps only to values defined in the `range` array
-- Best for data with distinct time points (e.g., yearly data, specific dates)
-- Step selector is hidden (not applicable)
-- Filter uses exact range values: `Year >= '2015-01-01' AND Year < '2016-01-01'`
-
-**Continuous Mode** (`nearestValues: 'continuous'`):
-
-- Slider allows free movement between min and max values
-- Best for data with dense temporal coverage (e.g., hourly, daily)
-- Step selector visible to control filter range
-- Filter uses step-based ranges: `Year >= '2015-06-15T14:30:00Z' AND Year < '2015-06-15T15:30:00Z'`
-
-#### Example
-
-```json
-"corePackagesConfig": [
-  {
-    "time-slider": {
-      "sliders": [
-        {
-          "layerPaths": ["yearly-data-layer"],
-          "title": "Yearly Temperature Data",
-          "description": "Annual temperature measurements from 2010-2020",
-          "filtering": true,
-          "timeDimension": {
-            "field": "Year",
-            "nearestValues": "discrete",
-            "singleHandle": true,
-            "rangeItems": {
-              "type": "discrete",
-              "range": [
-                "2010-01-01T00:00:00Z",
-                "2011-01-01T00:00:00Z",
-                "2012-01-01T00:00:00Z",
-                "2013-01-01T00:00:00Z",
-                "2014-01-01T00:00:00Z",
-                "2015-01-01T00:00:00Z",
-                "2016-01-01T00:00:00Z",
-                "2017-01-01T00:00:00Z",
-                "2018-01-01T00:00:00Z",
-                "2019-01-01T00:00:00Z",
-                "2020-01-01T00:00:00Z"
-              ]
-            }
-          }
-        },
-        {
-          "layerPaths": ["weather-layer/temperature"],
-          "fields": ["timestamp"],
-          "title": "Hourly Weather Data",
-          "description": "Real-time temperature measurements",
-          "delay": 1000,
-          "filtering": true,
-          "locked": false,
-          "reversed": false,
-          "timeDimension": {
-            "field": "timestamp",
-            "nearestValues": "continuous",
-            "singleHandle": true,
-            "rangeItems": {
-              "type": "continuous",
-              "range": [
-                "2024-01-01T00:00:00Z",
-                "2024-01-31T23:59:59Z"
-              ]
-            }
-          }
-        },
-        {
-          "layerPaths": [
-            "weather-layer/temperature",
-            "weather-layer/precipitation"
-          ],
-          "fields": ["timestamp", "date"],
-          "title": "Weather Data Timeline",
-          "description": "Filter multiple weather layers by time range",
-          "delay": 1500,
-          "filtering": true,
-          "locked": false,
-          "reversed": false,
-          "timeDimension": {
-            "nearestValues": "discrete",
-            "singleHandle": false,
-            "displayPattern": [
-              { "datePrecision": "day" },
-              { "timePrecision": "hour" }
-            ]
-          }
-        }
-      ]
-    }
-  }
-]
-```
-
-#### Configuration Tips
-
-**When to use Discrete Mode:**
-
-- Yearly, quarterly, or monthly data
-- Data with specific collection dates (satellite imagery dates)
-- When you want users to select from predefined time points
-- When step-based filtering doesn't make sense for your data
-
-**When to use Continuous Mode:**
-
-- Hourly, daily data with dense temporal coverage
-- Streaming or real-time data
-- When you want flexible time range selection
-- When step-based filtering is appropriate (e.g., "show last 6 hours")
-
-**Display Pattern:**
-
-- Use `datePrecision` alone for date-only data (`"year"`, `"month"`, `"day"`)
-- Add `timePrecision` for time-of-day display (`"hour"`, `"minute"`, `"second"`)
-- Leave both undefined for automatic detection based on data
-
-**Performance:**
-
-- Discrete mode with many time points (>50) may require optimization
-- Continuous mode works well for any range size
-- Consider using `delay` to control animation speed based on data density
-
----
-
-### Area of Interest (AOI) Panel Package
-
-Panel for selecting predefined areas of interest.
-
-**Loading:** Include `"aoi-panel"` in `appBar.tabs.core` array to enable this package.
-
-#### Schema
-
-```typescript
-interface AoiPanelConfig {
-  isOpen?: boolean;
-  aoiList?: Array<AoiItem>;
-}
-
-interface AoiItem {
-  imageUrl?: string;
-  aoiTitle?: string;
-  extent: [number, number, number, number]; // [minX, minY, maxX, maxY]
-}
-```
-
-#### Properties
-
-- **isOpen**: Initial panel state (default: false)
-- **aoiList**: Array of area of interest definitions
-  - **imageUrl**: Preview image URL
-  - **aoiTitle**: Display name
-  - **extent**: Geographic extent [minLon, minLat, maxLon, maxLat]
-
-#### Example
-
-```json
-"corePackagesConfig": [
-  {
-    "aoi-panel": {
-      "isOpen": false,
-      "aoiList": [
-        {
-          "imageUrl": "/images/ottawa.png",
-          "aoiTitle": "Ottawa",
-          "extent": [-76.0, 45.2, -75.5, 45.6]
-        },
-        {
-          "imageUrl": "/images/toronto.png",
-          "aoiTitle": "Toronto",
-          "extent": [-79.7, 43.5, -79.0, 43.9]
-        }
-      ]
-    }
-  }
-]
-```
-
----
-
-### Custom Legend Package
-
-Custom legend panel for displaying a customized legend with headers, groups, and layer legends.
-
-**Loading:** Include `"custom-legend"` in `appBar.tabs.core` array to enable this package.
-
-#### Schema
-
-```typescript
-interface CustomLegendConfig {
-  // Optional
-  isOpen?: boolean;
-  title?: string;
-  legendList?: Array<TypeLegendItem>;
-  version?: string;
-}
-
-type TypeLegendItem = TypeLegendLayer | TypeHeaderLayer | TypeGroupLayer;
-
-interface TypeLegendLayer {
-  type: 'layer';
-  layerPath: string;
-}
-
-interface TypeHeaderLayer {
-  type: 'header';
-  text: string;
-  description?: TypeDescription;
-  fontSizeStep?: 'xs' | 'sm' | 'default' | 'md' | 'lg' | 'xl' | 'xxl' | 'display';
-  /** @deprecated Use fontSizeStep instead. */
-  fontSize?: number;
-  fontWeight?: 'normal' | 'bold';
-}
-
-interface TypeGroupLayer {
-  type: 'group';
-  text: string;
-  description?: TypeDescription;
-  collapsed?: boolean;
-  children: Array<TypeLegendItem>;
-}
-
-interface TypeDescription {
-  text: string;
-  collapsed?: boolean;
-}
-```
-
-#### Properties
-
-- **isOpen**: Initial panel state (default: false)
-- **title**: Custom title text for the legend panel
-- **legendList**: Ordered array of legend items to display
-- **version**: Schema version (default: "1.0")
-
-#### Legend Item Types
-
-**TypeLegendLayer** - Display a standard legend from a GeoView layer:
-
-- **type** (Required): Must be `"layer"`
-- **layerPath** (Required): Layer path identifying the layer
-
-**TypeHeaderLayer** - Display a text header for organizing sections:
-
-- **type** (Required): Must be `"header"`
-- **text** (Required): Header text to display
-- **description**: Optional description object with:
-  - **text** (Required): Descriptive text to display below header
-  - **collapsed** (Optional): Whether description starts collapsed (default: false)
-- **fontSizeStep**: Named typography size: `xs` (12), `sm` (14), `default` (16), `md` (18), `lg` (20), `xl` (24), `xxl` (32), or `display` (48 design pixels). Uses the owning map's calibrated theme and takes precedence over `fontSize`.
-- **fontSize** (deprecated; removed in the next breaking release): Exact design-pixel size (range: 8-32, schema default: 16), converted through the owning map's calibrated `pxToRem` without rounding. Prefer `fontSizeStep`. With neither property, existing default sizing is unchanged.
-- **fontWeight**: Font weight (`"normal"` or `"bold"`, default: "bold")
-
-**TypeGroupLayer** - Display a collapsible group of legend items:
-
-- **type** (Required): Must be `"group"`
-- **text** (Required): Group title text
-- **description**: Optional description object with:
-  - **text** (Required): Descriptive text to display below group title
-  - **collapsed** (Optional): Whether description starts collapsed (default: false)
-- **collapsed**: Initial collapsed state of the group itself (default: false)
-- **children** (Required): Array of child legend items (must have at least 1)
-
-#### Examples
-
-**Basic Custom Legend:**
-
-```json
-{
-  "corePackagesConfig": [
-    {
-      "custom-legend": {
-        "isOpen": false,
-        "title": "Map Layers",
-        "legendList": [
-          {
-            "type": "layer",
-            "layerPath": "weather-layer/temperature"
-          },
-          {
-            "type": "layer",
-            "layerPath": "weather-layer/precipitation"
-          }
-        ]
-      }
-    }
-  ]
-}
-```
-
-**With Headers and Groups:**
-
-```json
-{
-  "corePackagesConfig": [
-    {
-      "custom-legend": {
-        "isOpen": true,
-        "title": "Environmental Data",
-        "legendList": [
-          {
-            "type": "header",
-            "text": "Weather Layers",
-            "description": {
-              "text": "Current weather conditions and forecasts",
-              "collapsed": false
-            },
-            "fontSizeStep": "md",
-            "fontWeight": "bold"
-          },
-          {
-            "type": "group",
-            "text": "Temperature Data",
-            "description": {
-              "text": "Temperature forecasts and historical data",
-              "collapsed": true
-            },
-            "collapsed": false,
-            "children": [
-              {
-                "type": "layer",
-                "layerPath": "weather/current-temp"
-              },
-              {
-                "type": "layer",
-                "layerPath": "weather/forecast-temp"
-              }
-            ]
-          },
-          {
-            "type": "header",
-            "text": "Administrative Boundaries",
-            "fontSizeStep": "default"
-          },
-          {
-            "type": "layer",
-            "layerPath": "boundaries/provinces"
-          }
-        ]
-      }
-    }
-  ]
-}
-```
-
-**Nested Groups:**
-
-```json
-{
-  "corePackagesConfig": [
-    {
-      "custom-legend": {
-        "legendList": [
-          {
-            "type": "group",
-            "text": "Environmental",
-            "collapsed": false,
-            "children": [
-              {
-                "type": "group",
-                "text": "Weather",
-                "description": {
-                  "text": "Real-time weather data and forecasts",
-                  "collapsed": false
-                },
-                "collapsed": true,
-                "children": [
-                  {
-                    "type": "layer",
-                    "layerPath": "weather/temperature"
-                  },
-                  {
-                    "type": "layer",
-                    "layerPath": "weather/precipitation"
-                  }
-                ]
-              },
-              {
-                "type": "group",
-                "text": "Air Quality",
-                "description": {
-                  "text": "Air quality monitoring stations and measurements",
-                  "collapsed": true
-                },
-                "collapsed": true,
-                "children": [
-                  {
-                    "type": "layer",
-                    "layerPath": "air-quality/pm25"
-                  },
-                  {
-                    "type": "layer",
-                    "layerPath": "air-quality/ozone"
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ]
-}
-```
-
-#### Notes
-
-- Layer paths must reference existing layers in your map configuration
-- Groups can be nested within other groups
-- Headers and groups support optional descriptions with collapsible state
-- Description text provides additional context and can be toggled by users
-- The legend list order determines display order in the panel
-
----
-
-### Drawer Package
-
-Side drawer panel for additional content.
-
-**Loading:** Include `"drawer"` in `navBar` array to enable this package.
-
-#### Schema
-
-```typescript
-interface DrawerConfig {
-  // Drawer configuration properties
-  version?: string;
-}
-```
-
-#### Example
-
-```json
-"corePackagesConfig": [
-  {
-    "drawer": {
-      "version": "1.0"
-    }
-  }
-]
-```
-
----
-
-### About Panel Package
-
-Information panel for displaying content about the map or application.
-
-**Loading:** Include `"about-panel"` in `appBar.tabs.core` array to enable this package.
-
-#### Schema
-
-```typescript
-interface AboutPanelConfig {
-  // Optional
-  isOpen?: boolean;
-  aboutTitle?: string;
-  iconPath?: string;
-  mdPath?: string;
-  mdContent?: Array<string>;
-  title?: string;
-  logoPath?: string;
-  description?: string;
-  link?: string;
-  version?: string;
-}
-```
-
-#### Properties
-
-- **isOpen**: Initial panel state (default: false)
-- **aboutTitle**: Text for aria-label and panel header (default: "About")
-- **iconPath**: Custom icon path for the about button (uses default if not provided)
-- **mdPath**: Path to Markdown file to display (highest priority)
-- **mdContent**: Array of Markdown strings to display as sections
-- **title**: Title for default content view
-- **logoPath**: Path to logo image for default content view
-- **description**: Description text for default content view
-- **link**: URL link for default content view
-- **version**: Schema version (default: "1.0")
-
-#### Content Priority
-
-The About Panel supports three content formats with the following priority:
-
-1. **Markdown File** (`mdPath`) - Highest priority, displays content from a Markdown document
-2. **Markdown Content Array** (`mdContent`) - Displays multiple Markdown strings as separate sections
-3. **Default Content** (`title`, `logoPath`, `description`, `link`) - Lowest priority, displays structured content
-
-If no content is configured, an empty panel will be displayed.
-
-#### Examples
-
-**Markdown File:**
-
-```json
-"corePackagesConfig": [
-  {
-    "about-panel": {
-      "isOpen": true,
-      "aboutTitle": "About Atlas of Canada",
-      "iconPath": "./img/canada-icon.png",
-      "mdPath": "./img/about-atlas.md"
-    }
-  }
-]
-```
-
-**Markdown Content Array:**
-
-```json
-"corePackagesConfig": [
-  {
-    "about-panel": {
-      "isOpen": false,
-      "mdContent": [
-        "# Atlas of Canada\n\n![Atlas Banner](./img/atlas_banner.png)",
-        "## Discover Canada through geography\n\nThe Atlas of Canada provides interactive and static maps of Canada.",
-        "## Key Features\n\n- **Interactive Maps** - Dynamic maps with multiple layers\n- **Historical Archive** - Digitized atlas editions from 1906\n- **Educational Resources** - Teaching materials and data",
-        "## Learn More\n\n[Visit the Atlas of Canada →](https://natural-resources.canada.ca/maps-tools-publications/maps/atlas-canada)"
-      ]
-    }
-  }
-]
-```
-
-**Default Content:**
-
-```json
-"corePackagesConfig": [
-  {
-    "about-panel": {
-      "isOpen": false,
-      "title": "GeoView Mapping Application",
-      "logoPath": "./img/logo.png",
-      "description": "A powerful and flexible geospatial viewer for the Canadian Geospatial Platform. Explore maps, analyze data, and discover geographic insights.",
-      "link": "https://canadian-geospatial-platform.github.io/geoview/"
-    }
-  }
-]
-```
-
-**Minimal Configuration:**
-
-```json
-"corePackagesConfig": [
-  {
-    "about-panel": {
-      "title": "About This Map"
-    }
-  }
-]
-```
-
-#### Markdown Support
-
-When using `mdPath` or `mdContent`, the About Panel supports standard Markdown syntax including:
-
-- **Headers** - `# H1`, `## H2`, etc.
-- **Emphasis** - `**bold**`, `*italic*`
-- **Links** - `[text](url)`
-- **Images** - `![alt](path)`
-- **Lists** - `- item` or `1. item`
-- **Code** - `` `inline` `` or ` ```block``` `
-- **Line Breaks** - `\n` for new lines in strings
-
-#### Notes
-
-- Only one content format will be displayed based on priority (mdPath > mdContent > default)
-- Markdown paths can be relative or absolute
-- Images in Markdown use paths relative to the HTML page
-- The `aboutTitle` property customizes the panel header and accessibility label
-- Custom icons should be 24x24 pixels for best display
-- If no content is provided, the panel will be empty but functional
-
----
-
-### Filter Panel Package
-
-Layer attribute filtering panel with support for multiple filter types.
-
-**Loading:** Include `"filter-panel"` in `appBar.tabs.core` array to enable this package.
-
-#### Schema
-
-The schema uses a discriminated union based on `filterType`. Each filter type has specific properties:
-
-```typescript
-interface FilterPanelConfig {
-  isOpen?: boolean;
-  version?: string;
-  title?: string;
-  layers?: Array<{
-    layerPath: string;
-    filterName?: string;
-    enabled?: boolean;
-    defaultCollapsed?: boolean;
-    attributes?: Array<SelectFilterAttribute | MultiselectFilterAttribute | RangeFilterAttribute | DateFilterAttribute>;
-  }>;
-}
-
-// Each filter type has its own specific properties
-type DateFilterAttribute = {
-  fieldName: string;
-  displayLabel: string;
-  filterType: 'date';
-  enabled?: boolean;
-  dateStep?: 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
-  defaultValues?: { start: string | null; end: string | null } | null;
-};
-// ... (similar types for select, multiselect, range)
-```
-
-#### Properties
-
-- **isOpen**: Initial panel state (default: false)
-- **version**: Schema version (default: "1.0")
-- **title**: Panel header title (default: "Filter Layers")
-- **layers**: Array of layer configurations for filtering
-  - **layerPath** (required): Unique layer path identifier
-  - **filterName** (optional): Display name for the layer (if not provided, layer path is used)
-  - **enabled**: Whether filtering is enabled for this layer (default: true)
-  - **defaultCollapsed**: Default collapsed state for this layer section (default: false)
-  - **attributes**: Array of filterable attributes (each attribute must specify one of the four filter types)
-
-**Common attribute properties:**
-
-- **fieldName** (required): Field name from the layer schema
-- **displayLabel** (required): Label displayed in the UI
-- **filterType** (required): One of: `"select"`, `"multiselect"`, `"range"`, `"date"`
-- **enabled**: Whether this filter is enabled (default: true)
-
-**Date filter-specific properties:**
-
-- **dateStep** (optional): Keyboard arrow key increment. Uses calendar-aware stepping. One of: `"second"`, `"minute"`, `"hour"`, `"day"` (default), `"week"`, `"month"`, `"year"`
-- **defaultValues** (optional): Object with `start` and `end` date strings (YYYY-MM-DD format)
-
-**Select/Multiselect filter-specific properties:**
-
-- **domain** (optional): Array of objects with:
-  - **value** (required): The raw value from the layer (string or number)
-  - **label** (required): The display label for this value
-- **filterMissingDomainValues** (optional): If true, filter out values not in domain (default: false)
-- **searchable** (optional, multiselect only): Shows a search box to filter the checkbox list by label (default: false)
-
-**Range filter-specific properties:**
-
-- **rangeStep** (optional): Keyboard arrow key increment for range slider navigation (default: 1). Useful for large ranges (e.g., 0-100000 with step of 1000) or small/decimal ranges (e.g., 0.0-1.0 with step of 0.01). Must be a positive number.
-- **numberFormat** (optional): Display formatting for the slider's value labels, one of `"number"` (default, plain numbers with thousand separators) or `"currency"` (adds a currency symbol and two decimal places). Locale-aware based on the viewer's display language.
-- **currency** (optional): [ISO 4217](https://en.wikipedia.org/wiki/ISO_4217) currency code used when `numberFormat` is `"currency"` (e.g., `"CAD"`, `"USD"`, `"JPY"`, `"EUR"`); defaults to `"CAD"`.
-- **defaultValues** (optional): Object with `min` and `max` numeric properties
-
-#### Filter Types
-
-1. **Select** - Single-value dropdown
-2. **Multiselect** - Multiple-value checkbox list with "All" option
-3. **Range** - Numeric min/max range with slider
-4. **Date** - Date range picker with start/end dates and calendar-aware keyboard stepping
-
-#### Examples
-
-**Basic Multiselect:**
-
-```json
-"corePackagesConfig": [
-  {
-    "filter-panel": {
-      "isOpen": false,
-      "title": "Filter Layers",
-      "layers": [
-        {
-          "layerPath": "cities-layer",
-          "filterName": "Canadian Cities",
-          "enabled": true,
-          "defaultCollapsed": false,
-          "attributes": [
-            {
-              "fieldName": "province",
-              "displayLabel": "Province",
-              "filterType": "multiselect"
-            }
-          ]
-        }
-      ]
-    }
-  }
-]
-```
-
-**Multiple Filter Types:**
-
-```json
-"corePackagesConfig": [
-  {
-    "filter-panel": {
-      "isOpen": false,
-      "title": "Population Filters",
-      "layers": [
-        {
-          "layerPath": "population-data",
-          "filterName": "Population Data",
-          "enabled": true,
-          "defaultCollapsed": false,
-          "attributes": [
-            {
-              "fieldName": "city_name",
-              "displayLabel": "City",
-              "filterType": "select"
-            },
-            {
-              "fieldName": "population",
-              "displayLabel": "Population Range",
-              "filterType": "range",
-              "rangeStep": 10000
-            },
-            {
-              "fieldName": "census_date",
-              "displayLabel": "Census Date",
-              "filterType": "date"
-            }
-          ]
-        }
-      ]
-    }
-  }
-]
-```
-
-**Domain Mapping (Custom Labels for Coded Values):**
-
-```json
-"corePackagesConfig": [
-  {
-    "filter-panel": {
-      "layers": [
-        {
-          "layerPath": "land-use",
-          "attributes": [
-            {
-              "fieldName": "use_code",
-              "displayLabel": "Land Use Type",
-              "filterType": "select",
-              "domain": [
-                { "value": "RES", "label": "Residential" },
-                { "value": "COM", "label": "Commercial" },
-                { "value": "AGR", "label": "Agricultural" }
-              ],
-              "filterMissingDomainValues": true
-            }
-          ]
-        }
-      ]
-    }
-  }
-]
-```
-
-Domain mapping displays user-friendly labels instead of raw codes. When `filterMissingDomainValues: true`, only features with domain values are shown.
-
-#### Notes
-
-- Layer paths must reference existing layers in the map configuration
-- Layer names are optional - if not provided, the layer path will be used as the display name
-- Field names must match actual field names in the layer schema
-- UI automatically adapts to the map's theme (geo.ca, light, dark)
-- Range and date filters are optimized for large datasets
-- **Domain mapping**: Use the `domain` property on attributes to display custom labels for coded values. Values are ordered according to the domain array order (not alphabetically). Set `filterMissingDomainValues: true` to hide features with values outside the domain
-
----
-
-### Complete Package Configuration Example
-
-```json
-{
-  "map": {
-    "basemapOptions": {
-      "basemapId": "transport",
-      "shaded": true,
-      "labeled": true
-    },
-    "interaction": "dynamic",
-    "viewSettings": {
-      "projection": 3978,
-      "initialView": {
-        "zoomAndCenter": [10, [-75.7, 45.4]]
-      }
-    },
-    "listOfGeoviewLayerConfig": [
-      {
-        "geoviewLayerId": "weather-data",
-        "geoviewLayerType": "ogcWms",
-        "metadataAccessPath": "https://example.com/wms"
-      },
-      {
-        "geoviewLayerId": "satellite-layer",
-        "geoviewLayerType": "esriImage",
-        "metadataAccessPath": "https://example.com/arcgis/rest/services/satellite"
-      }
-    ]
-  },
-
-  "navBar": ["zoom", "fullscreen", "home", "drawer"],
-  "appBar": {
-    "tabs": {
-      "core": ["geolocator", "aoi-panel"]
-    }
-  },
-  "footerBar": {
-    "tabs": {
-      "core": ["legend", "layers", "details", "time-slider"]
-    }
-  },
-  "corePackages": ["swiper"],
-  "theme": "geo.ca",
-  "corePackagesConfig": [
-    {
-      "swiper": {
-        "orientation": "vertical",
-        "layers": [
-          { "layerPath": "weather-data", "side": "left" },
-          { "layerPath": "satellite-layer", "side": "right" }
-        ],
-        "keyboardOffset": 20
-      }
-    }
-  ]
-}
-```
-
-> **Note:** In the example above:
->
-> - **Swiper** is configured via `corePackages` and `corePackagesConfig`
-> - **Drawer** is enabled by including it in `navBar`
-> - **AOI Panel** is enabled by including it in `appBar.tabs.core`
-> - **Time Slider** and **GeoChart** are enabled by including them in `footerBar.tabs.core`
-> - Each package uses its default configuration file or can be configured through package-specific mechanisms
-
----
-
-## Complete Examples
-
-### Complex WMS Configuration
-
-```json
-{
-  "geoviewLayerId": "weather-layers",
-  "geoviewLayerType": "ogcWms",
-  "geoviewLayerName": "Weather Data",
-  "metadataAccessPath": "https://example.com/wms",
-  "initialSettings": {
-    "visible": true,
-    "bounds": [-140, 40, -50, 83],
-    "states": {
-      "opacity": 0.7,
-      "queryable": true
-    }
-  },
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "temperature",
-      "layerName": "Temperature",
-      "initialSettings": {
-        "visible": true,
-        "minZoom": 0,
-        "maxZoom": 10
-      }
-    },
-    {
-      "layerId": "precipitation",
-      "layerName": "Precipitation",
-      "initialSettings": {
-        "visible": false
-      }
-    }
-  ]
-}
-```
-
----
-
-### Styled GeoJSON Layer
-
-```json
-{
-  "geoviewLayerId": "styled-features",
-  "geoviewLayerType": "GeoJSON",
-  "geoviewLayerName": "Styled Features",
-  "metadataAccessPath": "/data/features.geojson",
-  "initialSettings": {
-    "visible": true,
-    "states": {
-      "opacity": 0.8,
-      "queryable": true,
-      "hoverable": true
-    }
-  },
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "features",
-      "layerName": "Features",
-      "layerStyle": {
-        "styleType": "simple",
-        "fillColor": "#4CAF50",
-        "strokeColor": "#1B5E20",
-        "strokeWidth": 2
-      },
-      "source": {
-        "featureInfo": {
-          "queryable": true,
-          "nameField": "name",
-          "outfields": ["name", "description", "category"]
-        }
-      }
-    }
-  ]
-}
-```
-
----
-
-### Multi-Layer ESRI Service
-
-```json
-{
-  "geoviewLayerId": "esri-service",
-  "geoviewLayerType": "esriDynamic",
-  "geoviewLayerName": "ESRI Service",
-  "metadataAccessPath": "https://example.com/MapServer",
-  "listOfLayerEntryConfig": [
-    {
-      "layerId": "group-1",
-      "layerName": "Administrative",
-      "listOfLayerEntryConfig": [
-        {
-          "layerId": "0",
-          "layerName": "Provinces",
-          "initialSettings": {
-            "minZoom": 0,
-            "maxZoom": 8
-          }
-        },
-        {
-          "layerId": "1",
-          "layerName": "Cities",
-          "initialSettings": {
-            "minZoom": 8,
-            "maxZoom": 18
-          }
-        }
-      ]
-    },
-    {
-      "layerId": "2",
-      "layerName": "Roads",
-      "initialSettings": {
-        "visible": false,
-        "minZoom": 10
-      }
-    }
-  ]
-}
-```
-
----
+GeoView packages are enabled through the map configuration property shown below. Each package README is the source of truth for its configuration options, defaults and examples. See [Loading Packages](app/packages/README.md#loading-packages) for how to add a package id to these properties.
+
+| Package                     | Loaded through        | Configuration guide                                                                                                                   |
+| --------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `about-panel`               | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-about-panel/README.md#configuration)   |
+| `aoi-panel`                 | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-aoi-panel/README.md#configuration)     |
+| `custom-legend`             | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-custom-legend/README.md#configuration) |
+| `drawer`                    | `navBar`              | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-drawer/README.md#configuration)        |
+| `filter-panel`              | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-filter-panel/README.md#configuration)  |
+| `geochart`                  | `footerBar.tabs.core` | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-geochart/README.md#configuration)      |
+| `stac-browser`              | `appBar.tabs.core`    | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-stac-browser/README.md#configuration)  |
+| `swiper`                    | `corePackages`        | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-swiper/README.md#configuration)        |
+| `test-suite` (testing only) | `corePackages`        | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-test-suite/README.md#configuration)    |
+| `time-slider`               | `footerBar.tabs.core` | [README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration)   |
+
+Configure these packages inline with [corePackagesConfig](#corepackagesconfig-optional). That section also explains when GeoView looks for a companion file instead.
 
 ## Best Practices
 
@@ -3724,5 +2422,5 @@ try {
 - **[Creating Maps](app/config/create-map.md)** - Map initialization and basic configuration
 - **[GeoView Layers](app/layers/layers.md)** - Layer concepts and usage
 - **[Layer API](app/api/layer-api.md)** - Adding and managing layers
-- **[Packages](app/packages/geoview-core-packages.md)** - Geoview packages -specific configuration
+- **[Packages](app/packages/README.md)** - Package list, loading, and links to each package README
 - **[Controllers API](app/events/controllers.md)** - Controllers for performing actions

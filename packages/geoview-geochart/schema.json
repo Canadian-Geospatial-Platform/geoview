@@ -11,10 +11,35 @@
       "enum": ["1.0"]
     },
     "charts": {
-      "description": "The array of chart configurations. The actual chart objects are validated with 'schema-chart.json' at the moment",
+      "description": "Chart configurations. Each chart must specify its associated layers. GeoChart validates the chart inputs when a chart is drawn.",
       "type": "array",
       "items": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "layers": {
+            "description": "Layers associated with this chart.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "layerId": {
+                  "description": "Layer path associated with this chart.",
+                  "type": "string"
+                },
+                "propertyValue": {
+                  "description": "Feature attribute that identifies each clicked feature when query is set.",
+                  "type": "string"
+                },
+                "propertyDisplay": {
+                  "description": "Feature attribute used to name each clicked feature in the feature selector.",
+                  "type": "string"
+                }
+              },
+              "required": ["layerId"]
+            }
+          }
+        },
+        "required": ["layers"]
       }
     }
   },

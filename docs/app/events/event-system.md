@@ -1,68 +1,22 @@
-# GeoView Events Documentation
+# GeoView Event System
 
-## Overview
+GeoView events let applications respond to map, layer, and query changes. Use the public event methods to subscribe; use the corresponding `off...` method to remove a subscription.
 
-GeoView provides a comprehensive event system that allows you to respond to various map interactions and state changes. This document explains how to use the event system effectively.
+## Event Contract
 
-## Event Structure
+Event callbacks receive `(sender, event)`: `sender` is the object emitting the event, and `event` contains its event-specific data. Events are exposed by different objects:
 
-All GeoView events follow a consistent pattern:
+- `mapViewer` for map events
+- `mapViewer.layer` for `LayerApi` events across layers
+- A GV layer instance for changes to that layer
+- A layer set for query and result-set changes
 
-```typescript
-// Register an event handler
-object.onEventName((sender, payload) => {
-  // Handle the event
-  console.log(`Event triggered by ${sender} with data:`, payload);
-});
-```
+Keep the callback reference so it can be passed to the matching `off...` method during cleanup. Map lifecycle and event registration timing are described in [Map Events](./map-events.md).
 
-Where:
+## Event Catalogs
 
-- object is the object that emits the event (e.g., mapViewer, mapViewer.layer)
-- onEventName is the event name (e.g., onMapZoomEnd, onLayerLoaded)
-- sender is the object that triggered the event
-- payload contains event-specific data
+- [Map Events](./map-events.md) — map lifecycle, view, state, and component events
+- [Layer Events](./layer-events.md) — layer API and individual GV layer events
+- [Layer Set Events](./layerset-events.md) — layer set updates and query completion
 
-## Common Events
-
-- [Map Events](./map-events.md)
-- [Layer Events](./layer-events.md)
-
-## Best Practices
-
-- Register map events after initialization: Always register your event handlers inside the onMapInit callback.
-- Layer-specific events: For layer-specific events, register them after the layer is created using the onLayerCreated event.
-- Error handling: Always include error handling in your event callbacks to prevent uncaught exceptions.
-- Event cleanup: If your application dynamically creates and destroys maps, make sure to remove event listeners when they're no longer needed (if you use proper map creation and deletion, thais is done automatically).
-- Performance: Be mindful of performance when handling events that fire frequently (like onLayerLoading or onMapMoveEnd).
-
-### Example: Complete Event Registration
-
-```typescript
-cgpv.onMapInit((mapViewer) => {
-  // Map events
-  mapViewer.onMapMoveEnd((sender, payload) => {
-    console.log(`Map moved to: ${payload.lonlat[0]}, ${payload.lonlat[1]}`);
-  });
-
-  // Layer events
-  mapViewer.layer.onLayerCreated((sender, payload) => {
-    const layer = payload.layer;
-    console.log(`Layer created: ${layer.getLayerPath()}`);
-
-    // Register layer-specific events
-    if (layer.getLayerPath() === "mySpecialLayer") {
-      layer.onLayerVisibleChanged((sender, payload) => {
-        console.log(`Special layer visibility: ${payload.visible}`);
-      });
-    }
-  });
-
-  // All layers loaded event
-  mapViewer.layer.onLayerAllLoaded((sender, payload) => {
-    console.log("All layers loaded, map is ready for interaction");
-  });
-});
-
-cgpv.init();
-```
+For core event implementation and delegate conventions, see [Event Helper](programming/event-helper.md) and [event declaration best practices](programming/best-practices.md#13--event-delegate-and-payload-type-declarations).
