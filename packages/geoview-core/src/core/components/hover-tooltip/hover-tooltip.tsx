@@ -34,7 +34,7 @@ export const HoverTooltip = memo((): JSX.Element | null => {
   const theme: Theme & {
     iconImage: React.CSSProperties;
   } = useTheme();
-  const memoSxClasses = useMemo(() => getSxClasses(theme), [theme]);
+  const memoSxClasses = useMemo((): ReturnType<typeof getSxClasses> => getSxClasses(theme), [theme]);
 
   // Refs
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -54,7 +54,7 @@ export const HoverTooltip = memo((): JSX.Element | null => {
   /**
    * Formats the hovered feature value for display.
    */
-  const memoValue = useMemo(() => {
+  const memoValue = useMemo((): string | undefined => {
     logger.logTraceUseMemo('HOVER TOOLTIP - memoValue', hoverFeatureInfo?.fieldInfo?.value);
 
     const valueRaw = hoverFeatureInfo?.fieldInfo?.value;
@@ -77,13 +77,14 @@ export const HoverTooltip = memo((): JSX.Element | null => {
   /**
    * Calculates the tooltip position with boundary checks.
    */
-  const memoPosition = useMemo(() => {
+  const memoPosition = useMemo((): { left: string; top: string; isValid: boolean } => {
+    logger.logTraceUseMemo('HOVER TOOLTIP - position', pointerPosition);
+
     // Early return in memo
     // Check for all required conditions upfront
     if (!pointerPosition?.pixel || !mapElem || memoValue === undefined || !isMouseouseInMap) {
       return { left: '0', top: '0', isValid: false };
     }
-    logger.logTraceUseMemo('HOVER TOOLTIP - position', pointerPosition);
 
     let tooltipX = pointerPosition.pixel[0] + 10;
     let tooltipY = pointerPosition.pixel[1] - 30;
@@ -114,15 +115,15 @@ export const HoverTooltip = memo((): JSX.Element | null => {
   /**
    * Computes the tooltip content and visibility state.
    */
-  const memoTooltipContent = useMemo(() => {
+  const memoTooltipContent = useMemo((): { content: { value: string | undefined; icon: string }; isVisible: boolean } => {
+    logger.logTraceUseMemo('HOVER TOOLTIP - tooltipContent', hoverFeatureInfo);
+
     if (!hoverFeatureInfo || !memoPosition.isValid) {
       return {
         content: { value: '', icon: '' },
         isVisible: false,
       };
     }
-
-    logger.logTraceUseMemo('HOVER TOOLTIP - tooltipContent', hoverFeatureInfo);
 
     return {
       content: {
