@@ -15,6 +15,27 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
   bellButtonContainerStatic: {
     padding: theme.spacing(0.5),
   },
+  bellIcon: {
+    display: 'inline-flex',
+    alignItems: 'center',
+  },
+  bellShake: {
+    animation: `notificationBellShake ${theme.transitions.duration.shortest}ms ${theme.transitions.easing.easeInOut} infinite`,
+    '@keyframes notificationBellShake': {
+      '0%, 100%': {
+        transform: 'translateX(0)',
+      },
+      '33.333333%': {
+        transform: 'translateX(2px)',
+      },
+      '66.666667%': {
+        transform: 'translateX(-2px)',
+      },
+    },
+    '@media (prefers-reduced-motion: reduce)': {
+      animation: 'none',
+    },
+  },
   popper: {
     pointerEvents: 'auto',
     zIndex: theme.zIndex.modal,
