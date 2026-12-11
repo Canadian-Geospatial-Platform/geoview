@@ -179,11 +179,7 @@ export class DetailsTester extends GVAbstractTester {
         // Refresh the original coordinate information only if it was enabled before this test.
         if (initialEnabled) {
           mapController.toggleCoordinateInfoEnabled(new AbortController().signal);
-          await whenThisThen(
-            () => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed',
-            TestConstants.UI_STATE_TIMEOUT_MS,
-            50
-          );
+          await whenThisThen(() => getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed');
         }
 
         // Restore the selected layer after the coordinate lookup has settled.
@@ -440,6 +436,72 @@ export class DetailsTester extends GVAbstractTester {
   }
 
   /**
+   * Tests the rendered Cities WMS feature details obtained through WFS.
+   *
+   * @returns A promise resolving with the observed feature and rendered table fields
+   */
+  testCitiesFeatureWithoutWFSDetailsTable(): Promise<Test<WmsFeatureTableResult>> {
+    let rootLayerPath: string | undefined;
+    const clickCoordinate = [-71.25, 46.8]; // Quebec city in the Cities WFS
+
+    return this.test(
+      'Test Cities WMS feature details table NOT via WFS...',
+      async (test) => {
+        // Capture the fixture path before waiting for the layer to load.
+        const layer = await this.addLayerWMSCitiesWithoutWFS(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const layerPath = layer.getLayerPath();
+        const mapId = this.getMapId();
+
+        // Query after rendering and wait for the results to reach the Details store.
+        await this.queryAtCoordinateRetrieveResultsForLayer(test, layer, clickCoordinate);
+        await GVAbstractTester.waitForBatchedQueryPropagation(test);
+        await this.toggleAppbarTabDetails(test, true);
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(layerPath);
+        await DomHelper.waitForReactIdle();
+
+        const selectedLayerPath = getStoreDetailsSelectedLayerPath(mapId);
+        const features = getStoreDetailsFeatures(mapId, layerPath);
+        const feature = features?.[getStoreDetailsCurrentFeatureIndex(mapId)];
+
+        test.addStep('Reading the rendered Cities Details feature table...');
+        const table = await DomHelper.Details.waitForFeatureInfoTable(mapId);
+        const rows = DomHelper.Details.getFeatureInfoRows(table);
+
+        return { layerPath, selectedLayerPath, features, feature, rows };
+      },
+      (test, result) => {
+        test.addStep('Verifying the Cities fixture feature is selected...');
+        Test.assertIsEqual(result.selectedLayerPath, result.layerPath);
+        Test.assertIsDefined('features', result.features);
+        Test.assertIsArrayLengthMinimal(result.features, 1);
+        Test.assertIsDefined('selected feature', result.feature);
+        const name = result.feature.fieldInfo.NAME;
+        const population = result.feature.fieldInfo.POPULATION;
+        Test.assertIsDefined('NAME field', name);
+        Test.assertIsDefined('POPULATION field', population);
+        Test.assertIsEqual(name.value, 'Quebec');
+        Test.assertIsEqual(String(population.value), '641568');
+
+        test.addStep('Verifying the rendered city name and population...');
+        const nameRow = result.rows.find((row) => row.label === name.alias);
+        const populationRow = result.rows.find((row) => row.label === population.alias);
+        Test.assertIsDefined('rendered city name', nameRow);
+        Test.assertIsDefined('rendered population', populationRow);
+        Test.assertIsEqual(nameRow.value, 'Quebec');
+        Test.assertIsEqual(populationRow.value, '641568');
+      },
+      (test) => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+      }
+    );
+  }
+
+  /**
    * Tests that clearing all highlights removes highlighted features from the store.
    *
    * @returns A promise resolving when the test completes
@@ -462,7 +524,7 @@ export class DetailsTester extends GVAbstractTester {
 
         // Wait for the React UI to actually pick up on the store update
         test.addStep(`Waiting on UI to refresh and the details panel to open...`);
-        await DomHelper.waitForAppbarTabSelected(this.getMapId(), 'details');
+        await DomHelper.waitForTabSelected(this.getMapId(), 'details', 'appBar');
 
         // Keep track of the store state
         const clickMarkerBefore = getStoreMapClickMarker(this.getMapId());
@@ -487,7 +549,7 @@ export class DetailsTester extends GVAbstractTester {
 
         // Wait for the React UI to actually pick up on the store update
         test.addStep(`Waiting on UI to refresh and the details panel to open (should already be open in fact)...`);
-        await DomHelper.waitForAppbarTabSelected(this.getMapId(), 'details');
+        await DomHelper.waitForTabSelected(this.getMapId(), 'details', 'appBar');
 
         // Keep track of the store state
         const highlighted2Before = getStoreMapHighlightedFeatures(this.getMapId());
@@ -1046,20 +1108,22 @@ export class DetailsTester extends GVAbstractTester {
    * @returns A promise resolving when the test completes
    */
   testZoomToResultsButtonUnavailableUntilViewChanges(): Promise<Test<TestZoomButtonState>> {
-    const BUTTON_SELECTOR = 'button[aria-label="Zoom to all results for this layer"]';
+    const mapId = this.getMapId();
+
+    // Preserve the incoming view independently from the initial map extent used to prepare the query.
     const initialExtent = this.getMapViewer().getView().calculateExtent();
     let rootLayerPath: string | undefined;
 
     return this.test(
       'Test Zoom to all results button is unavailable until the map view changes on a polygon fixture layer...',
       async (test) => {
+        // Capture the root during registration so cleanup can remove the fixture even if loading fails.
         const fixtureLayer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
           onLayerPath: (rootPath): void => {
             rootLayerPath = rootPath;
           },
         });
         const layerPath = fixtureLayer.getLayerPath();
-        const root = DomHelper.getGVRootElement(this.getMapId());
 
         // Vector queries use a pixel hit tolerance, so the result count depends on the view: go back to the initial view
         // (previous tests zoomed in) where the click returns several results for the layer
@@ -1069,7 +1133,7 @@ export class DetailsTester extends GVAbstractTester {
         // Click the map and select the layer, so the Details panel shows its results
         await this.getControllersRegistry().layerController.waitForLayersLoaded();
         await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.ONTARIO_CENTER_LONLAT);
-        await DomHelper.waitForAppbarTabSelected(this.getMapId(), 'details');
+        await DomHelper.waitForTabSelected(this.getMapId(), 'details', 'appBar');
         this.getControllersRegistry().detailsController.setSelectedLayerPath(layerPath);
 
         // The button only shows for several results; return early so the assertion can report a missing prerequisite
@@ -1077,46 +1141,50 @@ export class DetailsTester extends GVAbstractTester {
         const resultCount = getStoreDetailsFeatures(this.getMapId(), layerPath)?.length ?? 0;
         if (resultCount <= 1) return { resultCount };
 
-        // Get the button
+        // Capture the initial availability before zooming changes the button's aria-disabled state.
         test.addStep('Waiting for the zoom to all results button...');
-        const waitForElement = async (selector: string): Promise<Element> => {
-          const element = await whenThisThen(() => root.querySelector(selector), TestConstants.UI_STATE_TIMEOUT_MS, 50);
-          if (!element) throw new Error(`Element not found: ${selector}`);
-          return element;
-        };
-        const button = await waitForElement(BUTTON_SELECTOR);
+        const button = await DomHelper.Details.waitForZoomToResultsButton(mapId);
         const disabledBefore = button.getAttribute('aria-disabled') ?? undefined;
 
         // Click it and wait for it to become unavailable once the zoom completed
         test.addStep('Clicking the zoom to all results button...');
-        (button as HTMLButtonElement).click();
+        button.click();
         const disabledAfterZoom =
-          (await waitForElement(`${BUTTON_SELECTOR}[aria-disabled="true"]`)).getAttribute('aria-disabled') ?? undefined;
+          (await DomHelper.Details.waitForZoomToResultsButton(mapId, true)).getAttribute('aria-disabled') ?? undefined;
 
         // Change the map view and wait for the button to become available again
         test.addStep('Changing the map view...');
         const center = this.getMapViewer().getView().getCenter()!;
+
+        // Fit a nearby small extent to leave the results view and invalidate the completed group zoom.
         await this.getControllersRegistry().mapController.zoomToExtent(
           [center[0] + 1000, center[1] + 1000, center[0] + 2000, center[1] + 2000],
           TestConstants.USE_ZOOM_ANIMATION
         );
         const disabledAfterViewChange =
-          (await waitForElement(`${BUTTON_SELECTOR}[aria-disabled="false"]`)).getAttribute('aria-disabled') ?? undefined;
+          (await DomHelper.Details.waitForZoomToResultsButton(mapId, false)).getAttribute('aria-disabled') ?? undefined;
 
         // Zoom to the feature, then leave the layer and come back: the next feature must not be followed anymore
         test.addStep('Zooming to a feature, then switching away and back to the layer...');
-        const featureButton = await waitForElement('button[aria-label="Zoom to feature"]');
-        (featureButton as HTMLButtonElement).click();
-        await waitForElement('button[aria-label="Zoom to feature"][aria-disabled="true"]');
+        const featureButton = await DomHelper.Details.waitForZoomToFeatureButton(mapId);
+        featureButton.click();
+        await DomHelper.Details.waitForZoomToFeatureButton(mapId, true);
+
+        // Let Details observe the cleared selection before reselecting the same layer.
         const { detailsController } = this.getControllersRegistry();
         detailsController.setSelectedLayerPath('');
         await DomHelper.waitForReactIdle();
+
         detailsController.setSelectedLayerPath(layerPath);
         await DomHelper.waitForReactIdle();
+
+        // Copy the center so later view updates cannot mutate the navigation baseline.
         const centerBeforeNavigation = [...this.getMapViewer().getView().getCenter()!];
-        const nextButton = await waitForElement('button[aria-label="Next feature"]');
-        (nextButton as HTMLButtonElement).click();
+        const nextButton = await DomHelper.Details.waitForNextFeatureButton(mapId);
+        nextButton.click();
         await DomHelper.waitForReactIdle();
+
+        // Detect both an in-progress follow animation and a view change that has already completed.
         const followsAfterLayerSwitch =
           this.getMapViewer().getView().getAnimating() ||
           JSON.stringify(centerBeforeNavigation) !== JSON.stringify(this.getMapViewer().getView().getCenter());
@@ -1124,9 +1192,11 @@ export class DetailsTester extends GVAbstractTester {
         return { resultCount, disabledBefore, disabledAfterZoom, disabledAfterViewChange, followsAfterLayerSwitch };
       },
       (test, result) => {
+        // Check the query prerequisite first so absent button observations have a clear cause.
         test.addStep('Verifying the layer returned several results...');
         Test.assertIsEqual(result.resultCount > 1, true);
 
+        // Verify the complete available -> unavailable -> available transition.
         test.addStep('Verifying the button is available before the zoom...');
         Test.assertIsEqual(result.disabledBefore, 'false');
 
@@ -1136,11 +1206,12 @@ export class DetailsTester extends GVAbstractTester {
         test.addStep('Verifying the button is available again after the map view changed...');
         Test.assertIsEqual(result.disabledAfterViewChange, 'false');
 
+        // Group-zoom availability and feature-follow reset are separate behaviors.
         test.addStep('Verifying returning to a layer does not restore feature-follow...');
         Test.assertIsEqual(result.followsAfterLayerSwitch, false);
       },
       async (test) => {
-        // Restore zoom extent
+        // Restore the incoming view even when a button wait or assertion fails.
         test.addStep('Restoring the pre-test map extent...');
         await this.getControllersRegistry().mapController.zoomToExtent(initialExtent, false);
 
@@ -1223,6 +1294,85 @@ export class DetailsTester extends GVAbstractTester {
     );
   }
   /**
+   * Tests that an already rendered Details date follows both language changes.
+   *
+   * @returns The expected and displayed date for each language
+   */
+  testDateLanguageSwitch(): Promise<Test<{ expected: string; actual: string | undefined }[]>> {
+    const mapId = this.getMapId();
+
+    // Preserve the incoming locale and UI state rather than assuming an English runner with closed panels.
+    const originalLanguage = getStoreAppDisplayLanguage(mapId);
+    const originalSelection = getStoreDetailsSelectedLayerPath(mapId);
+    const restorePanels = this.preserveShortcutPanelState();
+    const initialExtent = this.getMapViewer().getView().calculateExtent();
+    let rootLayerPath: string | undefined;
+    return this.test(
+      'Test Details dates update when switching English and French...',
+      async (test): Promise<{ expected: string; actual: string | undefined }[]> => {
+        // Keep the same queried feature mounted while only its display language changes.
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (root): void => {
+            // Retain the cleanup path even if fixture loading fails after registration.
+            rootLayerPath = root;
+          },
+        });
+
+        // Use the map-click flow to populate Details and expose its feature table before reading the date.
+        await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.ONTARIO_CENTER_LONLAT);
+        await this.openShortcutPanel(test, 'details');
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(layer.getLayerPath());
+        await DomHelper.waitForReactIdle();
+
+        // Capture the raw date once so each locale is checked against the same source value.
+        const feature = getStoreDetailsFeatures(mapId, layer.getLayerPath())?.[getStoreDetailsCurrentFeatureIndex(mapId)];
+        const date = feature?.fieldInfo.creationDate?.value;
+        if (!(date instanceof Date)) throw new Error('The polygon fixture did not return a creationDate Date value');
+        const legend = getStoreLayerLegendLayerByPath(mapId, layer.getLayerPath());
+        const observations: { expected: string; actual: string | undefined }[] = [];
+
+        // Read actual table text after each switch, including the switch back to English.
+        for (const language of ['en', 'fr', 'en'] as const) {
+          test.addStep(`Switching Details date display to ${language}...`);
+          // eslint-disable-next-line no-await-in-loop -- Each locale must render before switching the shared map again.
+          await this.getMapViewer().setLanguage(language);
+
+          // Match Details' effective layer overrides, falling back to the map's format and timezone.
+          const expected = DateMgt.formatDate(
+            date,
+            (legend?.displayDateFormat ?? getStoreAppDisplayDateFormatDefault(mapId).datetimeFormat)[language],
+            language,
+            legend?.displayDateTimezone ?? getStoreAppDisplayDateTimezone(mapId),
+            legend?.dateTemporalMode ?? DateMgt.DEFAULT_TEMPORAL_MODE
+          );
+
+          // A completed language change does not guarantee React has replaced the displayed date yet.
+          // eslint-disable-next-line no-await-in-loop -- Capture this locale's rendered date before proceeding.
+          await whenThisThen(() => DomHelper.Details.getFieldValue(mapId, 'Creation Date') === expected);
+          observations.push({ expected, actual: DomHelper.Details.getFieldValue(mapId, 'Creation Date') });
+        }
+        return observations;
+      },
+      (test, observations): void => {
+        // Require all three observations so switching back to English is covered as well as switching to French.
+        test.addStep('Verifying the rendered date uses each selected locale without re-querying...');
+        Test.assertIsArrayLengthEqual(observations, 3);
+        observations.forEach(({ actual, expected }): void => Test.assertIsEqual(actual, expected));
+      },
+      async (test): Promise<void> => {
+        // Clear the layer from the map and assert it was removed
+        if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+
+        // Restore the original selection only after fixture removal, which can change the selected layer.
+        await this.getMapViewer().setLanguage(originalLanguage);
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(originalSelection);
+        await this.getControllersRegistry().mapController.zoomToExtent(initialExtent, false);
+        await restorePanels();
+      }
+    );
+  }
+
+  /**
    * Waits for fresh coordinate data and captures the corresponding rendered content.
    *
    * @param coordinate - The longitude/latitude expected from the most recent map click
@@ -1231,22 +1381,17 @@ export class DetailsTester extends GVAbstractTester {
    */
   async #readCoordinateInfo(coordinate: number[], toggle: HTMLInputElement): Promise<CoordinateInfoObservation> {
     const mapId = this.getMapId();
-    await whenThisThen(
-      () => {
-        const feature = getStoreDetailsLayerDataArrayFeature(mapId);
-        return (
-          getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed' &&
-          feature?.fieldInfo.latitude?.value === coordinate[1].toFixed(6) &&
-          feature?.fieldInfo.longitude?.value === coordinate[0].toFixed(6)
-        );
-      },
-      TestConstants.UI_STATE_TIMEOUT_MS,
-      50
-    );
+    await whenThisThen(() => {
+      const feature = getStoreDetailsLayerDataArrayFeature(mapId);
+      return (
+        getStoreDetailsQueryStatus(mapId, LAYER_PATH_COORDINATE_INFO) === 'processed' &&
+        feature?.fieldInfo.latitude?.value === coordinate[1].toFixed(6) &&
+        feature?.fieldInfo.longitude?.value === coordinate[0].toFixed(6)
+      );
+    });
     this.getControllersRegistry().detailsController.setSelectedLayerPath(LAYER_PATH_COORDINATE_INFO);
     await DomHelper.waitForReactIdle();
-    const content = await whenThisThen(() => DomHelper.Details.getCoordinateInfoContent(mapId), TestConstants.UI_STATE_TIMEOUT_MS, 50);
-    if (!content) throw new Error('Coordinate information content was not rendered');
+    const content = await DomHelper.Details.waitForCoordinateInfoContent(mapId);
     return {
       checked: toggle.checked,
       ariaChecked: toggle.getAttribute('aria-checked') ?? undefined,

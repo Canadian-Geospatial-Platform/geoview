@@ -57,19 +57,25 @@ export class GVTestSuiteUtilities extends GVAbstractTestSuite {
    * @returns The description of the Test Suite
    */
   override getDescriptionAsHtml(): string {
-    return `Tests core, date, geo, and projection utilities, including DOM/format readers and projection registration:<br/>
-      <b>Service URLs</b> — Upgrade HTTP metadata URLs only on secure pages<br/>
-      <b>Core</b> — range, camelCase, equality, cloning, merging, numeric and empty-object checks,<br/>
-      &nbsp;&nbsp;IDs/UUIDs, color alpha, JSON parsing, regex escaping, image detection, stringification, object merging,<br/>
-      &nbsp;&nbsp;property paths, measurements, Datacube paths, HTML sanitization, accessible links, localized messages and Markdown IDs<br/>
-      <b>Date</b> — formatDate, ISO short, toMilliseconds, tryParseDate, hasTimeComponents,<br/>
-      &nbsp;&nbsp;isValidTimezone, createRangeOGC, date constants, Dayjs parsing, epoch timestamps, US standard, special formats<br/>
-      <b>Geo</b> — getBaseUrl, getMapServerUrl, DMS format, isPointInExtent, extent union,<br/>
-      &nbsp;&nbsp;longitude/latitude extent checks, bufferExtent, isGeoJSONObject, geometryType conversions, ensureServiceRequestUrl, extent intersection<br/>
-      &nbsp;&nbsp;projection-independent geodesic length, area and distance, and sanitized HTML/canvas measurement labels<br/>
-      <b>Projection</b> — Projection names, readEPSGNumber, getLonLat, transformPoints, transformExtent and string lookup<br/>
-      <b>Feature readers</b> — GeoJSON projection objects, embedded CRS precedence and EsriJSON projection objects<br/>
-      <b>Projection registration</b> — Input dispatch; already-available projection inputs avoid unnecessary definition-server requests`;
+    return `Tests core, date, geographic, and projection utility functions:<br/>
+      <b>Core values</b> — Upgrade HTTP metadata URLs only on secure pages while preserving query strings and tile placeholders;
+      generate ranges and camelCase; compare, clone and merge values; check numeric values, empty objects, generated IDs and UUIDs; set color alpha<br/>
+      <b>Core text and objects</b> — Detect and parse JSON, escape regular expressions, detect images, stringify values safely,
+      merge objects, find property paths, format measurements and normalize Datacube paths<br/>
+      <b>Content helpers</b> — Remove script tags while retaining safe text and links; add screen-reader text to new-tab links;
+      select and interpolate localized messages and scope Markdown IDs and anchors to a map<br/>
+      <b>Dates</b> — Format dates and short ISO dates, convert to milliseconds, parse dates, detect time components and validate timezones;
+      create OGC ranges and check constants, Dayjs, epoch, US-standard and special-format parsing<br/>
+      <b>Geographic helpers</b> — Extract base and MapServer URLs, format DMS coordinates, test points and extents including boundaries,
+      union and buffer extents, check longitude/latitude bounds, recognize GeoJSON, convert geometry types,
+      build service request URLs and intersect extents; compare geodesic length, area and distance across projections;
+      sanitize measurement HTML while preserving localized HTML and canvas labels<br/>
+      <b>Projections</b> — Look up LCC, Web Mercator and CRS:84 names and EPSG numbers, get longitude/latitude, transform points and extents,
+      and resolve projection strings<br/>
+      <b>Feature readers</b> — Transform a named point to Web Mercator from GeoJSON and EsriJSON using projection objects;
+      check embedded GeoJSON CRS takes precedence over a conflicting input and EsriJSON reports no invalid geometry<br/>
+      <b>Projection registration</b> — Resolve existing projection objects, EPSG numbers/strings, OGC URLs and URNs, WKID metadata
+      and a WGS84 WKT definition`;
   }
 
   /**

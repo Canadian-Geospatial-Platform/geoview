@@ -29,7 +29,7 @@ in the plan and change their Auto flag to `A`, so readers can still find the cov
 automation candidates in `27-automation-candidates.md`, which stays last in the plan.
 
 Summarize completed test, page, configuration, and infrastructure changes in the release candidate
-tracker. Update its count tables when the underlying totals change.
+tracker without recording test totals.
 
 ### Release candidate maintenance
 
@@ -57,7 +57,7 @@ Archive and reset the tracker when the team starts a new release cycle, not duri
 
 1. Confirm the completed version, next version, and archive destination. A versioned file such as `RELEASE-CANDIDATE-v2.3.0.md` beside the active tracker is suitable; do not overwrite an existing archive.
 2. Preserve the completed tracker in the archive before changing the active file.
-3. Create a fresh `RELEASE-CANDIDATE.md` with the next version and the same reusable instructions/category structure, but no prior-cycle entries or stale counts.
+3. Create a fresh `RELEASE-CANDIDATE.md` with the next version and the same reusable instructions/category structure, but no prior-cycle entries or test totals.
 4. Verify the archive retains the completed contents and the fresh tracker is ready for new entries. Link the archive from this guide so developers can find past release cycles.
 
 ### Maintaining automated coverage and counts
@@ -141,9 +141,9 @@ Each release gets its own issue. Previous release test results are preserved as 
 | #   | File                                                           | Area                                                                  | Est. Time    | Tests (A/C/M)        |
 | --- | -------------------------------------------------------------- | --------------------------------------------------------------------- | ------------ | -------------------- |
 | 0   | [00-automated-suite.md](00-automated-suite.md)                 | Automated test suite pass status                                      | 5 min        | See checklist        |
-| 1   | [01-global.md](01-global.md)                                   | Full screen, shortcuts, search, share, notifications                  | 25 min       | 60 (1/15/44)         |
-| 2   | [02-map.md](02-map.md)                                         | Projections, north pole, north arrow, rotation                        | 15 min       | 21 (2/7/12)          |
-| 3   | [03-config.md](03-config.md)                                   | Config validation, duplicate UUIDs, error layers                      | 15 min       | 25 (7/16/2)          |
+| 1   | [01-global.md](01-global.md)                                   | Full screen, shortcuts, search, share, notifications                  | 25 min       | 60 (36/8/16)         |
+| 2   | [02-map.md](02-map.md)                                         | Projections, north pole, north arrow, rotation                        | 15 min       | 21 (20/0/1)          |
+| 3   | [03-config.md](03-config.md)                                   | Config validation, duplicate UUIDs, error layers                      | 15 min       | 26 (23/2/1)          |
 | 4   | [04-basemap.md](04-basemap.md)                                 | Basemap selector, labels, shaded relief                               | 5 min        | 10 (0/6/4)           |
 | 5   | [05-navbar.md](05-navbar.md)                                   | Navigation bar, zoom, measurement, drawer                             | 15 min       | 32 (0/9/23)          |
 | 6   | [06-overview-map.md](06-overview-map.md)                       | Overview map, hide on zoom, projection switch                         | 5 min        | 8 (5/0/3)            |
@@ -172,17 +172,17 @@ Each release gets its own issue. Previous release test results are preserved as 
 | 24  | [24-cdtk-rcs-geocore-custom.md](24-cdtk-rcs-geocore-custom.md) | CDTK, RCS, Geocore custom/VCS configs                                 | 20 min       | 27 (0/0/27)          |
 | 25  | [25-developer-tools.md](25-developer-tools.md)                 | ESRI/WFS renderer tools                                               | 10 min       | 16 (0/0/16)          |
 | 26  | [26-production-configs.md](26-production-configs.md)           | OSDP, Open Maps, Arctic SDI, GSC, CGDI smoke tests                    | 20 min       | 34 (0/0/34)          |
-| 27  | [27-automation-candidates.md](27-automation-candidates.md)     | Tests recommended for automation via TestCreator                      | —            | 112 candidates       |
-|     | **TOTAL**                                                      |                                                                       | **~445 min** | **984 (75/169/740)** |
+| 27  | [27-automation-candidates.md](27-automation-candidates.md)     | Tests recommended for automation via TestCreator                      | —            | 76 open candidates   |
+|     | **TOTAL**                                                      |                                                                       | **~445 min** | **980 (144/142/694)** |
 
 **Test breakdown:**
 
 | Category          | Count   | Description                                                |
 | ----------------- | ------- | ---------------------------------------------------------- |
-| **A** — Automated | 75      | Covered by `geoview-test-suite` (no manual effort needed)  |
-| **C** — Candidate | 169     | Candidate for automation (manual today, automatable later) |
-| **M** — Manual    | 740     | Requires manual verification (UI, visual, interaction)     |
-| **Total**         | **984** | All tests across all files                                 |
+| **A** — Automated | 144     | Covered by `geoview-test-suite` (no manual effort needed)  |
+| **C** — Candidate | 142     | Candidate for automation (manual today, automatable later) |
+| **M** — Manual    | 694     | Requires manual verification (UI, visual, interaction)     |
+| **Total**         | **980** | All tests across all files                                 |
 
 > **Keeping counts in sync**: When modifying any release-testing file (changing M→C, M→A, C→A, or adding/removing tests), also update the "Tests (A/C/M)" column for that file and recalculate the TOTAL row. Format: `total (A/C/M)`.
 

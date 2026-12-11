@@ -43,8 +43,9 @@ export class GVTestSuiteGeochart extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests Geochart configuration and selection through the footer panel:<br/>
-      <b>Polygon chart</b> — Register a chart, query a polygon layer at a coordinate, and verify the selected footer tab and chart layer<br/>
-      <b>GeoCore chart</b> — Add the Airborne layer by UUID, verify its chart configuration, and query and select its chart`;
+      <b>Polygon chart</b> — Register a chart, query the polygon layer at a coordinate, and check the selected footer tab and chart layer path<br/>
+      <b>GeoCore chart</b> — Add Airborne by UUID, verify its chart configuration, query the layer and check the selected footer tab and chart layer path<br/>
+      <b>Details shortcut</b> — Activate the Details chart shortcut and verify GeoChart opens with the queried layer selected`;
   }
 
   /**
@@ -53,7 +54,7 @@ export class GVTestSuiteGeochart extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 2;
+    return 3;
   }
 
   /**
@@ -98,6 +99,9 @@ export class GVTestSuiteGeochart extends GVAbstractTestSuite {
 
     // Test Geochart
     await this.#geochartTester.testAddGeocoreLayerUUIDForGeochartAirborne();
+
+    // Exercise the actual cross-panel shortcut after the chart/query tests.
+    await this.#geochartTester.testDetailsToGeochartShortcut();
 
     // Resolve
     return;

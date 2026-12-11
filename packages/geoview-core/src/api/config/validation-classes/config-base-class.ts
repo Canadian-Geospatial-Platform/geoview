@@ -47,6 +47,7 @@ export interface ConfigBaseClassProps {
   ogcApiFeaturesUrl?: string;
   ogcApiFeaturesLayerId?: string;
   vectorTimeField?: string;
+  listOfLayerEntryConfig?: TypeLayerEntryConfig[];
 }
 
 /**
@@ -757,6 +758,19 @@ export abstract class ConfigBaseClass {
    */
   isGreaterThanOrEqualTo(layerStatus: TypeLayerStatus): boolean {
     return ConfigBaseClass.#layerStatusWeight[this.layerStatus] >= ConfigBaseClass.#layerStatusWeight[layerStatus];
+  }
+
+  /**
+   * Waits for this configuration's status to exactly match the requested status.
+   *
+   * Only a current or future exact match resolves the promise; there is no timeout or cancellation.
+   *
+   * @param status - The exact layer status to wait for
+   * @returns A promise that resolves when the status matches
+   */
+  async waitForLayerStatus(status: TypeLayerStatus): Promise<void> {
+    if (this.layerStatus === status) return;
+    await this.onceLayerStatusChanged((event) => event.layerStatus === status);
   }
 
   /**

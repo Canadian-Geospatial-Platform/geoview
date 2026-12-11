@@ -584,6 +584,7 @@ export function LayerDetails(props: LayerDetailsProps): JSX.Element | null {
     return (
       <IconButton
         id={tableDetailsButtonId}
+        data-panel-shortcut="layers-data-table"
         className="buttonOutline"
         onClick={handleOpenTable}
         aria-label={hasDataTableTab ? t('dataTable.accessAdvancedFunctions') : t('legend.tableDetails')}
@@ -608,6 +609,7 @@ export function LayerDetails(props: LayerDetailsProps): JSX.Element | null {
     if (isLayerInTimeSlider && !isFocusTrap) {
       return (
         <IconButton
+          data-panel-shortcut="layers-time-slider"
           className="buttonOutline"
           onClick={handleTimeSliderNavigate}
           aria-label={t('layers.selectLayerAndScrollTimeSlider')}

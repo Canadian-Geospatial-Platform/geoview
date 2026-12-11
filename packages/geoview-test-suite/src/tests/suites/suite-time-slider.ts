@@ -40,10 +40,14 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
   override getDescriptionAsHtml(): string {
     return `Tests Time Slider controller values and WMS group-dimension registration:<br/>
       <b>Grouped selection</b> — Additional layer paths select their main slider; standalone selection and clearing are preserved<br/>
-      <b>Footer lifecycle (Map 2)</b> — Hide after final temporal removal, retain through other removals and undo, and show after re-addition<br/>
-      <b>Reset</b> — Restore registered defaults without changing the saved default values<br/>
-      <b>Overlap constraints</b> — Discrete timestamps and stepped continuous values are constrained for both active-thumb directions<br/>
-      <b>Group dimension</b> — Verify WMS group/sub-layer flags and time-slider store entries, with VPN-aware execution`;
+      <b>Footer lifecycle</b> — On an empty slider registry, keep the tab through non-temporal and partial temporal removal and deletion undo;
+      hide after permanent removal of the final temporal layer and show after re-addition (otherwise this case is skipped)<br/>
+      <b>Reset</b> — Restore registered slider defaults without changing the saved default values<br/>
+      <b>Overlap constraints</b> — Move overlapping discrete handles to adjacent timestamps and check stepped continuous values
+      for both active-thumb directions<br/>
+      <b>Group dimension</b> — Verify WMS group and sublayer flags and slider store entries for all three sublayers, with VPN-aware execution<br/>
+      <b>Layers shortcut</b> — Click the temporal layer shortcut and verify Time Slider opens with that layer selected<br/>
+      <b>Language</b> — Reformat unchanged slider timestamps in English, French, and English again`;
   }
 
   /**
@@ -52,7 +56,7 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 5;
+    return 7;
   }
 
   /**
@@ -98,6 +102,8 @@ export class GVTestSuiteTimeSlider extends GVAbstractTestSuite {
     await this.#timeSliderTester.testResetValues();
     await this.#timeSliderTester.testConstrainValues();
     await this.#timeSliderTester.testWMSLayerLandcoverGroupDimensionFlags(this.getIsRunningOnVPN());
+    await this.#timeSliderTester.testLayersToTimeSliderShortcut();
+    await this.#timeSliderTester.testDateLanguageSwitch();
 
     return;
   }

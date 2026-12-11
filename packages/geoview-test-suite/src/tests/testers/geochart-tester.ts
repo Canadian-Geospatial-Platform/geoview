@@ -10,6 +10,8 @@ import { DomHelper } from 'geoview-core/core/utils/dom-helper';
 import { getStoreUIActiveFooterBarTab } from 'geoview-core/core/stores/states/ui-state';
 import { getStoreGeochartChartsConfig, getStoreGeochartSelectedLayerPath } from 'geoview-core/core/stores/states/geochart-state';
 import type { AbstractBaseGVLayer } from 'geoview-core/geo/layer/gv-layers/abstract-base-layer';
+import { getStoreDetailsSelectedLayerPath } from 'geoview-core/core/stores/states/feature-info-state';
+import { whenThisThen } from 'geoview-core/core/utils/utilities';
 
 /**
  * Main Map testing class.
@@ -210,6 +212,88 @@ export class GeochartTester extends GVAbstractTester {
   }
 
   /**
+   * Tests the rendered Details shortcut opens GeoChart with the queried layer selected.
+   *
+   * @returns A promise resolving with the shortcut's expected layer path
+   */
+  testDetailsToGeochartShortcut(): Promise<Test<string>> {
+    const mapId = this.getMapId();
+
+    // Preserve source and destination selections independently from the panel open/closed state.
+    const restorePanels = this.preserveShortcutPanelState();
+    const initialChartLayer = getStoreGeochartSelectedLayerPath(mapId);
+    const initialDetailsLayer = getStoreDetailsSelectedLayerPath(mapId);
+    const rootLayerPaths: string[] = [];
+    return this.test(
+      'Test Details to GeoChart panel shortcut...',
+      async (test): Promise<string> => {
+        const { geoChartController, detailsController, uiController } = this.getControllersRegistry();
+        if (!geoChartController) throw new TestError('The GeoChart controller is unavailable.');
+
+        // Register chart data on an isolated local polygon fixture before querying it.
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPaths.push(rootPath);
+          },
+        });
+        const layerPath = layer.getLayerPath();
+        const chart = {
+          layers: [{ layerId: layerPath, propertyValue: 'data', propertyDisplay: 'label' }],
+          chart: 'pie',
+          geochart: { xAxis: { property: 'label' }, yAxis: { property: 'data' } },
+          datasources: [{ display: 'Feature', items: [{ data: 1, label: 'Ontario' }] }],
+        };
+        geoChartController.addChart(layerPath, chart);
+
+        // GeoChart auto-selects a queried layer when selection is empty; use another real chart as the baseline.
+        const otherLayer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPaths.push(rootPath);
+          },
+        });
+        geoChartController.addChart(otherLayer.getLayerPath(), {
+          ...chart,
+          layers: [{ ...chart.layers[0], layerId: otherLayer.getLayerPath() }],
+        });
+        uiController.showTabButton('geochart');
+
+        // Use the map-click flow so Details has query results and a rendered feature pane.
+        await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.ONTARIO_CENTER_LONLAT);
+
+        // A no-op shortcut must leave the alternate chart selected rather than pass through auto-selection.
+        geoChartController.setSelectedLayerPath(otherLayer.getLayerPath());
+        const panel = await this.openShortcutPanel(test, 'details');
+        detailsController.setSelectedLayerPath(layerPath);
+
+        // Wait for Details to render the selected layer's shortcut before clicking it.
+        await DomHelper.waitForReactIdle();
+        await GVAbstractTester.clickPanelShortcut(test, panel, 'details-geochart');
+
+        // The navigation hook selects the layer after its delayed tab transition.
+        await DomHelper.waitForTabSelected(mapId, 'geochart', 'footerBar');
+        await whenThisThen(() => getStoreGeochartSelectedLayerPath(mapId) === layerPath);
+        return layerPath;
+      },
+      (test, layerPath): void => {
+        // Confirm the shortcut switched away from the alternate chart and opened the destination.
+        test.addStep('Verifying GeoChart opened and selected the Details layer...');
+        Test.assertIsEqual(getStoreUIActiveFooterBarTab(mapId).tabId, 'geochart');
+        Test.assertIsEqual(getStoreUIActiveFooterBarTab(mapId).isOpen, true);
+        Test.assertIsEqual(getStoreGeochartSelectedLayerPath(mapId), layerPath);
+      },
+      async (test): Promise<void> => {
+        // Removing the fixture also unregisters its chart and query results.
+        rootLayerPaths.forEach((rootPath): void => this.removeLayerConfigAndAssert(test, rootPath));
+
+        // Restore selections after fixture removal, which can itself change the selected layer.
+        this.getControllersRegistry().geoChartController?.setSelectedLayerPath(initialChartLayer);
+        this.getControllersRegistry().detailsController.setSelectedLayerPath(initialDetailsLayer);
+        await restorePanels();
+      }
+    );
+  }
+
+  /**
    * Retrieves a layer from the map, performs a feature info query at a specific coordinate,
    * and sets up the geochart UI with that layer. Steps are logged to the provided test instance.
    *
@@ -239,7 +323,7 @@ export class GeochartTester extends GVAbstractTester {
     // Set the footer tab to Geochart
     test.addStep(`Setting active footerbar tab to geochart and wait for UI to refresh...`);
     uiController.setActiveFooterBarTab('geochart', true);
-    await DomHelper.waitForFooterTabSelected(this.getMapId(), 'geochart');
+    await DomHelper.waitForTabSelected(this.getMapId(), 'geochart', 'footerBar');
     await DomHelper.waitForReactIdle();
 
     // Select the right layer path

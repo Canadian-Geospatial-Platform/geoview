@@ -41,17 +41,22 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
    * @returns The description of the Test Suite
    */
   override getDescriptionAsHtml(): string {
-    return `Tests layer addition with rendered Legend and Layers panel entries, expected loading failures, legend icons, and configuration overrides:<br/>
-      <b>ESRI</b> — Dynamic, Feature, Image (+ bad URL, invalid geometry); case-sensitive export bbox/size and returned image dimensions<br/>
-      <b>WMS/WFS</b> — WMS services, VPN-aware group dimensions, metadata/configured names and CORS proxy; WFS; bad URLs and WFS without capabilities<br/>
-      <b>GeoJSON/CSV</b> — File-based layer addition and bad URLs<br/>
-      <b>OGC Feature</b> — Layer addition and bad URL<br/>
-      <b>WKB/KML/GeoTIFF</b> — File-based layer addition and bad URLs<br/>
-      <b>WMTS</b> — World timezones and bad URL<br/>
-      <b>Tiles</b> — XYZ (OSM), Vector Tiles (CBMT) (+ bad URLs)<br/>
-      <b>Settings</b> — initialSettings cascade on added layers<br/>
-      <b>GeoCore</b> — Inline layer entry, simplified name, land-cover, CESI and IAAC group initial-state overrides<br/>
-      <b>ESRI domains</b> — Dynamic and Feature domain fields`;
+    return `Tests layer addition, rendered Legend and Layers entries, loading failures and notifications, selected legend icons, and configuration overrides:<br/>
+      <b>Esri Dynamic</b> — Check Historical Flood's config callback path-based name before metadata and loaded metadata name;
+      load a case-sensitive export service and a three-sublayer annotation group, report a bad URL,
+      and retain a valid sibling when a CESI sublayer is missing<br/>
+      <b>Esri Feature and Image</b> — Add Forest Industry, Elevation and USA layers; exercise bad URLs and invalid Feature geometry<br/>
+      <b>WMS</b> — Add Terrestris, Datacube and Ring of Fire; check land-cover group dimensions with VPN-aware execution,
+      NONNA CORS/proxy handling, Cities with WFS class-toggle icons and without WFS service-image legends,
+      and ZPEGT metadata and configured names; report a bad URL<br/>
+      <b>WFS</b> — Add Geomet Current Conditions and handle a bad URL or a service without capabilities<br/>
+      <b>GeoJSON, CSV and OGC Feature</b> — Add Polygons, Station List and Lakes examples and report bad URLs<br/>
+      <b>WKB, KML and GeoTIFF</b> — Add South Africa, Tornado and Vegetation examples and report bad URLs<br/>
+      <b>WMTS and tiles</b> — Add World Timezones, OSM XYZ and CBMT Vector Tiles and report bad URLs<br/>
+      <b>Settings and GeoCore</b> — Cascade initialSettings; check inline entries and simplified names, land-cover visibility/collapse,
+      and nested CESI and IAAC group overrides<br/>
+      <b>Esri domains</b> — Add Dynamic and Feature layers and check their coded-value domains contain values<br/>
+      <b>Additional failures</b> — Report Static Image bad directory and filename errors and a GeoCore record that resolves to no layers`;
   }
 
   /**
@@ -60,7 +65,7 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 48;
+    return 56;
   }
 
   /**
@@ -103,11 +108,16 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
     const pLayerEsriDynamicCaseSensitive = this.#layerTester.testAddEsriDynamicCaseSensitiveExport();
 
     // Test adding layer EsriDynamic with Raster Layer inside, via Geocore UUID
-    // GV Commented out for now, because the layer uuid has changed and the NRCan catalog is broken to go find the new uuid for this test
-    // const pLayerEsriDynamicWithRasterLayersViaGeocore = this.#layerTester.testAddEsriDynamicWithRasterLayersViaGeocore();
+    const pLayerEsriDynamicWithRasterLayersViaGeocore = this.#layerTester.testAddEsriDynamicWithRasterLayersViaGeocore();
+
+    // Test adding an annotation layer.
+    const pLayerEsriDynamicAnnotation = this.#layerTester.testAddEsriDynamicAnnotation();
 
     // Test true negative
     const pLayerEsriDynamicBadUrl = this.#layerTester.testAddEsriDynamicBadUrl();
+
+    // Test a missing CESI sublayer does not prevent its valid sibling from loading.
+    const pLayerEsriDynamicMissingSublayer = this.#layerTester.testAddEsriDynamicMissingSublayerKeepsValidSibling();
 
     // Test adding layer
     const pLayerEsriFeatureForestIndustry = this.#layerTester.testAddEsriFeatureForestIndustry();
@@ -146,6 +156,10 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
 
     // Test adding layer
     const pLayerNonnaWithCors = this.#layerTester.testAddWMSNonna();
+
+    // Test adding Cities WMS with and without WFS
+    const pLayerWMSCitiesWithWFS = this.#layerTester.testAddWMSCitiesWithWFS();
+    const pLayerWMSCitiesWithoutWFS = this.#layerTester.testAddWMSCitiesWithoutWFS();
 
     // Test WMS metadata and configured names for the ZPEGT group with aeroport sibling
     const pLayerZpegtSibling = this.#layerTester.testAddWMSZpegtGroupWithSiblingLayer();
@@ -243,14 +257,24 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
     // Test domain fields
     const pEsriDynamicDomainField = this.#layerTester.testAddEsriDynamicWithDomainField();
 
+    // Test domain fields
     const pEsriFeatureDomainField = this.#layerTester.testAddEsriFeatureWithDomainField();
+
+    // Test static image source failures without changing the map view.
+    const pImageStaticBadUrl = this.#layerTester.testAddImageStaticBadUrl();
+    const pImageStaticBadFile = this.#layerTester.testAddImageStaticBadFile();
+
+    // Test a GeoCore record that resolves to no layers.
+    const pGeoCoreNoLayers = this.#layerTester.testAddGeoCoreNoLayers();
 
     // Resolve when all parallel tests are done
     await Promise.all([
       pLayerEsriDynamicHistoFloods,
       pLayerEsriDynamicCaseSensitive,
-      // pLayerEsriDynamicWithRasterLayersViaGeocore,
+      pLayerEsriDynamicWithRasterLayersViaGeocore,
+      pLayerEsriDynamicAnnotation,
       pLayerEsriDynamicBadUrl,
+      pLayerEsriDynamicMissingSublayer,
       pLayerEsriFeatureForestIndustry,
       pLayerEsriFeatureBadUrl,
       playerEsriFeatureInvalidGeometry,
@@ -263,6 +287,8 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
       pLayerWMSLandcoverGroupDimension,
       pLayerWMSLandcoverGroupDimensionNegative,
       pLayerNonnaWithCors,
+      pLayerWMSCitiesWithWFS,
+      pLayerWMSCitiesWithoutWFS,
       pLayerZpegtSibling,
       pLayerZpegtGVLayerName,
       pLayerZpegtGVLayerNameMissing,
@@ -296,6 +322,9 @@ export class GVTestSuiteLayer extends GVAbstractTestSuite {
       pGeocoreIaacOverride,
       pEsriDynamicDomainField,
       pEsriFeatureDomainField,
+      pImageStaticBadUrl,
+      pImageStaticBadFile,
+      pGeoCoreNoLayers,
     ]);
 
     // Done

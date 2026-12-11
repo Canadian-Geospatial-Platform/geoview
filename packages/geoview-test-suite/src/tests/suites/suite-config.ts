@@ -42,11 +42,21 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests layer configuration initialization, metadata processing, and validation:<br/>
-      <b>ESRI</b> — Dynamic, Feature, and Image initialization and bad URLs; Dynamic and Feature metadata processing<br/>
-      <b>OGC</b> — WMS, WFS, OGC Feature (happy path + bad URL), WMS sublayer configurations, WFS without capabilities, and WMS/WFS LAYERS restrictions<br/>
-      <b>File-based</b> — GeoJSON metadata and GeometryCollection configs; CSV, WKB, KML, GeoTIFF; bad URL skip/error expectations<br/>
-      <b>GeoCore</b> — Standalone UUID resolution; Add Layer initialization preserves the selected FeatureServer layer; empty sublayer lists fall back to resolved entries<br/>
-      <b>Settings</b> — initialSettings cascade to sublayers`;
+      <b>Esri Dynamic</b> — Initialize Historical Flood and CESI, reject a bad URL, and process Historical Flood metadata<br/>
+      <b>Esri Feature</b> — Initialize Toronto Neighbourhoods, Historical Flood Events and Forest Industry; reject a bad URL and process Toronto metadata<br/>
+      <b>Esri Image</b> — Initialize Elevation and reject a bad URL<br/>
+      <b>WMS</b> — Initialize Terrestris and Datacube with full and partial sublayer configurations, checking entry types and hierarchy; reject a bad URL;
+      restrict discovered and final entries using LAYERS; process Airborne metadata when VPN access is available<br/>
+      <b>WFS and OGC restrictions</b> — Initialize Current Conditions, handle a bad URL and missing capabilities;
+      check OGC LAYERS case, namespaces, URL decoding, group/leaf selection and unrestricted discovery, including unknown and empty IDs;
+      process Geomet metadata<br/>
+      <b>OGC Feature</b> — Initialize Lakes and its two entries and reject a bad URL<br/>
+      <b>GeoJSON</b> — Initialize metadata and GeometryCollection examples, distinguish bad-URL skip and error behavior, and process Polygons metadata<br/>
+      <b>CSV, WKB, KML and GeoTIFF</b> — Check single-entry Station List, South Africa, Tornado and Vegetation configs;
+      expect bad-URL skips for CSV, KML and GeoTIFF and an error for WKB<br/>
+      <b>GeoCore</b> — Resolve Airborne by UUID; preserve a selected FeatureServer layer; use resolved entries when lists are missing or empty;
+      preserve non-empty inline selections and supplied group settings; suffix duplicate UUIDs during validation<br/>
+      <b>Validation and settings</b> — Report and filter invalid layer types while retaining valid entries; cascade controls from root to group and child`;
   }
 
   /**
@@ -55,7 +65,7 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 45;
+    return 46;
   }
 
   /**
@@ -115,9 +125,6 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
 
     // Test a true negative
     const pInitEsriImageBadUrl = this.#configTester.testInitEsriImageBadUrl();
-
-    // Test EsriImage Elevation config
-    const pProcessEsriImage = this.#configTester.testInitEsriImageWithElevation();
 
     // Test WMS OWSTerrestris config
     const pWMSTerrestris = this.#configTester.testInitWMSLayerWithOWSTerrestris();
@@ -207,6 +214,12 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
     const pGeocoreEsriFeature = this.#configTester.testInitGeocoreEsriFeaturePreservesLayerId();
     const pGeocoreMissingOrEmptyEntries = this.#configTester.testGeocoreMissingOrEmptyEntriesFallback();
 
+    // Test duplicate GeoCore UUIDs are disambiguated during config validation.
+    const pDuplicateGeoCoreLayerIds = this.#configTester.testDuplicateGeoCoreLayerIdsAreSuffixed();
+
+    // Test invalid layer types are reported and filtered from an otherwise valid configuration.
+    const pInvalidGeoviewLayerType = this.#configTester.testInvalidGeoviewLayerTypeIsFiltered();
+
     // Test settings cascade to sublayers
     const pSettingsCascadeToSublayers = this.#configTester.testSettingsCascadeToSublayers();
 
@@ -223,7 +236,6 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
       pProcessEsriFeatureToronto,
       pInitEsriImage,
       pInitEsriImageBadUrl,
-      pProcessEsriImage,
       pWMSTerrestris,
       pWMSTerrestrisNoFullSubLayers,
       pWMSDatacubeMSI,
@@ -256,6 +268,8 @@ export class GVTestSuiteConfig extends GVAbstractTestSuite {
       pGeocoreAirborne,
       pGeocoreEsriFeature,
       pGeocoreMissingOrEmptyEntries,
+      pDuplicateGeoCoreLayerIds,
+      pInvalidGeoviewLayerType,
       pSettingsCascadeToSublayers,
     ]);
   }

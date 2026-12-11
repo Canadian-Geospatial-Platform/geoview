@@ -77,6 +77,20 @@ export class TestConstants {
   /** Bad url */
   static readonly BAD_URL = 'https://badurl/oops';
 
+  /** Static image fixture shared with the navigator error configurations. */
+  static readonly STATIC_IMAGE_URL =
+    'https://datacube-prod-data-public.s3.ca-central-1.amazonaws.com/store/imagery/aerial/napl/napl-ring-of-fire/';
+  static readonly STATIC_IMAGE_BAD_URL =
+    'https://datacube-prod-data-public.s3.ca-central-1.amazonaws.com/store/imagery/aerial/napl/napl-ring-of-fireERROR/';
+  static readonly STATIC_IMAGE_FILE = 'napl-ring-of-fire-1954-08-07-60k-thumbnail.png';
+  static readonly STATIC_IMAGE_BAD_FILE = 'ERRORnapl-ring-of-fire-1954-08-07-60k-thumbnail.png';
+  static readonly STATIC_IMAGE_EXTENT: [number, number, number, number] = [
+    -87.77486341686723, 51.62285357468582, -84.57727128084842, 53.833354975551075,
+  ];
+
+  /** GeoCore UUID from the navigator's error configuration; the catalog returns no layers. */
+  static readonly GEOCORE_NO_LAYERS_UUID = '1dcd28aa-99da-4f62-b157-15631379b171';
+
   /**
    * Fake url acting like a WMS/WFS url for a GetCapabilities call - the proxy is a good url to use to fake this.
    * Something like https://google.ca will get turned into https://google.ca/?service=WFS&request=GetCapabilities and that's
@@ -269,6 +283,22 @@ export class TestConstants {
   static readonly GEOCORE_MARINE_FISHERIES_LAYER_PATH = TestConstants.GEOCORE_MARINE_FISHERIES_UUID + '/0';
   static readonly GEOCORE_MARINE_FISHERIES_LAYER_PATH_GROUP_NON_VISIBLE = TestConstants.GEOCORE_MARINE_FISHERIES_LAYER_PATH + '/4';
 
+  /** Regional and Community Vitality Index GeoCore record and its 2021 continuous raster. */
+  static readonly GEOCORE_COMMUNITY_VITALITY_UUID = '461123f1-1370-4709-aeda-639783ee8455';
+  static readonly GEOCORE_COMMUNITY_VITALITY_RASTER_PATH = `${TestConstants.GEOCORE_COMMUNITY_VITALITY_UUID}/0/1/2/4`;
+  /** Other continuous and discrete raster paths, relative to the resolved GeoCore root. */
+  static readonly GEOCORE_COMMUNITY_VITALITY_OTHER_RASTERS = [
+    '0/1/5/7',
+    '0/1/8/10',
+    '0/1/11/13',
+    '0/1/14/16',
+    '0/17/18/20',
+    '0/17/21/23',
+    '0/17/24/26',
+    '0/17/27/29',
+    '0/17/30/32',
+  ];
+
   /** Geocore UUID for Canada's Commemorative */
   static readonly GEOCORE_COMMEMORATIVE_UUID = 'ccc75c12-5acc-4a6a-959f-ef6f621147b9';
   static readonly GEOCORE_COMMEMORATIVE_LAYER_PATH = TestConstants.GEOCORE_COMMEMORATIVE_UUID + '/0';
@@ -309,11 +339,24 @@ export class TestConstants {
   /** Tolerance (projection units / metres in EPSG:3978 and EPSG:3857) for matching a paired geometry to its own OBJECTID's ground-truth extent center */
   static readonly JUNCTION_PAIRING_TOLERANCE_METERS: number = 50000;
 
+  /** Esri Dynamic annotation fixture. */
+  static readonly ESRI_ANNOTATION_URL = 'https://geoappext.nrcan.gc.ca/arcgis/rest/services/FGP/TE/MapServer';
+  static readonly ESRI_ANNOTATION_LAYER_ID = '1';
+  static readonly ESRI_ANNOTATION_NAME = 'Test Annotation';
+
   /** Historical Flood */
   static readonly HISTORICAL_FLOOD_URL_MAP_SERVER: string =
     'https://maps-cartes.services.geo.ca/server_serveur/rest/services/NRCan/historical_flood_event_en/MapServer';
   static readonly HISTORICAL_FLOOD_LAYER_ID: string = '0';
   static readonly HISTORICAL_FLOOD_LAYER_NAME: string = 'Historical Flood Events';
+  static readonly HISTORICAL_FLOOD_FILTER_WITHOUT_FRESHET: string =
+    "(flood_cause = 'heavy rain' OR flood_cause = 'coastal storm' OR flood_cause = 'beaver dam failure' OR " +
+    "flood_cause = 'frazil' OR flood_cause = 'dam failure' OR flood_cause = 'municipal water main break' OR flood_cause = 'unknown')";
+  /** Freshet events near Fort Albany, with no other flood classes in the surrounding extent. */
+  static readonly HISTORICAL_FLOOD_FRESHET_COORDINATE: [number, number] = [-80.60489688, 51.25553422];
+  static readonly HISTORICAL_FLOOD_FRESHET_EXTENT: [number, number, number, number] = [
+    -80.61489688, 51.24553422, -80.59489688, 51.26553422,
+  ];
 
   static readonly HISTORICAL_FLOOD_URL_FEATURE_SERVER: string = `${TestConstants.HISTORICAL_FLOOD_URL_MAP_SERVER}/${TestConstants.HISTORICAL_FLOOD_LAYER_ID}`;
 
@@ -499,6 +542,10 @@ export class TestConstants {
   /** CESI */
   static readonly CESI_MAP_SERVER: string = 'https://maps-cartes.ec.gc.ca/arcgis/rest/services/CESI/MapServer';
   static readonly CESI_GROUP_0_LAYER_NAME: string = 'Water quantity';
+  /** Existing CESI sublayer used beside a deliberately missing sublayer in partial-load coverage. */
+  static readonly CESI_VALID_SUBLAYER_ID = '1';
+  /** Non-existent CESI sublayer ID used to verify partial failure does not block valid siblings. */
+  static readonly CESI_INVALID_SUBLAYER_ID = '999';
 
   /** GeoCore record for CESI water quantity and water quality groups. */
   static readonly GEOCORE_CESI_UUID = '5a65ad7c-561a-466a-8375-8d876624df9d';
@@ -629,6 +676,9 @@ export class TestConstants {
   static readonly CITIES_WMS_URL: string = 'https://demo.mapserver.org/cgi-bin/wms';
   static readonly CITIES_WMS_LAYER_ID: string = 'cities';
   static readonly CITIES_WFS_LAYER_ID: string = 'ms:cities';
+  static readonly CITIES_TORONTO_COORDINATE: [number, number] = [-79.4166667, 43.6666667];
+  static readonly CITIES_TORONTO_EXTENT: [number, number, number, number] = [-79.4266667, 43.6566667, -79.4066667, 43.6766667];
+  static readonly CITIES_LARGE_CLASS: string = 'Cities (Pop. >= 1,000,000)';
 
   /** Geomet (serves WMS and WFS) */
   static readonly GEOMET_URL: string = 'https://geo.weather.gc.ca/geomet';

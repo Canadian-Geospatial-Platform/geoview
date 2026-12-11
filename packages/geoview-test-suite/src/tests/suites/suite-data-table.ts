@@ -43,12 +43,16 @@ export class GVTestSuiteDataTable extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests Data Table population, store settings, and visible filtering behavior in the footer panel:<br/>
-      <b>GeoJSON</b> — Data population, column visibility, row counts, map-filter state, column/global filters, Ontario extent filtering and temporary row-zoom highlight expiry<br/>
-      <b>Commemorative</b> — Data population, rendered feature values, column filter store set/clear and empty-range exclusion<br/>
+      <b>GeoJSON</b> — Load four features, hide columns and update row-count state; check cumulative province/date filters (2, 2, then 1 row),
+      global filtering and its disabled map-filter switch, Ontario extent filtering and restored summary, and row-zoom highlight expiry<br/>
+      <b>Commemorative</b> — Check 600 queried features, rendered values and summary; set and clear column filters in the store
+      and exclude an empty range from those stored filters (not a rendered row-count test)<br/>
       <b>Empty field name</b> — GeoPackage field renders without crashing<br/>
-      <b>Cities filters</b> — Name and population range row counts<br/>
-      <b>Extent filter</b> — Toggle unavailable for ESRI Dynamic and available for vector layers<br/>
-      <b>Style filter</b> — showUnsymbolizedFeatures true and false table summaries`;
+      <b>Cities filters</b> — Check 30 name matches, then 6 and 3 rows after cumulative minimum and maximum population filters<br/>
+      <b>Extent filter</b> — Check that the toggle is unavailable for Esri Dynamic and available for a vector layer<br/>
+      <b>Style filter</b> — Check the total-feature summary when showUnsymbolizedFeatures is enabled and the filtered/total summary when disabled<br/>
+      <b>Layers shortcut</b> — Click the Layers data-table shortcut and verify Data Table opens with that layer selected<br/>
+      <b>Disabled shortcut</b> — Configuration-disabled Data Table shortcut rejects activation without changing panels or selection`;
   }
 
   /**
@@ -57,7 +61,7 @@ export class GVTestSuiteDataTable extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 8;
+    return 10;
   }
 
   /**
@@ -106,6 +110,8 @@ export class GVTestSuiteDataTable extends GVAbstractTestSuite {
     await this.#dataTableTester.testFilterByExtentAvailableForVector();
     await this.#dataTableTester.testShowUnsymbolizedFeaturesTrue();
     await this.#dataTableTester.testShowUnsymbolizedFeaturesFalse();
+    await this.#dataTableTester.testLayersToDataTableShortcut();
+    await this.#dataTableTester.testConfigDisabledDataTableShortcut();
 
     // Done
     return;

@@ -44,13 +44,17 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
   override getDescriptionAsHtml(): string {
     return `Tests Details panel highlighting, selection, zoom, and feature navigation using test-owned layer fixtures:<br/>
       <b>Coordinate information</b> — Toggle coordinate content, update decimal and DMS values after map clicks, and re-enable for the latest location<br/>
-      <b>Feature information</b> — Render polygon fields, images and dates using the map's date format, then Airborne (VPN only) and Cities WMS/WFS fields<br/>
-      <b>Highlights</b> — Clear highlights and check their state when closing and reopening the panel<br/>
-      <b>Group zoom</b> — Fit distinct points, coincident points, tiny extents, polygons and lines; handle missing/invalid extents, geometry lookup, stale requests and interrupted animations<br/>
-      <b>Feature navigation</b> — Bound point-feature zoom; pan to small features, zoom out for larger features and avoid zooming back in<br/>
+      <b>Feature information</b> — Check selected polygon, field labels, province, date format and images; query Airborne (VPN only)
+      and check location/province/date, then Cities WMS with and without WFS for city name and population<br/>
+      <b>Highlights</b> — Remove the click marker and feature highlights; check highlights are cleared after closing and reopening Details<br/>
+      <b>Group zoom</b> — Fit five distinct points and polygon/line results; bound zoom for coincident points and tiny extents;
+      handle geometry-free WMS results, missing/invalid extents, geometry lookup, stale requests and interrupted animations<br/>
+      <b>Feature navigation</b> — Bound point-feature zoom and hide the click marker; pan to small features, zoom out for larger features
+      and avoid zooming back in<br/>
       <b>Button state</b> — Disable group zoom after fitting, re-enable it after view changes and stop feature-follow after switching layers<br/>
       <b>Selection</b> — Preserve the manually selected layer across map clicks<br/>
-      <b>Panel-aware zoom</b> — Keep the feature center clear of the open Details panel and map controls<br/>`;
+      <b>Panel-aware zoom</b> — Keep the feature center clear of the open Details panel and map controls<br/>
+      <b>Language</b> — Reformat the same queried feature's date in English, French, and English again without re-querying`;
   }
 
   /**
@@ -59,7 +63,7 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 10;
+    return 12;
   }
 
   /**
@@ -108,6 +112,9 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
     // Test the Cities WMS/WFS feature information
     await this.#detailsTester.testCitiesFeatureDetailsTable();
 
+    // Test the Cities WMS/WFS feature information
+    await this.#detailsTester.testCitiesFeatureWithoutWFSDetailsTable();
+
     // Test clear all highlights
     await this.#detailsTester.testClearAllHighlights();
 
@@ -125,6 +132,9 @@ export class GVTestSuiteDetails extends GVAbstractTestSuite {
 
     // Test zoom to feature with an open app-bar panel
     await this.#detailsTester.testZoomToFeatureWithPanelOffset();
+
+    // Changing language must not overlap queries or other panel interactions.
+    await this.#detailsTester.testDateLanguageSwitch();
 
     // Resolve when all done
     return;

@@ -25,6 +25,7 @@ import {
   getStoreUIFooterBarComponents,
   getStoreUINavBarComponents,
 } from 'geoview-core/core/stores/states/ui-state';
+import { getStoreAppNotifications } from 'geoview-core/core/stores/states/app-state';
 import {
   getStoreDataTableAllFeaturesDataArray,
   getStoreDataTableSelectedLayerPath,
@@ -37,7 +38,7 @@ import {
   getStoreLayerItemVisibility,
 } from 'geoview-core/core/stores/states/layer-state';
 import { DomHelper } from 'geoview-core/core/utils/dom-helper';
-import { deepMerge, whenThisThen } from 'geoview-core/core/utils/utilities';
+import { deepMerge, getLocalizedMessage, whenThisThen } from 'geoview-core/core/utils/utilities';
 import {
   getStoreMapPointMarkers,
   getStoreMapConfigOverviewMap,
@@ -45,6 +46,8 @@ import {
   getStoreMapStateJson,
   getStoreMapNorthArrow,
   getStoreMapRotation,
+  getStoreMapInteraction,
+  getStoreMapClickMarker,
 } from 'geoview-core/core/stores/states/map-state';
 import {
   getStoreDetailsCoordinateInfoEnabled,
@@ -546,39 +549,36 @@ export class MapConfigTester extends GVAbstractTester {
   }
 
   /**
-   * Test that a panel declared in both appBar and footerBar is kept in the app bar and removed from the footer bar.
+   * Tests that duplicate panels are removed from the footer components and reported in one warning.
    *
    * @returns A promise that resolves when the test completes
    */
   testDuplicatedPanelsRemovedFromFooter(): Promise<Test> {
     const mapId = this.getMapId();
 
-    // Test
     return this.test(
-      'Test panels declared in both appBar and footerBar are removed from the footer bar',
+      'Test duplicate panels are removed from the footer bar and reported with one warning',
       async (test) => {
-        // Create the mapViewer with 'legend' and 'details' declared in BOTH bars
-        const mapViewer = await this.#helperCreateMapConfig(test, mapId, {
-          appBar: { tabs: { core: ['geolocator', 'legend', 'details'] } },
-          footerBar: { tabs: { core: ['legend', 'layers', 'details', 'data-table'] } },
+        // Declare every overlapping panel in both bars so each must be removed from the footer components.
+        await this.#helperCreateMapConfig(test, mapId, {
+          appBar: { tabs: { core: ['geolocator', 'legend', 'layers', 'details', 'data-table', 'guide'] } },
+          footerBar: { tabs: { core: ['legend', 'layers', 'details', 'data-table', 'guide'] } },
         });
-
-        return mapViewer;
       },
       (test) => {
-        // Verify the duplicated panels were removed from the footer bar
+        // Every footer component was also declared in the app bar, so no configured footer component should remain.
         test.addStep('Verifying duplicated panels removed from footer bar...');
         const footerBarTabs = getStoreUIFooterBarComponents(mapId);
-        Test.assertArrayExcludes(footerBarTabs, 'legend');
-        Test.assertArrayExcludes(footerBarTabs, 'details');
-        Test.assertArrayIncludes(footerBarTabs, 'layers');
-        Test.assertArrayIncludes(footerBarTabs, 'data-table');
+        Test.assertIsArrayLengthEqual(footerBarTabs, 0);
 
-        // Verify the duplicated panels were kept in the app bar
-        test.addStep('Verifying duplicated panels kept in app bar...');
-        const appBarTabs = getStoreUIAppBarComponents(mapId);
-        Test.assertArrayIncludes(appBarTabs, 'legend');
-        Test.assertArrayIncludes(appBarTabs, 'details');
+        // The only warning must name every removed panel; a generic schema warning must not also appear.
+        test.addStep('Verifying one duplicate-panel warning and no generic schema warning...');
+        const warnings = getStoreAppNotifications(mapId).filter((notification) => notification.notificationType === 'warning');
+        const expectedMessage = getLocalizedMessage(this.getMapViewer().getDisplayLanguage(), 'warning.config.duplicatedPanels', {
+          panels: 'legend, layers, details, data-table, guide',
+        });
+        Test.assertIsArrayLengthEqual(warnings, 1);
+        Test.assertIsEqual(warnings[0].message, expectedMessage);
       }
     );
   }
@@ -639,6 +639,70 @@ export class MapConfigTester extends GVAbstractTester {
         // Verify no buttons are present
         test.addStep('Verifying navBar has empty controls array...');
         Test.assertIsArrayEqual(navBarComponents, []);
+      }
+    );
+  }
+
+  /**
+   * Test that a map configured with the static interaction ignores panning and zooming gestures.
+   *
+   * @returns A promise that resolves when the test completes
+   */
+  testStaticMapBlocksInput(): Promise<Test> {
+    const mapId = this.getMapId();
+
+    // Test
+    return this.test<{
+      viewer: MapViewer;
+      before: { center: Coordinate; resolution: number };
+      after: { center: Coordinate; resolution: number };
+    }>(
+      'Test static map interaction ignores pan and zoom gestures',
+      async (test) => {
+        // Create a new map viewer configured as a static map
+        const viewer = await this.#helperCreateMapConfig(test, mapId, { map: { interaction: 'static' } });
+        viewer.map.updateSize();
+        await viewer.waitForRender();
+
+        // Measure the viewport so the gestures target its middle
+        const [width, height] = viewer.map.getSize() ?? [0, 0];
+        if (!width || !height) throw new TestError('The static map viewport must be rendered');
+        const middle: [number, number] = [width / 2, height / 2];
+        const before = MapConfigTester.#captureStaticMapViewState(viewer);
+
+        // Even focused, a static map must not zoom on wheel (a focused map is the only one OpenLayers would zoom)
+        test.addStep('Attempting to pan, wheel zoom, double-click zoom and pinch zoom...');
+        DomHelper.getMapTargetElement(mapId)?.focus();
+        await this.simulateMapDrag(middle, [middle[0] + 150, middle[1] + 80]);
+        this.simulateMapWheel(middle, -100);
+        await this.simulateMapPointerClicks(middle, 2);
+        await this.simulateMapPinch(middle, 40, 120);
+
+        // Let any (unexpected) animation or click handler complete before measuring
+        await GVAbstractTester.waitForMapClickMarkerDebounce();
+
+        return { viewer, before, after: MapConfigTester.#captureStaticMapViewState(viewer) };
+      },
+      (test, { viewer, before, after }) => {
+        test.addStep('Verifying the interaction is static in the store...');
+        Test.assertIsEqual(getStoreMapInteraction(mapId), 'static');
+
+        test.addStep('Verifying every OpenLayers interaction is inactive...');
+        const active = viewer.map
+          .getInteractions()
+          .getArray()
+          .filter((interaction) => interaction.getActive());
+        Test.assertIsArrayLengthEqual(active, 0);
+
+        test.addStep('Verifying the zoom buttons are not rendered...');
+        Test.assertIsUndefined('zoomInButton', DomHelper.getButtonZoomIn(mapId));
+
+        test.addStep('Verifying the view center and resolution did not change...');
+        Test.assertIsArrayEqualWithinTolerance(after.center, before.center, 1e-6);
+        Test.assertIsEqual(after.resolution, before.resolution);
+
+        test.addStep('Verifying no click marker was placed by the clicks...');
+        Test.assertIsUndefined('clickMarker', getStoreMapClickMarker(mapId));
       }
     );
   }
@@ -3024,6 +3088,19 @@ export class MapConfigTester extends GVAbstractTester {
   // #region PRIVATE METHODS
 
   /**
+   * Captures the view center and resolution for static-map interaction assertions.
+   *
+   * @param viewer - The static map viewer to inspect
+   * @returns The center and resolution captured from its current view
+   */
+  static #captureStaticMapViewState(viewer: MapViewer): TypeStaticMapViewState {
+    const center = viewer.getView().getCenter();
+    const resolution = viewer.getView().getResolution();
+    if (!center || resolution === undefined) throw new TestError('The static map view must have a center and resolution');
+    return { center: [...center], resolution };
+  }
+
+  /**
    * Verifies the query results and zoom change for the visibility scenarios.
    *
    * @param test - The test being asserted
@@ -3632,6 +3709,12 @@ type TypeMapHeightMeasurements = {
   geoviewMapHeight: number;
   /** Height of the rendered collapsed footer chrome. */
   footerChromeHeight: number;
+};
+
+/** View values captured before and after static-map interaction attempts. */
+type TypeStaticMapViewState = {
+  center: Coordinate;
+  resolution: number;
 };
 
 /** Captured boundary samples and independent pixel/coordinate expectations. */

@@ -95,6 +95,8 @@ mapViewer.notifications.addNotificationSuccess(`Layer ${layerId} added`);
 
 - The queue holds **at most 5** pending messages; extras are dropped.
 - Only the first queued message displays; `displayNextSnackbarMessage()` advances the queue.
+- Messages queued before the shell mounts are displayed when its snackbar listener connects. Dismissal advances
+  the queue once per delivery; an older timer cannot dismiss a newer message, including repeated identical text.
 - **De-duplication:** repeated per-layer warnings are collapsed into a single generic message —
   - `warning.layer.slowRender` → `warning.layer.slowRenders`
   - `warning.layer.metadataTakingLongTime` → `warning.layer.metadatasTakingLongTime`

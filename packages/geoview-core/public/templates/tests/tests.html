@@ -644,6 +644,7 @@
         id="map4"
         style="width: 1000px; margin: auto"
         class="geoview-map"
+        data-shared
         data-lang="en"
         data-config="{
           'map': {
@@ -657,7 +658,8 @@
             },
             'listOfGeoviewLayerConfig': []
           },
-          'components': [],
+          'navBar': ['zoom', 'rotation', 'fullscreen', 'home', 'basemap-select', 'projection'],
+          'components': ['north-arrow'],
           'footerBar': {
             'tabs': {
               'core': ['layers', 'data-table']

@@ -1,5 +1,6 @@
 import { GVAbstractTestSuite } from './abstract-gv-test-suite';
 import { MapConfigTester } from '../testers/map-config-tester';
+import { MapTester } from '../testers/map-tester';
 import { TestConstants } from '../testers/constants';
 import type { API } from 'geoview-core/api/api';
 import type { MapViewer } from 'geoview-core/geo/map/map-viewer';
@@ -11,6 +12,9 @@ import type { ControllerRegistry } from 'geoview-core/core/controllers/base/cont
 export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
   /** The Map Config Tester used in this Test Suite */
   #mapConfigTester: MapConfigTester;
+
+  /** The Map Tester inspecting this suite's viewer before configuration replacement. */
+  #mapTester: MapTester;
 
   /**
    * Constructs the Test Suite.
@@ -25,6 +29,8 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
     // Create the Map Config tester
     this.#mapConfigTester = new MapConfigTester(api, mapViewer, controllerRegistry);
     this.addTester(this.#mapConfigTester);
+    this.#mapTester = new MapTester(api, mapViewer, controllerRegistry);
+    this.addTester(this.#mapTester);
   }
 
   /**
@@ -43,23 +49,36 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    */
   override getDescriptionAsHtml(): string {
     return `Tests isolated map configuration overrides, viewport calculations, and feature-info presentation:<br/>
-      <b>Fixed-height layout</b> — Maps without a footer bar and with a collapsed footer bar<br/>
-      <b>Details queries</b> — Ontario/Alberta queries, visibility and feature zoom<br/>
-      <b>Footer/App bar</b> — Tab selection, GeoCore selected-layer resolution, default/empty configs and duplicate panels<br/>
-      <b>Nav bar</b> — Default controls, empty array fallback<br/>
-      <b>Initial extent</b> — Initial view fits configured layer IDs<br/>
-      <b>Overlays</b> — Point markers from config<br/>
-      <b>View settings</b> — Zoom constraints, initialView vs homeView, home navigation and rotation (degrees) across projections<br/>
-      <b>Basemap</b> — Labels without geometry from map config and tile metadata across projections<br/>
-      <b>Coordinate info</b> — Defaults, manual activation and all initial-state/switch-visibility combinations<br/>
-      <b>Initial click</b> — Configured initialClickCoordinate opens Details, or keeps a configured selectedTab<br/>
-      <b>Components</b> — Overview map (present/absent/hideOnZoom/reprojection), North arrow<br/>
-      <b>initialSettings</b> — All-false controls; visible, opacity, queryable and hoverable states; query/hover control combinations; removal and visibility cascade;<br/>
-      &nbsp;&nbsp;opacity parent-child capping and runtime parent changes; legend collapsed; control cascade and group overrides;<br/>
-      &nbsp;&nbsp;filters (GeoJSON, OGC Feature, WFS, ESRI Dynamic, ESRI Feature)<br/>
-      <b>Feature presentation</b> — nameField labels, summary:false field hiding and aliases<br/>
-      <b>Viewport fitting</b> — Midpoint fitting, rotation, padding, projection changes, antimeridian and error cases<br/>
-      <b>Viewport boundaries</b> — Boundary samples, padding, resize and unavailable-map errors`;
+      <b>Share and layout</b> — Hide the Share button without data-shared; retain the requested fixed height without a footer and within
+      one pixel with collapsed footer chrome<br/>
+      <b>Details</b> — Query Ontario, hide and restore its layer, toggle the Alberta legend class, and zoom to a feature<br/>
+      <b>Footer and app bar</b> — Preselect Data Table in each bar, resolve a GeoCore UUID to its first selected layer,
+      check loaded table data, default and empty tab lists, and duplicate-panel removal from footer components with one warning<br/>
+      <b>Navigation and initial view</b> — Compare omitted nav-bar defaults with an empty controls array. In static mode,
+      verify inactive interactions, no zoom buttons or click marker, and unchanged center/resolution after gestures.
+      Fit and center the initial extent on configured layer IDs; check Ottawa and Toronto point markers<br/>
+      <b>View settings</b> — Clamp zoom to 6-8, distinguish initial zoom 7 from home zoom 4 and check home coordinates.
+      Check 45-degree rotation, radians in runtime/store, exported degrees, controls and interaction constraints across projections<br/>
+      <b>Basemap</b> — Verify labels-only tile origin, extent, resolutions, zoom limits and attribution across projections;
+      check a configured map renders exactly one label layer<br/>
+      <b>Coordinate info and initial click</b> — Check disabled-by-default state, visible/hidden switch and initialized layer for all
+      combinations; enable, disable and re-enable before the first click, then query coordinates. Verify initial clicks process
+      without trapping focus and preserve a configured selected tab<br/>
+      <b>Components</b> — Check overview-map presence and absence, hiding below zoom 7 and showing above it across reprojections;
+      check north-arrow configuration, store state and rendered SVG<br/>
+      <b>Initial layer settings</b> — Verify all-false controls retain feature-info registrations; compare visible, opacity,
+      queryable and hoverable states in runtime/store. Enabled query/hover controls can coexist with disabled states and registrations.
+      Check inherited remove controls, child overrides and effective visibility under a hidden parent<br/>
+      <b>Initial group settings</b> — Cap child opacity at 0.5 under a 0.5 parent, retain a lower 0.3 child opacity,
+      and propagate runtime parent changes; check collapsed legend state, inherited controls and subgroup overrides<br/>
+      <b>Initial filters</b> — Verify configured filter expressions are stored on the layer and in the legend for GeoJSON,
+      OGC Feature, WFS, Esri Dynamic and Esri Feature; these tests do not check rendered filtering<br/>
+      <b>Feature information</b> — Verify queried nameField, summary:false field exclusion and a Province field alias<br/>
+      <b>Viewport fitting</b> — Verify midpoint containment, rotation and unmodified input in LCC and Web Mercator, including resize,
+      projection and antimeridian cases; check pixel round trips where compatible. Reject incorrect counts, nonfinite coordinates,
+      invalid latitude, coincident or misordered points without changing the view, plus cancelled and unavailable-map fits<br/>
+      <b>Viewport boundaries</b> — Check LCC and Web Mercator samples, rotation, static and antimeridian cases, padding and resize,
+      and unavailable-map errors`;
   }
 
   /**
@@ -68,7 +87,7 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 73;
+    return 75;
   }
 
   /**
@@ -93,6 +112,9 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
    * @returns A promise that resolves when tests are completed
    */
   protected override async onLaunchTestSuite(): Promise<unknown> {
+    // Inspect this suite's own unshared fixture before the configuration tests replace its viewer.
+    await this.#mapTester.testShareButtonVisibility(false);
+
     // Test fixed-height map layout without footer bar
     await this.#mapConfigTester.testFixedHeightWithoutFooterBar();
 
@@ -125,6 +147,9 @@ export class GVTestSuiteMapConfig extends GVAbstractTestSuite {
 
     // Test navBar with empty components has zoom and rotate
     await this.#mapConfigTester.testEmptyNavBarHasZoomRotate();
+
+    // Test static interaction ignores pan and zoom gestures
+    await this.#mapConfigTester.testStaticMapBlocksInput();
 
     // Test initial view with layerIds sets extent
     await this.#mapConfigTester.testInitialViewLayerIdsSetExtent();

@@ -111,16 +111,16 @@ const NotificationItem = memo(
     let icon: JSX.Element;
     switch (notification.notificationType) {
       case 'success':
-        icon = <CheckCircleIcon color="success" />;
+        icon = <CheckCircleIcon color="success" data-testid="CheckCircleIcon" />;
         break;
       case 'info':
-        icon = <InfoIcon color="info" />;
+        icon = <InfoIcon color="info" data-testid="InfoIcon" />;
         break;
       case 'warning':
-        icon = <WarningIcon color="warning" />;
+        icon = <WarningIcon color="warning" data-testid="WarningIcon" />;
         break;
       default:
-        icon = <ErrorIcon color="error" />;
+        icon = <ErrorIcon color="error" data-testid="ErrorIcon" />;
     }
 
     return (

@@ -1,4 +1,4 @@
-# 22 — Automation Candidates
+# 27 — Automation Candidates
 
 Tests from this release plan that are good candidates to add to the automated `geoview-test-suite`. These are tests that can be verified programmatically without visual inspection.
 
@@ -20,15 +20,17 @@ These tests from the release plan are already covered by the existing test suite
 
 | Release Plan Item                  | Existing Test                                                          |
 | ---------------------------------- | ---------------------------------------------------------------------- |
-| North arrow rotation (LCC)         | `suite-map` → `testNorthArrowRotationLCC`                              |
-| Projection switch                  | `suite-map` → `testSwitchProjectionAndExtent`                          |
-| Map zoom                           | `suite-map` → `testMapZoom`                                            |
-| Zoom to extent                     | `suite-map` → `testZoomToExtent`                                       |
-| Basemap create/switch              | `suite-map` → `testCreateAndSetBasemap`                                |
-| Language switch                    | `suite-map` → `testSetLanguage`                                        |
-| Footer/app bar tabs                | `suite-map` → `testFooterBarSelectTab`, `testAppBarSelectTab`          |
-| Non-queryable layer not in details | `suite-map` → `testNonQueryableLayerNotInDetails`                      |
-| Hoverable state                    | `suite-map` → `testLayerHoverableState`                                |
+| North arrow rotation (LCC)         | `suite-map-functions` → `testMapRotation('lcc-bearing')`               |
+| Map pan/zoom/click marker gestures | `suite-map-functions` → `testMapInteraction(...)`                      |
+| Projection switch                  | `suite-map-functions` → `testSwitchProjectionAndExtent`                |
+| Map zoom                           | `suite-map-functions` → `testMapZoom`                                  |
+| Zoom to extent                     | `suite-map-functions` → `testZoomToExtent`                             |
+| Basemap create/switch              | `suite-map-functions` → `testCreateAndSetBasemap`                      |
+| Language switch                    | `suite-map-functions` → `testSetLanguage`                              |
+| Footer/app bar tabs                | `suite-map-functions` → `testFooterBarSelectTab`, `testAppBarSelectTab` |
+| Non-queryable layer not in details | `suite-layer-functions` → `testNonQueryableLayerNotInDetails`          |
+| Hoverable state                    | `suite-layer-functions` → `testLayerHoverableState`                    |
+| Static map no interaction          | `suite-map-config` → `testStaticMapBlocksInput`                        |
 | Overview map show/hide on zoom     | `suite-map-config` → `testOverviewMapHideOnZoom`                       |
 | Overview map + projection          | `suite-map-config` → `testOverviewMapHideOnZoomWithReprojection`       |
 | Overview map present/absent        | `suite-map-config` → `testOverviewMapPresent`, `testOverviewMapAbsent` |
@@ -39,11 +41,11 @@ These tests from the release plan are already covered by the existing test suite
 | Initial view layerIds set extent   | `suite-map-config` → `testInitialViewLayerIdsSetExtent`                |
 | Config defaults (footer/app/nav)   | `suite-map-config` → `testNoFooterBar*`, `testEmptyNavBar*`            |
 | Data table appBar/footerBar tab    | `suite-map-config` → `testDataTableSelectedTab*`                       |
-| Error layer configs (all types)    | `suite-config` → `test*BadUrl`                                         |
+| Error layer loading                | `suite-layer` → bad-URL and GeoCore error tests                        |
 | Settings cascade to sublayers      | `suite-config` → `testSettingsCascadeToSublayers`                      |
 | Swiper lifecycle                   | `suite-swiper` → `testSwiperLifecycle`                                 |
-| All layer types load correctly     | Existing `suite-layer` coverage                                        |
-| All utility functions              | Existing `suite-utilities` coverage                                    |
+| Representative layer additions    | Existing `suite-layer` coverage                                        |
+| Utility functions                  | Existing `suite-utilities` coverage                                    |
 
 ---
 
@@ -53,12 +55,11 @@ These tests from the release plan are already covered by the existing test suite
 
 | #   | Test                                                                                                                                 | Priority | Notes                                                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------- |
-| 1   | **North pole visibility by projection** — Verify north pole is visible in EPSG:3978 (zoomed out), not in EPSG:3857, not in EPSG:3573 | P1       | Check via `getPixelFromCoordinate` for pole position in viewport |
-| 2   | **North arrow direction after rotation** — Rotate map, verify arrow rotation value in store updates                                  | P1       | Store-based check after `mapController.rotate()`                 |
+| 1   | ~~**North pole visibility by projection** — Check the pole in EPSG:3978, 3857, and 3573~~ | P1 | ✅ Done — `suite-map-functions` → `testNorthPoleAndArrow` |
+| 2   | ~~**North arrow direction after rotation** — Check arrow direction after rotation~~ | P1 | ✅ Done — `suite-map-functions` → `testMapRotation` |
 | 3   | **Zoom constraints enforcement** — Set zoom beyond min/max, verify clamping                                                          | P1       | Already partially covered; add explicit clamp verification       |
 | 4   | **Max extent override** — Load unrestricted config, verify extent is larger than default                                             | P2       | Compare `mapViewer.getExtent()` with default                     |
 | 5   | **Zoom to layer extent** — Trigger zoom-to-layer, verify resulting extent contains layer bounds                                      | P2       | `mapController.zoomToExtent()` + extent comparison               |
-| 6   | **Static map no interaction** — Load static config, verify zoom/pan are disabled                                                     | P2       | Check OL interaction count or view constraints                   |
 
 ### Config Validation (suite-config)
 
@@ -114,8 +115,8 @@ These tests from the release plan are already covered by the existing test suite
 
 | #   | Test                                                                                         | Priority | Notes                                               |
 | --- | -------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------- |
-| 27  | **Vector Tiles layer load** — Add vector tile layer, verify renders with Mapbox GL style     | P1       | Production layer type, zero test coverage currently |
-| 28  | **WMTS layer load** — Add WMTS layer, verify GetCapabilities parsed and tiles render         | P1       | Standard OGC type, known issues with blank tiles    |
+| 27  | **Vector Tiles layer load** — Add vector tile layer, verify renders with Mapbox GL style     | P1       | Addition is covered; rendered style still needs verification |
+| 28  | **WMTS layer load** — Add WMTS layer, verify GetCapabilities parsed and tiles render         | P1       | Addition is covered; rendered tiles still need verification |
 | 29  | **GeoPackage layer load** — Add GeoPackage layer, verify features render with nested groups  | P2       | Local file format, nested group testing             |
 | 30  | **Static Image layer load** — Add static image layer, verify image renders at correct extent | P2       | Simple layer, easy to automate                      |
 | 31  | **XYZ Tiles layer load (success)** — Add XYZ tile layer, verify tiles render                 | P2       | Only error config tested currently                  |
@@ -208,24 +209,24 @@ These tests from the release plan are already covered by the existing test suite
 | 79  | ~~**Clear all highlights** — Call `clearHighlightsUnchecked()`, verify no highlighted features remain on the map~~                         | P1       | ✅ Done — `testClearAllHighlights` in `suite-details`                |
 | 80  | ~~**Non-queryable layer excluded** — Load config with `queryable: false`, query map, verify layer not in results~~                         | P1       | ✅ Done — Already in suite-map (`testNonQueryableLayerNotInDetails`) |
 | 81  | ~~**Zoom to feature** — Trigger zoom-to-feature on a query result, verify map extent changes~~                                             | P2       | ✅ Done — `testZoomToFeature` in `suite-details`                     |
-| 82  | ~~**nameField as label** — Query a layer with configured `nameField`, verify feature label matches the field value~~                       | P2       | ✅ Done — `testNameFieldAsLabel` in `suite-details`                  |
-| 117 | ~~**Summary false hides field** — Query a layer with `outfields[].summary: false`, verify field excluded from result features' fieldInfo~~ | P1       | ✅ Done — `testSummaryFalseHidesField` in `suite-details`            |
-| 118 | ~~**Field alias renames field** — Query a layer with `outfields[].alias`, verify field label uses alias instead of raw name~~              | P1       | ✅ Done — `testFieldAliasRenamesField` in `suite-details`            |
+| 82  | ~~**nameField as label** — Query a layer with configured `nameField`, verify feature label matches the field value~~                       | P2       | ✅ Done — `testNameFieldAsLabel` in `suite-map-config`               |
+| 117 | ~~**Summary false hides field** — Query a layer with `outfields[].summary: false`, verify field excluded from result features' fieldInfo~~ | P1       | ✅ Done — `testSummaryFalseHidesField` in `suite-map-config`         |
+| 118 | ~~**Field alias renames field** — Query a layer with `outfields[].alias`, verify field label uses alias instead of raw name~~              | P1       | ✅ Done — `testFieldAliasRenamesField` in `suite-map-config`         |
 
 ### Data Table (suite-data-table)
 
-| #   | Test                                                                                                                               | Priority | Notes                                                                                |
+| # | Test | Priority | Notes |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ | --- |
-| 83  | ~~**Row count matches store** — Open data table, verify displayed row count matches `allFeaturesDataArray` length for that layer~~ | ✅ Done  | `DataTableTester.testRowCountMatchesStore()`                                         |
-| 84  | ~~**geoviewID column hidden by default** — Check store `columnVisibilityRecord.geoviewID === false`~~                              | ✅ Done  | `DataTableTester.testGeoviewIdColumnHiddenByDefault()`                               |
-| 85  | ~~**Filter by extent unavailable for Esri Dynamic** — Select Esri Dynamic layer, verify filter toggle absent/disabled~~            | ✅ Done  | `DataTableTester.testFilterByExtentUnavailableForEsriDynamic()`                      |
-| 86  | ~~**Clear filters resets state** — Apply column filter, click Clear, verify store `columnFiltersRecord` is empty~~                 | ✅ Done  | `DataTableTester.testClearFiltersResetsState()`                                      |
-| 87  | ~~**tableFilters store on apply** — Apply filter to map, verify `tableFilters[layerPath]` store contains filter string~~           | ✅ Done  | `DataTableTester.testTableFiltersStoreOnApply()`                                     |
-| 88  | ~~**Apply-to-map disabled during global search** — Set global search text, verify `mapFilteredRecord` toggle disabled~~            | ✅ Done  | `DataTableTester.testGlobalFilterRecord()` (DOM disabled check)                      |
-| 89  | **layerFilterClass reflected in table** — Toggle style classes off, verify store `layerFilterClass` affects table                  | P1       | Overlaps with legend #56; table perspective                                          |
-| 90  | ~~**allFeaturesDataArray populated** — Open data table, verify store array has entries~~                                           | ✅ Done  | `DataTableTester.testAllFeaturesDataArrayPopulated()`                                |
-| 91  | ~~**rowsFilteredRecord count** — Apply filter, verify `layersDataTableSetting[layerPath].rowsFilteredRecord` matches count~~       | ✅ Done  | `DataTableTester.testRowsFilteredRecordCount()`                                      |
-| 92  | ~~**mapFilteredRecord boolean** — Toggle "Apply filter to map" ON, verify store `mapFilteredRecord === true`~~                     | ✅ Done  | `DataTableTester.testMapFilteredRecordDefault()` + `testSetMapFilteredRecordFalse()` |     |
+| 83 | ~~**Row count matches store** — Open data table, verify displayed row count matches `allFeaturesDataArray` length for that layer~~ | ✅ Done | `DataTableTester.testRowCountMatchesStore()` |
+| 84 | ~~**geoviewID column hidden by default** — Check store `columnVisibilityRecord.geoviewID === false`~~ | ✅ Done | `DataTableTester.testGeoviewIdColumnHiddenByDefault()` |
+| 85 | ~~**Filter by extent unavailable for Esri Dynamic** — Select Esri Dynamic layer, verify filter toggle absent/disabled~~ | ✅ Done | `DataTableTester.testFilterByExtentUnavailableForEsriDynamic()` |
+| 86 | ~~**Clear filters resets state** — Apply column filter, click Clear, verify store `columnFiltersRecord` is empty~~ | ✅ Done | `DataTableTester.testClearFiltersResetsState()` |
+| 87 | ~~**tableFilters store on apply** — Apply filter to map, verify `tableFilters[layerPath]` store contains filter string~~ | ✅ Done | `DataTableTester.testTableFiltersStoreOnApply()` |
+| 88 | ~~**Apply-to-map disabled during global search** — Set global search text, verify `mapFilteredRecord` toggle disabled~~ | ✅ Done | `DataTableTester.testGlobalFilterRecord()` (DOM disabled check) |
+| 89 | **layerFilterClass reflected in table** — Toggle style classes off, verify store `layerFilterClass` affects table | P1 | Overlaps with legend #56; table perspective |
+| 90 | ~~**allFeaturesDataArray populated** — Open data table, verify store array has entries~~ | ✅ Done | `DataTableTester.testAllFeaturesDataArrayPopulated()` |
+| 91 | ~~**rowsFilteredRecord count** — Apply filter, verify `layersDataTableSetting[layerPath].rowsFilteredRecord` matches count~~ | ✅ Done | `DataTableTester.testRowsFilteredRecordCount()` |
+| 92 | ~~**mapFilteredRecord boolean** — Toggle "Apply filter to map" ON, verify store `mapFilteredRecord === true`~~ | ✅ Done | `DataTableTester.testMapFilteredRecordDefault()` + `testSetMapFilteredRecordFalse()` | |
 
 ### View Settings (suite-map-config)
 

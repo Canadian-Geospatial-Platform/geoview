@@ -16,6 +16,9 @@ const TABBABLE_SELECTOR = 'input, select, textarea, a[href], button, [tabindex],
 /** The observers to monitor element removals from the DOM tree */
 const observers: Record<string, MutationObserver> = {};
 
+/** Cross-panel shortcut actions identified independently of their translated labels. */
+export type TypePanelShortcut = 'details-geochart' | 'legend-layers' | 'layers-data-table' | 'layers-time-slider';
+
 /**
  * Provides map-scoped DOM utilities and shared page scroll locking.
  */
@@ -160,6 +163,100 @@ export abstract class DomHelper {
   }
 
   /**
+   * Finds a visible, enabled button by its accessible label within a panel or layer entry.
+   *
+   * @param container - The panel or layer entry to search
+   * @param label - The localized label, optionally followed by a layer-name suffix
+   * @returns The matching button, or undefined when unavailable
+   */
+  static getEnabledButtonByAccessibleLabel(container: HTMLElement, label: string): HTMLButtonElement | undefined {
+    return Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-label]')).find((button): boolean => {
+      const accessibleLabel = button.getAttribute('aria-label');
+      return (
+        (accessibleLabel === label || accessibleLabel?.startsWith(`${label} - `) === true) &&
+        !button.disabled &&
+        button.getAttribute('aria-disabled') !== 'true' &&
+        button.checkVisibility()
+      );
+    });
+  }
+
+  /**
+   * Finds an enabled, visible shortcut within the selected panel or layer entry.
+   *
+   * @param container - The source panel or layer entry
+   * @param shortcut - The stable shortcut action identifier
+   * @returns The matching button, or undefined when unavailable
+   */
+  static getEnabledPanelShortcutButton(container: HTMLElement, shortcut: TypePanelShortcut): HTMLButtonElement | undefined {
+    return Array.from(container.querySelectorAll<HTMLButtonElement>(`button[data-panel-shortcut="${shortcut}"]`)).find(
+      (button): boolean => !button.disabled && button.getAttribute('aria-disabled') !== 'true' && button.checkVisibility()
+    );
+  }
+
+  /**
+   * Waits for an enabled, visible shortcut within the selected panel or layer entry.
+   *
+   * @param container - The source panel or layer entry
+   * @param shortcut - The stable shortcut action identifier
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns The rendered shortcut button
+   */
+  static async waitForPanelShortcutButton(
+    container: HTMLElement,
+    shortcut: TypePanelShortcut,
+    timeout?: number
+  ): Promise<HTMLButtonElement> {
+    const button = await whenThisThen(() => this.getEnabledPanelShortcutButton(container, shortcut), timeout, 50);
+    if (!button) throw new Error(`The "${shortcut}" shortcut was not rendered or enabled`);
+    return button;
+  }
+
+  /**
+   * Hovers a button and waits for its newly mounted tooltip, including body-level portals.
+   *
+   * Callers must serialize page interactions so another viewer cannot open a competing tooltip.
+   *
+   * @param button - The button whose tooltip should open
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns The newly rendered tooltip
+   * @throws {Error} When the tooltip is missing or multiple new tooltips appear
+   */
+  static async waitForButtonTooltip(button: HTMLElement, timeout?: number): Promise<HTMLElement> {
+    // Tooltip portals live outside the map root; retain existing nodes to exclude unrelated tooltips.
+    const existing = new Set(document.querySelectorAll('[role="tooltip"]'));
+    button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    const tooltip = await whenThisThen(() => {
+      const candidates = Array.from(document.querySelectorAll<HTMLElement>('[role="tooltip"]')).filter(
+        (element) => !existing.has(element) && element.checkVisibility()
+      );
+      if (candidates.length > 1) throw new Error(`Multiple tooltips opened while hovering button '${button.id}'`);
+      return candidates[0];
+    }, timeout);
+    if (!tooltip) throw new Error(`Tooltip not rendered for button '${button.id}'`);
+    return tooltip;
+  }
+
+  /**
+   * Ends a synthetic button hover so its tooltip can close.
+   *
+   * @param button - The hovered button
+   */
+  static endButtonHover(button: HTMLElement): void {
+    button.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+  }
+
+  /**
+   * Gets the Data Table shortcut in a Layers panel, including when it is disabled.
+   *
+   * @param panel - The Layers panel to search
+   * @returns The shortcut button, or undefined when it is not rendered
+   */
+  static getLayersDataTableShortcutButton(panel: HTMLElement): HTMLButtonElement | undefined {
+    return panel.querySelector<HTMLButtonElement>('[id$="-table-details"]') ?? undefined;
+  }
+
+  /**
    * Gets the layer list item button in the specified Layers panel.
    *
    * @param mapId - The map identifier
@@ -183,6 +280,137 @@ export abstract class DomHelper {
     // The fullscreen legend renders the same layers; scope to the requested panel's own list.
     const container = this.getGVElementById(mapId, `${containerType}-legendContainer`);
     return container?.querySelector<HTMLElement>(`[data-layer-path="${CSS.escape(layerPath)}"]`) ?? undefined;
+  }
+
+  /**
+   * Reads whether a Legend layer header has the greyed-out presentation.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param containerType - The container hosting Legend
+   * @returns The greyed-out state, or undefined when the header is not rendered
+   */
+  static getLegendLayerGreyedOut(mapId: string, layerPath: string, containerType: TypeContainerBox): boolean | undefined {
+    return this.getLayerBoxInLegendPanel(mapId, layerPath, containerType)
+      ?.querySelector('.legendListItemHeader')
+      ?.classList.contains('outOfRange');
+  }
+
+  /**
+   * Gets a layer selection button in Details or Data Table, scoped to its panel.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param tabId - The panel identifier
+   * @param containerType - The container hosting the panel
+   * @returns The layer button, or undefined when it is not rendered
+   */
+  static getPanelLayerListButton(
+    mapId: string,
+    layerPath: string,
+    tabId: 'details' | 'data-table',
+    containerType: TypeContainerBox
+  ): HTMLButtonElement | undefined {
+    const panel = containerType === 'footerBar' ? this.getGVElementById(mapId, `panel-${tabId}`) : this.getAppBarPanel(mapId, tabId);
+    const suffix = tabId === 'details' ? `${tabId}-${layerPath}` : `${containerType}-${tabId}-${layerPath}`;
+    return panel?.querySelector<HTMLButtonElement>(`#${CSS.escape(this.buildGVElementId(mapId, suffix))}`) ?? undefined;
+  }
+
+  /**
+   * Waits for a panel's layer button to move to the available or hidden list.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param tabId - The panel identifier
+   * @param containerType - The container hosting the panel
+   * @param hidden - Whether the non-interactive hidden row is expected
+   * @param timeout - Optional maximum wait in milliseconds
+   * @param selected - Whether the layer is expected to be selected (optional)
+   * @returns The mounted layer selection button
+   */
+  static async waitForPanelLayerListButton(
+    mapId: string,
+    layerPath: string,
+    tabId: 'details' | 'data-table',
+    containerType: TypeContainerBox,
+    hidden: boolean,
+    timeout?: number,
+    selected?: boolean
+  ): Promise<HTMLButtonElement> {
+    const button = await whenThisThen(
+      () => {
+        const candidate = this.getPanelLayerListButton(mapId, layerPath, tabId, containerType);
+        if (!candidate || (candidate.tabIndex === -1) !== hidden) return undefined;
+        if (selected !== undefined && (candidate.getAttribute('aria-current') === 'true') !== selected) return undefined;
+        return candidate;
+      },
+      timeout,
+      50
+    );
+    if (!button) throw new Error(`Layer '${layerPath}' was not rendered in the ${tabId} ${hidden ? 'hidden' : 'available'} list`);
+    return button;
+  }
+
+  /**
+   * Waits for the Legend header to reach its greyed-out state.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param containerType - The container hosting Legend
+   * @param greyedOut - Whether the greyed-out state is expected
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns Completion when the Legend presentation matches
+   */
+  static async waitForLegendLayerGreyedOut(
+    mapId: string,
+    layerPath: string,
+    containerType: TypeContainerBox,
+    greyedOut: boolean,
+    timeout?: number
+  ): Promise<void> {
+    await whenThisThen(() => this.getLegendLayerGreyedOut(mapId, layerPath, containerType) === greyedOut, timeout, 50);
+  }
+
+  /**
+   * Waits for a layer's entry to mount in the specified Layers panel.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param containerType - The app bar or footer bar containing the Layers panel
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns The mounted layer list item button
+   * @throws {Error} When the root element is not found or the wait times out
+   */
+  static async waitForLayerBoxInLayersPanel(
+    mapId: string,
+    layerPath: string,
+    containerType: TypeContainerBox,
+    timeout?: number
+  ): Promise<HTMLElement> {
+    const element = await whenThisThen(() => this.getLayerBoxInLayersPanel(mapId, layerPath, containerType), timeout);
+    if (!element) throw new Error(`Layer '${layerPath}' was not rendered in the ${containerType} Layers panel for map '${mapId}'`);
+    return element;
+  }
+
+  /**
+   * Waits for a layer's entry to mount in the specified Legend panel.
+   *
+   * @param mapId - The map identifier
+   * @param layerPath - The full layer path
+   * @param containerType - The app bar or footer bar containing the Legend panel
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns The mounted legend list item
+   * @throws {Error} When the root element is not found or the wait times out
+   */
+  static async waitForLayerBoxInLegendPanel(
+    mapId: string,
+    layerPath: string,
+    containerType: TypeContainerBox,
+    timeout?: number
+  ): Promise<HTMLElement> {
+    const element = await whenThisThen(() => this.getLayerBoxInLegendPanel(mapId, layerPath, containerType), timeout);
+    if (!element) throw new Error(`Layer '${layerPath}' was not rendered in the ${containerType} Legend panel for map '${mapId}'`);
+    return element;
   }
 
   /**
@@ -244,21 +472,27 @@ export abstract class DomHelper {
    * @param layerPath - The full layer path
    * @param containerType - The app bar or footer bar containing the Layers panel
    * @param visibility - True to wait for the visible eye icon, or false to wait for the hidden eye icon
+   * @param timeout - The maximum time to wait in milliseconds (optional)
    * @returns A promise that resolves when the button displays the requested visibility state
    */
-  static async waitVisibleButtonVisibility(
+  static async waitForVisibleButtonVisibility(
     mapId: string,
     layerPath: string,
     containerType: TypeContainerBox,
-    visibility: boolean
+    visibility: boolean,
+    timeout?: number
   ): Promise<void> {
-    await whenThisThen(() => {
-      try {
-        return this.getVisibleButtonVisibility(mapId, layerPath, containerType) === visibility;
-      } catch {
-        return false;
-      }
-    });
+    await whenThisThen(
+      () => {
+        try {
+          return this.getVisibleButtonVisibility(mapId, layerPath, containerType) === visibility;
+        } catch {
+          return false;
+        }
+      },
+      timeout,
+      50
+    );
     return;
   }
 
@@ -957,6 +1191,214 @@ export abstract class DomHelper {
   }
 
   /**
+   * Gets the Geolocator search input.
+   *
+   * @param mapId - The map identifier
+   * @returns The search input, if rendered
+   */
+  static getGeolocatorInput(mapId: string): HTMLInputElement | undefined {
+    return this.getAppBarPanel(mapId, 'geolocator')?.querySelector<HTMLInputElement>('input[type="search"]') ?? undefined;
+  }
+
+  /**
+   * Gets the rendered Geolocator result controls.
+   *
+   * @param mapId - The map identifier
+   * @returns The result controls in display order
+   */
+  static getGeolocatorResults(mapId: string): HTMLElement[] {
+    return Array.from(
+      this.getAppBarPanel(mapId, 'geolocator')?.querySelectorAll<HTMLElement>('.geolocator-results-region [role="button"]') ?? []
+    );
+  }
+
+  /**
+   * Waits for the Geolocator loading indicator to appear or disappear.
+   *
+   * @param mapId - The map identifier
+   * @param loading - The expected loading state
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns Completion when the indicator matches the requested state
+   */
+  static async waitForGeolocatorLoading(mapId: string, loading: boolean, timeout?: number): Promise<void> {
+    const panel = this.getAppBarPanel(mapId, 'geolocator');
+    if (!panel) throw new Error(`Geolocator panel is not rendered for map '${mapId}'`);
+    if (loading) {
+      // Observe DOM insertion so a cached response's brief loading transition is not missed between polling ticks.
+      await this.waitForDomElement('[role="progressbar"]', panel, timeout);
+    } else {
+      await whenThisThen((): boolean => !panel.querySelector('[role="progressbar"]'), timeout, 50);
+    }
+  }
+
+  /**
+   * Waits for nonempty Geolocator results to change after a language refresh.
+   *
+   * @param mapId - The map identifier
+   * @param previousLabels - Accessible labels before the refresh
+   * @param timeout - Optional maximum wait in milliseconds
+   * @returns Completion once changed results are rendered and loading has finished
+   */
+  static async waitForGeolocatorResultsChanged(mapId: string, previousLabels: string[], timeout?: number): Promise<void> {
+    await whenThisThen(
+      (): boolean => {
+        const labels = this.getGeolocatorResults(mapId).map((result): string => result.getAttribute('aria-label') ?? '');
+        return (
+          labels.length > 0 &&
+          JSON.stringify(labels) !== JSON.stringify(previousLabels) &&
+          !this.getAppBarPanel(mapId, 'geolocator')?.querySelector('[role="progressbar"]')
+        );
+      },
+      timeout,
+      50
+    );
+  }
+
+  /**
+   * Gets the Geolocator results region, including empty and service-error messages.
+   *
+   * @param mapId - The map identifier
+   * @returns The results region, if rendered
+   */
+  static getGeolocatorResultsRegion(mapId: string): HTMLElement | undefined {
+    return this.getAppBarPanel(mapId, 'geolocator')?.querySelector<HTMLElement>('.geolocator-results-region') ?? undefined;
+  }
+
+  /**
+   * Reads the selected province and type values in filter order.
+   *
+   * @param mapId - The map identifier
+   * @returns Selected filter values, or an empty array when filters are not rendered
+   */
+  static getGeolocatorFilterValues(mapId: string): string[] {
+    return Array.from(this.getAppBarPanel(mapId, 'geolocator')?.querySelectorAll<HTMLInputElement>('.geolocator-filters input') ?? []).map(
+      (input): string => input.value
+    );
+  }
+
+  /**
+   * Opens a Geolocator filter and reads its available values.
+   *
+   * @param mapId - The map identifier
+   * @param index - The filter index (province first, type second)
+   * @returns The available filter values, including the empty no-filter value
+   * @throws {Error} When the filter or its menu is missing
+   */
+  static async openGeolocatorFilter(mapId: string, index: number): Promise<string[]> {
+    const control = this.getAppBarPanel(mapId, 'geolocator')?.querySelectorAll<HTMLElement>('.geolocator-filters [role="combobox"]')[index];
+    if (!control) throw new Error(`Geolocator filter ${index} is not rendered`);
+    control.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+    await whenThisThen((): boolean => control.getAttribute('aria-expanded') === 'true', 10000, 50);
+    const menuId = control.getAttribute('aria-controls');
+    if (!menuId) throw new Error(`Geolocator filter ${index} has no associated menu`);
+    const menu = await this.waitForDomElement(`#${CSS.escape(menuId)}`, this.getGVRootElement(mapId), 10000);
+    return Array.from(menu.querySelectorAll<HTMLElement>('[role="option"]')).map(
+      (option): string => option.getAttribute('data-value') ?? ''
+    );
+  }
+
+  /**
+   * Selects a value from an open Geolocator filter menu.
+   *
+   * @param mapId - The map identifier
+   * @param value - The option value to select
+   * @returns Completion after the menu exits and React processes the option click
+   * @throws {Error} When the requested option is missing
+   */
+  static async selectGeolocatorFilterOption(mapId: string, value: string): Promise<void> {
+    const options = this.queryGVSelector(mapId, '[role="listbox"]')?.querySelectorAll<HTMLElement>('[role="option"]');
+    const option = Array.from(options ?? []).find((candidate): boolean => candidate.getAttribute('data-value') === value);
+    if (!option) throw new Error(`Geolocator filter option '${value}' is not rendered`);
+    option.click();
+
+    // MUI keeps the closing menu mounted during its exit transition; do not read it as the next filter's menu.
+    await whenThisThen((): boolean => !this.queryGVSelector(mapId, '[role="listbox"]'), 10000, 50);
+    await this.waitForReactIdle();
+  }
+
+  /**
+   * Finds the Guide toggle inside a panel.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The panel tab identifier
+   * @param containerType - The app bar or footer bar containing the panel
+   * @returns The panel's Guide toggle button, if it is rendered
+   */
+  static getPanelGuideToggleButton(mapId: string, tabId: string, containerType: TypeContainerBox): HTMLButtonElement | undefined {
+    const panel =
+      containerType === CONTAINER_TYPE.APP_BAR ? this.getAppBarPanel(mapId, tabId) : this.getGVElementById(mapId, `panel-${tabId}`);
+    return panel?.querySelector<HTMLButtonElement>('.guideButton') ?? undefined;
+  }
+
+  /**
+   * Waits for a panel's Guide toggle button to render.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The panel tab identifier
+   * @param containerType - The app bar or footer bar containing the panel
+   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+   * @returns A promise that resolves with the panel's Guide toggle button
+   * @throws {Error} When the Guide toggle does not render before the timeout
+   */
+  static waitForPanelGuideToggleButton(
+    mapId: string,
+    tabId: string,
+    containerType: TypeContainerBox,
+    timeout?: number
+  ): Promise<HTMLButtonElement> {
+    return whenThisThen(
+      (): HTMLButtonElement | undefined => this.getPanelGuideToggleButton(mapId, tabId, containerType),
+      timeout
+    ) as Promise<HTMLButtonElement>;
+  }
+
+  /**
+   * Finds the open Guide content inside a panel.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The panel tab identifier
+   * @param containerType - The app bar or footer bar containing the panel
+   * @returns The panel's Guide content container, if it is open
+   */
+  static getPanelGuideContainer(mapId: string, tabId: string, containerType: TypeContainerBox): HTMLElement | undefined {
+    const panel =
+      containerType === CONTAINER_TYPE.APP_BAR ? this.getAppBarPanel(mapId, tabId) : this.getGVElementById(mapId, `panel-${tabId}`);
+    return panel?.querySelector<HTMLElement>('.guide-container .panel-content-container') ?? undefined;
+  }
+
+  /**
+   * Waits for the Guide content in a panel to render.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The panel tab identifier
+   * @param containerType - The app bar or footer bar containing the panel
+   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+   * @returns A promise that resolves with the panel's Guide content container
+   * @throws {Error} When Guide content does not render before the timeout
+   */
+  static waitForPanelGuideContent(mapId: string, tabId: string, containerType: TypeContainerBox, timeout?: number): Promise<HTMLElement> {
+    return whenThisThen((): HTMLElement | undefined => {
+      const guide = this.getPanelGuideContainer(mapId, tabId, containerType);
+      return guide?.textContent?.trim() ? guide : undefined;
+    }, timeout) as Promise<HTMLElement>;
+  }
+
+  /**
+   * Waits for visible Guide tab content to render.
+   *
+   * @param mapId - The map identifier
+   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+   * @returns A promise that resolves with the visible Guide box
+   * @throws {Error} When visible Guide content does not render before the timeout
+   */
+  static waitForGuideContent(mapId: string, timeout?: number): Promise<HTMLElement> {
+    return whenThisThen((): HTMLElement | undefined => {
+      const guide = this.getGuidebox(mapId);
+      return guide?.getClientRects().length && guide.textContent?.trim() ? guide : undefined;
+    }, timeout) as Promise<HTMLElement>;
+  }
+
+  /**
    * Builds the DOM id for the map's north pole marker.
    *
    * @param mapId - The map identifier
@@ -1119,6 +1561,20 @@ export abstract class DomHelper {
    */
   static getButtonZoomOut(mapId: string): HTMLElement | undefined {
     return this.getGVElementById(mapId, 'button-zoom-out');
+  }
+
+  /**
+   * Reads the displayed label of an app-bar button or footer tab.
+   *
+   * @param mapId - The map identifier
+   * @param tabId - The tab identifier
+   * @param containerType - The container hosting the tab
+   * @returns The accessible app-bar label or visible footer label, if rendered
+   */
+  static getTabLabel(mapId: string, tabId: string, containerType: TypeContainerBox): string | undefined {
+    return containerType === CONTAINER_TYPE.APP_BAR
+      ? (this.getAppBarButton(mapId, tabId)?.getAttribute('aria-label') ?? undefined)
+      : this.getGVElementById(mapId, `tab-${tabId}`)?.textContent?.trim();
   }
 
   /**
@@ -1454,51 +1910,35 @@ export abstract class DomHelper {
   }
 
   /**
-   * Waits for an app bar tab button to receive the active class.
+   * Waits for a tab to receive its container's selected class.
    *
    * @param mapId - The map container identifier
-   * @param tabId - The app bar tab identifier
-   * @returns A promise that resolves with the active app bar tab button element
+   * @param tabId - The tab identifier
+   * @param containerType - The app bar or footer bar containing the tab
+   * @returns A promise that resolves with the selected tab button element
    * @throws {Error} When the root element is not found
    */
-  static waitForAppbarTabSelected(mapId: string, tabId: string): Promise<Element> {
-    return this.waitForClass(`#${mapId}-appBar-${tabId}-panel-btn.active`, this.getGVRootElement(mapId));
+  static waitForTabSelected(mapId: string, tabId: string, containerType: TypeContainerBox): Promise<Element> {
+    const selector =
+      containerType === CONTAINER_TYPE.APP_BAR ? `#${mapId}-appBar-${tabId}-panel-btn.active` : `#${mapId}-tab-${tabId}.Mui-selected`;
+    return this.waitForClass(selector, this.getGVRootElement(mapId));
   }
 
   /**
-   * Waits for an app bar tab button to no longer have the active class.
+   * Waits for a tab to no longer have its container's selected class.
    *
    * @param mapId - The map container identifier
-   * @param tabId - The app bar tab identifier
-   * @returns A promise that resolves with the inactive app bar tab button element
+   * @param tabId - The tab identifier
+   * @param containerType - The app bar or footer bar containing the tab
+   * @returns A promise that resolves with the inactive tab button element
    * @throws {Error} When the root element is not found
    */
-  static waitForAppbarTabNotSelected(mapId: string, tabId: string): Promise<Element> {
-    return this.waitForClass(`#${mapId}-appBar-${tabId}-panel-btn:not(.active)`, this.getGVRootElement(mapId));
-  }
-
-  /**
-   * Waits for a footer tab to receive the selected class.
-   *
-   * @param mapId - The map container identifier
-   * @param tabId - The footer tab identifier
-   * @returns A promise that resolves with the selected footer tab element
-   * @throws {Error} When the root element is not found
-   */
-  static waitForFooterTabSelected(mapId: string, tabId: string): Promise<Element> {
-    return this.waitForClass(`#${mapId}-tab-${tabId}.Mui-selected`, this.getGVRootElement(mapId));
-  }
-
-  /**
-   * Waits for a footer tab to no longer have the selected class.
-   *
-   * @param mapId - The map container identifier
-   * @param tabId - The footer tab identifier
-   * @returns A promise that resolves with the inactive footer tab element
-   * @throws {Error} When the root element is not found
-   */
-  static waitForFooterTabNotSelected(mapId: string, tabId: string): Promise<Element> {
-    return this.waitForClass(`#${mapId}-tab-${tabId}:not(.Mui-selected)`, this.getGVRootElement(mapId));
+  static waitForTabNotSelected(mapId: string, tabId: string, containerType: TypeContainerBox): Promise<Element> {
+    const selector =
+      containerType === CONTAINER_TYPE.APP_BAR
+        ? `#${mapId}-appBar-${tabId}-panel-btn:not(.active)`
+        : `#${mapId}-tab-${tabId}:not(.Mui-selected)`;
+    return this.waitForClass(selector, this.getGVRootElement(mapId));
   }
 
   /**
@@ -1512,6 +1952,32 @@ export abstract class DomHelper {
    */
   static async waitForTabTimeSlider(mapId: string, shouldBeVisible: boolean, timeout?: number): Promise<void> {
     await whenThisThen((): boolean => !!this.getGVElementById(mapId, 'tab-time-slider') === shouldBeVisible, timeout);
+  }
+
+  /**
+   * Gets the reset button of the map's rotation panel.
+   *
+   * @param mapId - The map identifier
+   * @returns The rotation reset button, or undefined when the rotation panel is not open
+   */
+  static getRotationResetButton(mapId: string): HTMLButtonElement | undefined {
+    return this.getGVElementById<HTMLButtonElement>(mapId, 'rotation-reset');
+  }
+
+  /**
+   * Waits for the rotation panel's reset button to render.
+   *
+   * @param mapId - The map identifier
+   * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+   * @returns A promise that resolves with the rotation reset button
+   * @throws {Error} When the button is not rendered before the timeout
+   */
+  static waitForRotationResetButton(mapId: string, timeout?: number): Promise<HTMLButtonElement> {
+    // whenThisThen only resolves with a truthy value, so the element is never undefined
+    return whenThisThen(
+      (): HTMLButtonElement | undefined => DomHelper.getRotationResetButton(mapId),
+      timeout
+    ) as Promise<HTMLButtonElement>;
   }
 
   // #endregion MAP SPECIFIC
@@ -1643,6 +2109,72 @@ export abstract class DomHelper {
     }
 
     /**
+     * Reads a displayed field value from the Details feature table.
+     *
+     * @param mapId - The map identifier
+     * @param label - The field's displayed label
+     * @returns The field text, if the table and field are rendered
+     */
+    static getFieldValue(mapId: string, label: string): string | undefined {
+      const table = DomHelper.getAppBarPanelDetails(mapId)?.querySelector('.details-feature-info-table table');
+      return table ? this.getFeatureInfoRows(table).find((row) => row.label === label)?.value : undefined;
+    }
+
+    /**
+     * Waits for the Details zoom-to-results button, optionally in a specific disabled state.
+     *
+     * @param mapId - The map identifier
+     * @param disabled - Optional required aria-disabled state
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered zoom-to-results button
+     */
+    static async waitForZoomToResultsButton(mapId: string, disabled?: boolean, timeout?: number): Promise<HTMLButtonElement> {
+      const state = disabled === undefined ? '' : `[aria-disabled="${disabled}"]`;
+      const button = await whenThisThen(
+        () => DomHelper.queryGVSelector<HTMLButtonElement>(mapId, `button[aria-label="Zoom to all results for this layer"]${state}`),
+        timeout,
+        50
+      );
+      if (!button) throw new Error(`Details zoom-to-results button not found for map '${mapId}'`);
+      return button;
+    }
+
+    /**
+     * Waits for the Details zoom-to-feature button, optionally in a specific disabled state.
+     *
+     * @param mapId - The map identifier
+     * @param disabled - Optional required aria-disabled state
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered zoom-to-feature button
+     */
+    static async waitForZoomToFeatureButton(mapId: string, disabled?: boolean, timeout?: number): Promise<HTMLButtonElement> {
+      const state = disabled === undefined ? '' : `[aria-disabled="${disabled}"]`;
+      const button = await whenThisThen(
+        () => DomHelper.queryGVSelector<HTMLButtonElement>(mapId, `button[aria-label="Zoom to feature"]${state}`),
+        timeout,
+        50
+      );
+      if (!button) throw new Error(`Details zoom-to-feature button not found for map '${mapId}'`);
+      return button;
+    }
+
+    /**
+     * Waits for the Details next-feature navigation button.
+     *
+     * @param mapId - The map identifier
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered next-feature button
+     */
+    static async waitForNextFeatureButton(mapId: string, timeout?: number): Promise<HTMLButtonElement> {
+      const button = await whenThisThen(
+        () => DomHelper.queryGVSelector<HTMLButtonElement>(mapId, 'button[aria-label="Next feature"]'),
+        timeout
+      );
+      if (!button) throw new Error(`Details next-feature button not found for map '${mapId}'`);
+      return button;
+    }
+
+    /**
      * Gets the coordinate information toggle in this map's Details panel.
      *
      * @param mapId - The map identifier
@@ -1663,6 +2195,19 @@ export abstract class DomHelper {
     }
 
     /**
+     * Waits for coordinate information content in this map's Details panel.
+     *
+     * @param mapId - The map identifier
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered coordinate information content
+     */
+    static async waitForCoordinateInfoContent(mapId: string, timeout?: number): Promise<HTMLElement> {
+      const content = await whenThisThen(() => this.getCoordinateInfoContent(mapId), timeout);
+      if (!content) throw new Error(`Coordinate information content was not rendered for map '${mapId}'`);
+      return content;
+    }
+
+    /**
      * Gets the rendered labels, values, and image sources from a Details feature table.
      *
      * @param table - The rendered feature information table
@@ -1674,6 +2219,37 @@ export abstract class DomHelper {
         value: row.querySelector('td')?.textContent?.trim(),
         images: Array.from(row.querySelectorAll<HTMLImageElement>('td img')).map((image) => image.getAttribute('src') ?? undefined),
       }));
+    }
+
+    /**
+     * Gets the feature information table in the specified Details panel.
+     *
+     * @param mapId - The map identifier
+     * @param containerType - The container hosting Details
+     * @returns The rendered feature table, or undefined when no feature is displayed
+     */
+    static getFeatureInfoTable(mapId: string, containerType: TypeContainerBox): HTMLTableElement | undefined {
+      const panel =
+        containerType === 'footerBar' ? DomHelper.getGVElementById(mapId, 'panel-details') : DomHelper.getAppBarPanelDetails(mapId);
+      return panel?.querySelector<HTMLTableElement>('.details-feature-info-table table') ?? undefined;
+    }
+
+    /**
+     * Waits for Details feature content to appear or clear.
+     *
+     * @param mapId - The map identifier
+     * @param containerType - The container hosting Details
+     * @param hasFeatureInfo - Whether feature information is expected
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns Completion when the table matches the expected state
+     */
+    static async waitForFeatureInfoTableState(
+      mapId: string,
+      containerType: TypeContainerBox,
+      hasFeatureInfo: boolean,
+      timeout?: number
+    ): Promise<void> {
+      await whenThisThen(() => Boolean(this.getFeatureInfoTable(mapId, containerType)) === hasFeatureInfo, timeout, 50);
     }
 
     /**
@@ -1691,6 +2267,24 @@ export abstract class DomHelper {
   };
 
   // #endregion DETAILS SPECIFIC
+
+  // #region TIME-SLIDER SPECIFIC
+
+  /**
+   * Reads localized value text from the Time Slider's rendered thumbs.
+   *
+   * @param mapId - The map identifier
+   * @returns Numeric timestamps and their accessible formatted dates
+   */
+  static getTimeSliderDateValues(mapId: string): { value: number; text: string | undefined }[] {
+    const panel = this.getGVElementById(mapId, 'panel-time-slider') ?? this.getAppBarPanel(mapId, 'time-slider');
+    return Array.from(panel?.querySelectorAll<HTMLInputElement>('input[type="range"]') ?? []).map((input) => ({
+      value: Number(input.value),
+      text: input.getAttribute('aria-valuetext') ?? undefined,
+    }));
+  }
+
+  // #endregion TIME-SLIDER SPECIFIC
 
   // #region DATA-TABLE SPECIFIC
 
@@ -1738,6 +2332,19 @@ export abstract class DomHelper {
       return Array.from(this.getDataTableContainer(mapId)?.querySelectorAll<HTMLTableRowElement>('tbody tr') ?? []).filter((row) =>
         row.querySelector('td[data-cell-id]')
       );
+    }
+
+    /**
+     * Waits for rendered data rows to appear or clear in the Data Table.
+     *
+     * @param mapId - The map identifier
+     * @param hasRows - Whether at least one data row is expected
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered data rows when they match the expected state
+     */
+    static async waitForRenderedDataRows(mapId: string, hasRows: boolean, timeout?: number): Promise<HTMLTableRowElement[]> {
+      await whenThisThen(() => this.getRenderedDataRows(mapId).length > 0 === hasRows, timeout, 50);
+      return this.getRenderedDataRows(mapId);
     }
 
     /**

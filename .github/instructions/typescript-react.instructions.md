@@ -10,6 +10,7 @@ and **18- Map-scoped DOM access (no direct `document.*`)**.
 Helper/error routing: [typescript-react.md](../ai/typescript-react.md) → **Source navigation**.
 
 - No unexplained any; explicit returns include callbacks/memos. Respect DOM versus mutable refs.
+- Do not declare nested functions unless they are simple arrow functions; extract other helpers into appropriately scoped functions or class methods.
 - After props/context/theme/store setup, group constants, state/refs and state-derived values, functions/`useCallback`, effects, then rendering/return. Respect declaration dependencies and keep hooks unconditional (see section 8).
 - Memo values use memo prefix; dependencies reflect actual use; memoization needs concrete benefit.
 - Use existing Fetch/timing helpers and narrow catches; do not duplicate shared logic. Keep DOM access at the UI/browser-integration boundary: prefer existing refs/context (such as `useShellContainer()` for the shell), use `DomHelper` for required map-scoped root/descendant lookups, and have controllers request semantic UI actions or values instead. Follow [map-scoped DOM access](../../docs/programming/best-practices.md#dom-access).

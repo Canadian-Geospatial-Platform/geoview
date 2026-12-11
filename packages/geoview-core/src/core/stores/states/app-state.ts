@@ -721,8 +721,11 @@ export const setStoreAppHeight = (mapId: string, height: number): void => {
 export const addStoreAppNotification = async (mapId: string, notification: NotificationDetailsType): Promise<void> => {
   // Because notification is called before map is created, we use the async
   // version of getAppStateAsync
-  const appState = await getGeoViewStoreAsync(mapId).then((store) => store.getState().appState);
-  const curNotifications = appState.notifications;
+  const store = await getGeoViewStoreAsync(mapId);
+
+  // Read after awaiting the store so consecutive deliveries cannot overwrite each other's immutable updates.
+  const { appState } = store.getState();
+  const curNotifications = [...appState.notifications];
 
   // if the notification already exist, we increment the count
   const existingNotif = curNotifications.find(
@@ -739,7 +742,9 @@ export const addStoreAppNotification = async (mapId: string, notification: Notif
     });
   } else if (!existingNotif.groupSingleCount && !notification.groupSingleCount) {
     // Skip incrementing for grouped single-count notifications (e.g. fetch progress) so they don't inflate the unread badge
-    existingNotif.count += 1;
+    // Memoized notification rows need a new entry identity when their repetition count changes.
+    const index = curNotifications.indexOf(existingNotif);
+    curNotifications[index] = { ...existingNotif, count: existingNotif.count + 1 };
   }
 
   appState.actions.setNotifications(curNotifications);
