@@ -5,8 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@mui/material/styles';
 import { ClickAwayListener } from '@mui/material';
 
-import { animated } from '@react-spring/web';
-
 import { Box, Link } from '@/ui/layout';
 import {
   InfoIcon,
@@ -26,6 +24,7 @@ import { Paper } from '@/ui/paper/paper';
 import { Button } from '@/ui/button/button';
 import { List } from '@/ui/list/list';
 import type { SxStyles } from '@/ui/style/types';
+import { composeSxProps } from '@/ui/style/types';
 import { visuallyHidden } from '@/ui/style/default';
 
 import { useUIController } from '@/core/controllers/use-controllers';
@@ -43,7 +42,6 @@ import { useMapPopover } from '@/core/components/common/hooks/use-map-popover';
 import { CONTAINER_TYPE, TIMEOUT } from '@/core/utils/constant';
 import { DomHelper } from '@/core/utils/dom-helper';
 import { logger } from '@/core/utils/logger';
-import { useShake } from '@/core/utils/useSpringAnimations';
 import { getSxClasses } from './notifications-style';
 
 /** Details for a single notification entry. */
@@ -325,10 +323,8 @@ const Notifications = memo((): JSX.Element => {
   const removeAllButtonId = `${mapId}-notification-remove-all-button`;
   const focusTrapId = DomHelper.buildGVElementId(mapId, 'notification-focus-trap');
 
-  // Animation
-  const shakeAnimation = useShake();
+  // Animation timer
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const AnimatedSpan = animated('span');
 
   // #region Handlers
 
@@ -532,15 +528,9 @@ const Notifications = memo((): JSX.Element => {
           aria-haspopup="dialog"
         >
           <Badge badgeContent={notificationsCount > 99 ? '99+' : notificationsCount} color="error">
-            <AnimatedSpan
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                ...(hasNewNotification ? shakeAnimation : {}),
-              }}
-            >
+            <Box component="span" sx={composeSxProps(memoSxClasses.bellIcon, hasNewNotification && memoSxClasses.bellShake)}>
               {hasNewNotification ? <NotificationsActiveIcon /> : <NotificationsIcon />}
-            </AnimatedSpan>
+            </Box>
           </Badge>
         </IconButton>
 
