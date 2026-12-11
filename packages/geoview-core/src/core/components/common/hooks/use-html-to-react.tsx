@@ -42,9 +42,9 @@ export function UseHtmlToReact({ htmlContent, className, style, extraOptions, it
     if (isValidElement(items[0])) {
       return items[0];
     }
-    // For single string items, still need a wrapper for dangerouslySetInnerHTML
+    // Parsed strings are text, not markup to be parsed again.
     if (typeof items[0] === 'string') {
-      return <Box dangerouslySetInnerHTML={{ __html: items[0] }} />;
+      return <Box>{items[0]}</Box>;
     }
     // For anything else (null, undefined, number, etc.), fall through to standard wrapping
   }
@@ -52,9 +52,13 @@ export function UseHtmlToReact({ htmlContent, className, style, extraOptions, it
   // Standard path: wrap items as before (preserves existing behavior)
   const reactItems: ReactNode[] = [];
   for (let i = 0; i < items.length; i++) {
-    // Plain text strings need dangerouslySetInnerHTML, JSX elements can be rendered directly
+    // Rendering parsed strings as React text preserves decoded entities without interpreting them as markup.
     if (typeof items[i] === 'string') {
-      reactItems.push(<Box key={i} {...itemOptions} dangerouslySetInnerHTML={{ __html: items[i] }} />);
+      reactItems.push(
+        <Box key={i} {...itemOptions}>
+          {items[i]}
+        </Box>
+      );
     } else {
       reactItems.push(
         <Box key={i} {...itemOptions}>

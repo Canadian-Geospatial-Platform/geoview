@@ -449,13 +449,13 @@ function DataTable({
           // Apply linkification and accessibility enhancements
           const sanitized = linkifyAndSanitizeHtml(cellValue.toString(), t('general.opensInNewTab'), linkifyOptions);
 
-          // Fast path: no '<' character means no HTML elements possible
-          if (!sanitized.includes('<')) {
+          // Entity-encoded text also needs parsing so values such as "&lt;2.5" display as "<2.5".
+          if (!sanitized.includes('<') && !sanitized.includes('&')) {
             return sanitized;
           }
 
-          // Check if sanitized output contains actual HTML tags using lightweight regex
-          if (containsHtmlTags(sanitized)) {
+          // Parse markup and encoded text; plain strings remain on the fast path.
+          if (sanitized.includes('&') || containsHtmlTags(sanitized)) {
             return <UseHtmlToReact htmlContent={sanitized} omitWrappers />;
           }
           return sanitized;
