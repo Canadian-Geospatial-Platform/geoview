@@ -134,16 +134,17 @@ const SPACING_RESTRICTIONS = [
 // - spacing keys (they use theme.spacing(0))
 // - custom properties (--*)
 // - flex/flex-basis and line-height (a bare 0 means something else there)
-// - values with calc()/min()/max()/clamp() (unitless 0 is invalid there)
+// - values containing a function or quotes (unitless 0 can be invalid in functions; quoted text isn't a length)
+// Excluded keys also cover nested responsive values (e.g. flex: { xs: … }).
 // Not checked: template literals and DOM style assignments.
 // Matches string values of any object property; for a non-CSS string, disable inline with a reason.
 const ZERO_LENGTH_VALUE = String.raw`/(^|\s|,|\()[+-]?(?:0|0\.0|\.0)(?:px|em|rem|ex|ch|vw|vh|vi|vb|vmin|vmax|(?:s|l|d)v(?:w|h|i|b|min|max)|pt|pc|cm|mm|in|q)($|\s|,|\)|!)/i`;
-const ZERO_LENGTH_MATH_FUNCTION = String.raw`/(?:^|[^a-z-])(?:calc|min|max|clamp)\s*\(/i`;
+const ZERO_LENGTH_SKIPPED_VALUE = String.raw`/[("']/`;
 const ZERO_LENGTH_EXCLUDED_KEYS = '/^(?:flex|flexBasis|flex-basis|lineHeight|line-height)$/';
 
 const ZERO_LENGTH_RESTRICTIONS = [
   {
-    selector: `Property:not(:matches([key.name=${SPACING_KEY}], [key.value=${SPACING_KEY}], [key.name=/^--/], [key.value=/^--/], [key.name=${ZERO_LENGTH_EXCLUDED_KEYS}], [key.value=${ZERO_LENGTH_EXCLUDED_KEYS}])) > Literal.value[value=${ZERO_LENGTH_VALUE}]:not([value=${ZERO_LENGTH_MATH_FUNCTION}])`,
+    selector: `Property > Literal.value[value=${ZERO_LENGTH_VALUE}]:not([value=${ZERO_LENGTH_SKIPPED_VALUE}]):not(:matches(Property[key.name=${SPACING_KEY}], Property[key.value=${SPACING_KEY}], Property[key.name=/^--/], Property[key.value=/^--/], Property[key.name=${ZERO_LENGTH_EXCLUDED_KEYS}], Property[key.value=${ZERO_LENGTH_EXCLUDED_KEYS}]) Literal)`,
     message: "Write zero lengths without a unit: use '0' (e.g. '0 solid'). Spacing properties use theme.spacing(0) instead.",
   },
 ];
@@ -330,10 +331,10 @@ const config = [
       '@typescript-eslint/prefer-promise-reject-errors': 'off',
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/no-unsafe-function-type': 'error',
-      "@typescript-eslint/no-floating-promises": [
-        "error",
+      '@typescript-eslint/no-floating-promises': [
+        'error',
         {
-          ignoreVoid: false
+          ignoreVoid: false,
         },
       ],
       '@typescript-eslint/explicit-function-return-type': [
