@@ -1,3 +1,5 @@
+import type { GeoJSONObject } from 'ol/format/GeoJSON';
+
 import { TestConstants } from './constants';
 import { Test } from '../core/test';
 import { GVAbstractTester } from './abstract-gv-tester';
@@ -52,6 +54,88 @@ export class DataTableTester extends GVAbstractTester {
   // #endregion OVERRIDES
 
   // #region PUBLIC METHODS
+
+  /**
+   * Tests comparison and HTML values in rendered Data Table cells.
+   *
+   * @returns Rendered cell text and markup observations
+   */
+  testDataTableHtmlValues(): Promise<Test<DataTableHtmlValueResult>> {
+    const mapId = this.getMapId();
+
+    // Preserve the user's selection and panel state before opening the fixture's table.
+    const initialSelection = getStoreDataTableSelectedLayerPath(mapId);
+    const restorePanels = this.preserveShortcutPanelState();
+    let rootLayerPath: string | undefined;
+
+    return this.test(
+      'Test Data Table cells containing comparisons and HTML...',
+      async (test): Promise<DataTableHtmlValueResult> => {
+        // Capture the owned root before loading so cleanup can remove a partially added fixture.
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+
+        // Reuse the queryable Province field to distinguish comparisons, allowed HTML, and escaped markup.
+        const values = ['<2.5 Bq/kg', '< 2.5 Bq/kg <strong>sample</strong>', '&lt;img src=x onerror=alert(1)&gt;'];
+        const data: GeoJSONObject = {
+          type: 'FeatureCollection',
+          features: values.map((value, index) => ({
+            type: 'Feature',
+            id: index,
+            properties: { Province: value },
+
+            // Each feature needs geometry for the vector layer, but the table reads all three regardless of location.
+            geometry: { type: 'Point', coordinates: TestConstants.ONTARIO_CENTER_LONLAT },
+          })),
+        };
+
+        // Replace the source through the public API so the all-features query refreshes as it does for real data.
+        test.addStep('Injecting comparison, markup, and escaped-markup features...');
+        await this.getMapViewer().layer.setGeojsonSource(layer.getLayerPath(), data);
+        await this.openDataTableAndWait(test, layer.getLayerPath());
+
+        // Wait for the injected query result to reach the table before reading its cells.
+        await whenThisThen(() =>
+          getStoreDataTableFeaturesByPath(mapId, layer.getLayerPath())?.some((feature) => feature.fieldInfo.Province?.value === values[0])
+        );
+        await DomHelper.waitForReactIdle();
+        const rows = await DomHelper.DataTable.waitForRenderedDataRows(mapId, true);
+
+        // Record text and actual elements separately so literal markup cannot masquerade as rendered HTML.
+        const cells = rows.flatMap((row) => Array.from(row.querySelectorAll<HTMLTableCellElement>('td[data-cell-id]')));
+        return {
+          texts: cells.map((cell) => cell.textContent ?? ''),
+          strongTexts: cells.flatMap((cell) => Array.from(cell.querySelectorAll('strong')).map((element) => element.textContent ?? '')),
+          imageCount: cells.reduce((count, cell) => count + cell.querySelectorAll('img').length, 0),
+        };
+      },
+      (test, result): void => {
+        // Encoded comparisons must be displayed as characters and safe markup must retain its formatting.
+        test.addStep('Verifying comparison values and safe markup are rendered...');
+        Test.assertIsEqual(result.texts.includes('<2.5 Bq/kg'), true);
+        Test.assertIsEqual(result.texts.includes('< 2.5 Bq/kg sample'), true);
+        Test.assertIsEqual(result.strongTexts.includes('sample'), true);
+
+        // Literal escaped markup must never become an active image element.
+        test.addStep('Verifying escaped markup remains literal text...');
+        Test.assertIsEqual(result.texts.includes('<img src=x onerror=alert(1)>'), true);
+        Test.assertIsEqual(result.imageCount, 0);
+      },
+      async (test): Promise<void> => {
+        try {
+          // Remove the injected fixture before restoring the incoming panel selection.
+          if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        } finally {
+          // Restore the selection and panels even if fixture removal or an earlier assertion fails.
+          this.getControllersRegistry().dataTableController.setSelectedLayerPath(initialSelection);
+          await restorePanels();
+        }
+      }
+    );
+  }
 
   /**
    * Tests GeoJSON data-table population, visibility, filtering, map-filter state, and temporary row-zoom highlight expiry.
@@ -1124,6 +1208,13 @@ export class DataTableTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Rendered Data Table cells for the HTML-value fixture. */
+type DataTableHtmlValueResult = {
+  texts: string[];
+  strongTexts: string[];
+  imageCount: number;
+};
 
 /** Observations proving configuration-disabled shortcuts cannot change panel navigation. */
 type DisabledDataTableShortcutResult = {

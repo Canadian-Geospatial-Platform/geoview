@@ -24,6 +24,7 @@ import {
   formatLength,
   formatArea,
   sanitizeHtmlContent,
+  linkifyAndSanitizeHtml,
   enhanceLinksAccessibility,
   getLocalizedMessage,
   transformMarkdownIds,
@@ -840,22 +841,35 @@ export class UtilitiesCoreTester extends GVAbstractTester {
   // #region sanitizeHtmlContent()
 
   /**
-   * Tests sanitizeHtmlContent() strips dangerous HTML.
+   * Tests HTML sanitization and linkification preserve comparisons while stripping dangerous HTML.
    *
    * @returns A promise that resolves when the test completes
    */
   testSanitizeHtmlContent(): Promise<Test<string[]>> {
     return this.test(
-      'Test sanitizeHtmlContent() strips dangerous HTML...',
+      'Test HTML sanitization and linkification preserve safe content...',
       (test) => {
+        // Include malformed-looking comparisons, intended markup, links, and dangerous HTML.
         test.addStep('Sanitizing various HTML strings...');
         return [
           sanitizeHtmlContent('<p>Safe content</p>'),
           sanitizeHtmlContent('<script>alert("xss")</script><p>Content</p>'),
           sanitizeHtmlContent('<a href="https://example.com">Link</a>'),
+          linkifyAndSanitizeHtml('<2.5 Bq/kg', 'opens in new tab'),
+          linkifyAndSanitizeHtml('< 2.5 Bq/kg <strong>sample</strong>', 'opens in new tab'),
+          linkifyAndSanitizeHtml('<2.5 Bq/kg https://example.com', 'opens in new tab'),
+          linkifyAndSanitizeHtml('<script>alert(1)</script><img src="x" onerror="alert(1)">', 'opens in new tab'),
+          linkifyAndSanitizeHtml('&lt;img src=x onerror=alert(1)&gt;', 'opens in new tab'),
+          linkifyAndSanitizeHtml('<a href="https://example.com" title="Example">Existing link</a>', 'opens in new tab'),
+          linkifyAndSanitizeHtml('A &amp; B &lt; C', 'opens in new tab'),
+          linkifyAndSanitizeHtml('<a href="javascript:alert(1)" onclick="alert(1)">unsafe</a>', 'opens in new tab'),
+          linkifyAndSanitizeHtml('https://example.com', 'opens in new tab', {
+            attributes: { target: '_blank', rel: 'noopener noreferrer', onclick: 'alert(1)' },
+          }),
         ];
       },
       (test, results) => {
+        // Existing HTML handling must retain allowed content and discard scripts.
         test.addStep('Verifying safe HTML preserved...');
         Test.assertIsEqual(results[0].includes('Safe content'), true);
 
@@ -865,6 +879,35 @@ export class UtilitiesCoreTester extends GVAbstractTester {
 
         test.addStep('Verifying links preserved...');
         Test.assertIsEqual(results[2].includes('href'), true);
+
+        // Comparison signs must survive linkification alongside actual markup and URLs.
+        test.addStep('Verifying comparison text, markup, and accessible links...');
+        Test.assertIsEqual(results[3], '&lt;2.5 Bq/kg');
+        Test.assertIsEqual(results[4], '&lt; 2.5 Bq/kg <strong>sample</strong>');
+        Test.assertIsEqual(results[5].includes('&lt;2.5 Bq/kg'), true);
+        Test.assertIsEqual(results[5].includes('href="https://example.com"'), true);
+        Test.assertIsEqual(results[5].includes('opens in new tab'), true);
+
+        // Neither actual dangerous markup nor escaped text may be promoted to active attributes.
+        test.addStep('Verifying dangerous HTML is sanitized and escaped markup stays encoded...');
+        Test.assertIsEqual(results[6].includes('script'), false);
+        Test.assertIsEqual(results[6].includes('onerror'), false);
+        Test.assertIsEqual(results[7], '&lt;img src=x onerror=alert(1)&gt;');
+
+        // Existing links and entities must survive both sanitization passes without double-encoding.
+        test.addStep('Verifying existing links and encoded text are preserved...');
+        Test.assertIsEqual(results[8].includes('href="https://example.com"'), true);
+        Test.assertIsEqual(results[8].includes('title="Example"'), true);
+        Test.assertIsEqual(results[8].includes('opens in new tab'), true);
+        Test.assertIsEqual(results[9], 'A &amp; B &lt; C');
+
+        // Both unsafe source attributes and unsafe attributes added during linkification must be removed.
+        test.addStep('Verifying unsafe source and generated link attributes are removed...');
+        Test.assertIsEqual(results[10].includes('javascript:'), false);
+        Test.assertIsEqual(results[10].includes('onclick'), false);
+        Test.assertIsEqual(results[10].includes('unsafe'), true);
+        Test.assertIsEqual(results[11].includes('href="https://example.com"'), true);
+        Test.assertIsEqual(results[11].includes('onclick'), false);
       }
     );
   }

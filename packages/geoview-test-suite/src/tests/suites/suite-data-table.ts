@@ -45,6 +45,7 @@ export class GVTestSuiteDataTable extends GVAbstractTestSuite {
     return `Tests Data Table population, store settings, and visible filtering behavior in the footer panel:<br/>
       <b>GeoJSON</b> — Load four features, hide columns and update row-count state; check cumulative province/date filters (2, 2, then 1 row),
       global filtering and its disabled map-filter switch, Ontario extent filtering and restored summary, and row-zoom highlight expiry<br/>
+      <b>HTML field values</b> — Preserve comparisons, safe markup and escaped markup in rendered cells<br/>
       <b>Commemorative</b> — Check 600 queried features, rendered values and summary; set and clear column filters in the store
       and exclude an empty range from those stored filters (not a rendered row-count test)<br/>
       <b>Empty field name</b> — GeoPackage field renders without crashing<br/>
@@ -61,7 +62,7 @@ export class GVTestSuiteDataTable extends GVAbstractTestSuite {
    * @returns The number of active full-suite tester calls, excluding debug-only calls
    */
   override getTestsTotalFinal(): number {
-    return 10;
+    return 11;
   }
 
   /**
@@ -103,6 +104,7 @@ export class GVTestSuiteDataTable extends GVAbstractTestSuite {
   protected override async onLaunchTestSuite(): Promise<unknown> {
     // Sequential — tests interact with shared data table state
     await this.#dataTableTester.testAddGeoJsonCheckDataTablePopulated();
+    await this.#dataTableTester.testDataTableHtmlValues();
     await this.#dataTableTester.testAddCommemorativeCheckDataTablePopulated();
     await this.#dataTableTester.testEmptyFieldNameDoesNotCrashDataTable();
     await this.#dataTableTester.testCitiesNameFilterCount();

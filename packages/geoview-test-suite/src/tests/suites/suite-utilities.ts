@@ -62,7 +62,7 @@ export class GVTestSuiteUtilities extends GVAbstractTestSuite {
       generate ranges and camelCase; compare, clone and merge values; check numeric values, empty objects, generated IDs and UUIDs; set color alpha<br/>
       <b>Core text and objects</b> — Detect and parse JSON, escape regular expressions, detect images, stringify values safely,
       merge objects, find property paths, format measurements and normalize Datacube paths<br/>
-      <b>Content helpers</b> — Remove script tags while retaining safe text and links; add screen-reader text to new-tab links;
+      <b>Content helpers</b> — Preserve comparison text, safe markup and links while removing unsafe HTML; add screen-reader text to new-tab links;
       select and interpolate localized messages and scope Markdown IDs and anchors to a map<br/>
       <b>Dates</b> — Format dates and short ISO dates, convert to milliseconds, parse dates, detect time components and validate timezones;
       create OGC ranges and check constants, Dayjs, epoch, US-standard and special-format parsing<br/>
