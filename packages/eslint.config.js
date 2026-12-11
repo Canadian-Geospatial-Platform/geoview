@@ -136,6 +136,7 @@ const SPACING_RESTRICTIONS = [
 // - flex/flex-basis and line-height (a bare 0 means something else there)
 // - values with calc()/min()/max()/clamp() (unitless 0 is invalid there)
 // Not checked: template literals and DOM style assignments.
+// Matches string values of any object property; for a non-CSS string, disable inline with a reason.
 const ZERO_LENGTH_VALUE = String.raw`/(^|\s|,|\()[+-]?(?:0|0\.0|\.0)(?:px|em|rem|ex|ch|vw|vh|vi|vb|vmin|vmax|(?:s|l|d)v(?:w|h|i|b|min|max)|pt|pc|cm|mm|in|q)($|\s|,|\)|!)/i`;
 const ZERO_LENGTH_MATH_FUNCTION = String.raw`/(?:^|[^a-z-])(?:calc|min|max|clamp)\s*\(/i`;
 const ZERO_LENGTH_EXCLUDED_KEYS = '/^(?:flex|flexBasis|flex-basis|lineHeight|line-height)$/';
