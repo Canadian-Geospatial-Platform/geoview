@@ -295,6 +295,87 @@ export class DetailsTester extends GVAbstractTester {
   }
 
   /**
+   * Tests comparison values, HTML, and escaped markup in the rendered Details table.
+   *
+   * @returns Queried and rendered values from the fixture's Province field
+   */
+  testFeatureDetailsHtmlValues(): Promise<Test<DetailsHtmlValueResult[]>> {
+    const mapId = this.getMapId();
+    const initialSelection = getStoreDetailsSelectedLayerPath(mapId);
+    const restorePanels = this.preserveShortcutPanelState();
+    let rootLayerPath: string | undefined;
+
+    return this.test(
+      'Test Details field values containing comparisons and HTML...',
+      async (test): Promise<DetailsHtmlValueResult[]> => {
+        // Change only a test-owned polygon fixture, retaining its configured queryable Province field.
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const source = layer.getOLLayer().getSource();
+        if (!source) throw new Error('The polygon fixture has no vector source');
+        const features = source.getFeatures();
+        if (!features.length) throw new Error('The polygon fixture contains no features');
+        const layerPath = layer.getLayerPath();
+        const values = ['<2.5 Bq/kg', '< 2.5 Bq/kg <strong>sample</strong>', '&lt;img src=x onerror=alert(1)&gt;'];
+        const results: DetailsHtmlValueResult[] = [];
+
+        // Each observation needs a completed query and render before the shared fixture is changed again.
+        const queryValue = async (value: string): Promise<DetailsHtmlValueResult> => {
+          test.addStep(`Querying the polygon with Province value '${value}'...`);
+          features.forEach((feature): void => feature.set('Province', value));
+          await this.simulateMapClickWaitForBatchedQuery(test, TestConstants.ONTARIO_CENTER_LONLAT);
+          this.getControllersRegistry().detailsController.setSelectedLayerPath(layerPath);
+          await whenThisThen(() => getStoreDetailsFeatures(mapId, layerPath)?.[0]?.fieldInfo.Province?.value === value);
+          await DomHelper.waitForReactIdle();
+          const table = await DomHelper.Details.waitForFeatureInfoTable(mapId);
+          const row = table.querySelector<HTMLTableRowElement>('tbody tr.feature-info-row');
+          const cell = row?.querySelector<HTMLTableCellElement>('td');
+          return {
+            raw: getStoreDetailsFeatures(mapId, layerPath)?.[0]?.fieldInfo.Province?.value,
+            text: cell?.textContent ?? undefined,
+            strongText: cell?.querySelector('strong')?.textContent ?? undefined,
+            imageCount: cell?.querySelectorAll('img').length,
+          };
+        };
+
+        // Requery each value through the real Details flow rather than directly rendering a component.
+        await this.toggleAppbarTabDetails(test, true);
+        for (const value of values) {
+          // eslint-disable-next-line no-await-in-loop -- Each case reuses and updates the same map fixture.
+          results.push(await queryValue(value));
+        }
+        return results;
+      },
+      (test, results): void => {
+        // The literal comparison must reach the table intact, with real safe markup still rendered.
+        test.addStep('Verifying comparison text and permitted HTML survive the Details rendering pipeline...');
+        Test.assertIsArrayLengthEqual(results, 3);
+        Test.assertIsEqual(results[0].raw, '<2.5 Bq/kg');
+        Test.assertIsEqual(results[0].text, '<2.5 Bq/kg');
+        Test.assertIsEqual(results[1].text, '< 2.5 Bq/kg sample');
+        Test.assertIsEqual(results[1].strongText, 'sample');
+
+        // Escaped HTML must remain literal text, not become an active image after parsing.
+        test.addStep('Verifying escaped markup remains text rather than an image...');
+        Test.assertIsEqual(results[2].text, '<img src=x onerror=alert(1)>');
+        Test.assertIsEqual(results[2].imageCount, 0);
+      },
+      async (test): Promise<void> => {
+        try {
+          // Remove the owned fixture before restoring the original selection and panels.
+          if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        } finally {
+          this.getControllersRegistry().detailsController.setSelectedLayerPath(initialSelection);
+          await restorePanels();
+        }
+      }
+    );
+  }
+
+  /**
    * Tests the rendered Airborne WMS feature details obtained through WFS.
    *
    * @param isRunningOnVPN - Whether the VPN-only service can be accessed
@@ -1403,6 +1484,14 @@ export class DetailsTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Details field observations after querying each HTML-related value. */
+type DetailsHtmlValueResult = {
+  raw: unknown;
+  text: string | undefined;
+  strongText: string | undefined;
+  imageCount: number | undefined;
+};
 
 /** Coordinate information captured after a settled lookup and React render. */
 type CoordinateInfoObservation = {

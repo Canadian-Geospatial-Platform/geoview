@@ -2901,6 +2901,219 @@ export class LayerTester extends GVAbstractTester {
   }
 
   /**
+   * Tests the Legend group expansion and its visibility control with a nested GeoJSON fixture.
+   *
+   * @returns Group expansion and visibility observations
+   */
+  testLegendGroupControls(): Promise<Test<LegendGroupControlsResult>> {
+    const mapId = this.getMapId();
+
+    // Keep the incoming panel state and capture the fixture root even if loading fails.
+    const restorePanels = this.preserveShortcutPanelState();
+    let rootLayerPath: string | undefined;
+
+    return this.test(
+      'Test Legend group expansion and visibility controls...',
+      async (test): Promise<LegendGroupControlsResult> => {
+        // Add an owned group with a single child so cleanup does not disturb existing layers.
+        const child = await this.addLayerGeoJSONPointsSettingsUnderGroup(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+        const group = child.getParentRoot();
+        if (!group) throw new TestError('Expected the GeoJSON fixture to have a parent group');
+        const groupPath = group.getLayerPath();
+        const childPath = child.getLayerPath();
+
+        // Scope controls to this group's own header, excluding controls in nested child entries.
+        await this.openShortcutPanel(test, 'legend');
+        const containerType = this.#getVisibilityPanelContainer('legend');
+        const groupEntry = await DomHelper.waitForLayerBoxInLegendPanel(mapId, groupPath, containerType);
+        const expandButton = groupEntry.querySelector<HTMLButtonElement>(':scope > .legendListItemHeader button[aria-expanded]');
+        const visibilityButton = groupEntry.querySelector<HTMLButtonElement>(':scope > .legendListItemHeader button[aria-pressed]');
+        if (!expandButton || !visibilityButton) throw new TestError(`Legend group controls are missing for '${groupPath}'`);
+
+        // Start expanded, then exercise the actual header control in both directions.
+        if (expandButton.getAttribute('aria-expanded') !== 'true') expandButton.click();
+        await whenThisThen(() => expandButton.getAttribute('aria-expanded') === 'true');
+        await DomHelper.waitForLayerBoxInLegendPanel(mapId, childPath, containerType);
+
+        // Collapse animations unmount child entries asynchronously, so wait for both DOM and ARIA state.
+        test.addStep('Collapsing the group and waiting for its child entry to unmount...');
+        expandButton.click();
+        await whenThisThen(() => expandButton.getAttribute('aria-expanded') === 'false');
+        await whenThisThen(() => !DomHelper.getLayerBoxInLegendPanel(mapId, childPath, containerType));
+        const collapsed = {
+          expanded: expandButton.getAttribute('aria-expanded') ?? undefined,
+          childPresent: Boolean(DomHelper.getLayerBoxInLegendPanel(mapId, childPath, containerType)),
+        };
+
+        // Expansion must remount the same child, not merely update the header state.
+        test.addStep('Expanding the group and waiting for its child entry to return...');
+        expandButton.click();
+        await whenThisThen(() => expandButton.getAttribute('aria-expanded') === 'true');
+        await DomHelper.waitForLayerBoxInLegendPanel(mapId, childPath, containerType);
+        const expanded = {
+          expanded: expandButton.getAttribute('aria-expanded') ?? undefined,
+          childPresent: Boolean(DomHelper.getLayerBoxInLegendPanel(mapId, childPath, containerType)),
+        };
+
+        // Hide and restore the parent through Legend without changing the child's own visibility.
+        test.addStep('Hiding the group through its Legend visibility control...');
+        visibilityButton.click();
+        await whenThisThen(() => visibilityButton.getAttribute('aria-pressed') === 'false');
+        await DomHelper.waitForLegendLayerGreyedOut(mapId, childPath, containerType, true);
+        const hidden = {
+          groupVisible: group.getVisible(),
+          childVisible: child.getVisible(),
+          childEffectiveVisible: child.getVisibleIncludingParents(),
+          childGreyedOut: DomHelper.getLegendLayerGreyedOut(mapId, childPath, containerType),
+        };
+
+        // Restoring the parent should unmask the child and remove its greyed-out presentation.
+        test.addStep('Showing the group again through the same control...');
+        visibilityButton.click();
+        await whenThisThen(() => visibilityButton.getAttribute('aria-pressed') === 'true');
+        await DomHelper.waitForLegendLayerGreyedOut(mapId, childPath, containerType, false);
+        const shown = {
+          groupVisible: group.getVisible(),
+          childVisible: child.getVisible(),
+          childEffectiveVisible: child.getVisibleIncludingParents(),
+          childGreyedOut: DomHelper.getLegendLayerGreyedOut(mapId, childPath, containerType),
+        };
+        return { collapsed, expanded, hidden, shown };
+      },
+      (test, result): void => {
+        // Check the accessible expansion state and actual child mounting independently.
+        test.addStep('Verifying the group header and its child respond to collapse and expansion...');
+        Test.assertIsEqual(result.collapsed.expanded, 'false');
+        Test.assertIsEqual(result.collapsed.childPresent, false);
+        Test.assertIsEqual(result.expanded.expanded, 'true');
+        Test.assertIsEqual(result.expanded.childPresent, true);
+
+        // A hidden parent masks the child without overwriting its own visibility preference.
+        test.addStep('Verifying parent visibility masks the child without changing its own visibility...');
+        Test.assertIsEqual(result.hidden.groupVisible, false);
+        Test.assertIsEqual(result.hidden.childVisible, true);
+        Test.assertIsEqual(result.hidden.childEffectiveVisible, false);
+        Test.assertIsEqual(result.hidden.childGreyedOut, true);
+        Test.assertIsEqual(result.shown.groupVisible, true);
+        Test.assertIsEqual(result.shown.childVisible, true);
+        Test.assertIsEqual(result.shown.childEffectiveVisible, true);
+        Test.assertIsEqual(result.shown.childGreyedOut, false);
+      },
+      async (test): Promise<void> => {
+        try {
+          // Remove only the owned fixture, including when setup failed after registration.
+          if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        } finally {
+          // Restore the original panels even if fixture removal fails.
+          await restorePanels();
+        }
+      }
+    );
+  }
+
+  /**
+   * Tests hiding and restoring a rendered layer using its Legend eye button.
+   *
+   * @returns Visibility and rendered-feature observations for each transition
+   */
+  testLegendLayerVisibility(): Promise<Test<LegendLayerVisibilitySnapshot[]>> {
+    const mapId = this.getMapId();
+    const mapViewer = this.getMapViewer();
+
+    // Preserve the view and panel state because the fixture requires a targeted zoom and open Legend.
+    const view = mapViewer.map.getView();
+    const originalCenter = view.getCenter()?.slice();
+    const originalResolution = view.getResolution();
+    const restorePanels = this.preserveShortcutPanelState();
+    let rootLayerPath: string | undefined;
+
+    return this.test(
+      'Test the Legend layer visibility control and rendered map...',
+      async (test): Promise<LegendLayerVisibilitySnapshot[]> => {
+        // The polygon fixture has a known coordinate for map hit-testing.
+        const layer = await this.addLayerGeoJSONWithMetadataPolygons(test, {
+          onLayerPath: (rootPath): void => {
+            rootLayerPath = rootPath;
+          },
+        });
+
+        // Zoom to the known polygon and select only this fixture's Legend control.
+        await this.getControllersRegistry().mapController.zoomToLonLatExtentOrCoordinate(TestConstants.ONTARIO_EXTENT, false);
+        await this.openShortcutPanel(test, 'legend');
+        const containerType = this.#getVisibilityPanelContainer('legend');
+        const entry = await DomHelper.waitForLayerBoxInLegendPanel(mapId, layer.getLayerPath(), containerType);
+        const button = entry.querySelector<HTMLButtonElement>(':scope > .legendListItemHeader button[aria-pressed]');
+        if (!button) throw new TestError(`Legend visibility control is missing for '${layer.getLayerPath()}'`);
+
+        // Read after rendering and filter hit detection to the fixture, excluding unrelated map layers.
+        const snapshot = async (): Promise<LegendLayerVisibilitySnapshot> => {
+          await mapViewer.waitForRender();
+          const pixel = mapViewer.map.getPixelFromCoordinate(
+            mapViewer.convertCoordinateLonLatToMapProj(TestConstants.ONTARIO_CENTER_LONLAT)
+          );
+          return {
+            pressed: button.getAttribute('aria-pressed') ?? undefined,
+            icon: button.querySelector('svg')?.innerHTML,
+            visible: layer.getVisibleIncludingParents(),
+            featuresAtPixel: mapViewer.map.getFeaturesAtPixel(pixel, {
+              layerFilter: (candidate): boolean => candidate === layer.getOLLayer(),
+            }).length,
+          };
+        };
+
+        // Check a positive baseline before clicking the same eye button off and on.
+        const snapshots = [await snapshot()];
+        test.addStep('Hiding the layer through the Legend eye button...');
+        button.click();
+        await whenThisThen(() => button.getAttribute('aria-pressed') === 'false');
+        snapshots.push(await snapshot());
+
+        // The second click must restore both the eye control and rendered polygon.
+        test.addStep('Showing the layer through the Legend eye button...');
+        button.click();
+        await whenThisThen(() => button.getAttribute('aria-pressed') === 'true');
+        snapshots.push(await snapshot());
+        return snapshots;
+      },
+      (test, snapshots): void => {
+        // Distinct icons and matching pressed states verify the visible UI, not just runtime visibility.
+        test.addStep('Verifying the eye state and rendered fixture before, during, and after hiding...');
+        Test.assertIsArrayLengthEqual(snapshots, 3);
+        Test.assertIsDefined('visible eye icon', snapshots[0].icon);
+        Test.assertIsDefined('hidden eye icon', snapshots[1].icon);
+        Test.assertIsEqual(snapshots[0].icon === snapshots[1].icon, false);
+        Test.assertIsEqual(snapshots[2].icon, snapshots[0].icon);
+
+        // The middle snapshot is hidden; both surrounding snapshots must hit the rendered polygon.
+        snapshots.forEach((snapshot, index): void => {
+          const visible = index !== 1;
+          Test.assertIsEqual(snapshot.pressed, String(visible));
+          Test.assertIsEqual(snapshot.visible, visible);
+          Test.assertIsEqual(snapshot.featuresAtPixel > 0, visible);
+        });
+      },
+      async (test): Promise<void> => {
+        try {
+          // Clear the owned layer even if a visibility transition or assertion failed.
+          if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
+        } finally {
+          // Restore the original view and panels before allowing the next test to use this map.
+          if (originalCenter && originalResolution !== undefined) {
+            view.setCenter(originalCenter);
+            view.setResolution(originalResolution);
+          }
+          await restorePanels();
+          await mapViewer.waitForRender();
+        }
+      }
+    );
+  }
+
+  /**
    * Tests hiding and showing through the Layers eye button across Legend, Data Table, Details, and the rendered map.
    *
    * @returns Visibility observations before hiding, after hiding, and after showing
@@ -5118,6 +5331,22 @@ export class LayerTester extends GVAbstractTester {
 }
 
 // #region TYPES AND INTERFACES
+
+/** Observations from the Legend group controls. */
+type LegendGroupControlsResult = {
+  collapsed: { expanded: string | undefined; childPresent: boolean };
+  expanded: { expanded: string | undefined; childPresent: boolean };
+  hidden: { groupVisible: boolean; childVisible: boolean; childEffectiveVisible: boolean; childGreyedOut: boolean | undefined };
+  shown: { groupVisible: boolean; childVisible: boolean; childEffectiveVisible: boolean; childGreyedOut: boolean | undefined };
+};
+
+/** Legend eye-button and rendered-map observations. */
+type LegendLayerVisibilitySnapshot = {
+  pressed: string | undefined;
+  icon: string | undefined;
+  visible: boolean;
+  featuresAtPixel: number;
+};
 
 /** Observations of a failed GeoCore addition and its notification. */
 type GeoCoreErrorResult = {
