@@ -18,7 +18,7 @@ Dans le panneau **Légende** ou **Couches**, chaque couche affiche une icône de
 
 Chaque fois que la carte est **déplacée** ou **zoomée**, certaines couches peuvent repasser en état de chargement. Lorsque cela se produit :
 
-- Dans l’onglet **Couches**, la ligne de chaque couche en cours de chargement dans la liste des couches (section de gauche) utilise la couleur de chargement du thème sélectionné et affiche une barre de progression au bas de la ligne.
+- Dans l’onglet **Couches**, la ligne de chaque couche en cours de chargement dans la liste des couches (section de gauche) a un arrière-plan bleu et affiche une barre de progression au bas de la ligne.
 - Dans l'onglet **Légende**, une barre de progression apparaît sous le nom du groupe de couches et les contrôles.
 - Une barre de progression supplémentaire s'affiche également au bas de la carte, juste au-dessus de la barre d'information, tant qu'au moins une couche est encore en cours de chargement.
 

@@ -18,7 +18,7 @@ In the **Legend** or **Layers** panel, each layer displays a spinner icon on the
 
 Any time the map is **panned** or **zoomed**, certain layers may re-enter a loading state. When this occurs:
 
-- In the **Layers** tab, each loading layer's row in the layer list (left section) uses the selected theme's loading color and displays a progress bar at the bottom.
+- In the **Layers** tab, each loading layer's row in the layer list (left section) has a blue background and displays a progress bar at the bottom.
 - In the **Legend** tab, a progress bar will appear below the layer's group name and controls.
 - An additional progress bar will also be shown at the bottom of the map area, just above the Map Information Bar, as long as at least one layer is still loading.
 
