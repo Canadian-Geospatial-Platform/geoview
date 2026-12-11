@@ -2,18 +2,14 @@ import type { Ref } from 'react';
 import { forwardRef } from 'react';
 import type { ButtonGroupProps } from '@mui/material';
 import { ButtonGroup as MaterialButtonGroup } from '@mui/material';
-import { animated } from '@react-spring/web';
-import { useFadeIn } from '@/core/utils/useSpringAnimations';
+import { useTheme } from '@mui/material/styles';
+import { Fade } from '@/ui/fade/fade';
 import { logger } from '@/core/utils/logger';
-
-// Outside component - no need for props
-const AnimatedButtonGroup = animated(MaterialButtonGroup);
 
 /**
  * Material-UI ButtonGroup with fade-in animation.
  *
- * Wraps Material-UI's ButtonGroup and adds a fade-in animation effect using
- * React Spring. Useful for grouping related action buttons with visual emphasis
+ * Wraps Material-UI's ButtonGroup in a Fade transition for visual emphasis
  * on component mount. All Material-UI ButtonGroup props are supported and passed
  * through directly.
  *
@@ -59,12 +55,14 @@ function ButtonGroupUI(props: ButtonGroupProps, ref: Ref<HTMLDivElement>): JSX.E
   const { children, ...otherProps } = props;
 
   // Hook
-  const fadeInAnimation = useFadeIn();
+  const theme = useTheme();
 
   return (
-    <AnimatedButtonGroup style={fadeInAnimation} {...otherProps} ref={ref}>
-      {children && children}
-    </AnimatedButtonGroup>
+    <Fade in={true} appear timeout={theme.transitions.duration.complex} easing={theme.transitions.easing.easeInOut}>
+      <MaterialButtonGroup {...otherProps} ref={ref}>
+        {children && children}
+      </MaterialButtonGroup>
+    </Fade>
   );
 }
 
