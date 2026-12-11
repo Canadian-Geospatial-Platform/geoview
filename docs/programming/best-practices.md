@@ -170,6 +170,11 @@ For external HTML, `UseHtmlToReact` is the shared converter. A JSX call-site try
 catch child render errors; malformed-HTML resilience needs a converter change or a real caller boundary,
 not a superficial catch around JSX.
 
+Feature values in Details and Data Table may contain sanitized HTML or URLs. A `<` that cannot start
+an HTML tag is treated as text, so a value such as `<2.5 Bq/kg` remains visible. Text that resembles
+a tag is ambiguous; encode a literal tag-shaped value (for example, `&lt;sample&gt;`) in the source.
+Parsed text must remain React text rather than being interpreted as HTML a second time.
+
 ### Hidden-layer panel presentation
 
 List panels (data table, details, geochart, time slider) keep visibility-hidden entries in a separate

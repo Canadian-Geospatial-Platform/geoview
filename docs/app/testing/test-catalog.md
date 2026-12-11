@@ -316,7 +316,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testFormatMeasurements`          | test | Test formatMeasurementValue(), formatLength(), formatArea()...                                               |
 | `testNormalizeDatacubeAccessPath` | test | Test normalizeDatacubeAccessPath() transforms URLs...                                                        |
 | `testEnsureHttpsOnSecurePage`     | test | Test metadata HTTP URLs upgrade only on HTTPS pages without changing paths, queries, or other URL schemes... |
-| `testSanitizeHtmlContent`         | test | Test sanitizeHtmlContent() strips dangerous HTML...                                                          |
+| `testSanitizeHtmlContent`         | test | Check HTML sanitization and linkification preserve comparisons, markup, and links while removing unsafe content |
 | `testEnhanceLinksAccessibility`   | test | Test enhanceLinksAccessibility() adds screen reader text...                                                  |
 | `testTransformMarkdownIds`        | test | Test guide anchor IDs and hrefs are prefixed consistently...                                                 |
 | `testGetLocalizedMessage`         | test | Test getLocalizedMessage() returns translated strings...                                                     |
@@ -996,6 +996,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | ---------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `testClearAllHighlights`                             | test | Test Clear all highlights on layer _{layerPath}_ ...                                                                                                  |
 | `testPolygonFeatureDetailsTable`                     | test | Check polygon Details field labels, values, images, and map-configured date formatting using a temporary fixture...                                   |
+| `testFeatureDetailsHtmlValues`                       | test | Query polygon field values containing comparisons, safe HTML and escaped markup, and inspect the rendered Details table |
 | `testDateLanguageSwitch`                             | test | Keep a queried polygon feature selected while switching English/French/English; compare the rendered creation date with the selected locale's format. |
 | `testAirborneFeatureDetailsTable`                    | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent...                               |
 | `testCitiesFeatureDetailsTable`                      | test | Check rendered Cities WMS/WFS name and population using a temporary fixture...                                                                        |
@@ -1014,6 +1015,8 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 [↑ Back to top](#table-of-contents)
 
 **Suite:** `suite-data-table` · **File:** `tests/suites/suite-data-table.ts` · **Tester:** `DataTableTester` (`tests/testers/data-table-tester.ts`)
+
+`testDataTableHtmlValues` checks rendered comparison values, safe HTML and escaped markup using injected GeoJSON features.
 **Execution:** Sequential · **Guard:** `data-table` must be in `footerBar.tabs.core`
 
 | Method                                             | Type | Description                                                                                                                                                                                                                              |
