@@ -1,5 +1,3 @@
-import { lightBlue } from '@mui/material/colors';
-
 import type { IGeoViewColors, IGeoViewFontSizes, IGeoViewMapArtwork } from '@/ui/style/types';
 import { GeoViewColorClass } from '@/ui/style/types';
 
@@ -118,8 +116,8 @@ export const opacity = {
 export const defaultMapArtwork: IGeoViewMapArtwork = {
   clickMarker: '#ed6c02',
   crosshair: '#616161',
-  northArrow: { fill: '#fff', outline: '#000', shadeDark: '#6d6d6d', shadeLight: '#d6d6d6' },
-  overview: { button: '#cccccc', extent: 'rgba(0, 0, 0, 0.2)', shadow: 'rgb(0 0 0 / 65%)' },
+  northArrow: { fill: '#ffffff', outline: '#000000', shadeDark: '#6d6d6d', shadeLight: '#d6d6d6' },
+  overview: { button: '#cccccc', extent: 'rgba(0, 0, 0, 0.2)', shadow: 'rgba(0, 0, 0, 0.65)' },
   swiper: { control: 'rgba(50, 50, 50, 0.75)' },
 };
 
@@ -135,11 +133,13 @@ export const geoViewColors: IGeoViewColors = {
   // rather than falling back to MUI's default.
   secondary: new GeoViewColorClass('#515BA5'),
   textColor: new GeoViewColorClass('#393939'),
+  // success and error are MUI's defaults (green[800], red[700]).
   success: new GeoViewColorClass('#2e7d32'),
   error: new GeoViewColorClass('#d32f2f'),
-  // MUI has no orange that passes AA with white without reading as red.
+  // Tailwind amber-700: MUI's oranges fail AA with white or read as red.
   warning: new GeoViewColorClass('#b45309'),
-  info: new GeoViewColorClass(lightBlue[800]),
+  // MUI lightBlue[800]: MUI's default info fails AA with white.
+  info: new GeoViewColorClass('#0277bd'),
   grey: new GeoViewColorClass('#9e9e9e'),
 
   /** Default focus indicator for WCAG compliance (geo.ca theme baseline) */
