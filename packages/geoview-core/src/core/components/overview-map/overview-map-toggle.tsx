@@ -9,6 +9,7 @@ import { ChevronLeftIcon } from '@/ui/icons';
 import { Tooltip } from '@/ui/tooltip/tooltip';
 import { logger } from '@/core/utils/logger';
 import { Box } from '@/ui/layout';
+import type { SxStyles } from '@/ui/style/types';
 import { getSxClasses } from './overview-map-toggle-styles';
 
 /** Properties for the overview map toggle. */
@@ -23,6 +24,8 @@ interface OverviewMapToggleProps {
  * @returns The toggle icon button or null if not yet mounted
  */
 export function OverviewMapToggle(props: OverviewMapToggleProps): JSX.Element | null {
+  logger.logTraceRender('components/overview-map/overview-map-toggle');
+
   // Component props
   const { overviewMap } = props;
 
@@ -30,7 +33,13 @@ export function OverviewMapToggle(props: OverviewMapToggleProps): JSX.Element | 
   const { t } = useTranslation<string>();
   const tooltipAndAria = t('mapctrl.overviewmap.toggle');
   const theme = useTheme();
-  const sxClasses = useMemo(() => getSxClasses(theme), [theme]);
+  /**
+   * Builds the styles for the overview map toggle.
+   */
+  const memoSxClasses = useMemo((): SxStyles => {
+    logger.logTraceUseMemo('OVERVIEW-MAP-TOGGLE - memoSxClasses', theme);
+    return getSxClasses(theme);
+  }, [theme]);
 
   // State
   const [isExpanded, setIsExpanded] = useState(true);
@@ -52,7 +61,7 @@ export function OverviewMapToggle(props: OverviewMapToggleProps): JSX.Element | 
       } else {
         overviewMapViewport.style.width = '40px';
         overviewMapViewport.style.height = '40px';
-        overviewMapViewport.style.margin = '0px';
+        overviewMapViewport.style.margin = '0';
       }
     }
   }, [overviewMap]);
@@ -99,8 +108,8 @@ export function OverviewMapToggle(props: OverviewMapToggleProps): JSX.Element | 
 
   return createPortal(
     <Tooltip title={tooltipAndAria}>
-      <Box sx={sxClasses.toggleBtnContainer}>
-        <Box component="div" sx={sxClasses.toggleBtn} className={isExpanded ? `minimapOpen` : `minimapClosed`}>
+      <Box sx={memoSxClasses.toggleBtnContainer}>
+        <Box component="div" sx={memoSxClasses.toggleBtn} className={isExpanded ? `minimapOpen` : `minimapClosed`}>
           <ChevronLeftIcon />
         </Box>
       </Box>

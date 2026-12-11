@@ -29,7 +29,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     },
   },
   listItemIcon: {
-    minWidth: '0px',
+    minWidth: '0',
   },
   boxcontent: {
     padding: theme.spacing(0),

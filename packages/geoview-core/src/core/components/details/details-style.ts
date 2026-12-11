@@ -19,7 +19,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     alignItems: 'center',
     flexWrap: 'wrap',
     padding: theme.spacing(1.25, 2),
-    boxShadow: `0px 12px 9px -13px ${theme.palette.geoViewColor?.bgColor.dark[200]}`,
+    boxShadow: `0 12px 9px -13px ${theme.palette.geoViewColor?.bgColor.dark[200]}`,
   },
   rightPanelButtons: {
     display: 'flex',
