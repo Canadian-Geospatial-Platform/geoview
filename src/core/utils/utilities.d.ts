@@ -366,7 +366,7 @@ export declare function enhanceLinksAccessibility(html: string, announcementText
 /**
  * Converts URLs in text to accessible external links and sanitizes the resulting HTML.
  *
- * @param content - Plain text content that may contain URLs
+ * @param content - Text or HTML content that may contain URLs
  * @param announcementText - Screen reader announcement for links opening in a new tab
  * @param options - Optional caller-specific link display options
  * @returns Sanitized HTML with URLs rendered as accessible links

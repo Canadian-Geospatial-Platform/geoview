@@ -8,7 +8,7 @@ interface NorthArrowIconProps {
 /**
  * Creates a north arrow SVG icon.
  *
- * Memoized to prevent re-renders when the parent updates but icon dimensions remain unchanged.
+ * Memoized to prevent re-renders when dimensions and theme remain unchanged.
  *
  * @param props - The north arrow icon properties
  * @returns The north arrow SVG element

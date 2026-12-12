@@ -1,7 +1,7 @@
 /**
  * Renders the crosshair SVG icon.
  *
- * Memoized because it has no props and renders a static SVG that never changes.
+ * Memoized to avoid re-renders unless the theme changes.
  *
  * @returns The crosshair icon element
  */

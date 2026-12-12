@@ -1,6 +1,8 @@
 import type { TypeDisplayLanguage } from '@/api/types/map-schema-types';
 import type { TypeContainerBox, TypeHTMLElement } from '@/core/types/global-types';
 import { type TypeMapFitPadding } from '@/core/utils/constant';
+/** Cross-panel shortcut actions identified independently of their translated labels. */
+export type TypePanelShortcut = 'details-geochart' | 'legend-layers' | 'layers-data-table' | 'layers-time-slider';
 /**
  * Provides map-scoped DOM utilities and shared page scroll locking.
  */
@@ -85,6 +87,55 @@ export declare abstract class DomHelper {
      */
     static queryGVSelectorAll<T extends Element = HTMLElement>(mapId: string, selector: string): T[];
     /**
+     * Finds a visible, enabled button by its accessible label within a panel or layer entry.
+     *
+     * @param container - The panel or layer entry to search
+     * @param label - The localized label, optionally followed by a layer-name suffix
+     * @returns The matching button, or undefined when unavailable
+     */
+    static getEnabledButtonByAccessibleLabel(container: HTMLElement, label: string): HTMLButtonElement | undefined;
+    /**
+     * Finds an enabled, visible shortcut within the selected panel or layer entry.
+     *
+     * @param container - The source panel or layer entry
+     * @param shortcut - The stable shortcut action identifier
+     * @returns The matching button, or undefined when unavailable
+     */
+    static getEnabledPanelShortcutButton(container: HTMLElement, shortcut: TypePanelShortcut): HTMLButtonElement | undefined;
+    /**
+     * Waits for an enabled, visible shortcut within the selected panel or layer entry.
+     *
+     * @param container - The source panel or layer entry
+     * @param shortcut - The stable shortcut action identifier
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The rendered shortcut button
+     */
+    static waitForPanelShortcutButton(container: HTMLElement, shortcut: TypePanelShortcut, timeout?: number): Promise<HTMLButtonElement>;
+    /**
+     * Hovers a button and waits for its newly mounted tooltip, including body-level portals.
+     *
+     * Callers must serialize page interactions so another viewer cannot open a competing tooltip.
+     *
+     * @param button - The button whose tooltip should open
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The newly rendered tooltip
+     * @throws {Error} When the tooltip is missing or multiple new tooltips appear
+     */
+    static waitForButtonTooltip(button: HTMLElement, timeout?: number): Promise<HTMLElement>;
+    /**
+     * Ends a synthetic button hover so its tooltip can close.
+     *
+     * @param button - The hovered button
+     */
+    static endButtonHover(button: HTMLElement): void;
+    /**
+     * Gets the Data Table shortcut in a Layers panel, including when it is disabled.
+     *
+     * @param panel - The Layers panel to search
+     * @returns The shortcut button, or undefined when it is not rendered
+     */
+    static getLayersDataTableShortcutButton(panel: HTMLElement): HTMLButtonElement | undefined;
+    /**
      * Gets the layer list item button in the specified Layers panel.
      *
      * @param mapId - The map identifier
@@ -102,6 +153,71 @@ export declare abstract class DomHelper {
      * @returns The legend list item, or undefined when it is not rendered
      */
     static getLayerBoxInLegendPanel(mapId: string, layerPath: string, containerType: TypeContainerBox): HTMLElement | undefined;
+    /**
+     * Reads whether a Legend layer header has the greyed-out presentation.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The full layer path
+     * @param containerType - The container hosting Legend
+     * @returns The greyed-out state, or undefined when the header is not rendered
+     */
+    static getLegendLayerGreyedOut(mapId: string, layerPath: string, containerType: TypeContainerBox): boolean | undefined;
+    /**
+     * Gets a layer selection button in Details or Data Table, scoped to its panel.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The full layer path
+     * @param tabId - The panel identifier
+     * @param containerType - The container hosting the panel
+     * @returns The layer button, or undefined when it is not rendered
+     */
+    static getPanelLayerListButton(mapId: string, layerPath: string, tabId: 'details' | 'data-table', containerType: TypeContainerBox): HTMLButtonElement | undefined;
+    /**
+     * Waits for a panel's layer button to move to the available or hidden list.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The full layer path
+     * @param tabId - The panel identifier
+     * @param containerType - The container hosting the panel
+     * @param hidden - Whether the non-interactive hidden row is expected
+     * @param timeout - Optional maximum wait in milliseconds
+     * @param selected - Whether the layer is expected to be selected (optional)
+     * @returns The mounted layer selection button
+     */
+    static waitForPanelLayerListButton(mapId: string, layerPath: string, tabId: 'details' | 'data-table', containerType: TypeContainerBox, hidden: boolean, timeout?: number, selected?: boolean): Promise<HTMLButtonElement>;
+    /**
+     * Waits for the Legend header to reach its greyed-out state.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The full layer path
+     * @param containerType - The container hosting Legend
+     * @param greyedOut - Whether the greyed-out state is expected
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns Completion when the Legend presentation matches
+     */
+    static waitForLegendLayerGreyedOut(mapId: string, layerPath: string, containerType: TypeContainerBox, greyedOut: boolean, timeout?: number): Promise<void>;
+    /**
+     * Waits for a layer's entry to mount in the specified Layers panel.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The full layer path
+     * @param containerType - The app bar or footer bar containing the Layers panel
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The mounted layer list item button
+     * @throws {Error} When the root element is not found or the wait times out
+     */
+    static waitForLayerBoxInLayersPanel(mapId: string, layerPath: string, containerType: TypeContainerBox, timeout?: number): Promise<HTMLElement>;
+    /**
+     * Waits for a layer's entry to mount in the specified Legend panel.
+     *
+     * @param mapId - The map identifier
+     * @param layerPath - The full layer path
+     * @param containerType - The app bar or footer bar containing the Legend panel
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns The mounted legend list item
+     * @throws {Error} When the root element is not found or the wait times out
+     */
+    static waitForLayerBoxInLegendPanel(mapId: string, layerPath: string, containerType: TypeContainerBox, timeout?: number): Promise<HTMLElement>;
     /**
      * Gets the rendered primary layer name from the specified Layers panel.
      *
@@ -140,9 +256,10 @@ export declare abstract class DomHelper {
      * @param layerPath - The full layer path
      * @param containerType - The app bar or footer bar containing the Layers panel
      * @param visibility - True to wait for the visible eye icon, or false to wait for the hidden eye icon
+     * @param timeout - The maximum time to wait in milliseconds (optional)
      * @returns A promise that resolves when the button displays the requested visibility state
      */
-    static waitVisibleButtonVisibility(mapId: string, layerPath: string, containerType: TypeContainerBox, visibility: boolean): Promise<void>;
+    static waitForVisibleButtonVisibility(mapId: string, layerPath: string, containerType: TypeContainerBox, visibility: boolean, timeout?: number): Promise<void>;
     /**
      * Returns visible tabbable elements in keyboard order within a map's focus trap.
      *
@@ -418,6 +535,119 @@ export declare abstract class DomHelper {
      */
     static getGuidebox(mapId: string): HTMLElement | undefined;
     /**
+     * Gets the Geolocator search input.
+     *
+     * @param mapId - The map identifier
+     * @returns The search input, if rendered
+     */
+    static getGeolocatorInput(mapId: string): HTMLInputElement | undefined;
+    /**
+     * Gets the rendered Geolocator result controls.
+     *
+     * @param mapId - The map identifier
+     * @returns The result controls in display order
+     */
+    static getGeolocatorResults(mapId: string): HTMLElement[];
+    /**
+     * Waits for the Geolocator loading indicator to appear or disappear.
+     *
+     * @param mapId - The map identifier
+     * @param loading - The expected loading state
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns Completion when the indicator matches the requested state
+     */
+    static waitForGeolocatorLoading(mapId: string, loading: boolean, timeout?: number): Promise<void>;
+    /**
+     * Waits for nonempty Geolocator results to change after a language refresh.
+     *
+     * @param mapId - The map identifier
+     * @param previousLabels - Accessible labels before the refresh
+     * @param timeout - Optional maximum wait in milliseconds
+     * @returns Completion once changed results are rendered and loading has finished
+     */
+    static waitForGeolocatorResultsChanged(mapId: string, previousLabels: string[], timeout?: number): Promise<void>;
+    /**
+     * Gets the Geolocator results region, including empty and service-error messages.
+     *
+     * @param mapId - The map identifier
+     * @returns The results region, if rendered
+     */
+    static getGeolocatorResultsRegion(mapId: string): HTMLElement | undefined;
+    /**
+     * Reads the selected province and type values in filter order.
+     *
+     * @param mapId - The map identifier
+     * @returns Selected filter values, or an empty array when filters are not rendered
+     */
+    static getGeolocatorFilterValues(mapId: string): string[];
+    /**
+     * Opens a Geolocator filter and reads its available values.
+     *
+     * @param mapId - The map identifier
+     * @param index - The filter index (province first, type second)
+     * @returns The available filter values, including the empty no-filter value
+     * @throws {Error} When the filter or its menu is missing
+     */
+    static openGeolocatorFilter(mapId: string, index: number): Promise<string[]>;
+    /**
+     * Selects a value from an open Geolocator filter menu.
+     *
+     * @param mapId - The map identifier
+     * @param value - The option value to select
+     * @returns Completion after the menu exits and React processes the option click
+     * @throws {Error} When the requested option is missing
+     */
+    static selectGeolocatorFilterOption(mapId: string, value: string): Promise<void>;
+    /**
+     * Finds the Guide toggle inside a panel.
+     *
+     * @param mapId - The map identifier
+     * @param tabId - The panel tab identifier
+     * @param containerType - The app bar or footer bar containing the panel
+     * @returns The panel's Guide toggle button, if it is rendered
+     */
+    static getPanelGuideToggleButton(mapId: string, tabId: string, containerType: TypeContainerBox): HTMLButtonElement | undefined;
+    /**
+     * Waits for a panel's Guide toggle button to render.
+     *
+     * @param mapId - The map identifier
+     * @param tabId - The panel tab identifier
+     * @param containerType - The app bar or footer bar containing the panel
+     * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+     * @returns A promise that resolves with the panel's Guide toggle button
+     * @throws {Error} When the Guide toggle does not render before the timeout
+     */
+    static waitForPanelGuideToggleButton(mapId: string, tabId: string, containerType: TypeContainerBox, timeout?: number): Promise<HTMLButtonElement>;
+    /**
+     * Finds the open Guide content inside a panel.
+     *
+     * @param mapId - The map identifier
+     * @param tabId - The panel tab identifier
+     * @param containerType - The app bar or footer bar containing the panel
+     * @returns The panel's Guide content container, if it is open
+     */
+    static getPanelGuideContainer(mapId: string, tabId: string, containerType: TypeContainerBox): HTMLElement | undefined;
+    /**
+     * Waits for the Guide content in a panel to render.
+     *
+     * @param mapId - The map identifier
+     * @param tabId - The panel tab identifier
+     * @param containerType - The app bar or footer bar containing the panel
+     * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+     * @returns A promise that resolves with the panel's Guide content container
+     * @throws {Error} When Guide content does not render before the timeout
+     */
+    static waitForPanelGuideContent(mapId: string, tabId: string, containerType: TypeContainerBox, timeout?: number): Promise<HTMLElement>;
+    /**
+     * Waits for visible Guide tab content to render.
+     *
+     * @param mapId - The map identifier
+     * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+     * @returns A promise that resolves with the visible Guide box
+     * @throws {Error} When visible Guide content does not render before the timeout
+     */
+    static waitForGuideContent(mapId: string, timeout?: number): Promise<HTMLElement>;
+    /**
      * Builds the DOM id for the map's north pole marker.
      *
      * @param mapId - The map identifier
@@ -533,6 +763,15 @@ export declare abstract class DomHelper {
      * @throws {Error} When the root element is not found
      */
     static getButtonZoomOut(mapId: string): HTMLElement | undefined;
+    /**
+     * Reads the displayed label of an app-bar button or footer tab.
+     *
+     * @param mapId - The map identifier
+     * @param tabId - The tab identifier
+     * @param containerType - The container hosting the tab
+     * @returns The accessible app-bar label or visible footer label, if rendered
+     */
+    static getTabLabel(mapId: string, tabId: string, containerType: TypeContainerBox): string | undefined;
     /**
      * Builds the DOM id for a map's measurement button.
      *
@@ -764,41 +1003,51 @@ export declare abstract class DomHelper {
      */
     static waitForLegendPanelButton(mapId: string, containerType: TypeContainerBox, timeout?: number): Promise<HTMLElement>;
     /**
-     * Waits for an app bar tab button to receive the active class.
+     * Waits for a tab to receive its container's selected class.
      *
      * @param mapId - The map container identifier
-     * @param tabId - The app bar tab identifier
-     * @returns A promise that resolves with the active app bar tab button element
+     * @param tabId - The tab identifier
+     * @param containerType - The app bar or footer bar containing the tab
+     * @returns A promise that resolves with the selected tab button element
      * @throws {Error} When the root element is not found
      */
-    static waitForAppbarTabSelected(mapId: string, tabId: string): Promise<Element>;
+    static waitForTabSelected(mapId: string, tabId: string, containerType: TypeContainerBox): Promise<Element>;
     /**
-     * Waits for an app bar tab button to no longer have the active class.
+     * Waits for a tab to no longer have its container's selected class.
      *
      * @param mapId - The map container identifier
-     * @param tabId - The app bar tab identifier
-     * @returns A promise that resolves with the inactive app bar tab button element
+     * @param tabId - The tab identifier
+     * @param containerType - The app bar or footer bar containing the tab
+     * @returns A promise that resolves with the inactive tab button element
      * @throws {Error} When the root element is not found
      */
-    static waitForAppbarTabNotSelected(mapId: string, tabId: string): Promise<Element>;
+    static waitForTabNotSelected(mapId: string, tabId: string, containerType: TypeContainerBox): Promise<Element>;
     /**
-     * Waits for a footer tab to receive the selected class.
+     * Waits for the footer Time Slider tab to match the requested visibility.
      *
-     * @param mapId - The map container identifier
-     * @param tabId - The footer tab identifier
-     * @returns A promise that resolves with the selected footer tab element
-     * @throws {Error} When the root element is not found
+     * @param mapId - The map identifier
+     * @param shouldBeVisible - Whether the tab should be visible
+     * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+     * @returns A promise that resolves when the tab reaches the requested visibility
+     * @throws {Error} When the root element is not found or the tab does not reach the requested visibility before the timeout
      */
-    static waitForFooterTabSelected(mapId: string, tabId: string): Promise<Element>;
+    static waitForTabTimeSlider(mapId: string, shouldBeVisible: boolean, timeout?: number): Promise<void>;
     /**
-     * Waits for a footer tab to no longer have the selected class.
+     * Gets the reset button of the map's rotation panel.
      *
-     * @param mapId - The map container identifier
-     * @param tabId - The footer tab identifier
-     * @returns A promise that resolves with the inactive footer tab element
-     * @throws {Error} When the root element is not found
+     * @param mapId - The map identifier
+     * @returns The rotation reset button, or undefined when the rotation panel is not open
      */
-    static waitForFooterTabNotSelected(mapId: string, tabId: string): Promise<Element>;
+    static getRotationResetButton(mapId: string): HTMLButtonElement | undefined;
+    /**
+     * Waits for the rotation panel's reset button to render.
+     *
+     * @param mapId - The map identifier
+     * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
+     * @returns A promise that resolves with the rotation reset button
+     * @throws {Error} When the button is not rendered before the timeout
+     */
+    static waitForRotationResetButton(mapId: string, timeout?: number): Promise<HTMLButtonElement>;
     /** Map-specific DOM functions (measurements and layout) built on the map element getters. */
     static readonly Map: {
         new (): {};
@@ -865,6 +1114,40 @@ export declare abstract class DomHelper {
          */
         getLayerListItem(mapId: string, layerPath: string): HTMLElement | undefined;
         /**
+         * Reads a displayed field value from the Details feature table.
+         *
+         * @param mapId - The map identifier
+         * @param label - The field's displayed label
+         * @returns The field text, if the table and field are rendered
+         */
+        getFieldValue(mapId: string, label: string): string | undefined;
+        /**
+         * Waits for the Details zoom-to-results button, optionally in a specific disabled state.
+         *
+         * @param mapId - The map identifier
+         * @param disabled - Optional required aria-disabled state
+         * @param timeout - Optional maximum wait in milliseconds
+         * @returns The rendered zoom-to-results button
+         */
+        waitForZoomToResultsButton(mapId: string, disabled?: boolean, timeout?: number): Promise<HTMLButtonElement>;
+        /**
+         * Waits for the Details zoom-to-feature button, optionally in a specific disabled state.
+         *
+         * @param mapId - The map identifier
+         * @param disabled - Optional required aria-disabled state
+         * @param timeout - Optional maximum wait in milliseconds
+         * @returns The rendered zoom-to-feature button
+         */
+        waitForZoomToFeatureButton(mapId: string, disabled?: boolean, timeout?: number): Promise<HTMLButtonElement>;
+        /**
+         * Waits for the Details next-feature navigation button.
+         *
+         * @param mapId - The map identifier
+         * @param timeout - Optional maximum wait in milliseconds
+         * @returns The rendered next-feature button
+         */
+        waitForNextFeatureButton(mapId: string, timeout?: number): Promise<HTMLButtonElement>;
+        /**
          * Gets the coordinate information toggle in this map's Details panel.
          *
          * @param mapId - The map identifier
@@ -879,6 +1162,14 @@ export declare abstract class DomHelper {
          */
         getCoordinateInfoContent(mapId: string): HTMLElement | undefined;
         /**
+         * Waits for coordinate information content in this map's Details panel.
+         *
+         * @param mapId - The map identifier
+         * @param timeout - Optional maximum wait in milliseconds
+         * @returns The rendered coordinate information content
+         */
+        waitForCoordinateInfoContent(mapId: string, timeout?: number): Promise<HTMLElement>;
+        /**
          * Gets the rendered labels, values, and image sources from a Details feature table.
          *
          * @param table - The rendered feature information table
@@ -890,6 +1181,24 @@ export declare abstract class DomHelper {
             images: (string | undefined)[];
         }[];
         /**
+         * Gets the feature information table in the specified Details panel.
+         *
+         * @param mapId - The map identifier
+         * @param containerType - The container hosting Details
+         * @returns The rendered feature table, or undefined when no feature is displayed
+         */
+        getFeatureInfoTable(mapId: string, containerType: TypeContainerBox): HTMLTableElement | undefined;
+        /**
+         * Waits for Details feature content to appear or clear.
+         *
+         * @param mapId - The map identifier
+         * @param containerType - The container hosting Details
+         * @param hasFeatureInfo - Whether feature information is expected
+         * @param timeout - Optional maximum wait in milliseconds
+         * @returns Completion when the table matches the expected state
+         */
+        waitForFeatureInfoTableState(mapId: string, containerType: TypeContainerBox, hasFeatureInfo: boolean, timeout?: number): Promise<void>;
+        /**
          * Waits for the feature information table in this map's Details app bar panel.
          *
          * @param mapId - The map identifier
@@ -898,6 +1207,16 @@ export declare abstract class DomHelper {
          */
         waitForFeatureInfoTable(mapId: string): Promise<Element>;
     };
+    /**
+     * Reads localized value text from the Time Slider's rendered thumbs.
+     *
+     * @param mapId - The map identifier
+     * @returns Numeric timestamps and their accessible formatted dates
+     */
+    static getTimeSliderDateValues(mapId: string): {
+        value: number;
+        text: string | undefined;
+    }[];
     static readonly DataTable: {
         new (): {};
         /**
@@ -929,6 +1248,15 @@ export declare abstract class DomHelper {
          * @returns Mounted data rows, not the full row set when virtualization is enabled
          */
         getRenderedDataRows(mapId: string): HTMLTableRowElement[];
+        /**
+         * Waits for rendered data rows to appear or clear in the Data Table.
+         *
+         * @param mapId - The map identifier
+         * @param hasRows - Whether at least one data row is expected
+         * @param timeout - Optional maximum wait in milliseconds
+         * @returns The rendered data rows when they match the expected state
+         */
+        waitForRenderedDataRows(mapId: string, hasRows: boolean, timeout?: number): Promise<HTMLTableRowElement[]>;
         /**
          * Gets trimmed, nonempty text from currently rendered data cells.
          *

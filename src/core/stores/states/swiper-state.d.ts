@@ -158,7 +158,7 @@ export declare const setStoreSwiperInteractive: (mapId: string, interactive: boo
  */
 export declare const setStoreSwiperOrientation: (mapId: string, orientation: SwipeOrientation) => void;
 /**
- * Adds a single layer path to the swiper in the store, if not already present.
+ * Adds a layer path to the swiper or updates its visible side when already active.
  *
  * @param mapId - The map id.
  * @param layerPath - The layer path to add.

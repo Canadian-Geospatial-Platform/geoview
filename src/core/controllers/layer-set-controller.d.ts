@@ -112,9 +112,9 @@ export declare class LayerSetController extends AbstractMapViewerController {
     /**
      * Switches the open panel to the details tab when a map click occurs.
      *
-     * If the current footer-bar tab is neither 'details' nor 'geochart', the footer bar
-     * switches to 'details'. When the footer does not host details, the app-bar details tab
-     * is opened instead. Only one details panel is activated so two focus traps never compete
+     * Opens app-bar Details when configured. Otherwise, if the footer hosts Details and its current
+     * tab is neither 'details' nor 'geochart', the footer bar switches to 'details'.
+     * Only one details panel is activated so two focus traps never compete
      * (which caused a focus-trap loop in crosshair/WCAG mode when details was in both bars).
      *
      * @param isFocusTrapped - Optional whether to trap focus in the app-bar details panel, defaults to true.
