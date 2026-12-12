@@ -28,6 +28,7 @@ export interface ConfigBaseClassProps {
     ogcApiFeaturesUrl?: string;
     ogcApiFeaturesLayerId?: string;
     vectorTimeField?: string;
+    listOfLayerEntryConfig?: TypeLayerEntryConfig[];
 }
 /**
  * Base type used to define a GeoView layer to display on the map. Unless specified, its properties are not part of the schema.
@@ -419,6 +420,15 @@ export declare abstract class ConfigBaseClass {
      * @returns True if the internal value is greater or equal than the value of the parameter
      */
     isGreaterThanOrEqualTo(layerStatus: TypeLayerStatus): boolean;
+    /**
+     * Waits for this configuration's status to exactly match the requested status.
+     *
+     * Only a current or future exact match resolves the promise; there is no timeout or cancellation.
+     *
+     * @param status - The exact layer status to wait for
+     * @returns A promise that resolves when the status matches
+     */
+    waitForLayerStatus(status: TypeLayerStatus): Promise<void>;
     /**
      * Creates and returns a deep clone of the layer entry configuration properties.
      *

@@ -1,10 +1,6 @@
 import type { GeoViewGeoChartConfig, GeoViewTimeSliderConfig } from '@/api/config/reader/uuid-config-reader';
-import type { ConfigClassOrType } from '@/api/types/layer-schema-types';
 import type { TypeDisplayLanguage } from '@/api/types/map-schema-types';
-import type { GeoCoreLayerConfig, TypeGeoviewLayerConfig, TypeLayerEntryConfig } from '@/api/types/layer-schema-types';
-type GeoCoreLayerEntryInput = ConfigClassOrType & {
-    listOfLayerEntryConfig?: TypeLayerEntryConfig[];
-};
+import type { ConfigClassOrType, GeoCoreLayerConfig, TypeGeoviewLayerConfig, TypeLayerEntryConfig } from '@/api/types/layer-schema-types';
 /**
  * Resolves the selected GeoCore entries and any empty inline group wrapper.
  *
@@ -13,10 +9,10 @@ type GeoCoreLayerEntryInput = ConfigClassOrType & {
  * @param rcsEntries - Default entries from the GeoCore response
  * @returns The selected entries and the source used for fallback
  */
-export declare function resolveGeoCoreLayerEntries(inlineEntries: GeoCoreLayerEntryInput[] | undefined, customEntries: TypeLayerEntryConfig[] | undefined, rcsEntries: TypeLayerEntryConfig[]): {
-    inlineGroup: GeoCoreLayerEntryInput | undefined;
+export declare function resolveGeoCoreLayerEntries(inlineEntries: ConfigClassOrType[] | undefined, customEntries: TypeLayerEntryConfig[] | undefined, rcsEntries: TypeLayerEntryConfig[]): {
+    inlineGroup: ConfigClassOrType | undefined;
     resolvedEntries: TypeLayerEntryConfig[];
-    selectedListOfLayerEntryConfig: GeoCoreLayerEntryInput[];
+    selectedListOfLayerEntryConfig: ConfigClassOrType[];
     useRcsFallback: boolean;
 };
 /**
@@ -26,7 +22,7 @@ export declare function resolveGeoCoreLayerEntries(inlineEntries: GeoCoreLayerEn
  * @param inlineGroup - The inline empty group, if one was supplied
  * @param resolvedEntries - The resolved GeoCore entries to attach
  */
-export declare function attachGeoCoreResolvedEntries(validatedConfig: TypeGeoviewLayerConfig, inlineGroup: GeoCoreLayerEntryInput | undefined, resolvedEntries: TypeLayerEntryConfig[]): void;
+export declare function attachGeoCoreResolvedEntries(validatedConfig: TypeGeoviewLayerConfig, inlineGroup: ConfigClassOrType | undefined, resolvedEntries: TypeLayerEntryConfig[]): void;
 /** Class used to add GeoCore layers to the map. */
 export declare class GeoCore {
     /**
@@ -71,5 +67,4 @@ export type GeoCoreLayerConfigResponse = {
     /** The time-slider configurations from GeoCore. */
     timeSliderConfigs: GeoViewTimeSliderConfig[];
 };
-export {};
 //# sourceMappingURL=geocore.d.ts.map
