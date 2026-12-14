@@ -130,15 +130,19 @@ const SPACING_RESTRICTIONS = [
   },
 ];
 
-// Zero lengths should be unitless ('0', '0 solid'). Not reported:
+// Warns on zero lengths with a unit; write them unitless ('0px' → '0', '0px solid' → '0 solid').
+// Checks string values of any object property for an all-zero number (0, 0.0, .0, optional sign)
+// followed by a length unit, as its own token ('0px', '0px solid', '0px!important').
+// Not reported (key exclusions also cover nested responsive values, e.g. flex: { xs: … }):
 // - spacing keys (they use theme.spacing(0))
 // - custom properties (--*)
-// - flex/flex-basis and line-height (a bare 0 means something else there)
+// - flex, flex-basis and line-height (a bare 0 means something else there)
 // - values containing a function or quotes (unitless 0 can be invalid in functions; quoted text isn't a length)
-// Excluded keys also cover nested responsive values (e.g. flex: { xs: … }).
 // Not checked: template literals and DOM style assignments.
-// Matches string values of any object property; for a non-CSS string, disable inline with a reason.
-const ZERO_LENGTH_VALUE = String.raw`/(^|\s|,|\()[+-]?(?:0|0\.0|\.0)(?:px|em|rem|ex|ch|vw|vh|vi|vb|vmin|vmax|(?:s|l|d)v(?:w|h|i|b|min|max)|pt|pc|cm|mm|in|q)($|\s|,|\)|!)/i`;
+// If a non-CSS string matches, disable inline with a reason.
+const ZERO_NUMBER = String.raw`[+-]?(?:0+(?:\.0+)?|\.0+)`;
+const LENGTH_UNIT = String.raw`(?:px|r?em|ex|ch|[sld]?v(?:w|h|i|b|min|max)|pt|pc|cm|mm|in|q)`;
+const ZERO_LENGTH_VALUE = String.raw`/(?:^|[\s,])${ZERO_NUMBER}${LENGTH_UNIT}(?:$|[\s,!])/i`;
 const ZERO_LENGTH_SKIPPED_VALUE = String.raw`/[("']/`;
 const ZERO_LENGTH_EXCLUDED_KEYS = '/^(?:flex|flexBasis|flex-basis|lineHeight|line-height)$/';
 
