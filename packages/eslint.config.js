@@ -141,7 +141,7 @@ const SPACING_RESTRICTIONS = [
 // Not checked: template literals and DOM style assignments.
 // If a non-CSS string matches, disable inline with a reason.
 const ZERO_NUMBER = String.raw`[+-]?(?:0+(?:\.0+)?|\.0+)`;
-const LENGTH_UNIT = String.raw`(?:px|r?em|ex|ch|[sld]?v(?:w|h|i|b|min|max)|pt|pc|cm|mm|in|q)`;
+const LENGTH_UNIT = String.raw`(?:px|pt|pc|cm|mm|in|q|r?(?:em|ex|ch|cap|ic|lh)|(?:[sld]?v|cq)(?:w|h|i|b|min|max))`;
 const ZERO_LENGTH_VALUE = String.raw`/(?:^|[\s,])${ZERO_NUMBER}${LENGTH_UNIT}(?:$|[\s,!])/i`;
 const ZERO_LENGTH_SKIPPED_VALUE = String.raw`/[("']/`;
 const ZERO_LENGTH_EXCLUDED_KEYS = '/^(?:flex|flexBasis|flex-basis|lineHeight|line-height)$/';
