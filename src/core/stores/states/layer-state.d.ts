@@ -84,6 +84,14 @@ export declare const getStoreLayerLegendLayers: (mapId: string) => TypeLegendLay
  */
 export declare const getStoreLayerLegendLayerByPath: (mapId: string, layerPath: string) => TypeLegendLayer | undefined;
 /**
+ * Waits for every specified layer path to have a legend-store entry.
+ *
+ * @param mapId - The map identifier
+ * @param layerPaths - The full layer paths whose entries must be present
+ * @returns The matching legend entries in the same order as the requested paths
+ */
+export declare function waitForStoreLayerLegendEntries(mapId: string, layerPaths: readonly string[]): Promise<TypeLegendLayer[]>;
+/**
  * Returns all layer paths from the ordered layers.
  *
  * @param mapId - The map identifier
@@ -406,6 +414,12 @@ export declare const getStoreLayerInVisibleRangeLayerPaths: (mapId: string) => s
  * @returns True if all non-errored layers are visible
  */
 export declare const useStoreLayerAllLayersVisibleToggle: () => boolean;
+/**
+ * Selects whether any legend layer is not in an error state.
+ *
+ * @returns True when the visibility toggle has a non-error layer to control
+ */
+export declare const useStoreLayerHasNonErrorLayersToggle: () => boolean;
 /**
  * Returns whether a layer is effectively hidden on the map (parent hidden, out of range, or not visible).
  *
@@ -1013,9 +1027,9 @@ export declare const setStoreLayerTextVisibility: (mapId: string, layerPath: str
  * Sets the selected layer path in the layers tab.
  *
  * @param mapId - The map identifier
- * @param layerPath - The layer path to select
+ * @param layerPath - The layer path to select, or undefined to clear the selection
  */
-export declare const setStoreLayerSelectedLayersTabLayer: (mapId: string, layerPath: string) => void;
+export declare const setStoreLayerSelectedLayersTabLayer: (mapId: string, layerPath: string | undefined) => void;
 /**
  * Reorders the legend layers based on the map's ordered layer info.
  *

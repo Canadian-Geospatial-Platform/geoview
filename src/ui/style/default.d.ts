@@ -1,4 +1,4 @@
-import type { IGeoViewColors, IGeoViewFontSizes } from '@/ui/style/types';
+import type { IGeoViewColors, IGeoViewFontSizes, IGeoViewMapArtwork } from '@/ui/style/types';
 /** Default font family stack for GeoView UI components */
 export declare const font = "'Roboto', 'Helvetica', 'Arial', sans-serif";
 /** Default base font size multiplier in rem units */
@@ -100,6 +100,8 @@ export declare const opacity: {
     focusOpacity: number;
     activatedOpacity: number;
 };
+/** Map artwork colours are independent of semantic UI colours. */
+export declare const defaultMapArtwork: IGeoViewMapArtwork;
 /** Default GeoView color palette with primary, secondary, and semantic colors */
 export declare const geoViewColors: IGeoViewColors;
 /**

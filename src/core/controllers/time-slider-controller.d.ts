@@ -18,7 +18,7 @@ export declare class TimeSliderController extends AbstractMapViewerController {
      */
     constructor(mapViewer: MapViewer, controllerRegistry: ControllerRegistry);
     /**
-     * Sets the selected layer path in the time-slider panel.
+     * Selects the slider backing a layer, resolving additional paths to their main slider entry.
      *
      * @param layerPath - The layer path to select
      */

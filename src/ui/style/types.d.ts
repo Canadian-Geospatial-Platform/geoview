@@ -97,6 +97,25 @@ export interface IGeoViewFocusIndicator {
     /** Halo/box-shadow color for focus indicators (e.g., '#fff' for light themes, 'rgba(0,0,0,0.8)' for dark themes) */
     halo: string;
 }
+/** Colours for viewer-owned map artwork and overlays. */
+export interface IGeoViewMapArtwork {
+    clickMarker: string;
+    crosshair: string;
+    northArrow: {
+        fill: string;
+        outline: string;
+        shadeDark: string;
+        shadeLight: string;
+    };
+    overview: {
+        button: string;
+        extent: string;
+        shadow: string;
+    };
+    swiper: {
+        control: string;
+    };
+}
 /** GeoView color palette interface with semantic color categories */
 export interface IGeoViewColors {
     white: string;
@@ -109,6 +128,7 @@ export interface IGeoViewColors {
     error: GeoViewColorClass;
     info: GeoViewColorClass;
     warning: GeoViewColorClass;
+    mapArtwork?: IGeoViewMapArtwork;
     /** WCAG-compliant focus indicator colors for keyboard navigation */
     focusIndicator: IGeoViewFocusIndicator;
 }

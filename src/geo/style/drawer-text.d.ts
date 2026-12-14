@@ -7,7 +7,7 @@ export interface DrawerTextOptions extends TextOptions {
     /** The text content to display */
     text: string | string[] | undefined;
     /** The fill style for the text */
-    fill: Fill;
+    fill: Fill | null;
     /** The stroke (outline) style for the text */
     stroke?: Stroke;
     /** Whether the text should be bold */
@@ -36,6 +36,12 @@ export declare class DrawerText extends Text {
      * @param options - Text options extended with formatting metadata
      */
     constructor(options: DrawerTextOptions);
+    /**
+     * Clones the text style without losing Drawer formatting metadata.
+     *
+     * @returns An independent DrawerText instance
+     */
+    clone(): DrawerText;
     /**
      * Gets whether the text is bold.
      *

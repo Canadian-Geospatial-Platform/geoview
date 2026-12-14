@@ -10,11 +10,13 @@ import { XYZ } from 'ol/source';
 import TileLayer from 'ol/layer/Tile';
 import { Polygon } from 'ol/geom';
 import type { Coordinate } from 'ol/coordinate';
-import { type TypeFeatureInfoEntry, type TypeMapMouseInfo, type TypeOutfields, type TypeStyleGeometry, type TypeValidMapProjectionCodes } from '@/api/types/map-schema-types';
+import { type TypeFeatureInfoEntry, type TypeMapMouseInfo, type TypeDisplayLanguage, type TypeOutfields, type TypeStyleGeometry, type TypeValidMapProjectionCodes } from '@/api/types/map-schema-types';
 import type { TypeGeoviewLayerType, TypeLegend, TypeMetadataWFS, TypeMetadataWFSCapabilities, TypeMetadataWMS, TypeMetadataWMSCapabilities, TypeMetadataWMTS, TypeMetadataWMTSCapabilities, TypeOGCService, TypeVectorLayerStyles } from '@/api/types/layer-schema-types';
 import type { TypeLegendItem, TypeLegendLayerItem } from '@/core/components/layers/types';
 import type { TypeFeatureStyle } from '@/geo/layer/geometry/geometry-types';
 export declare const layerTypes: Record<"CSV" | "KML" | "WKB" | "ESRI_DYNAMIC" | "ESRI_FEATURE" | "ESRI_IMAGE" | "IMAGE_STATIC" | "GEOJSON" | "GEOTIFF" | "XYZ_TILES" | "VECTOR_TILES" | "OGC_FEATURE" | "WFS" | "WMS" | "WMTS", TypeGeoviewLayerType>;
+/** Number of segments used when converting a circle to a polygon for measurement or export. */
+export declare const CIRCLE_POLYGON_SEGMENTS = 64;
 interface EsriJSONReadResult {
     features: Feature<Geometry>[];
     hadInvalidGeometries: boolean;
@@ -609,6 +611,26 @@ export declare abstract class GeoUtilities {
      */
     static getLength(geometry: Geometry, projection: ProjectionLike): number;
     /**
+     * Measures a line, polygon or circle geodesically and formats the results for display.
+     *
+     * Lines are anchored at their last vertex, polygons at an interior point and circles at their center.
+     *
+     * @param geometry - The geometry to measure
+     * @param projection - The projection of the geometry coordinates
+     * @param displayLanguage - The display language used to format the values
+     * @returns The formatted length (or perimeter), the formatted area for polygons and circles, and the label anchor,
+     * or undefined when the geometry type is not measurable
+     */
+    static getGeometryMeasurement(geometry: Geometry, projection: ProjectionLike, displayLanguage: TypeDisplayLanguage): TypeGeometryMeasurement | undefined;
+    /**
+     * Joins a geometry measurement into a single label, sanitizing HTML output.
+     *
+     * @param measurement - The measurement returned by getGeometryMeasurement
+     * @param asCanvasText - True for OpenLayers canvas text (newline, Unicode superscript), false for HTML overlays
+     * @returns A sanitized HTML label or canvas text with Unicode superscript units
+     */
+    static formatGeometryMeasurementLabel(measurement: TypeGeometryMeasurement, asCanvasText: boolean): string;
+    /**
      * Calculates distance along a path define by array of Coordinates.
      *
      * @param coordinates - Array of coordinates
@@ -714,6 +736,15 @@ export type SourceFeaturesInfo = {
     features: Feature<Geometry>[];
     /** The projection the source data was in, or undefined if it could not be determined. */
     dataProjection: ProjectionLike;
+};
+/** Formatted geodesic measurement of a line, polygon or circle. */
+export type TypeGeometryMeasurement = {
+    /** Formatted length for lines, or perimeter for polygons and circles. */
+    length: string;
+    /** Formatted area (HTML superscript units) for polygons and circles. */
+    area?: string;
+    /** Coordinate where the measurement label is anchored. */
+    anchor: Coordinate;
 };
 export {};
 //# sourceMappingURL=utilities.d.ts.map

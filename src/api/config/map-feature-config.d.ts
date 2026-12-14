@@ -20,7 +20,7 @@ export declare class MapFeatureConfig {
     components?: TypeValidMapComponentProps[];
     /** List of core packages. */
     corePackages?: TypeValidMapCorePackageProps[];
-    /** List of core packages config. */
+    /** Inline settings keyed by core package id. */
     corePackagesConfig?: TypeCorePackagesConfig;
     /** List of external packages. */
     externalPackages?: TypeExternalPackagesProps[];

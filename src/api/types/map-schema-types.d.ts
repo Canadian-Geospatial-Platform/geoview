@@ -28,7 +28,7 @@ export type TypeMapFeaturesInstance = {
     serviceUrls: TypeServiceUrls;
     /** Display theme, default = geo.ca. */
     theme?: TypeDisplayTheme;
-    /** List of core packages. */
+    /** Inline settings keyed by core package id. */
     corePackagesConfig?: TypeCorePackagesConfig;
     /** List of external packages. */
     externalPackages?: TypeExternalPackagesProps[];
@@ -170,10 +170,9 @@ export type TypeValidMapComponentProps = 'overview-map' | 'north-arrow';
 /** Supported map component values. */
 export type TypeValidMapCorePackageProps = 'swiper';
 /**
- * Core packages config to initialize on viewer load. The schema for those are on their own package.
- * NOTE: config from packages are in the same loaction as core config (<<core config name>>-<<package name>>.json)
- * OR inline with this parameter
- * Default = [].
+ * Recommended place for core package settings: an array of objects keyed by package id. Defaults to `[]`.
+ * NOTE: Only when a package has no inline entry and the map configuration was loaded from a URL does the viewer
+ * try `<map-config-name>-<package-id>.json` beside the map configuration before using the package defaults.
  */
 export type TypeCorePackagesConfig = Record<string, unknown>[];
 /** External package objexct definition. */

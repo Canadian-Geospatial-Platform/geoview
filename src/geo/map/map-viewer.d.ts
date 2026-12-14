@@ -350,9 +350,9 @@ export declare class MapViewer {
      * @param extent - The extent or coordinate to zoom to
      * @param useAnimation - Indicates if a zoom animation should be used, default: true
      * @param options - Optional options to configure the zoomToExtent
-     * @returns A promise that resolves when the zoom operation completes
+     * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
      */
-    zoomToLonLatExtentOrCoordinate(extent: Extent | Coordinate, useAnimation?: boolean, options?: GVFitOptions): Promise<void>;
+    zoomToLonLatExtentOrCoordinate(extent: Extent | Coordinate, useAnimation?: boolean, options?: GVFitOptions): Promise<boolean>;
     /**
      * Set the map zoom level instantaneously, no animation.
      *
@@ -429,10 +429,10 @@ export declare class MapViewer {
      * @param extent - The extent to zoom to (in map projection)
      * @param useAnimation - Indicates if a zoom animation should be used, default: true
      * @param options - The options to configure the zoomToExtent (default: DEFAULT_OL_GVFITOPTIONS)
-     * @returns A promise that resolves when the zoom animation is complete
+     * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
      * @throws {InvalidExtentError} When the extent is invalid
      */
-    zoomToExtent(extent: Extent, useAnimation?: boolean, options?: GVFitOptions): Promise<void>;
+    zoomToExtent(extent: Extent, useAnimation?: boolean, options?: GVFitOptions): Promise<boolean>;
     /**
      * Sets the home button view settings for the map.
      *
@@ -443,9 +443,9 @@ export declare class MapViewer {
      * Returns to initial view state of the map using config.
      *
      * @param useAnimation - Indicates if a zoom animation should be used, default: true
-     * @returns A promise that resolves when the zoom animation is complete
+     * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
      */
-    zoomToInitialExtent(useAnimation?: boolean): Promise<void>;
+    zoomToInitialExtent(useAnimation?: boolean): Promise<boolean>;
     /**
      * Update the size of the icon image list based on styles.
      *

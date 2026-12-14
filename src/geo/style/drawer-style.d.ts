@@ -81,7 +81,7 @@ export declare class DrawerStyle extends Style {
      */
     static calculateTextExtent(feature: Feature, resolution: number): Extent | null;
     /**
-     * Override the clone method to ensure proper type.
+     * Clones the OpenLayers style while preserving the DrawerStyle subclass.
      *
      * @returns A cloned DrawerStyle instance
      */

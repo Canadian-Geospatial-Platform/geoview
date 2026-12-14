@@ -26,11 +26,23 @@ export declare class DrawerIcon extends OLIcon {
      */
     constructor(options: DrawerIconOptions);
     /**
+     * Clones the icon while preserving its drawing metadata and OpenLayers options.
+     *
+     * @returns An independent DrawerIcon instance
+     */
+    clone(): DrawerIcon;
+    /**
+     * Sets the icon anchor and retains its original units for cloning.
+     *
+     * @param anchor - The anchor coordinates
+     */
+    setAnchor(anchor: number[]): void;
+    /**
      * Gets the stroke color.
      *
-     * @returns The stroke color, or undefined if not set
+     * @returns The stroke color
      */
-    getStrokeColor(): string | undefined;
+    getStrokeColor(): string;
     /**
      * Sets the stroke color.
      *
@@ -40,9 +52,9 @@ export declare class DrawerIcon extends OLIcon {
     /**
      * Gets the stroke width.
      *
-     * @returns The stroke width, or undefined if not set
+     * @returns The stroke width
      */
-    getStrokeWidth(): number | undefined;
+    getStrokeWidth(): number;
     /**
      * Sets the stroke width.
      *

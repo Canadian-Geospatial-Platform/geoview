@@ -43,10 +43,10 @@ export declare class MapController extends AbstractMapViewerController {
      * @param extent - The extent to zoom to (in map projection)
      * @param useAnimation - Indicates if a zoom animation should be used, default: true
      * @param fitOptions - Optional fit options for the zoom
-     * @returns A promise that resolves when the zoom animation is complete
+     * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
      * @throws {InvalidExtentError} When the extent is invalid
      */
-    zoomToExtent(extent: Extent, useAnimation?: boolean, options?: GVFitOptions): Promise<void>;
+    zoomToExtent(extent: Extent, useAnimation?: boolean, options?: GVFitOptions): Promise<boolean>;
     /**
      * Converts a zoom level to a map scale denominator.
      *
@@ -72,16 +72,16 @@ export declare class MapController extends AbstractMapViewerController {
      * Returns to initial view state of map using config.
      *
      * @param useAnimation - Indicates if a zoom animation should be used, default: true
-     * @returns A promise that resolves when the zoom animation is complete
+     * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
      */
-    zoomToInitialExtent(useAnimation?: boolean): Promise<void>;
+    zoomToInitialExtent(useAnimation?: boolean): Promise<boolean>;
     /**
      * Zooms to geolocation position provided.
      *
      * @param position - lon/lat position to zoom to
-     * @returns A promise that resolves when the zoom animation is complete
+     * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
      */
-    zoomToMyLocation(position: GeolocationPosition): Promise<void>;
+    zoomToMyLocation(position: GeolocationPosition): Promise<boolean>;
     /**
      * Animates the map to the specified zoom level.
      *
@@ -109,9 +109,9 @@ export declare class MapController extends AbstractMapViewerController {
      * @param extent - The extent or coordinate to zoom to
      * @param useAnimation - Indicates if a zoom animation should be used, default: true
      * @param options - Optional options to configure the zoomToExtent
-     * @returns A promise that resolves when the zoom operation completes
+     * @returns A promise that resolves with true when the zoom completed, or false when it was interrupted
      */
-    zoomToLonLatExtentOrCoordinate(extent: Extent | Coordinate, useAnimation?: boolean, options?: GVFitOptions): Promise<void>;
+    zoomToLonLatExtentOrCoordinate(extent: Extent | Coordinate, useAnimation?: boolean, options?: GVFitOptions): Promise<boolean>;
     /**
      * Zooms to a geolocator search result location.
      *
