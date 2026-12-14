@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@mui/material/styles';
 
 import type { ViewCallbackProps } from 'yet-another-react-lightbox';
-import Lightbox, { useController, useNavigationState, cssClass, ELEMENT_BUTTON } from 'yet-another-react-lightbox';
+import { useController, useNavigationState, cssClass, ELEMENT_BUTTON } from 'yet-another-react-lightbox';
 import Download from 'yet-another-react-lightbox/plugins/download';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
@@ -13,6 +13,7 @@ import 'yet-another-react-lightbox/styles.css';
 import { CloseIcon, ArrowRightIcon, ArrowLeftIcon, DownloadIcon } from '@/ui/icons';
 import { Tooltip } from '@/ui/tooltip/tooltip';
 import { IconButton } from '@/ui/icon-button/icon-button';
+import { ThemedLightbox } from '@/core/components/lightbox/lightbox-style';
 import { useShellContainer } from '@/core/containers/shell-container-context';
 import { logger } from '@/core/utils/logger';
 import { DomHelper } from '@/core/utils/dom-helper';
@@ -213,7 +214,7 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
   };
 
   return (
-    <Lightbox
+    <ThemedLightbox
       styles={{
         // Keep the lightbox above all shell UI so it stays focus-trapped and unobstructed
         root: { zIndex: LIGHTBOX_CONSTANTS.Z_INDEX },
