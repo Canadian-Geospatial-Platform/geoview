@@ -1,6 +1,6 @@
 import { forwardRef, useMemo } from 'react';
 
-import type { AlertProps } from '@mui/material';
+import type { AlertProps, SxProps } from '@mui/material';
 import { Alert as MaterialAlert, Snackbar as MaterialSnackbar } from '@mui/material';
 
 import type { SnackbarType } from '@/core/utils/notifications';
@@ -61,17 +61,24 @@ function SnackbarUI(props: SnackBarProps): JSX.Element {
   const { snackBarId, open, message, type, closeButtonText, onClose, ...rest } = props;
 
   // Hooks
-  // Memoize static styles and props
-  const memoSnackbarStyles = useMemo(
-    () => ({
+  /**
+   * Memoizes the static positioning styles for the snackbar.
+   */
+  const memoSnackbarStyles = useMemo<SxProps>(() => {
+    logger.logTraceUseMemo('SNACKBAR - memoSnackbarStyles');
+    return {
       position: 'absolute',
       bottom: '40px!important',
-    }),
-    []
-  );
+    };
+  }, []);
 
-  // Memoize static snackbar props
-  const memoSnackbarProps = useMemo(() => {
+  /**
+   * Memoizes the static positioning and timeout properties for the snackbar.
+   */
+  const memoSnackbarProps = useMemo<{
+    anchorOrigin: { vertical: 'bottom'; horizontal: 'center' };
+    autoHideDuration: number;
+  }>(() => {
     logger.logTraceUseMemo('SNACKBAR - memoSnackbarProps');
     return {
       anchorOrigin: { vertical: 'bottom' as const, horizontal: 'center' as const },
