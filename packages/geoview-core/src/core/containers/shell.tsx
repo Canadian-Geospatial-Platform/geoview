@@ -602,7 +602,7 @@ export function Shell(props: ShellProps): JSX.Element {
         id={DomHelper.buildWCAGTopLinkId(mapViewer.mapId)}
         href={`#${DomHelper.buildWCAGBottomLinkId(mapViewer.mapId)}`}
         tabIndex={0}
-        sx={{ ...memoSxClasses.skip, top: '0px' }}
+        sx={{ ...memoSxClasses.skip, top: '0' }}
         onClick={handleSkipToBottomLink}
       >
         {t('keyboardnav.start')}
@@ -635,7 +635,7 @@ export function Shell(props: ShellProps): JSX.Element {
                 id={DomHelper.buildWCAGLinkToMapId(mapId)}
                 href={`#${DomHelper.buildWCAGLinkToMapId(mapId)}`}
                 tabIndex={0}
-                sx={{ ...memoSxClasses.skip, top: '0px' }}
+                sx={{ ...memoSxClasses.skip, top: '0' }}
                 onClick={handleSkipToMap}
               >
                 {t('keyboardnav.map')}
@@ -700,7 +700,7 @@ export function Shell(props: ShellProps): JSX.Element {
         id={DomHelper.buildWCAGBottomLinkId(mapViewer.mapId)}
         href={`#${DomHelper.buildWCAGTopLinkId(mapViewer.mapId)}`}
         tabIndex={0}
-        sx={{ ...memoSxClasses.skip, bottom: '0px' }}
+        sx={{ ...memoSxClasses.skip, bottom: '0' }}
         onClick={handleSkipToTopLink}
       >
         {t('keyboardnav.end')}

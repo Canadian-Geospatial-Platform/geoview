@@ -130,6 +130,29 @@ const SPACING_RESTRICTIONS = [
   },
 ];
 
+// Warns on zero lengths with a unit; write them unitless ('0px' → '0', '0px solid' → '0 solid').
+// Checks string values of any object property for an all-zero number (0, 0.0, .0, optional sign)
+// followed by a length unit, as its own token ('0px', '0px solid', '0px!important').
+// Not reported (key exclusions also cover nested responsive values, e.g. flex: { xs: … }):
+// - spacing keys (they use theme.spacing(0))
+// - custom properties (--*)
+// - flex, flex-basis and line-height (a bare 0 means something else there)
+// - values containing a function or quotes (unitless 0 can be invalid in functions; quoted text isn't a length)
+// Not checked: template literals and DOM style assignments.
+// If a non-CSS string matches, disable inline with a reason.
+const ZERO_NUMBER = String.raw`[+-]?(?:0+(?:\.0+)?|\.0+)`;
+const LENGTH_UNIT = String.raw`(?:px|pt|pc|cm|mm|in|q|r?(?:em|ex|ch|cap|ic|lh)|(?:[sld]?v|cq)(?:w|h|i|b|min|max))`;
+const ZERO_LENGTH_VALUE = String.raw`/(?:^|[\s,])${ZERO_NUMBER}${LENGTH_UNIT}(?:$|[\s,!])/i`;
+const ZERO_LENGTH_SKIPPED_VALUE = String.raw`/[("']/`;
+const ZERO_LENGTH_EXCLUDED_KEYS = '/^(?:flex|flexBasis|flex-basis|lineHeight|line-height)$/';
+
+const ZERO_LENGTH_RESTRICTIONS = [
+  {
+    selector: `Property > Literal.value[value=${ZERO_LENGTH_VALUE}]:not([value=${ZERO_LENGTH_SKIPPED_VALUE}]):not(:matches(Property[key.name=${SPACING_KEY}], Property[key.value=${SPACING_KEY}], Property[key.name=/^--/], Property[key.value=/^--/], Property[key.name=${ZERO_LENGTH_EXCLUDED_KEYS}], Property[key.value=${ZERO_LENGTH_EXCLUDED_KEYS}]) Literal)`,
+    message: "Write zero lengths without a unit: use '0' (e.g. '0 solid'). Spacing properties use theme.spacing(0) instead.",
+  },
+];
+
 const NON_SPACING_SYNTAX_RESTRICTIONS = [
   {
     selector: ":matches(PropertyDefinition, MethodDefinition)[accessibility='private']",
@@ -312,10 +335,10 @@ const config = [
       '@typescript-eslint/prefer-promise-reject-errors': 'off',
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/no-unsafe-function-type': 'error',
-      "@typescript-eslint/no-floating-promises": [
-        "error",
+      '@typescript-eslint/no-floating-promises': [
+        'error',
         {
-          ignoreVoid: false
+          ignoreVoid: false,
         },
       ],
       '@typescript-eslint/explicit-function-return-type': [
@@ -399,7 +422,7 @@ const config = [
           patterns: RESTRICTED_IMPORT_PATTERNS,
         },
       ],
-      'no-restricted-syntax': [1, ...BASE_SYNTAX_RESTRICTIONS],
+      'no-restricted-syntax': [1, ...BASE_SYNTAX_RESTRICTIONS, ...ZERO_LENGTH_RESTRICTIONS],
 
       // Prettier rules
       'prettier/prettier': [
@@ -532,6 +555,7 @@ export default [
         1, // Match the existing restricted-syntax warning level.
         ...BASE_SYNTAX_RESTRICTIONS,
         ...TYPOGRAPHY_RESTRICTIONS,
+        ...ZERO_LENGTH_RESTRICTIONS,
       ],
     },
   },
@@ -539,21 +563,21 @@ export default [
     // Keep dom-helper's existing DOM-access allowance without disabling typography checks.
     basePath: PACKAGES_ROOT,
     files: ['geoview-core/src/core/utils/dom-helper.ts'],
-    rules: { 'no-restricted-syntax': [1, ...TYPOGRAPHY_RESTRICTIONS] },
+    rules: { 'no-restricted-syntax': [1, ...TYPOGRAPHY_RESTRICTIONS, ...ZERO_LENGTH_RESTRICTIONS] },
   },
   {
     // PDF/canvas export artwork has fixed dimensions independent of the viewer theme.
     basePath: PACKAGES_ROOT,
     files: ['geoview-core/src/core/components/export/layout-styles.ts'],
     rules: {
-      'no-restricted-syntax': [1, ...NON_SPACING_SYNTAX_RESTRICTIONS],
+      'no-restricted-syntax': [1, ...NON_SPACING_SYNTAX_RESTRICTIONS, ...ZERO_LENGTH_RESTRICTIONS],
     },
   },
   {
     basePath: PACKAGES_ROOT,
     files: ['geoview-core/src/core/components/export/utilities.ts'],
     rules: {
-      'no-restricted-syntax': [1, ...NON_SPACING_SYNTAX_RESTRICTIONS, ...TYPOGRAPHY_RESTRICTIONS],
+      'no-restricted-syntax': [1, ...NON_SPACING_SYNTAX_RESTRICTIONS, ...TYPOGRAPHY_RESTRICTIONS, ...ZERO_LENGTH_RESTRICTIONS],
     },
   },
 ];
