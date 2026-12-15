@@ -121,7 +121,7 @@ if (drawer) {
 | `downloadDrawings()`, `uploadDrawings(file)`, `triggerUploadDialog()`                                                   | Save the drawings to `drawings.geojson`, load drawings from a GeoJSON `File`, or open the file picker.                                                         |
 | `setShortcutsEnabled(enabled)`, `isKeyboardShortcutsEnabled()`                                                          | Turn the single-key shortcuts on or off, or read their state.                                                                                                  |
 
-`mapViewer.controllers` is a legacy accessor and the controller is `undefined` when the drawer package is not loaded. See [DrawerController](../../docs/app/events/controllers.md#8-drawercontroller-conditional) in the Controllers API. The package has no package-specific events.
+`mapViewer.controllers` is a legacy accessor and the controller is `undefined` when the drawer package is not loaded. See [DrawerController](../../docs/programming/controller-architecture.md#drawercontroller) in the controller architecture guide. The package has no package-specific events.
 
 ## Notes
 
