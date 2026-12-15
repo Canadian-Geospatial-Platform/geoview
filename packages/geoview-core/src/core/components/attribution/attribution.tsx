@@ -125,7 +125,7 @@ export const Attribution = memo((): JSX.Element => {
           aria-label={t('mapctrl.attribution.tooltip')}
           open={open}
           anchorEl={anchorEl}
-          placement="top-end"
+          placement="top-start"
           strategy="fixed"
           container={shellContainer}
           handleKeyDown={handleEscapeKey}
