@@ -108,7 +108,7 @@ function PopperUI({ open, onClose, handleKeyDown, focusSelector, focusTrap = fal
    * Registers keyboard event handlers for the popper.
    */
   useEffect(() => {
-    logger.logTraceUseEffect('UI.POPPER - handleKeyDown/onClose');
+    logger.logTraceUseEffect('UI.POPPER - handleKeyDown/onClose', open, onClose, handleKeyDown);
     if (!open) return;
 
     /**
@@ -135,7 +135,7 @@ function PopperUI({ open, onClose, handleKeyDown, focusSelector, focusTrap = fal
    */
   useEffect(() => {
     // Log
-    logger.logTraceUseEffect('UI.POPPER - handle focus management', open, focusSelector);
+    logger.logTraceUseEffect('UI.POPPER - handle focus management', open, focusSelector, theme.transitions.duration.shortest);
 
     // Focus management when popper opens
     if (open && focusSelector) {

@@ -42,6 +42,7 @@ import { useMapPopover } from '@/core/components/common/hooks/use-map-popover';
 import { CONTAINER_TYPE, TIMEOUT } from '@/core/utils/constant';
 import { DomHelper } from '@/core/utils/dom-helper';
 import { logger } from '@/core/utils/logger';
+import { doTimeout } from '@/core/utils/utilities';
 import { getSxClasses } from './notifications-style';
 
 /** Details for a single notification entry. */
@@ -324,7 +325,7 @@ const Notifications = memo((): JSX.Element => {
   const focusTrapId = DomHelper.buildGVElementId(mapId, 'notification-focus-trap');
 
   // Animation timer
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const timerRef = useRef<ReturnType<typeof doTimeout> | undefined>(undefined);
 
   // #region Handlers
 
@@ -474,23 +475,26 @@ const Notifications = memo((): JSX.Element => {
 
     const curNotificationCount = notifications.reduce((sum, n) => sum + n.count, 0);
     if (curNotificationCount > notificationsCountRef.current) {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
+      timerRef.current?.cancel();
       setHasNewNotification(true);
 
-      timerRef.current = setTimeout(() => {
-        setHasNewNotification(false);
-        timerRef.current = undefined;
-      }, TIMEOUT.notification);
+      const notificationTimer = doTimeout(TIMEOUT.notification);
+      timerRef.current = notificationTimer;
+      notificationTimer.promise
+        .then((result): void => {
+          if (result !== 'timeout') return;
+          setHasNewNotification(false);
+          timerRef.current = undefined;
+        })
+        .catch((error: unknown): void => {
+          logger.logError('Notification shake timeout rejected unexpectedly:', error);
+        });
     }
 
     setNotificationsCount(curNotificationCount);
 
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
+      timerRef.current?.cancel();
     };
   }, [notifications]);
 

@@ -11,6 +11,7 @@ import { UseHtmlToReact } from '@/core/components/common/hooks/use-html-to-react
 import { IconButton } from '@/ui/icon-button/icon-button';
 import { CloseIcon } from '@/ui/icons';
 import { getSxClasses } from '@/ui/modal/modal-style';
+import type { SxStyles } from '@/ui/style/types';
 import { logger } from '@/core/utils/logger';
 
 /**
@@ -201,7 +202,7 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
   // Hooks
   const { t } = useTranslation();
   const theme = useTheme();
-  const sxClasses = useMemo(() => getSxClasses(theme, width, height), [theme, width, height]);
+  const memoSxClasses = useMemo((): SxStyles => getSxClasses(theme, width, height), [theme, width, height]);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -219,9 +220,9 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
   }, [open]);
 
   /**
-   * to return the updated / newly-created modal
+   * Creates the updated or newly created modal.
    *
-   * @param modal the object with modal properties
+   * @param modal - The object with modal properties
    * @returns JSX for the newly created / updated modal
    */
   const createdModal = (modal: TypeModalProps): JSX.Element => {
@@ -232,7 +233,7 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
         container={container}
         sx={
           [
-            sxClasses.dialog,
+            memoSxClasses.dialog,
             {
               '& .MuiDialog-paper': {
                 width: modal.width,
@@ -247,11 +248,11 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
         aria-describedby={ariaDescribedBy}
         fullScreen={fullScreen}
       >
-        <Box sx={sxClasses.modalTitleContainer}>
-          {modal.header?.title ? <DialogTitle sx={sxClasses.modalTitleLabel}>{modal.header?.title}</DialogTitle> : null}
-          <Box sx={sxClasses.modalTitleActions}>
+        <Box sx={memoSxClasses.modalTitleContainer}>
+          {modal.header?.title ? <DialogTitle sx={memoSxClasses.modalTitleLabel}>{modal.header?.title}</DialogTitle> : null}
+          <Box sx={memoSxClasses.modalTitleActions}>
             {modal.header?.actions !== undefined && modal.header?.actions.length >= 1 ? (
-              <Box sx={sxClasses.headerActionsContainer}>
+              <Box sx={memoSxClasses.headerActionsContainer}>
                 {modal.header?.actions.map((action) => {
                   if (typeof action.content === 'string') {
                     return (
@@ -277,7 +278,12 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
           </Box>
         </Box>
         <DialogContent>
-          <Box component="div" id={contentTextId} className={`${sxClasses.content} ${contentTextClassName ?? ''}`} style={contentTextStyle}>
+          <Box
+            component="div"
+            id={contentTextId}
+            className={`${memoSxClasses.content} ${contentTextClassName ?? ''}`}
+            style={contentTextStyle}
+          >
             {typeof modal.content === 'string' ? <UseHtmlToReact htmlContent={modal.content} /> : modal.content}
           </Box>
         </DialogContent>
@@ -307,7 +313,7 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
         open={open}
         onClose={onClose}
         maxWidth="xl"
-        sx={sxClasses.dialog}
+        sx={memoSxClasses.dialog}
         className={className ?? ''}
         style={{ ...style, position: 'fixed' }}
         aria-labelledby={ariaLabeledBy}
@@ -315,13 +321,13 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
         fullScreen={fullScreen}
         container={container}
       >
-        <Box sx={sxClasses.modalTitleContainer}>
+        <Box sx={memoSxClasses.modalTitleContainer}>
           {title && (
-            <DialogTitle id={titleId} sx={sxClasses.modalTitleLabel}>
+            <DialogTitle id={titleId} sx={memoSxClasses.modalTitleLabel}>
               {title}
             </DialogTitle>
           )}
-          <Box sx={sxClasses.modalTitleActions}>
+          <Box sx={memoSxClasses.modalTitleActions}>
             {onClose && (
               <IconButton
                 id={`${modalId}-close-button`}
@@ -337,7 +343,7 @@ function ModalUI(props: DialogPropsExtend): JSX.Element {
           </Box>
         </Box>
         <DialogContent className={contentClassName} style={contentStyle}>
-          <Box component="div" id={contentTextId} className={contentTextClassName} sx={sxClasses.content} style={contentTextStyle}>
+          <Box component="div" id={contentTextId} className={contentTextClassName} sx={memoSxClasses.content} style={contentTextStyle}>
             {contentModal}
           </Box>
         </DialogContent>
