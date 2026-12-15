@@ -96,7 +96,7 @@ For each key dependency, document:
 
 Produce a structured report:
 
-```
+```markdown
 ## Dependency Audit Report — [Date]
 
 ### Summary
@@ -193,7 +193,7 @@ Use this decision matrix:
 
 If proceeding, create a concrete plan:
 
-```
+```markdown
 ## Migration Plan: [package] v[current] → v[target]
 
 ### Recommendation: ✅ / ⚠️ / ❌
@@ -315,8 +315,8 @@ When a transitive dependency has a vulnerability but the parent hasn't updated y
 ```javascript
 function readPackage(pkg) {
   // Force serialize-javascript to patched version
-  if (pkg.dependencies && pkg.dependencies["serialize-javascript"]) {
-    pkg.dependencies["serialize-javascript"] = ">=6.0.3";
+  if (pkg.dependencies && pkg.dependencies['serialize-javascript']) {
+    pkg.dependencies['serialize-javascript'] = '>=6.0.3';
   }
   return pkg;
 }

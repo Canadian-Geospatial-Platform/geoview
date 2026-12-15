@@ -51,19 +51,19 @@ Use **Node.js 24 LTS, version 24.22.1 or a newer patched 24.x release**, with it
 
 ### First clone this repo
 
-```
+```bash
 $ git clone https://github.com/Canadian-Geospatial-Platform/geoview.git
 ```
 
 ### Go to the directory of the cloned repo
 
-```
+```bash
 $ cd geoview
 ```
 
 ### Install rush globally (optional)
 
-```
+```bash
 $ npm install -g @microsoft/rush
 ```
 
@@ -75,7 +75,7 @@ Without a global installation, replace `rush` in the commands below with `node c
 
 It's always recommended to run the below command if you pull any changes.
 
-```
+```bash
 $ rush install
 ```
 
@@ -99,7 +99,7 @@ Changing the Node, Rush, or pnpm pins is a maintainer task; see
 
 If you need to re-download the modules you can run
 
-```
+```bash
 $ rush purge
 $ rush install
 ```
@@ -109,7 +109,7 @@ the newest version allowed by `package.json`.
 
 ### Build the project:
 
-```
+```bash
 $ rush build
 ```
 
@@ -119,13 +119,13 @@ either check fails. Fix issues from `packages/` with `npm run format` and
 
 Output build files will be placed under
 
-```
+```text
 packages/geoview-core/dist
 ```
 
 ### Run/Serve the project
 
-```
+```bash
 $ rush serve
 ```
 
@@ -135,19 +135,19 @@ GeoView will be serve from http://localhost:8080/
 
 ### Build the project:
 
-```
+```bash
 $ rush build
 ```
 
 ### Push the dist folder to your gh-pages
 
-```
+```bash
 $ rush host
 ```
 
 The project will now serve inside your GitHub gh-pages at
 
-```
+```text
 https://[GITHUB-USERNAME].github.io/geoview/index.html
 ```
 
@@ -161,7 +161,7 @@ We'll go through the simplest way to use the Canadian Geospatial Platform Viewer
 
 For the moment, the developement bundle of the viewer is hosted under:
 
-```
+```text
 https://canadian-geospatial-platform.github.io/geoview/public/cgpv-main.js
 ```
 

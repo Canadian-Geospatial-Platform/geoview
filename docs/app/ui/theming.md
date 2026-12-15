@@ -127,7 +127,7 @@ and a Helvetica font stack. The default theme remains `geo.ca`.
 Themes define GeoView colors, which are used to generate the semantic MUI palette. Below is an
 example of the dark theme colors.
 
-```
+```ts
 export  const  darkThemeColors:  IGeoViewColors  = {
 	...defaultGeoViewColors,
 	bgColor:  new  GeoViewColorClass('#3C3E42', true),

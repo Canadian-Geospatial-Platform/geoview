@@ -16,7 +16,7 @@ GeoView uses a **two-tier layer system** to separate configuration/metadata proc
 
 ### Layer Creation Pipeline
 
-```
+```text
 Config JSON (TypeGeoviewLayerConfig)
         ↓
 LayerCreatorController.createLayerConfigFromType()
@@ -110,7 +110,7 @@ Details filters `geoviewID` and blank aliases. A source-only guard is not suffic
 
 ### GeoView Layer Hierarchy (Config & Metadata Tier)
 
-```
+```text
 AbstractGeoViewLayer (geoview-layers/)
 +-- AbstractGeoViewRaster (geoview-layers/raster/)
 |   +-- EsriDynamic, EsriImage, ImageStatic, WMS, GeoTIFF, VectorTiles, WMTS, XYZTiles
@@ -120,7 +120,7 @@ AbstractGeoViewLayer (geoview-layers/)
 
 ### GV Layer Hierarchy (Runtime Tier)
 
-```
+```text
 AbstractBaseGVLayer
 +-- AbstractGVLayer
 |   +-- AbstractGVRaster (raster/)

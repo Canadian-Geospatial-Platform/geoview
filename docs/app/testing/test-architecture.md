@@ -4,7 +4,7 @@ This document explains the design of the GeoView Test Suite framework.
 
 ## Class Hierarchy
 
-```
+```text
 packages/geoview-test-suite/src/
 ├── index.tsx                            # Plugin entry — registers suites from config
 └── tests/
@@ -45,7 +45,7 @@ packages/geoview-test-suite/src/
 
 Each test follows this lifecycle:
 
-```
+```text
 ┌─────────┐
 │   new   │  Test instance created
 └────┬────┘
@@ -77,7 +77,7 @@ The base suite's `launchTestSuite()` rejects launches while the suite is running
 `onInitializeLaunchTestSuite()`. This hook initializes context before `onCanExecuteTestSuite()` checks
 eligibility. GeoView suites use it to bind the current map and controllers to the suite and its testers.
 
-```
+```text
 1. Plugin reads config: "suites": ["suite-layer", "suite-config"]
 2. Plugin creates suite instances via if/else-if chain in onAdd()
 3. Each suite creates its testers in the constructor
@@ -96,7 +96,7 @@ eligibility. GeoView suites use it to bind the current map and controllers to th
 
 Events bubble up through the hierarchy:
 
-```
+```text
 Test instance
   └─ emits TestChanged
        └─ AbstractTester listens, re-emits as:
@@ -294,7 +294,7 @@ class LayerTester extends GVAbstractTester {
     mapViewer: MapViewer,
     config: TypeGeoviewLayerConfig,
   ): Promise<GeoViewLayerAddedResult> {
-    test.addStep("Adding layer to the map...");
+    test.addStep('Adding layer to the map...');
 
     // Wait for layer added event
     const addedPromise = new Promise<GeoViewLayerAddedResult>((resolve) => {
@@ -345,12 +345,12 @@ class TestSuitePlugin {
 
     // Map suite names to classes
     this.#suites = {
-      "suite-config": GVTestSuiteConfig,
-      "suite-map": GVTestSuiteMapVaria,
-      "suite-a11y-ux": GVTestSuiteA11yUx,
-      "suite-layer": GVTestSuiteLayer,
-      "suite-geochart": GVTestSuiteGeochart,
-      "suite-time-slider": GVTestSuiteTimeSlider,
+      'suite-config': GVTestSuiteConfig,
+      'suite-map': GVTestSuiteMapVaria,
+      'suite-a11y-ux': GVTestSuiteA11yUx,
+      'suite-layer': GVTestSuiteLayer,
+      'suite-geochart': GVTestSuiteGeochart,
+      'suite-time-slider': GVTestSuiteTimeSlider,
     };
 
     // Instantiate configured suites
@@ -431,7 +431,7 @@ class Test {
 
   static assertArrayNotEmpty<T>(array: T[]): void {
     if (array.length === 0) {
-      throw new TestError("Array is empty");
+      throw new TestError('Array is empty');
     }
   }
 }
@@ -511,11 +511,11 @@ protected override onLaunchTestSuite() {
 
 ```typescript
 // Access from browser console
-const plugin = cgpv.api.maps["mapId"].corePackages["test-suite"];
-const suite = plugin.getTestSuite("suite-config");
+const plugin = cgpv.api.maps['mapId'].corePackages['test-suite'];
+const suite = plugin.getTestSuite('suite-config');
 
-console.log("Total:", suite.getTotalTests());
-console.log("Failed:", suite.getFailedTests());
+console.log('Total:', suite.getTotalTests());
+console.log('Failed:', suite.getFailedTests());
 ```
 
 ## Design Patterns Used

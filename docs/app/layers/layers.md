@@ -38,7 +38,7 @@ GeoView uses a **two-tier** layer architecture. Both tiers are created for every
 **How to access each tier:**
 
 ```typescript
-const layerPath = "myLayer/sublayer1";
+const layerPath = 'myLayer/sublayer1';
 
 // Runtime tier — GV layer (OpenLayers wrapper)
 const gvLayer = mapViewer.layer.getGeoviewLayer(layerPath);
@@ -125,7 +125,7 @@ Vector layers display geometry-based data rendered on the client.
 
 GeoView layers support hierarchical structures:
 
-```
+```text
 GeoView Layer (geoviewLayerId: "myLayer")
 +-- Layer Entry (layerPath: "myLayer/sublayer1")
     +-- Layer Entry (layerPath: "myLayer/sublayer1/feature1")
@@ -146,29 +146,29 @@ The layer path uniquely identifies each node in the hierarchy and is used for:
 ### Method 1: Add with Configuration
 
 ```typescript
-const mapViewer = cgpv.api.getMapViewer("mapId");
+const mapViewer = cgpv.api.getMapViewer('mapId');
 
 const result = mapViewer.layer.addGeoviewLayer({
-  geoviewLayerId: "myWmsLayer",
-  geoviewLayerName: "My WMS Layer",
-  geoviewLayerType: "ogcWms",
-  metadataAccessPath: "https://example.com/wms",
+  geoviewLayerId: 'myWmsLayer',
+  geoviewLayerName: 'My WMS Layer',
+  geoviewLayerType: 'ogcWms',
+  metadataAccessPath: 'https://example.com/wms',
   listOfLayerEntryConfig: [
     {
-      layerId: "layer1",
-      layerName: "Layer 1",
+      layerId: 'layer1',
+      layerName: 'Layer 1',
     },
   ],
 });
 
-console.log("Layer added:", result.layer.getLayerPath());
+console.log('Layer added:', result.layer.getLayerPath());
 ```
 
 ### Method 2: Add from GeoCore UUID
 
 ```typescript
 // Load layer from GeoCore catalog
-await mapViewer.layer.addGeoviewLayerByGeoCoreUUID("uuid-from-geocore");
+await mapViewer.layer.addGeoviewLayerByGeoCoreUUID('uuid-from-geocore');
 ```
 
 ## Layer Configuration
@@ -232,7 +232,7 @@ const layerIds = mapViewer.layer.getGeoviewLayerIds();
 const layerPaths = mapViewer.layer.getGeoviewLayerPaths();
 
 // Get GV layer by path (runtime layer wrapping OpenLayers)
-const layerPath = "myLayer/sublayer1";
+const layerPath = 'myLayer/sublayer1';
 const gvLayer = mapViewer.layer.getGeoviewLayer(layerPath);
 
 // Get layer entry configuration
@@ -310,29 +310,29 @@ Listen to layer lifecycle events:
 cgpv.onMapInit((mapViewer) => {
   // Layer configuration added
   mapViewer.layer.onLayerConfigAdded((sender, payload) => {
-    console.log("Layer config added:", payload.layer.geoviewLayerId);
+    console.log('Layer config added:', payload.layer.geoviewLayerId);
   });
 
   // Layer created (ready to use)
   mapViewer.layer.onLayerCreated((sender, payload) => {
     const layer = payload.layer;
-    console.log("Layer created:", layer.getLayerPath());
+    console.log('Layer created:', layer.getLayerPath());
   });
 
   // Layer first loaded
   mapViewer.layer.onLayerFirstLoaded((sender, payload) => {
-    console.log("Layer loaded:", payload.layer.getLayerPath());
+    console.log('Layer loaded:', payload.layer.getLayerPath());
   });
 
   // Layer status changed
   mapViewer.layer.onLayerStatusChanged((sender, payload) => {
-    console.log("Layer status:", payload.status);
+    console.log('Layer status:', payload.status);
   });
 
   // Layer visibility toggled
   mapViewer.layer.onLayerVisibilityToggled((sender, payload) => {
     console.log(
-      "Layer visibility changed:",
+      'Layer visibility changed:',
       payload.layer.getLayerPath(),
       payload.visible,
     );
@@ -396,7 +396,7 @@ const result =
   );
 
 result.results.forEach((feature) => {
-  console.log("Feature properties:", feature.fieldInfo);
+  console.log('Feature properties:', feature.fieldInfo);
 });
 ```
 
@@ -460,13 +460,13 @@ The Layer Info panel displays normalized temporal metadata when available, inclu
 1. **Use unique layer IDs**
 
    ```typescript
-   geoviewLayerId: "unique-layer-id-123";
+   geoviewLayerId: 'unique-layer-id-123';
    ```
 
 2. **Provide localized names**
 
    ```typescript
-   geoviewLayerName: "English Name";
+   geoviewLayerName: 'English Name';
    ```
 
 3. **Set initial visibility and opacity**
@@ -479,14 +479,14 @@ The Layer Info panel displays normalized temporal metadata when available, inclu
 
    ```typescript
    mapViewer.layer.onLayerError((sender, payload) => {
-     console.error("Failed to load layer:", payload.error);
+     console.error('Failed to load layer:', payload.error);
    });
    ```
 
 5. **Use layer paths for operations**
    ```typescript
    const layerController = mapViewer.controllers.layerController;
-   layerController.setOrToggleLayerVisibility("myLayer/sublayer1", true);
+   layerController.setOrToggleLayerVisibility('myLayer/sublayer1', true);
    ```
 
 ### ❌ DON'T
@@ -516,7 +516,7 @@ The Layer Info panel displays normalized temporal metadata when available, inclu
    try {
      mapViewer.layer.addGeoviewLayer(config);
    } catch (error) {
-     console.error("Failed to add layer:", error);
+     console.error('Failed to add layer:', error);
    }
    ```
 
@@ -800,9 +800,9 @@ async function loadLayersByCategory(category: string) {
 ```typescript
 // Keep two layers in sync
 mapViewer.layer.onLayerVisibilityToggled((sender, payload) => {
-  if (payload.layer.getLayerPath() === "layer1") {
+  if (payload.layer.getLayerPath() === 'layer1') {
     const layerController = mapViewer.controllers.layerController;
-    layerController.setOrToggleLayerVisibility("layer2", payload.visible);
+    layerController.setOrToggleLayerVisibility('layer2', payload.visible);
   }
 });
 ```

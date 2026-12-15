@@ -10,7 +10,7 @@ Geoview is implemented in a monorepo using rush. In a project using Rush (a mono
 
 1. Package Declaration:
 
-```
+```json
 {
   "packageName": "geoview-aoi-panel",
   "projectFolder": "packages/geoview-aoi-panel"
@@ -43,7 +43,7 @@ In the new package directory, create a package.json file with the necessary info
 
 Add the new package in the projects section of rush.json as you did:
 
-```
+```json
 {
   "packageName": "geoview-aoi-panel",
   "projectFolder": "packages/geoview-aoi-panel"
@@ -62,7 +62,7 @@ When working with a monorepo using Webpack, adding a new package requires updati
 
 1. Package Configuration:
 
-```
+```js
 'geoview-aoi-panel': {
   import: '../geoview-aoi-panel/src/index.tsx',
   dependOn: 'cgpv-main',
@@ -101,7 +101,7 @@ This configuration tells Webpack how to handle the new package geoview-aoi-panel
 
 - Add a new entry for the package in the Webpack configuration to define how Webpack should handle the package. This includes specifying the entry point, dependencies, and output filename pattern:
 
-```
+```js
 'geoview-aoi-panel': {
   import: '../geoview-aoi-panel/src/index.tsx',
   dependOn: 'cgpv-main',
@@ -291,7 +291,7 @@ The map configuration schema and the TypeScript types list the valid ids for eac
 
 If you need a new Icon that does not exist in packages/geoview-core/src/ui/icons/index.ts, you can explore [predefined material UI icons](https://mui.com/material-ui/material-icons/) and chose one from those available. You must add a line in packages/geoview-core/src/ui/icons/index.ts as follow:
 
-```
+```ts
 CropOriginal as AoiIcon,
 ```
 

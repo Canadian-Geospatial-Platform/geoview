@@ -46,7 +46,7 @@ GeoView uses JSON Schema validation to ensure configuration objects are valid be
 
 When a validation error occurs, you'll see a message in the console with the following information:
 
-```
+```text
 SCHEMA VALIDATION
 SchemaPath: https://cgpv/schema#/definitions/TypeMapFeaturesInstance
 Schema error: {
@@ -367,7 +367,7 @@ basemapOptions: {
 Color to use for feature highlighting.
 
 ```typescript
-highlightColor?: "aqua" | "black" | "white" | "red" | "green";
+highlightColor?: 'aqua' | 'black' | 'white' | 'red' | 'green';
 ```
 
 **Valid Values:**
@@ -494,7 +494,7 @@ extraOptions?: object;
 Core UI components to initialize on viewer load.
 
 ```typescript
-components?: Array<"overview-map" | "north-arrow">;
+components?: Array<'overview-map' | 'north-arrow'>;
 ```
 
 **Available Components:**
@@ -549,7 +549,7 @@ overviewMap?: {
 Controls available on the navigation bar.
 
 ```typescript
-navBar?: Array<"zoom" | "rotation" | "fullscreen" | "home" | "location" | "basemap-select" | "measurement" | "projection" | "drawer">;
+navBar?: Array<'zoom' | 'rotation' | 'fullscreen' | 'home' | 'location' | 'basemap-select' | 'measurement' | 'projection' | 'drawer'>;
 ```
 
 **Valid Values:**
@@ -591,7 +591,7 @@ appBar?: {
   selectedDataTableLayerPath?: string;
 };
 
-TypeValidAppBarCoreProps = "about-panel" | "geolocator" | "export" | "aoi-panel" | "custom-legend" | "guide" | "legend" | "details" | "data-table" | "layers" | "stac-browser" | "filter-panel";
+TypeValidAppBarCoreProps = 'about-panel' | 'geolocator' | 'export' | 'aoi-panel' | 'custom-legend' | 'guide' | 'legend' | 'details' | 'data-table' | 'layers' | 'stac-browser' | 'filter-panel';
 ```
 
 **Properties:**
@@ -656,7 +656,7 @@ footerBar?: {
   selectedGeochartLayerPath?: string;
 };
 
-TypeValidFooterBarTabsCoreProps = "legend" | "layers" | "details" | "data-table" | "time-slider" | "geochart" | "guide";
+TypeValidFooterBarTabsCoreProps = 'legend' | 'layers' | 'details' | 'data-table' | 'time-slider' | 'geochart' | 'guide';
 
 TypeFooterBarTabsCustomProps = {
   id: string;
@@ -715,7 +715,7 @@ TypeFooterBarTabsCustomProps = {
 List of core packages to load.
 
 ```typescript
-corePackages?: Array<"swiper" | "test-suite">;
+corePackages?: Array<'swiper' | 'test-suite'>;
 ```
 
 **Available Packages:**
@@ -828,7 +828,7 @@ serviceUrls?: {
 Visual theme for the map interface.
 
 ```typescript
-theme?: "dark" | "light" | "geo.ca" | "canada.ca";
+theme?: 'dark' | 'light' | 'geo.ca' | 'canada.ca';
 ```
 
 **Valid Values:**

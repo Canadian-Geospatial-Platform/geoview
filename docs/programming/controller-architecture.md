@@ -28,7 +28,7 @@ The subscription arrow describes wiring performed by the controller, not a call 
 
 ### Three-Layer System
 
-```
+```text
 ┌─────────────────────────────────┐
 │         UI Components           │  React — reads store via hooks, calls controllers for actions
 ├─────────────────────────────────┤
@@ -270,7 +270,7 @@ export function useControllers(): ControllerRegistry {
   const ctx = useContext(ControllerContext);
   if (!ctx)
     throw new Error(
-      "useControllers must be used inside ControllerContext.Provider",
+      'useControllers must be used inside ControllerContext.Provider',
     );
   return ctx;
 }
@@ -278,7 +278,7 @@ export function useControllers(): ControllerRegistry {
 
 ```typescript
 // In use-controllers.ts — individual hooks for each controller
-import { useControllers } from "@/core/controllers/base/controller-manager";
+import { useControllers } from '@/core/controllers/base/controller-manager';
 
 export function useMapController(): MapController {
   return useControllers().mapController;
@@ -293,12 +293,12 @@ export function useLayerController(): LayerController {
 import {
   useLayerController,
   useUIController,
-} from "@/core/controllers/use-controllers";
+} from '@/core/controllers/use-controllers';
 
 // In a React component — prefer individual hooks
 const layerController = useLayerController();
 const uiController = useUIController();
-uiController.setActiveFooterBarTab("layers");
+uiController.setActiveFooterBarTab('layers');
 ```
 
 ## Creating Custom Controllers
@@ -308,12 +308,12 @@ uiController.setActiveFooterBarTab("layers");
 For controllers that react to domain events and propagate changes to the store.
 
 ```typescript
-import { AbstractMapViewerController } from "@/core/controllers/base/abstract-map-viewer-controller";
-import type { MapViewer } from "@/geo/map/map-viewer";
+import { AbstractMapViewerController } from '@/core/controllers/base/abstract-map-viewer-controller';
+import type { MapViewer } from '@/geo/map/map-viewer';
 import type {
   CustomDomain,
   DomainValueChangedDelegate,
-} from "@/domain/custom-domain";
+} from '@/domain/custom-domain';
 
 export class CustomController extends AbstractMapViewerController {
   /** The custom domain instance associated with this controller */
@@ -442,7 +442,7 @@ export class TimeSliderController extends AbstractMapViewerController {
     );
     if (values) {
       addStoreTimeSliderLayer(this.getMapId(), layer.getLayerPath(), values);
-      this.getControllersRegistry().uiController.showTabButton("time-slider");
+      this.getControllersRegistry().uiController.showTabButton('time-slider');
     }
   }
 
@@ -565,7 +565,7 @@ export const addStoreCustomItem = (mapId: string, item: CustomItem): void => {
 
 ### Data Flow Summary
 
-```
+```text
 Controller performs an action on the domain
   ↓
 Domain fires event (e.g., layer registered)
@@ -581,7 +581,7 @@ React hook (e.g., useStoreLayerSelectedLayerPath()) re-renders component
 
 For UI-initiated actions:
 
-```
+```text
 User clicks button in React component
   ↓
 Component calls controller method (e.g., uiController.setActiveFooterBarTab('layers'))
@@ -654,7 +654,7 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
 4. **Access sibling controllers through the registry**
 
    ```typescript
-   this.getControllersRegistry().uiController.showTabButton("time-slider"); // ✅
+   this.getControllersRegistry().uiController.showTabButton('time-slider'); // ✅
    ```
 
 5. **Unsubscribe in reverse order of subscription**
@@ -741,12 +741,12 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
 
    ```typescript
    // ❌ Bad: component directly calls store setter
-   import { setStoreMapZoom } from "@/core/stores/...";
+   import { setStoreMapZoom } from '@/core/stores/...';
    setStoreMapZoom(mapId, 10);
 
    // ✅ Good: component uses controller
    const { uiController } = useControllers();
-   uiController.setActiveFooterBarTab("time-slider");
+   uiController.setActiveFooterBarTab('time-slider');
    ```
 
 4. **Don't create circular dependencies between controllers**
@@ -951,7 +951,7 @@ one failed layer does not need to prevent other layers from registering.
 
 **Event flow example:**
 
-```
+```text
 GVLayer emits onLayerVisibleChanged
   ↓
 LayerDomain.#handleLayerVisibleChanged receives it
@@ -967,7 +967,7 @@ React component re-renders via useStoreLayerVisible() hook
 
 ## File Structure
 
-```
+```text
 packages/geoview-core/src/
 ├── core/
 │   ├── controllers/

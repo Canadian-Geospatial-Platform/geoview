@@ -18,7 +18,7 @@ A **Layer Set** is a dynamic collection of data organized by layer path. Think o
 Layer Sets are accessible through the Layer API on `mapViewer.layer`:
 
 ```typescript
-const mapViewer = cgpv.api.getMapViewer("mapId");
+const mapViewer = cgpv.api.getMapViewer('mapId');
 
 // Access the four built-in layer sets
 const legendsLayerSet = mapViewer.layer.legendsLayerSet;
@@ -102,16 +102,16 @@ Where `TypeLegend` is:
 const legendsLayerSet = mapViewer.layer.legendsLayerSet;
 
 // Access legend data for a specific layer
-const layerPath = "myLayer/0";
+const layerPath = 'myLayer/0';
 if (layerPath in legendsLayerSet.resultSet) {
   const entry = legendsLayerSet.resultSet[layerPath];
 
-  console.log("Layer status:", entry.layerStatus);
-  console.log("Legend query status:", entry.legendQueryStatus);
+  console.log('Layer status:', entry.layerStatus);
+  console.log('Legend query status:', entry.legendQueryStatus);
 
-  if (entry.legendQueryStatus === "queried" && entry.data) {
-    console.log("Legend type:", entry.data.type);
-    console.log("Legend content:", entry.data.legend);
+  if (entry.legendQueryStatus === 'queried' && entry.data) {
+    console.log('Legend type:', entry.data.type);
+    console.log('Legend content:', entry.data.legend);
   }
 }
 ```
@@ -122,7 +122,7 @@ if (layerPath in legendsLayerSet.resultSet) {
 legendsLayerSet.onLayerSetUpdated((sender, payload) => {
   const entry = payload.resultSet[payload.layerPath];
 
-  if (entry.legendQueryStatus === "queried" && entry.data) {
+  if (entry.legendQueryStatus === 'queried' && entry.data) {
     // Legend is ready — update the UI
     updateLegendUI(entry.data);
   }
@@ -165,12 +165,12 @@ mapViewer.onMapSingleClick((sender, payload) => {
   featureInfoLayerSet.queryLayers(payload.lonlat).then((resultSet) => {
     // Iterate through results
     Object.entries(resultSet).forEach(([layerPath, entry]) => {
-      if (entry.queryStatus === "processed" && entry.features?.length) {
+      if (entry.queryStatus === 'processed' && entry.features?.length) {
         console.log(`Found ${entry.features.length} features at ${layerPath}`);
 
         // Access feature field info
         entry.features.forEach((feature) => {
-          console.log("Field info:", feature.fieldInfo);
+          console.log('Field info:', feature.fieldInfo);
         });
       }
     });
@@ -189,8 +189,8 @@ type QueryEndedEvent = {
 };
 
 featureInfoLayerSet.onQueryEnded((sender, payload) => {
-  console.log("All queries finished at:", payload.coordinate);
-  console.log("Results:", payload.resultSet);
+  console.log('All queries finished at:', payload.coordinate);
+  console.log('Results:', payload.resultSet);
 });
 ```
 
@@ -243,12 +243,12 @@ Manages all features for a **single layer at a time** (used by the data table). 
 const allFeatureInfoLayerSet = mapViewer.layer.allFeatureInfoLayerSet;
 
 // Query all features for a specific layer
-const layerPath = "myLayer/0";
+const layerPath = 'myLayer/0';
 const result = await allFeatureInfoLayerSet.queryLayer(layerPath);
 
 console.log(`Found ${result.results.length} features`);
 result.results.forEach((feature) => {
-  console.log("Fields:", feature.fieldInfo);
+  console.log('Fields:', feature.fieldInfo);
 });
 ```
 
@@ -257,7 +257,7 @@ result.results.forEach((feature) => {
 ```typescript
 // After the query, the resultSet is also updated
 const entry = allFeatureInfoLayerSet.resultSet[layerPath];
-if (entry.queryStatus === "processed" && entry.features) {
+if (entry.queryStatus === 'processed' && entry.features) {
   console.log(`${entry.features.length} features loaded`);
 }
 ```
@@ -321,10 +321,10 @@ const hoverLayerSet = mapViewer.layer.hoverFeatureInfoLayerSet;
 hoverLayerSet.onLayerSetUpdated((sender, payload) => {
   const entry = payload.resultSet[payload.layerPath];
 
-  if (entry.queryStatus === "processed" && entry.feature) {
-    console.log("Hovering over:", entry.feature.nameField);
-    console.log("Field info:", entry.feature.fieldInfo);
-    console.log("Icon:", entry.feature.featureIcon);
+  if (entry.queryStatus === 'processed' && entry.feature) {
+    console.log('Hovering over:', entry.feature.nameField);
+    console.log('Field info:', entry.feature.fieldInfo);
+    console.log('Icon:', entry.feature.featureIcon);
   }
 });
 ```
@@ -342,14 +342,14 @@ Always check `queryStatus` before accessing features:
 ```typescript
 const entry = featureInfoLayerSet.resultSet[layerPath];
 
-if (entry.queryStatus === "processed") {
+if (entry.queryStatus === 'processed') {
   // Features are available
   const features = entry.features || [];
   processFeatures(features);
 }
 
-if (entry.queryStatus === "error") {
-  console.error("Query failed for:", layerPath);
+if (entry.queryStatus === 'error') {
+  console.error('Query failed for:', layerPath);
 }
 ```
 
@@ -366,7 +366,7 @@ if (layerPath in legendsLayerSet.resultSet) {
 
 // Iterate all layers
 Object.entries(legendsLayerSet.resultSet).forEach(([layerPath, entry]) => {
-  if (entry.legendQueryStatus === "queried" && entry.data) {
+  if (entry.legendQueryStatus === 'queried' && entry.data) {
     console.log(`${layerPath}: legend loaded`);
   }
 });
@@ -378,14 +378,14 @@ Object.entries(legendsLayerSet.resultSet).forEach(([layerPath, entry]) => {
 // Get only layers with successfully loaded features
 const processedLayers = Object.entries(featureInfoLayerSet.resultSet)
   .filter(
-    ([_, entry]) => entry.queryStatus === "processed" && entry.features?.length,
+    ([_, entry]) => entry.queryStatus === 'processed' && entry.features?.length,
   )
   .map(([layerPath, entry]) => ({
     path: layerPath,
     featureCount: entry.features!.length,
   }));
 
-console.log("Layers with features:", processedLayers);
+console.log('Layers with features:', processedLayers);
 ```
 
 ### Pattern 4: Using the LayerSetController for Queries
@@ -420,11 +420,11 @@ You can check which layers are registered in a layer set:
 ```typescript
 // Get all registered layer paths
 const registeredPaths = legendsLayerSet.getRegisteredLayerPaths();
-console.log("Registered layers:", registeredPaths);
+console.log('Registered layers:', registeredPaths);
 
 // Check if a specific layer is registered
 if (registeredPaths.includes(layerPath)) {
-  console.log("Layer is tracked by the legend layer set");
+  console.log('Layer is tracked by the legend layer set');
 }
 ```
 
@@ -454,7 +454,7 @@ if (layerPath in featureInfoLayerSet.resultSet) {
 ```typescript
 const entry = featureInfoLayerSet.resultSet[layerPath];
 
-if (entry.queryStatus === "error") {
+if (entry.queryStatus === 'error') {
   console.error(`Query error for layer: ${layerPath}`);
 }
 ```

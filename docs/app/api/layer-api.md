@@ -9,7 +9,7 @@ The `LayerApi` class provides methods for managing map layers in GeoView — add
 ## Accessing the Layer API
 
 ```typescript
-const mapViewer = cgpv.api.getMapViewer("mapId");
+const mapViewer = cgpv.api.getMapViewer('mapId');
 const layerApi = mapViewer.layer;
 ```
 
@@ -23,11 +23,11 @@ For the supported layer types and their behavior, see the [Layers guide](app/lay
 
 ```typescript
 const result = mapViewer.layer.addGeoviewLayer({
-  geoviewLayerId: "myLayer",
-  geoviewLayerName: "My WMS Layer",
-  geoviewLayerType: "ogcWms",
-  metadataAccessPath: "https://example.com/wms",
-  listOfLayerEntryConfig: [{ layerId: "layer1", layerName: "Layer 1" }],
+  geoviewLayerId: 'myLayer',
+  geoviewLayerName: 'My WMS Layer',
+  geoviewLayerType: 'ogcWms',
+  metadataAccessPath: 'https://example.com/wms',
+  listOfLayerEntryConfig: [{ layerId: 'layer1', layerName: 'Layer 1' }],
 });
 ```
 
@@ -35,7 +35,7 @@ const result = mapViewer.layer.addGeoviewLayer({
 
 ```typescript
 await mapViewer.layer.addGeoviewLayerByGeoCoreUUID(
-  "12345678-1234-1234-1234-123456789012",
+  '12345678-1234-1234-1234-123456789012',
 );
 ```
 
@@ -45,7 +45,7 @@ override rules](app/config/configuration-reference.md#listoflayerentryconfig-opt
 ### Removing Layers
 
 ```typescript
-mapViewer.layer.removeLayerUsingPath("myLayer");
+mapViewer.layer.removeLayerUsingPath('myLayer');
 mapViewer.layer.removeAllGeoviewLayers();
 ```
 
@@ -53,18 +53,18 @@ mapViewer.layer.removeAllGeoviewLayers();
 
 ```typescript
 // Safe retrieval (returns undefined if not found)
-const layer = mapViewer.layer.getGeoviewLayerIfExists("myLayer");
+const layer = mapViewer.layer.getGeoviewLayerIfExists('myLayer');
 
 // Throws if not found
-const layer = mapViewer.layer.getGeoviewLayer("myLayer");
+const layer = mapViewer.layer.getGeoviewLayer('myLayer');
 
 // First layer under a root id (e.g. a GeoCore UUID whose `uuid/<layerId>` path is resolved at runtime)
 // Throws if none found; use the IfExists variant for a safe undefined return
 const layer = mapViewer.layer.getGeoviewLayerByRootId(
-  "ccc75c12-5acc-4a6a-959f-ef6f621147b9",
+  'ccc75c12-5acc-4a6a-959f-ef6f621147b9',
 );
 const maybeLayer = mapViewer.layer.getGeoviewLayerByRootIdIfExists(
-  "ccc75c12-5acc-4a6a-959f-ef6f621147b9",
+  'ccc75c12-5acc-4a6a-959f-ef6f621147b9',
 );
 
 // All layers, filtered variants
@@ -78,10 +78,10 @@ const roots = mapViewer.layer.getGeoviewLayersRoot(); // Root-level only
 
 ```typescript
 // Toggle
-mapViewer.layer.setOrToggleLayerVisibility("myLayer");
+mapViewer.layer.setOrToggleLayerVisibility('myLayer');
 
 // Set explicitly
-mapViewer.layer.setOrToggleLayerVisibility("myLayer", true);
+mapViewer.layer.setOrToggleLayerVisibility('myLayer', true);
 
 // All layers
 mapViewer.layer.setAllLayersVisibility(false);
@@ -93,23 +93,23 @@ await mapViewer.layer.setItemVisibility(layerPath, item, true, true);
 ### Opacity
 
 ```typescript
-mapViewer.layer.setLayerOpacity("myLayer", 0.5);
+mapViewer.layer.setLayerOpacity('myLayer', 0.5);
 ```
 
 ### Highlighting
 
 ```typescript
-mapViewer.layer.highlightLayer("myLayer");
+mapViewer.layer.highlightLayer('myLayer');
 mapViewer.layer.removeHighlightLayer();
-mapViewer.layer.removeLayerHighlights("myLayer");
+mapViewer.layer.removeLayerHighlights('myLayer');
 ```
 
 ### Layer Properties
 
 ```typescript
-mapViewer.layer.setLayerName("myLayer", "New Name");
-mapViewer.layer.setLayerQueryable("myLayer", true);
-mapViewer.layer.setLayerHoverable("myLayer", true);
+mapViewer.layer.setLayerName('myLayer', 'New Name');
+mapViewer.layer.setLayerQueryable('myLayer', true);
+mapViewer.layer.setLayerHoverable('myLayer', true);
 ```
 
 ### GeoJSON Source Update
@@ -140,7 +140,7 @@ Projection-input maintenance notes: [GeoJSON injection and projection objects](h
 ### Zoom to Layer
 
 ```typescript
-await mapViewer.layer.zoomToLayerExtent("myLayer", {
+await mapViewer.layer.zoomToLayerExtent('myLayer', {
   padding: [50, 50, 50, 50],
   duration: 1000,
 });
@@ -150,31 +150,31 @@ await mapViewer.layer.zoomToLayerExtent("myLayer", {
 
 ```typescript
 mapViewer.layer.redefineFeatureFields(
-  "myLayer",
-  ["Population", "Area", "Density"],
-  "alias",
+  'myLayer',
+  ['Population', 'Area', 'Density'],
+  'alias',
 );
 
 mapViewer.layer.replaceFeatureOutfields(
-  "myLayer",
-  ["string", "number", "number"],
-  ["name", "population", "area"],
-  ["Name", "Population", "Area (km²)"],
+  'myLayer',
+  ['string', 'number', 'number'],
+  ['name', 'population', 'area'],
+  ['Name', 'Population', 'Area (km²)'],
 );
 ```
 
 ### Layer Configuration Access
 
 ```typescript
-const config = mapViewer.layer.getLayerEntryConfig("myLayer"); // throws if not found
-const config = mapViewer.layer.getLayerEntryConfigIfExists("myLayer"); // returns undefined
+const config = mapViewer.layer.getLayerEntryConfig('myLayer'); // throws if not found
+const config = mapViewer.layer.getLayerEntryConfigIfExists('myLayer'); // returns undefined
 const allConfigs = mapViewer.layer.getLayerEntryConfigs();
 ```
 
 ### OpenLayers Layer Access
 
 ```typescript
-const olLayer = await mapViewer.layer.getOLLayerAsync("myLayer", 5000);
+const olLayer = await mapViewer.layer.getOLLayerAsync('myLayer', 5000);
 ```
 
 > **⚠️ Prefer GeoView layers over raw OpenLayers layers.**
@@ -201,10 +201,10 @@ Methods that require a layer to exist throw typed errors. Use `*IfExists()` vari
 
 ```typescript
 try {
-  const layer = mapViewer.layer.getGeoviewLayer("nonexistent");
+  const layer = mapViewer.layer.getGeoviewLayer('nonexistent');
 } catch (error) {
   if (error instanceof LayerNotFoundError) {
-    console.error("Layer not found");
+    console.error('Layer not found');
   }
 }
 ```

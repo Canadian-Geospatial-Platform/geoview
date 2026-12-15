@@ -76,7 +76,7 @@ When the user's answers reveal verified architectural knowledge, follow `AGENTS.
 
 When the user describes a bug, use this structure:
 
-```
+```text
 Title: [BUG] <concise title>
 ```
 
@@ -121,7 +121,7 @@ Title: [BUG] <concise title>
 
 When the user describes a feature, use this structure:
 
-```
+```text
 Title: [FEATURE] <concise title>
 ```
 
@@ -160,7 +160,7 @@ As a <user type>, I would like <goal> so that <benefit>.
 
 When the user describes a demo update, use this structure:
 
-```
+```text
 Title: [DEMO] <concise title>
 ```
 

@@ -120,7 +120,7 @@ import {
   getStoreMapZoom,
   setStoreMapZoom,
   setStoreMapProjection,
-} from "@/core/stores/states/map-state";
+} from '@/core/stores/states/map-state';
 
 export class MapController extends AbstractMapViewerController {
   zoomToLevel(zoom: number): void {

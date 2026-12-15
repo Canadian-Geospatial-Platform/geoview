@@ -35,11 +35,11 @@ Each `show*` internally calls its matching `addNotification*`, so **a snackbar m
 
 ```ts
 // Snackbar + panel
-mapViewer.notifications.showWarning("warning.layer.kmlLayerWarning");
+mapViewer.notifications.showWarning('warning.layer.kmlLayerWarning');
 
 // Panel only (non-urgent)
-mapViewer.notifications.addNotificationSuccess("layers.layerReloaded", {
-  layerName: "Roads",
+mapViewer.notifications.addNotificationSuccess('layers.layerReloaded', {
+  layerName: 'Roads',
 });
 ```
 
@@ -62,9 +62,9 @@ High-frequency progress updates (e.g. a large ESRI Dynamic fetch, or a GeoJSON t
 // snackbar: "Downloading GeoJSON for 'Roads'... 300 of 1200 element(s)"
 // panel:    "Downloading GeoJSON for 'Roads'..."  (one entry, count not inflated)
 uiController.addInfoDetailedSnackbar(
-  "dataTable.downloadAsGeoJSONProcessing",
+  'dataTable.downloadAsGeoJSONProcessing',
   { count, total, layerName },
-  "dataTable.downloadAsGeoJSONProgress",
+  'dataTable.downloadAsGeoJSONProgress',
   { layerName },
 );
 ```
@@ -83,7 +83,7 @@ Every method takes a **message key** (i18n key) plus optional interpolation para
 
 ```ts
 // Internal: a real key, translated
-mapViewer.notifications.showWarning("warning.layer.kmlLayerWarning");
+mapViewer.notifications.showWarning('warning.layer.kmlLayerWarning');
 
 // External/plugin: raw text, shown verbatim, no missing-key error
 mapViewer.notifications.addNotificationSuccess(`Layer ${layerId} added`);
@@ -118,7 +118,7 @@ mapViewer.notifications.addNotificationSuccess(`Layer ${layerId} added`);
 
 Layer classes never call `notifications` directly. They emit a message event that is relayed:
 
-```
+```text
 GV/GeoView layer.emitMessage(key, params, type)
    → LayerMessageEvent
       → LayerDomain relays as a domain event
@@ -133,9 +133,9 @@ Example emit site:
 ```ts
 // packages/geoview-core/src/geo/layer/geoview-layers/raster/wms.ts
 this.emitMessage(
-  "warning.layer.projectionNotValid",
+  'warning.layer.projectionNotValid',
   { layerName, definedCRS },
-  "warning",
+  'warning',
 );
 ```
 

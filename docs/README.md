@@ -158,7 +158,7 @@ Guides for extending GeoView functionality:
 
 ## 📁 Documentation Structure
 
-```
+```text
 docs/
 +-- README.md (this file)
 +-- app/
@@ -282,7 +282,7 @@ getMapViewer(mapId: string): MapViewer
 _Implementation_
 
 ```ts
-const myMap = cgpv.api.getMapViewer("Map1");
+const myMap = cgpv.api.getMapViewer('Map1');
 myMap.layer.addGeoviewLayerByGeoCoreUUID(layer);
 ```
 

@@ -9,7 +9,7 @@ The Geometry API provides methods for creating, managing, and manipulating vecto
 ## Accessing the Geometry API
 
 ```typescript
-const mapViewer = cgpv.api.getMapViewer("mapId");
+const mapViewer = cgpv.api.getMapViewer('mapId');
 
 // Preferred access
 const geometryApi = mapViewer.geometry;
@@ -35,12 +35,12 @@ Groups organize geometries together. Each group has its own vector layer with in
 
 ```typescript
 // Create a group
-const group = mapViewer.geometry.createGeometryGroup("annotations", {
+const group = mapViewer.geometry.createGeometryGroup('annotations', {
   vectorLayerOptions: { zIndex: 1000, opacity: 0.8 },
 });
 
 // Set as active (new geometries go here by default)
-mapViewer.geometry.setActiveGeometryGroup("annotations");
+mapViewer.geometry.setActiveGeometryGroup('annotations');
 
 // Reset to default group
 mapViewer.geometry.setActiveGeometryGroup();
@@ -52,30 +52,30 @@ mapViewer.geometry.setActiveGeometryGroup();
 // Polyline
 const line = mapViewer.geometry.addPolyline(
   [[-75.6972, 45.4215], [-79.3832, 43.6532], [-73.5673, 45.5017]],
-  { projection: 4326, style: { strokeColor: "#0000ff", strokeWidth: 3 } },
-  "routeLine",
-  "routesGroup"
+  { projection: 4326, style: { strokeColor: '#0000ff', strokeWidth: 3 } },
+  'routeLine',
+  'routesGroup'
 );
 
 // Polygon
 const polygon = mapViewer.geometry.addPolygon(
   [[[-75.7, 45.4], [-75.6, 45.4], [-75.6, 45.5], [-75.7, 45.5], [-75.7, 45.4]]],
-  { projection: 4326, style: { fillColor: "#ff0000", fillOpacity: 0.3 } },
-  "searchArea"
+  { projection: 4326, style: { fillColor: '#ff0000', fillOpacity: 0.3 } },
+  'searchArea'
 );
 
 // Circle
 const circle = mapViewer.geometry.addCircle(
   [-75.6972, 45.4215],
-  { projection: 4326, style: { radius: 50, fillColor: "#ffff00", fillOpacity: 0.2 } },
-  "searchRadius"
+  { projection: 4326, style: { radius: 50, fillColor: '#ffff00', fillOpacity: 0.2 } },
+  'searchRadius'
 );
 
 // Marker
 const marker = mapViewer.geometry.addMarkerIcon(
   [-75.6972, 45.4215],
-  { projection: 4326, style: { src: "/img/marker.png", scale: 0.5 } },
-  "locationMarker"
+  { projection: 4326, style: { src: '/img/marker.png', scale: 0.5 } },
+  'locationMarker'
 );
 ```
 
@@ -83,38 +83,38 @@ const marker = mapViewer.geometry.addMarkerIcon(
 
 ```typescript
 // Get by ID
-const geometry = mapViewer.geometry.getGeometry("myMarker");
+const geometry = mapViewer.geometry.getGeometry('myMarker');
 
 // Get coordinates (optionally in a different projection)
-const coords = mapViewer.geometry.getFeatureCoords("myPolygon", 4326);
+const coords = mapViewer.geometry.getFeatureCoords('myPolygon', 4326);
 
 // Move a marker
-mapViewer.geometry.setFeatureCoords("myMarker", [-79.3832, 43.6532], 4326);
+mapViewer.geometry.setFeatureCoords('myMarker', [-79.3832, 43.6532], 4326);
 
 // Delete
-mapViewer.geometry.deleteGeometry("myMarker");
+mapViewer.geometry.deleteGeometry('myMarker');
 ```
 
 ### Managing Groups
 
 ```typescript
 // Visibility
-mapViewer.geometry.setGeometryGroupAsVisible("annotations");
-mapViewer.geometry.setGeometryGroupAsInvisible("annotations");
+mapViewer.geometry.setGeometryGroupAsVisible('annotations');
+mapViewer.geometry.setGeometryGroupAsInvisible('annotations');
 
 // Z-index
-mapViewer.geometry.setGeometryGroupZIndex("annotations", 100);
+mapViewer.geometry.setGeometryGroupZIndex('annotations', 100);
 
 // Add/remove from groups
-mapViewer.geometry.addToGeometryGroup(feature, "importantPoints");
-mapViewer.geometry.deleteGeometryFromGroup("myMarker", "annotations");
-mapViewer.geometry.deleteGeometryFromGroups("myMarker"); // Remove from all groups
+mapViewer.geometry.addToGeometryGroup(feature, 'importantPoints');
+mapViewer.geometry.deleteGeometryFromGroup('myMarker', 'annotations');
+mapViewer.geometry.deleteGeometryFromGroups('myMarker'); // Remove from all groups
 
 // Clear all geometries from a group (keep the group)
-mapViewer.geometry.deleteGeometriesFromGroup("annotations");
+mapViewer.geometry.deleteGeometriesFromGroup('annotations');
 
 // Delete entire group
-mapViewer.geometry.deleteGeometryGroup("temporaryMarkers");
+mapViewer.geometry.deleteGeometryGroup('temporaryMarkers');
 ```
 
 ### Group Queries
@@ -122,8 +122,8 @@ mapViewer.geometry.deleteGeometryGroup("temporaryMarkers");
 ```typescript
 const allGroups = mapViewer.geometry.getGeometryGroups();
 const activeGroup = mapViewer.geometry.getActiveGeometryGroup();
-const exists = mapViewer.geometry.hasGeometryGroup("annotations");
-const groups = mapViewer.geometry.getGeometryGroupsByFeatureId("myMarker");
+const exists = mapViewer.geometry.hasGeometryGroup('annotations');
+const groups = mapViewer.geometry.getGeometryGroupsByFeatureId('myMarker');
 ```
 
 ---
@@ -134,10 +134,10 @@ const groups = mapViewer.geometry.getGeometryGroupsByFeatureId("myMarker");
 
 ```typescript
 const style = {
-  strokeColor: "#0000ff",
+  strokeColor: '#0000ff',
   strokeWidth: 3,
   strokeOpacity: 0.8,
-  fillColor: "#00ffff",
+  fillColor: '#00ffff',
   fillOpacity: 0.3,
 };
 ```
@@ -147,18 +147,18 @@ const style = {
 Extends `TypeFeatureStyle` with a `radius` property (in kilometers).
 
 ```typescript
-const circleStyle = { radius: 25, fillColor: "#ffff00", fillOpacity: 0.2 };
+const circleStyle = { radius: 25, fillColor: '#ffff00', fillOpacity: 0.2 };
 ```
 
 ### Icons (`TypeIconStyle`)
 
 ```typescript
 const iconStyle = {
-  src: "/img/marker-red.png",
+  src: '/img/marker-red.png',
   scale: 0.75,
   anchor: [0.5, 1],
-  anchorXUnits: "fraction",
-  anchorYUnits: "fraction",
+  anchorXUnits: 'fraction',
+  anchorYUnits: 'fraction',
 };
 ```
 
@@ -169,7 +169,7 @@ const iconStyle = {
 ```typescript
 // Geometry added
 const handler = (sender, feature) => {
-  console.log("Geometry added:", feature.get("featureId"));
+  console.log('Geometry added:', feature.get('featureId'));
 };
 mapViewer.geometry.onGeometryAdded(handler);
 

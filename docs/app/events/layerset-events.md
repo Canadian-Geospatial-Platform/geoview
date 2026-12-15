@@ -30,8 +30,8 @@ cgpv.onMapInit((mapViewer) => {
   const { legendsLayerSet } = mapViewer.controllers.layerSetController;
 
   legendsLayerSet.onLayerSetUpdated((sender, event) => {
-    console.log("Layer set updated for:", event.layerPath);
-    console.log("Current result set:", event.resultSet);
+    console.log('Layer set updated for:', event.layerPath);
+    console.log('Current result set:', event.resultSet);
   });
 });
 ```
@@ -51,8 +51,8 @@ cgpv.onMapInit((mapViewer) => {
   const { featureInfoLayerSet } = mapViewer.controllers.layerSetController;
 
   featureInfoLayerSet.onQueryEnded((sender, event) => {
-    console.log("Query completed at:", event.coordinate);
-    console.log("Results:", event.resultSet);
+    console.log('Query completed at:', event.coordinate);
+    console.log('Results:', event.resultSet);
   });
 });
 ```

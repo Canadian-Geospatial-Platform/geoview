@@ -65,7 +65,7 @@ This guide explains how the GeoView repository is set up for AI coding assistant
 
 ## How the Pieces Fit Together
 
-```
+```text
 AGENTS.md                         ← tool-neutral entry point (any AI tool)
 .github/
 ├── copilot-instructions.md       ← always loaded: overview + index of specialist docs

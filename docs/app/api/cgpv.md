@@ -101,7 +101,7 @@ The react-i18next translation module for i18n in plugins.
 GeoView logging system. Use instead of `console.log`:
 
 ```typescript
-cgpv.logger.logInfo("My plugin loaded");
+cgpv.logger.logInfo('My plugin loaded');
 ```
 
 ---
