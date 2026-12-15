@@ -1,3 +1,5 @@
+// Normalizes string quotes in Markdown JS/TS code examples using packages/.prettierrc (--write fixes, --check reports).
+// Usage: npm run docs:format or npm run docs:format:check (from packages/). See CONTRIBUTING.md#repository-scripts.
 const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');

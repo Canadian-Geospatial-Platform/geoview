@@ -83,7 +83,7 @@ GeoView also adds these palette extensions:
 
 These specialized roles are optional for reusable components that may receive a plain external MUI
 theme; shared resolvers provide fallbacks. See the
-[styling rules](../../programming/styling-best-practices.md#palette-extension-getters) for how
+[styling rules](programming/styling-best-practices.md#palette-extension-getters) for how
 components consume the extensions.
 
 ## Typography
@@ -111,8 +111,8 @@ and `display`; the theme generator converts them with calibrated `pxToRem`.
 
 The first four APIs are deprecated and removed in the next breaking release.
 The static `geoViewFontSizes` and `cgpvTheme` exports are deprecated and removed in a future breaking release.
-See the [styling rules](../../programming/styling-best-practices.md#typography)
-and [host-page font-size timing](../config/create-map.md#host-page-font-size).
+See the [styling rules](programming/styling-best-practices.md#typography)
+and [host-page font-size timing](app/config/create-map.md#host-page-font-size).
 
 ## Customizing An Existing Theme
 

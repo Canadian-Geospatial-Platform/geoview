@@ -45,7 +45,7 @@ From this point:
 
 1. Create a **Release Testing Issue** from the [issue template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) targeting the release branch
 2. Deploy the release branch to a testing environment
-3. Testers run the [release testing checklist](release-testing/README.md) against the deployed release branch
+3. Testers run the [release testing checklist](programming/release-testing/README.md) against the deployed release branch
 4. Failures become bug fix PRs targeting `release/vX.Y.Z`
 
 ### Phase 3 — Bug Fixes with Cherry-Pick to Develop

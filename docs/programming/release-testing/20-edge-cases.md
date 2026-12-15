@@ -8,7 +8,7 @@ Edge cases, metadata issues, outlier pages, overlays, sandbox, and responsive la
 
 ## Guide Panel Persistence
 
-> Tested in [01 — Global](01-global.md#guide-access).
+> Tested in [01 — Global](programming/release-testing/01-global.md#guide-access).
 
 ## Custom Legend with Error Layers
 
@@ -29,17 +29,17 @@ Demo: `templates/tests/outlier-metadata.html`
 
 ## Summary & Out Fields
 
-> Tested in [10 — Details](10-details.md#summary--out-fields).
+> Tested in [10 — Details](programming/release-testing/10-details.md#summary-amp-out-fields).
 
 ## WCAG Accessibility
 
-> Full WCAG and accessibility testing is in the dedicated [21 — WCAG Accessibility](21-wcag-accessibility.md) file.
+> Full WCAG and accessibility testing is in the dedicated [21 — WCAG Accessibility](programming/release-testing/21-wcag-accessibility.md) file.
 
 ## Circumpolar Config
 
 Config: `configs/navigator/demos/22-circumpolar.json`
 
-> North pole/arrow behavior tested in [02 — Map](02-map.md#north-pole--north-arrow) (EPSG:3573).
+> North pole/arrow behavior tested in [02 — Map](programming/release-testing/02-map.md#north-pole-amp-north-arrow) (EPSG:3573).
 
 | Test                   | Description          | Steps                          | Expected Result                               | Auto |
 | ---------------------- | -------------------- | ------------------------------ | --------------------------------------------- | ---- |
@@ -55,7 +55,7 @@ Config: `configs/navigator/demos/22-circumpolar.json`
 
 ## Two-Map Page
 
-> Shortcut targeting tested in [01 — Global](01-global.md#two-map-shortcuts).
+> Shortcut targeting tested in [01 — Global](programming/release-testing/01-global.md#two-map-shortcuts).
 
 | Test              | Description                  | Steps                                                                                      | Expected Result                              | Auto |
 | ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- | ---- |

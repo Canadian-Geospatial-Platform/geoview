@@ -4,7 +4,7 @@
 
 **GeoView combines support for a wide variety of spatial datasets with ready-made exploration tools.** Built on OpenLayers, it can be configured as a standalone map-focused website or embedded in an existing application or open-data portal. You configure an assembled viewer rather than develop its layer, legend, feature-details, and data-table workflows from a mapping SDK.
 
-For GeoView highlights, supported formats, exploration tools, packages, customization, and documented limitations, see [GeoView capabilities](geoview-capabilities.md). To implement your map, follow its [developer starting points](geoview-capabilities.md#developer-starting-points).
+For GeoView highlights, supported formats, exploration tools, packages, customization, and documented limitations, see [GeoView capabilities](app/geoview-capabilities.md). To implement your map, follow its [developer starting points](app/geoview-capabilities.md#developer-starting-points).
 
 This guide explains four product categories, their development and operating trade-offs, and when to use GeoView as a standalone viewer or within a portal. Product links are examples to explore, not a feature ranking or an exhaustive catalog.
 
@@ -29,7 +29,7 @@ Examples include [OpenLayers](https://openlayers.org/), [Leaflet](https://leafle
 
 GeoView's starting point is an existing exploration interface. Load its script, provide a map container and configuration, and enable the panels/packages the audience needs. Small customizations can be scripted directly in the host HTML page through the viewer's APIs and events; custom packages can reuse the core viewer instead of reimplementing map, layer, and UI infrastructure.
 
-Alongside shareable URLs, GeoView's API can capture selected current map state as a configuration that your application saves to JSON and reloads later. See [sharing and saved state](geoview-capabilities.md#data-exploration-and-sharing) for this richer map-persistence workflow.
+Alongside shareable URLs, GeoView's API can capture selected current map state as a configuration that your application saves to JSON and reloads later. See [sharing and saved state](app/geoview-capabilities.md#data-exploration-and-sharing) for this richer map-persistence workflow.
 
 Other examples include [TerriaJS](https://www.npmjs.com/package/terriajs), through its TerriaMap website starter, and [MapStore](https://docs.mapstore.geosolutionsgroup.com/), which also provides broader application capabilities.
 

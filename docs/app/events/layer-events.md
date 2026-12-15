@@ -93,6 +93,6 @@ mapViewer.layer.onLayerCreated((sender, event) => {
 
 ## See Also
 
-- **[Map Events](./map-events.md)** — Map viewer events (zoom, move, click, etc.)
-- **[Event System Overview](./event-system.md)** — How the delegate event pattern works
-- **[Creating Events](./event-creation.md)** — How to add new events
+- **[Map Events](app/events/map-events.md)** — Map viewer events (zoom, move, click, etc.)
+- **[Event System Overview](app/events/event-system.md)** — How the delegate event pattern works
+- **[Creating Events](app/events/event-creation.md)** — How to add new events

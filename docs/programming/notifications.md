@@ -8,10 +8,10 @@ GeoView communicates transient and persistent feedback to the user through a sin
 
 This file is the developer-facing architecture reference. Notifications are also covered from other angles:
 
-- [Troubleshooting (user-facing)](../app/ui/troubleshooting.md#notifications--snackbar-messages-for-you) — what a user sees and how to act on messages.
-- [WCAG Review Explanations — §011 Notifications Panel](../app/wcag-review-explanations.md#_011-notifications-panel) — accessibility rationale (snackbar auto-hide of 5000 ms, panel as the accessible alternative).
-- [Release Testing — 01 Global › Notifications Panel](release-testing/01-global.md#notifications-panel) — manual test steps for message vs. notification behavior.
-- [Controller Architecture — UIController](controller-architecture.md) — the `UIController` owns the panel state that notifications write to.
+- [Troubleshooting (user-facing)](app/ui/troubleshooting.md#notifications-amp-snackbar-messages-for-you) — what a user sees and how to act on messages.
+- [WCAG Review Explanations — §011 Notifications Panel](app/wcag-review-explanations.md#_011-notifications-panel) — accessibility rationale (snackbar auto-hide of 5000 ms, panel as the accessible alternative).
+- [Release Testing — 01 Global › Notifications Panel](programming/release-testing/01-global.md#notifications-panel) — manual test steps for message vs. notification behavior.
+- [Controller Architecture — UIController](programming/controller-architecture.md) — the `UIController` owns the panel state that notifications write to.
 
 ## The two channels
 
@@ -157,6 +157,8 @@ So the generic message would appear **whenever a non-`GeoViewError` reaches `sho
 | `addGeoviewLayerByGeoCoreUUID`                       | `showLayerError` |
 | `#addToMap` failure                                  | `showLayerError` |
 | `AggregateError` unwrap (recursive)                  | `showLayerError` |
+
+<a id="net-effect"></a>
 
 **Net effect:** `showLayerError()` now guarantees a specific, translated message. If the error is already a `GeoViewError`, its own message is shown. If it is an **un-typed `Error`**, `showLayerError()` logs the raw error for developers and wraps it in a `LayerFailedToLoadError` (message `layers.errorNotLoaded` — "An error occurred with the layer 'X'."), so the layer-add pipeline **no longer reaches the generic `error.generic` failover**. The raw error is preserved as the `cause` of the wrapping error.
 

@@ -4,7 +4,7 @@
 >
 > **Test page**: [rt-13-projection.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-13-projection.html) — Map 1 (LCC with drawer + vector layer + data table + projection), Map 2 (WM with max extent + projection), Map 3 (WM with vector tile layer).
 
-Cross-feature interactions between projection switches and other features (geometry, data tables, north pole, extent, vector tiles). GeoView supports EPSG:3978 (LCC), EPSG:3857 (Web Mercator), and EPSG:3573 (North Pole LAEA). For basic projection switch and layer re-rendering tests, see [02 — Map — Projections](02-map.md#projections).
+Cross-feature interactions between projection switches and other features (geometry, data tables, north pole, extent, vector tiles). GeoView supports EPSG:3978 (LCC), EPSG:3857 (Web Mercator), and EPSG:3573 (North Pole LAEA). For basic projection switch and layer re-rendering tests, see [02 — Map — Projections](programming/release-testing/02-map.md#projections).
 
 ## Geometry & Projection
 
@@ -23,7 +23,7 @@ Cross-feature interactions between projection switches and other features (geome
 
 ## North Pole Flag on Projection Switch
 
-For standalone north pole / north arrow tests per projection, see [02 — Map — North Pole & North Arrow](02-map.md#north-pole--north-arrow).
+For standalone north pole / north arrow tests per projection, see [02 — Map — North Pole & North Arrow](programming/release-testing/02-map.md#north-pole-amp-north-arrow).
 
 | Test                | Description               | Steps                                                                                                                                                                                                              | Expected Result                                                            | Auto |
 | ------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ---- |

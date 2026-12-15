@@ -50,7 +50,7 @@ Details panel queries, feature highlighting, lightbox, coordinate info, and hove
 
 ## Hover Tooltip
 
-> Toggle hoverable/queryable from settings panel tested in [08 — Layers](08-layers.md#hoverable--queryable).
+> Toggle hoverable/queryable from settings panel tested in [08 — Layers](programming/release-testing/08-layers.md#hoverable-queryable).
 
 | Test                          | Description     | Steps                                                                           | Expected Result                           | Auto |
 | ----------------------------- | --------------- | ------------------------------------------------------------------------------- | ----------------------------------------- | ---- |
@@ -85,4 +85,4 @@ Details panel queries, feature highlighting, lightbox, coordinate info, and hove
 
 ## Details with Swiper
 
-> Tested in [17c — Swiper](17c-package-swiper.md#swiper--details-interaction).
+> Tested in [17c — Swiper](programming/release-testing/17c-package-swiper.md#swiper-details-interaction).

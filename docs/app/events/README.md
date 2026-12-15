@@ -2,15 +2,15 @@
 
 ## Event System Overview
 
-- **[Event System](./event-system.md)** — Shared subscription contract and links to the event catalogs
-- **[Controllers](./controllers.md)** — Choosing a public API for actions; internal controller architecture is linked separately
-- **[Event Creation](./event-creation.md)** — Core contributor entry point for adding a `LayerApi` event
+- **[Event System](app/events/event-system.md)** — Shared subscription contract and links to the event catalogs
+- **[Controllers](app/events/controllers.md)** — Choosing a public API for actions; internal controller architecture is linked separately
+- **[Event Creation](app/events/event-creation.md)** — Core contributor entry point for adding a `LayerApi` event
 
 ## Event Types
 
-- **[Map Events](./map-events.md)** — Map lifecycle, view, state, and component events
-- **[Layer Events](./layer-events.md)** — Layer API and individual GV layer events
-- **[Layer Set Events](./layerset-events.md)** — Layer set updates and query completion
+- **[Map Events](app/events/map-events.md)** — Map lifecycle, view, state, and component events
+- **[Layer Events](app/events/layer-events.md)** — Layer API and individual GV layer events
+- **[Layer Set Events](app/events/layerset-events.md)** — Layer set updates and query completion
 
 ## Related Documentation
 

@@ -188,5 +188,5 @@ mapViewer.geometry.offGeometryAdded(handler);
 ## See Also
 
 - **[GeometryApi — TypeDoc](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/GeometryApi.html)** — Complete method reference
-- [Layer API](layer-api.md) — Layer management
-- [Map Viewer API](map-viewer-api.md) — MapViewer instance methods
+- [Layer API](app/api/layer-api.md) — Layer management
+- [Map Viewer API](app/api/map-viewer-api.md) — MapViewer instance methods

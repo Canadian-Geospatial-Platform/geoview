@@ -56,7 +56,7 @@ Demo: `templates/demos/demo-custom-footer-height.html`
 
 Demo: `templates/demos-specific/demo-share.html`
 
-> Basic share button visibility, dialog, and URL restore tested in [01 — Global](01-global.md#share-url).
+> Basic share button visibility, dialog, and URL restore tested in [01 — Global](programming/release-testing/01-global.md#share-url).
 
 | Test               | Description                 | Steps                                                                           | Expected Result                                                                             | Auto |
 | ------------------ | --------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---- |

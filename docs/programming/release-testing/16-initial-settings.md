@@ -128,7 +128,7 @@ States: `visible`, `legendCollapsed`, `opacity`, `hoverable`, `queryable`
 
 > Ref config: `23d-initial-settings-layer-config.json`. Use Layers Navigator.
 
-For raster function and WMS style tests, see [08 — Layers — Esri Image Layer Settings](08-layers.md#esri-image-layer-settings) and [08 — Layers — WMS Layer Settings](08-layers.md#wms-layer-settings).
+For raster function and WMS style tests, see [08 — Layers — Esri Image Layer Settings](programming/release-testing/08-layers.md#esri-image-layer-settings) and [08 — Layers — WMS Layer Settings](programming/release-testing/08-layers.md#wms-layer-settings).
 
 | Test                    | Description                | Steps                                                                                        | Expected Result                                                                                   | Auto |
 | ----------------------- | -------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---- |
@@ -138,7 +138,7 @@ For raster function and WMS style tests, see [08 — Layers — Esri Image Layer
 | Feature info outfields  | Limited fields returned    | 1. Check feature details for U2 Tour Locations (5 outfields: Venue, Event, Tour, City, Date) | Only the 5 configured outfields are shown in the feature details                                  | M    |
 | Coded value domain      | Domain values displayed    | 1. Check the "Tour" field in U2 Tour Locations details                                       | Tour field shows translated domain names (e.g., "Zoo TV Tour Domain") instead of raw coded values | A    |
 
-> Core nameField/outfields behavior tested in [10 — Details — Summary & Out Fields](10-details.md#summary--out-fields).
+> Core nameField/outfields behavior tested in [10 — Details — Summary & Out Fields](programming/release-testing/10-details.md#summary-amp-out-fields).
 
 ## Deep Nesting Cascading (4+ Levels)
 

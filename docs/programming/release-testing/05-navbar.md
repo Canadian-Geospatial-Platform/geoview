@@ -17,7 +17,7 @@ Default navbar (when `navBar` is omitted from config): `["zoom", "rotation", "fu
 
 ## Rotation
 
-> Detailed rotation and north arrow tests are in [02 — Map](02-map.md#map-rotation).
+> Detailed rotation and north arrow tests are in [02 — Map](programming/release-testing/02-map.md#map-rotation).
 
 | Test                   | Description                      | Steps                                                                              | Expected Result                                                         | Auto |
 | ---------------------- | -------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---- |
@@ -47,7 +47,7 @@ Default navbar (when `navBar` is omitted from config): `["zoom", "rotation", "fu
 
 ## Basemap Select
 
-> Detailed basemap tests are in [04 — Basemap](04-basemap.md).
+> Detailed basemap tests are in [04 — Basemap](programming/release-testing/04-basemap.md).
 
 | Test                   | Description                | Steps                                                        | Expected Result                   | Auto |
 | ---------------------- | -------------------------- | ------------------------------------------------------------ | --------------------------------- | ---- |
@@ -55,7 +55,7 @@ Default navbar (when `navBar` is omitted from config): `["zoom", "rotation", "fu
 
 ## Projection Switch
 
-> Detailed projection tests are in [02 — Map](02-map.md#projections) and [13 — Projection](13-projection.md).
+> Detailed projection tests are in [02 — Map](programming/release-testing/02-map.md#projections) and [13 — Projection](programming/release-testing/13-projection.md).
 
 | Test              | Description                                  | Steps                                                                              | Expected Result                                                                             | Auto |
 | ----------------- | -------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---- |
@@ -63,7 +63,7 @@ Default navbar (when `navBar` is omitted from config): `["zoom", "rotation", "fu
 
 ## Measurement Tool
 
-Compare total labels with [Drawer measurements](17e-package-drawer.md#editing--tools):
+Compare total labels with [Drawer measurements](programming/release-testing/17e-package-drawer.md#editing-amp-tools):
 both use bold 14px sans-serif, white text, a 70%-black backing and 4px/8px padding.
 Compare their 4px rounded corners and 6px downward pointers, including two-line polygon totals.
 Set Map Rotation to 90° and verify the Measure total text and backing remain upright and screen-aligned,
@@ -94,7 +94,7 @@ with their rounded backing and pointer in map exports; Drawer overlays are not a
 
 ## Drawer (Plugin)
 
-> Full drawer testing in [17e — Package Drawer](17e-package-drawer.md). Only verify the navbar button here.
+> Full drawer testing in [17e — Package Drawer](programming/release-testing/17e-package-drawer.md). Only verify the navbar button here.
 
 | Test          | Description                       | Steps                                     | Expected Result                     | Auto |
 | ------------- | --------------------------------- | ----------------------------------------- | ----------------------------------- | ---- |

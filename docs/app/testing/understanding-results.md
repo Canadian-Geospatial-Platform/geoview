@@ -1,6 +1,6 @@
 # Understanding Test Results
 
-This content has been consolidated into [Using the Test Suite — Understanding Results](./using-test-suite.md#understanding-results).
+This content has been consolidated into [Using the Test Suite — Understanding Results](app/testing/using-test-suite.md#understanding-results).
 
 ## Interpreting Results
 

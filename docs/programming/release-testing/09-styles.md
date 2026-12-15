@@ -49,17 +49,17 @@ Config: `configs/navigator/demos/28-symbol-shapes-fill-patterns.json` (classBrea
 
 ## Style Item Visibility
 
-> Tested in [07 — Legend](07-legend.md#style-classes-visibility) and [08 — Layers](08-layers.md#style-classes-visibility).
+> Tested in [07 — Legend](programming/release-testing/07-legend.md#style-classes-visibility) and [08 — Layers](programming/release-testing/08-layers.md#style-classes-visibility).
 
 ## WMS Legend Images
 
-> Tested in [07 — Legend](07-legend.md#wms-legend-images) (legend images and lightbox) and [08 — Layers](08-layers.md#wms-layer-settings) (right panel images).
+> Tested in [07 — Legend](programming/release-testing/07-legend.md#wms-legend-images) (legend images and lightbox) and [08 — Layers](programming/release-testing/08-layers.md#wms-layer-settings) (right panel images).
 
 ## Feature Labels
 
 Config: `configs/navigator/demos/24-configured-feature-labels.json` (ESRI Feature with `layerText` config: field `AREA_NA7`, Arial 12pt bold italic, white halo 2px, declutter, zoom range 5–19)
 
-> Label toggle on/off tested in [08 — Layers](08-layers.md#text-labelling).
+> Label toggle on/off tested in [08 — Layers](programming/release-testing/08-layers.md#text-labelling).
 
 | Test                      | Description             | Steps                                                 | Expected Result                                                          | Auto |
 | ------------------------- | ----------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ | ---- |

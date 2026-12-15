@@ -177,7 +177,7 @@ The time slider UI has a filtering toggle. When filtering is disabled:
 - The time slider still displays the current range but no filter is applied
 - `hasTimeFilter()` returns `false`
 
-See [time-dimension.md](time-dimension.md) for the full time slider architecture.
+See [programming/time-dimension.md](programming/time-dimension.md) for the full time slider architecture.
 
 ---
 
@@ -466,7 +466,7 @@ layer.setLayerFiltersPanel(filterString);
 layer.setLayerFiltersTime(undefined);
 ```
 
-Mutating the `LayerFilters` object directly updates its fragments and cached expression, but does not itself run the GV layer's adapter hook, request a re-render, or emit the filter-applied event. Use the layer setters above for runtime time/data/panel changes. See [Filtering Layers](../app/layers/layers.md#filtering-layers) for integration guidance and source limitations.
+Mutating the `LayerFilters` object directly updates its fragments and cached expression, but does not itself run the GV layer's adapter hook, request a re-render, or emit the filter-applied event. Use the layer setters above for runtime time/data/panel changes. See [Filtering Layers](app/layers/layers.md#filtering-layers) for integration guidance and source limitations.
 
 ---
 

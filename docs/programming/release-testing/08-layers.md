@@ -135,7 +135,7 @@ Demo page: `templates/demos/add-layers.html`
 
 ### Add by Geocore UUID
 
-> Time slider auto-creation behavior tested in [17a — Time Slider](17a-package-time-slider.md#geocore-auto-creation). Geochart auto-creation behavior tested in [17b — Geochart](17b-package-geochart.md#geocore-auto-creation).
+> Time slider auto-creation behavior tested in [17a — Time Slider](programming/release-testing/17a-package-time-slider.md#geocore-auto-creation). Geochart auto-creation behavior tested in [17b — Geochart](programming/release-testing/17b-package-geochart.md#geocore-auto-creation).
 
 | Test                     | Description             | Steps                                                                   | Expected Result                                        | Auto |
 | ------------------------ | ----------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ | ---- |
@@ -248,7 +248,7 @@ Config: `configs/navigator/demos/23b-initial-settings-states-controls.json` (lay
 
 Config: `configs/navigator/demos/24-configured-feature-labels.json` (ESRI Feature with `layerText` config: Arial 12pt bold italic, halo, declutter)
 
-> Label rendering accuracy (field, styling, zoom) tested in [09 — Styles](09-styles.md#feature-labels).
+> Label rendering accuracy (field, styling, zoom) tested in [09 — Styles](programming/release-testing/09-styles.md#feature-labels).
 
 | Test              | Description             | Steps                                          | Expected Result                           | Auto |
 | ----------------- | ----------------------- | ---------------------------------------------- | ----------------------------------------- | ---- |
@@ -384,7 +384,7 @@ Config: inline on Map 10 — WMS `canimage_en` where a parent group and its chil
 
 ### Layer Filter Combination
 
-> Tested in [16 — Initial Settings — Filter Combination (Cross-Source)](16-initial-settings.md#filter-combination-cross-source).
+> Tested in [16 — Initial Settings — Filter Combination (Cross-Source)](programming/release-testing/16-initial-settings.md#filter-combination-cross-source).
 
 ### Opacity Hierarchical Capping
 

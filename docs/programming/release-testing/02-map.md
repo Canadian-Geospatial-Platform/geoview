@@ -12,7 +12,7 @@ Map rendering, projections, north pole, and north arrow.
 | ---------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---- |
 | 3 projections supported      | Each projection renders correctly    | 1. Check LCC, WM and LAEA views                                                         | Map renders correctly in all three projections                                                                    | A    |
 | Projection switch            | Switching projections re-renders map | 1. Switch between LCC, WM and North Pole LAEA (EPSG:3573) using the projection selector | Map re-renders correctly in each projection                                                                       | A    |
-| Layer rendering after switch | Layers survive projection switch     | 1. Switch projection with a layer loaded                                                | Layer re-renders correctly; see also [08 — Layers](08-layers.md#layer-type-edge-cases) for type-specific behavior | A    |
+| Layer rendering after switch | Layers survive projection switch     | 1. Switch projection with a layer loaded                                                | Layer re-renders correctly; see also [08 — Layers](programming/release-testing/08-layers.md#layer-type-edge-cases) for type-specific behavior | A    |
 
 **Automation:** Map Functions runs `testProjectionRendering(3978 / 3857 / 3573)` sequentially on its
 assigned viewer, selecting each destination from a different projection through the actual navbar.
@@ -20,7 +20,7 @@ It checks view/store projection and selected-button state, then verifies a known
 reprojected coordinates and rendered hit detection at its expected visible pixel. Each execution
 restores the incoming view/projection and selector state and removes its fixture. This covers runtime
 rendering in all three projections, not three separate map initializations or visual basemap cartography.
-Other layer types retain their dedicated checks in [08 — Layers](08-layers.md#layer-type-edge-cases).
+Other layer types retain their dedicated checks in [08 — Layers](programming/release-testing/08-layers.md#layer-type-edge-cases).
 
 ## North Pole & North Arrow
 

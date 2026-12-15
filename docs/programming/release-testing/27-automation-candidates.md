@@ -306,4 +306,4 @@ Or for batch creation:
 and create P1 tests for suite-config
 ```
 
-Refer to [creating-tests.md](../../app/testing/creating-tests.md) for the framework patterns and [test-catalog.md](../../app/testing/test-catalog.md) for the existing test inventory.
+Refer to [creating-tests.md](app/testing/creating-tests.md) for the framework patterns and [test-catalog.md](app/testing/test-catalog.md) for the existing test inventory.

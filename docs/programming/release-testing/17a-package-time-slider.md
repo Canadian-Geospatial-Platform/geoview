@@ -22,7 +22,7 @@ Config: `configs/navigator/demos/11-package-time-slider.json`
 ### Footer lifecycle
 
 For manual checks, use Map 1 of the test page or the navigator's `layers/esri-dynamic.json` configuration.
-For automated coverage, run the Time Slider suite on Map 12 of the [automated test page](00-automated-suite.md).
+For automated coverage, run the Time Slider suite on Map 12 of the [automated test page](programming/release-testing/00-automated-suite.md).
 Its footer lifecycle test starts with an empty map and uses GeoJSON fixtures with a synthetic temporal dimension,
 not the service-backed Esri Dynamic layer.
 

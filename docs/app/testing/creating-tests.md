@@ -502,7 +502,7 @@ expected value is correct. Add `//` comments for that:
 A comment is still needed when an `addStep()` sits directly above a block. The step tells the tester what is
 running; the comment tells the reader why the code proves the behavior. Skip comments that only restate the
 code, and put a blank line before each `//` comment
-([Line comments](../../programming/best-practices.md#line-comments)).
+([Line comments](programming/best-practices.md#line-comments)).
 
 ✅ **Good**:
 
@@ -566,7 +566,7 @@ if (!layer) {
 
 ## Next Steps
 
-- Review [Test Architecture](test-architecture.md#class-hierarchy) for deeper understanding
-- See [API Reference](api-reference.md) for complete API documentation
+- Review [Test Architecture](app/testing/test-architecture.md#class-hierarchy) for deeper understanding
+- See [API Reference](app/testing/api-reference.md) for complete API documentation
 - Study existing testers in `src/tests/testers/` for more examples
-- Read about [Available Test Suites](available-suites.md) for real-world examples
+- Read about [Available Test Suites](app/testing/available-suites.md) for real-world examples

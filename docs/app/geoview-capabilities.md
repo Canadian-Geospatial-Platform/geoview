@@ -14,7 +14,7 @@
 - **[Adapt to your audience](#language-themes-accessibility-and-standards).** Use English/French UI, themes, and WCAG-oriented keyboard and screen-reader interactions, with documented limitations.
 - **[Choose your delivery model](#hosting).** Load a versioned CDN build or self-host a release; retain responsibility for your data, services, and operations.
 
-For product categories and help choosing an approach, see [Where GeoView fits](geoview-comparison.md). For implementation, jump to [Developer starting points](#developer-starting-points).
+For product categories and help choosing an approach, see [Where GeoView fits](app/geoview-comparison.md). For implementation, jump to [Developer starting points](#developer-starting-points).
 
 ## Capabilities in depth
 
@@ -26,7 +26,7 @@ The sections below explain the benefits and link to specialized guides for confi
 
 The benefit is less vendor-specific branching and duplicated integration code. Source capabilities still determine which expressions and queries work, whether filtering runs on the server or against loaded features, and how UI controls are synchronized.
 
-**More information:** [Unified Layer Operations](layers/layers.md#unified-layer-operations), [Filtering Layers](layers/layers.md#filtering-layers), and the [Layer API](api/layer-api.md).
+**More information:** [Unified Layer Operations](app/layers/layers.md#unified-layer-operations), [Filtering Layers](app/layers/layers.md#filtering-layers), and the [Layer API](app/api/layer-api.md).
 
 ### WMS rendering with vector-backed exploration
 
@@ -36,26 +36,26 @@ Discovery is enabled by default: a compatible WFS sharing the endpoint and layer
 
 This **experimental** capability depends on matching data, usable records, queryable settings, and supported styles/filters. Image rendering can avoid transferring and drawing a large geometry collection just to display the map, but record queries can still be large; performance is service- and dataset-dependent.
 
-**More information:** [OGC Raster and Vector Interoperability](layers/ogc-raster-vector-interoperability.md) covers discovery, configuration overrides, fallback behavior, WMS-derived vector styling, and practical limits.
+**More information:** [OGC Raster and Vector Interoperability](app/layers/ogc-raster-vector-interoperability.md) covers discovery, configuration overrides, fallback behavior, WMS-derived vector styling, and practical limits.
 
 ### Data, exploration, and sharing
 
 **Assemble a useful data-exploration experience through configuration.** Core capabilities include:
 
-- **Mixed data sources:** 17 service/format input types spanning OGC, Esri, files, raster/vector tiles, and static imagery—not 17 separate standards or a promise to read every variant. See the [layer families and full type list](layers/layers.md#layer-categories) and [source definitions](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/api/types/layer-schema-types.ts).
-- **Layer and feature exploration:** groups, visibility, opacity, ordering, legends, feature details, attribute tables, layer zoom, and feature highlighting. See [Working with Layers](layers/layers.md#working-with-layers) and the [Layer API](api/layer-api.md).
-- **Coordinated filtering:** supported layer filters bring together configuration, legend classes, table, time, and Filter package selections. See [Filtering Layers](layers/layers.md#filtering-layers) for syntax and source limitations.
-- **Navigation and context:** zoom, home, fullscreen, rotation, location/measurement controls, overview map, north arrow, and configurable app/footer panels, including a user guide. See [navigation configuration](config/configuration-reference.md#navbar-optional) and [map components](config/configuration-reference.md#components-optional).
-- **Location search:** find places through the configured geolocator service and zoom to a result. See [service configuration](config/configuration-reference.md#serviceurls-optional).
+- **Mixed data sources:** 17 service/format input types spanning OGC, Esri, files, raster/vector tiles, and static imagery—not 17 separate standards or a promise to read every variant. See the [layer families and full type list](app/layers/layers.md#layer-categories) and [source definitions](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/api/types/layer-schema-types.ts).
+- **Layer and feature exploration:** groups, visibility, opacity, ordering, legends, feature details, attribute tables, layer zoom, and feature highlighting. See [Working with Layers](app/layers/layers.md#working-with-layers) and the [Layer API](app/api/layer-api.md).
+- **Coordinated filtering:** supported layer filters bring together configuration, legend classes, table, time, and Filter package selections. See [Filtering Layers](app/layers/layers.md#filtering-layers) for syntax and source limitations.
+- **Navigation and context:** zoom, home, fullscreen, rotation, location/measurement controls, overview map, north arrow, and configurable app/footer panels, including a user guide. See [navigation configuration](app/config/configuration-reference.md#navbar-optional) and [map components](app/config/configuration-reference.md#components-optional).
+- **Location search:** find places through the configured geolocator service and zoom to a result. See [service configuration](app/config/configuration-reference.md#serviceurls-optional).
 - **Map downloads:** export PNG, JPEG, or PDF with configurable layout elements such as a title and legend. Available imagery depends on cross-origin access. See the [viewer guide](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/locales/en/guide.md).
-- **Projections and basemaps:** use supported reprojection, EPSG:3978/3857/3573 map views, and basemap selection/options where available. Not all sources or basemaps work in every projection; see the [Configuration Reference](config/configuration-reference.md) and [basemap constraints](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/api/types/map-schema-types.ts).
-- **GeoCore discovery:** load supported data through GeoCore identifiers when useful, or configure services/files directly without a GeoCore backend. See [GeoCore map attributes](config/create-map.md#data-geocore-keys).
+- **Projections and basemaps:** use supported reprojection, EPSG:3978/3857/3573 map views, and basemap selection/options where available. Not all sources or basemaps work in every projection; see the [Configuration Reference](app/config/configuration-reference.md) and [basemap constraints](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/api/types/map-schema-types.ts).
+- **GeoCore discovery:** load supported data through GeoCore identifiers when useful, or configure services/files directly without a GeoCore backend. See [GeoCore map attributes](app/config/create-map.md#data-geocore-keys).
 
 #### Sharing and saved state
 
 **Support both a quick return link and a richer saved map configuration.** Shared URLs reproduce supported view parameters alongside a base configuration. The API can also capture selected current state as reusable configuration that your application saves as JSON and reloads later.
 
-Neither is a complete session/data backup. The host provides file persistence, and external data/access must remain available. For captured state and exclusions, see [Saving and Restoring Map Configuration](api/map-viewer-api.md#saving-and-restoring-map-configuration); URL options are documented under [Shared URL Configuration](config/create-map.md#data-shared).
+Neither is a complete session/data backup. The host provides file persistence, and external data/access must remain available. For captured state and exclusions, see [Saving and Restoring Map Configuration](app/api/map-viewer-api.md#saving-and-restoring-map-configuration); URL options are documented under [Shared URL Configuration](app/config/create-map.md#data-shared).
 
 ### Optional packages: extend the viewer you already have
 
@@ -70,7 +70,7 @@ Neither is a complete session/data backup. The host provides file persistence, a
 - **STAC Browser (`stac-browser`):** browse/filter compatible catalogs, inspect items, and add supported assets to the map.
 - **Swiper and Custom Legend:** compare layer views and tailor legend presentation.
 
-Availability depends on the build, package configuration, and source capabilities. The [Packages Overview](packages/README.md) lists each package and links to its README for feature and configuration details.
+Availability depends on the build, package configuration, and source capabilities. The [Packages Overview](app/packages/README.md) lists each package and links to its README for feature and configuration details.
 
 ### Customize from HTML, scripts, or packages
 
@@ -80,20 +80,20 @@ Availability depends on the build, package configuration, and source capabilitie
 2. **Script:** connect page controls and viewer events through APIs/controllers; create, reload, or delete maps, or add geometries without enabling the drawing package.
 3. **Package:** build reusable functionality on the existing map/layer APIs, UI components, localization, controllers, and plugin lifecycle.
 
-**More information:** [Creating Maps](config/create-map.md), [API entry points](api/api.md), [Geometry API](api/geometry-api.md), [Events](events/event-system.md), and [package development](packages/core-packages.md). Component developers should follow [Controller Architecture](../programming/controller-architecture.md). Custom code remains responsible for cleanup, data handling, translations, and accessibility.
+**More information:** [Creating Maps](app/config/create-map.md), [API entry points](app/api/api.md), [Geometry API](app/api/geometry-api.md), [Events](app/events/event-system.md), and [package development](app/packages/core-packages.md). Component developers should follow [Controller Architecture](programming/controller-architecture.md). Custom code remains responsible for cleanup, data handling, translations, and accessibility.
 
 ### Language, themes, accessibility, and standards
 
 **Adapt the same viewer to your audience and presentation.** English/French UI and selectable themes accompany WCAG 2.1 AA-oriented keyboard/crosshair navigation, focus management, accessible control names, and screen-reader announcements. Host content and provider metadata still need localization and accessibility review.
 
-This is not blanket WCAG certification. The [Accessibility guide](accessibility.md) explains interaction patterns and known gaps; [Theming](ui/theming.md) explains appearance customization. GeoView also connects to documented OGC services and uses ISO 8601 temporal conventions; see [Time Dimension Architecture](../programming/time-dimension.md), rather than treating this as general ISO certification.
+This is not blanket WCAG certification. The [Accessibility guide](app/accessibility.md) explains interaction patterns and known gaps; [Theming](app/ui/theming.md) explains appearance customization. GeoView also connects to documented OGC services and uses ISO 8601 temporal conventions; see [Time Dimension Architecture](programming/time-dimension.md), rather than treating this as general ISO certification.
 
 ### Hosting
 
-**Deliver through a versioned CDN or your own hosting** see [Installing GeoView](config/create-map.md#installing-geoview). The [repository license](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/LICENSE.md) includes MIT terms, separate Canada branding restrictions, and third-party notices.
+**Deliver through a versioned CDN or your own hosting** see [Installing GeoView](app/config/create-map.md#installing-geoview). The [repository license](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/LICENSE.md) includes MIT terms, separate Canada branding restrictions, and third-party notices.
 
 ## Developer starting points
 
-- **Create your first map:** [Installing GeoView](config/create-map.md#installing-geoview) and [Creating Maps](config/create-map.md).
-- **Choose data and workflows:** [Layers](layers/layers.md), [Configuration Reference](config/configuration-reference.md), and [Packages](packages/README.md).
-- **Integrate or extend:** [API entry points](api/api.md), [Events](events/event-system.md), [package development](packages/core-packages.md), and the full [TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/).
+- **Create your first map:** [Installing GeoView](app/config/create-map.md#installing-geoview) and [Creating Maps](app/config/create-map.md).
+- **Choose data and workflows:** [Layers](app/layers/layers.md), [Configuration Reference](app/config/configuration-reference.md), and [Packages](app/packages/README.md).
+- **Integrate or extend:** [API entry points](app/api/api.md), [Events](app/events/event-system.md), [package development](app/packages/core-packages.md), and the full [TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/).

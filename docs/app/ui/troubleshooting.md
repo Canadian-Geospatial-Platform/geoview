@@ -54,7 +54,7 @@ it, and you do not need to move the pointer away before entering the viewer or f
   Leaving Details, clicking, or switching windows cancels that return; mouse movement alone does not.
 - If focus is inside the feature sub-panel, Esc closes that level before the main Details panel.
 
-See [keyboard navigation and panel focus](../accessibility.md#focus-traps-for-enhanced-navigation)
+See [keyboard navigation and panel focus](app/accessibility.md#focus-traps-for-enhanced-navigation)
 for the expected shortcuts and dismissal behavior. Report unexpected focus movement rather than
 working around it by keeping the mouse outside the viewer.
 

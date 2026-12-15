@@ -14,7 +14,7 @@ Cross-cutting tests that apply to all panels and the viewer shell.
 | Viewer full screen  | Entire map fills browser window         | 1. On Map 1, click the viewer full screen button (in navbar)<br>2. Exit with ESC                                                                               | Map + footer bar fills the browser window               | C    |
 | Footer bar resizing | Resize handle reflows content           | 1. On Map 1, drag the footer bar resize handle up and down                                                                                                     | Content reflows correctly in all panels                 | M    |
 
-> Fullscreen navbar button also tested in [05 — Navbar](05-navbar.md#full-screen).
+> Fullscreen navbar button also tested in [05 — Navbar](programming/release-testing/05-navbar.md#full-screen).
 
 ## Panel Shortcuts
 
@@ -28,7 +28,7 @@ Cross-cutting tests that apply to all panels and the viewer shell.
 
 > Automated by `testDetailsToGeochartShortcut`, `testLegendToLayersShortcut`,
 > `testLayersToTimeSliderShortcut`, and `testLayersToDataTableShortcut` in their destination suites.
-> See the [test catalog](../../app/testing/test-catalog.md).
+> See the [test catalog](app/testing/test-catalog.md).
 > `testConfigDisabledDataTableShortcut` in `suite-data-table` also verifies the configuration-disabled shortcut.
 
 ## Navigation Focus Shortcuts
@@ -76,7 +76,7 @@ Cleanup restores the incoming layout, view, panels, focus and page position.
 
 ## All Global Settings
 
-> Tested in [18 — Global Settings](18-global-settings.md). That file covers individual global settings (coord info, unsymbolized features, sublayer removal, disabled types, theme, highlight color, service URLs) against `configs/navigator/demos/19-global-settings.json`.
+> Tested in [18 — Global Settings](programming/release-testing/18-global-settings.md). That file covers individual global settings (coord info, unsymbolized features, sublayer removal, disabled types, theme, highlight color, service URLs) against `configs/navigator/demos/19-global-settings.json`.
 
 ## Geolocator / Search
 
@@ -182,7 +182,7 @@ The cross-viewer snackbar comparison remains manual; each suite inspects only it
 > configured core-panel labels cover Details, Legend, Layers, Data Table, Guide, and app-bar Geolocator.
 > This is a defined regression inventory, not an exhaustive audit of every string in every plugin.
 > GeoCore names require `setLanguage(language, true)`; the default UI-only switch does not reload catalog layers.
-> See the [test catalog](../../app/testing/test-catalog.md).
+> See the [test catalog](app/testing/test-catalog.md).
 
 ## Two-Map Shortcuts
 
