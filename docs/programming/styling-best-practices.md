@@ -101,7 +101,7 @@ Keep these narrow exceptions tied to their owner; they are not general UI palett
 - `theme.palette.common.white` for map artwork and image backings keeps canvases and thumbnails neutral.
 - Error-boundary red remains fixed because the boundary must render outside the theme provider.
 - Skeleton grey is a neutral loading placeholder, not a severity state.
-- Lightbox backdrops and vendor lightbox CSS follow the lightbox's own styling contract.
+- Lightbox backdrops retain a fixed translucent scrim; control surfaces and keyboard focus use the active theme and shared focus-indicator styles.
 - Attribution and map-info/scale neutrals stay legible over variable map backgrounds; controls still
   use the standard MUI hover tint.
 - The slider rail remains a neutral track rather than a semantic status colour.

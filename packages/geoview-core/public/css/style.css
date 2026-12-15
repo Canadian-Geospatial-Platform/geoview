@@ -3,7 +3,6 @@ This file is use to hold styles relative to sample page
 No style for React viewer component should be here. To add style specific to the viewer go to src/assests/style
   - theme.tsx for Material-UI
   - style.css for specific viewer style
-  - vendor.css to override a third party library style
 */
 html {
   font-family: 'Roboto', sans-serif;

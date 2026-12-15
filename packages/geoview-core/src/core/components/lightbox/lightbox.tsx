@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@mui/material/styles';
 
 import type { ViewCallbackProps } from 'yet-another-react-lightbox';
-import Lightbox, { useController, useNavigationState, cssClass, ELEMENT_BUTTON } from 'yet-another-react-lightbox';
+import { useController, useNavigationState, cssClass, ELEMENT_BUTTON } from 'yet-another-react-lightbox';
 import Download from 'yet-another-react-lightbox/plugins/download';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
@@ -13,6 +13,7 @@ import 'yet-another-react-lightbox/styles.css';
 import { CloseIcon, ArrowRightIcon, ArrowLeftIcon, DownloadIcon } from '@/ui/icons';
 import { Tooltip } from '@/ui/tooltip/tooltip';
 import { IconButton } from '@/ui/icon-button/icon-button';
+import { ThemedLightbox } from '@/core/components/lightbox/lightbox-style';
 import { useShellContainer } from '@/core/containers/shell-container-context';
 import { logger } from '@/core/utils/logger';
 import { DomHelper } from '@/core/utils/dom-helper';
@@ -113,6 +114,7 @@ function LightboxNavButton({ direction }: LightboxNavButtonProps): JSX.Element {
  *
  * Memoized to prevent re-renders when parent updates but lightbox props have not changed.
  *
+ * @param props - Properties defined in LightboxProps interface
  * @returns The lightbox element
  */
 export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }: LightboxProps): JSX.Element => {
@@ -122,9 +124,9 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
   const { t } = useTranslation<string>();
 
   // State
-  const [isOpen, setIsOpen] = useState(open);
-  const [closeOnPullDown] = useState(true);
-  const [closeOnBackdropClick] = useState(true);
+  const [isOpen, setIsOpen] = useState<boolean>(open);
+  const [closeOnPullDown] = useState<boolean>(true);
+  const [closeOnBackdropClick] = useState<boolean>(true);
 
   // Store
   const mapId = useStoreGeoViewMapId();
@@ -143,6 +145,7 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
    * Manages inert attribute on shell children when the lightbox opens or closes.
    */
   useEffect(() => {
+    logger.logTraceUseEffect('LIGHTBOX - inert shell children', isOpen, activeTrapGeoView, mapId);
     const shellElement = DomHelper.getShellElement(mapId);
     if (!shellElement) return;
 
@@ -175,6 +178,7 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
    * Traps focus within lightbox buttons when open.
    */
   useEffect(() => {
+    logger.logTraceUseEffect('LIGHTBOX - focus trap', isOpen);
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent): void => {
@@ -213,7 +217,7 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
   };
 
   return (
-    <Lightbox
+    <ThemedLightbox
       styles={{
         // Keep the lightbox above all shell UI so it stays focus-trapped and unobstructed
         root: { zIndex: LIGHTBOX_CONSTANTS.Z_INDEX },
