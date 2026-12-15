@@ -269,18 +269,13 @@
         }
 
         try {
-          // Delete previous map if existing (compatible with different API versions)
+          // Delete the previous map, if any
           if (window.cgpv) {
-            // Check for map existence - different methods for different versions
-            const mapExists = cgpv.api.hasMapViewer ? cgpv.api.hasMapViewer(mapId) : cgpv.api.maps && cgpv.api.maps[mapId];
-
-            if (mapExists) {
-              if (cgpv.api.deleteMapViewer) {
-                await cgpv.api.deleteMapViewer(mapId, true);
-              } else if (cgpv.api.maps && cgpv.api.maps[mapId]) {
-                // Older versions might not have deleteMapViewer
-                delete cgpv.api.maps[mapId];
-              }
+            if (cgpv.api.hasMapViewer) {
+              if (cgpv.api.hasMapViewer(mapId)) await cgpv.api.deleteMapViewer(mapId, true);
+            } else if (cgpv.api.maps && cgpv.api.maps[mapId]) {
+              // Legacy 1.0.0 build only: hasMapViewer/deleteMapViewer were added in 2.0.0, when api.maps became private
+              delete cgpv.api.maps[mapId];
             }
           }
 

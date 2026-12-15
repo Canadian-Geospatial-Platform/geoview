@@ -213,7 +213,7 @@ The root `scripts/` folder holds Node.js maintenance scripts for documentation a
 | `npm run docs:check`        | `check-doc-links.cjs`          | Reports broken links, heading anchors and issue template URLs ([rules](docs/README.md#linking-rules))         | After editing links or renaming headings or files |
 | `npm run ai:check`          | `ai-health-check.cjs`          | Checks AI instruction files and en/fr translation keys ([details](docs/programming/using-ai.md#health-check)) | After editing AI files or translations            |
 
-Only `docs:format` changes files. The check commands print each problem with its file and line, exit nonzero when they find one, and leave the fix to you. They need no extra install beyond `rush install` (`docs:check` needs only Node.js). The `Docs links` pull request workflow (`.github/workflows/docs-links.yml`) runs `docs:check` on pull requests that change documentation.
+Only `docs:format` changes files. The check commands print each problem with its file and line, exit nonzero when they find one, and leave the fix to you. They need no extra install beyond `rush install` (`docs:check` needs only Node.js). The `Check documentation` pull request workflow runs the script tests, `docs:check` and `docs:format:check`; see [CI Workflows](docs/programming/ci-workflows.md#workflow-files).
 
 `check-doc-links.test.cjs` and `format-markdown-examples.test.cjs` test the scripts themselves. After changing a script, run them from `packages/`:
 

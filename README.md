@@ -49,7 +49,7 @@ Available tools depend on the map configuration, enabled extensions, and data so
 - Contributions are welcome following Government of Canada open-source guidelines
 
 **Contact**:
-`geo@nrcan-rncan.gc.ca`
+`geoinfo@nrcan-rncan.gc.ca`
 
 ---
 
@@ -110,7 +110,7 @@ Les outils disponibles dépendent de la configuration de la carte, des plugiciel
 - Les contributions sont les bienvenues conformément aux lignes directrices open source du gouvernement du Canada
 
 **Contact**:
-`geo@nrcan-rncan.gc.ca`
+`geoinfo@nrcan-rncan.gc.ca`
 
 ---
 

@@ -267,7 +267,7 @@ export class MyTestSuite extends GVAbstractTestSuite {
 ### Using Events
 
 ```typescript
-const plugin = cgpv.api.maps['mapId'].corePackages['test-suite'];
+const plugin = cgpv.api.getMapViewer('mapId').plugins['test-suite'];
 
 plugin.onTestStarted((event) => {
   console.log(`Started: ${event.testName}`);

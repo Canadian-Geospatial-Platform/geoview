@@ -511,11 +511,10 @@ protected override onLaunchTestSuite() {
 
 ```typescript
 // Access from browser console
-const plugin = cgpv.api.maps['mapId'].corePackages['test-suite'];
-const suite = plugin.getTestSuite('suite-config');
+const plugin = cgpv.api.getMapViewer('mapId').plugins['test-suite'];
 
-console.log('Total:', suite.getTotalTests());
-console.log('Failed:', suite.getFailedTests());
+console.log('Total:', plugin.getTestsTotal());
+console.log('Failed:', plugin.getTestsDoneFailed());
 ```
 
 ## Design Patterns Used

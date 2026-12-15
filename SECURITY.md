@@ -2,21 +2,12 @@
 
 ## Supported Versions
 
-The following GeoView versions have been released. See [GitHub Releases](https://github.com/Canadian-Geospatial-Platform/geoview/releases) for the release notes. Security fixes are delivered in a new release, so upgrade to the latest version to receive them.
+Only the latest release receives security fixes. Fixes are delivered in a new release, so upgrade to the latest version to receive them. See [GitHub Releases](https://github.com/Canadian-Geospatial-Platform/geoview/releases) for the versions and their release notes.
 
-| Version | Release date | Supported          |
-| ------- | ------------ | ------------------ |
-| 2.3.0   | 2026-07-02   | :white_check_mark: |
-| 2.2.1   | 2026-04-17   | :white_check_mark: |
-| 2.2.0   | 2026-04-02   | :white_check_mark: |
-| 2.1.2   | 2026-01-22   | :white_check_mark: |
-| 2.1.1   | 2026-01-14   | :white_check_mark: |
-| 2.1.0   | 2025-12-12   | :white_check_mark: |
-| 2.0.2   | 2025-07-17   | :white_check_mark: |
-| 2.0.1   | 2025-06-20   | :white_check_mark: |
-| 2.0.0   | 2025-06-04   | :white_check_mark: |
-| 1.0.0   | 2024-06-28   | :white_check_mark: |
-| 0.9.0   | 2024-04-09   | :white_check_mark: |
+| Version        | Supported          |
+| -------------- | ------------------ |
+| Latest release | :white_check_mark: |
+| Older releases | :x:                |
 
 ## Reporting a Vulnerability
 

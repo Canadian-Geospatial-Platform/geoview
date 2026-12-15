@@ -51,10 +51,9 @@ Keep one owner for each kind of information, not two complete copies of the topi
 
 ## Markdown code blocks
 
-Use a fenced block with an explicit language for every code block in maintained Markdown, including
-agent instructions, skills, and templates. Use `text` for plain output or diagrams, and convert
-indented code blocks to labelled fences. Follow the [contributor style guide](../../CONTRIBUTING.md#markdown-code-examples)
-for JS/TS quotes; its automated check has a narrower scope than this rule.
+The [contributor rules for Markdown code examples](../../CONTRIBUTING.md#markdown-code-examples) also
+apply to agent instructions, skills, and templates, which the quote check does not scan: label every
+fence, and convert indented code blocks to labelled fences.
 See [Canadian-Geospatial-Platform/geoview#3815](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3815).
 
 ## Optional AI summaries
