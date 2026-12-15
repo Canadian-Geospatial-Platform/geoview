@@ -1,9 +1,8 @@
 - [Home](/)
-- [Getting Started](README.md)
 - [Troubleshooting](app/ui/troubleshooting.md)
 
 - **Getting Started**
-  - [Documentation Overview](README.md)
+  - [Installing GeoView](app/config/create-map.md#installing-geoview)
   - [Where GeoView Fits](app/geoview-comparison.md)
   - [GeoView Capabilities](app/geoview-capabilities.md)
 
@@ -12,8 +11,9 @@
   - [Configuration Reference](app/config/configuration-reference.md)
 
 - **API Reference**
-  - [API Entry Points](app/api/api.md)
-  - [CGPV API](app/api/cgpv.md)
+  - [API Entry Points (`cgpv.api`)](app/api/api.md)
+  - [Accessing a Map Viewer](app/api/api.md#accessing-a-map-viewer)
+  - [CGPV Global Object](app/api/cgpv.md)
   - [MapViewer API](app/api/map-viewer-api.md)
   - [Layer API](app/api/layer-api.md)
   - [Geometry API](app/api/geometry-api.md)
@@ -47,7 +47,6 @@
 
 - **UI & Theming**
   - [Theming](app/ui/theming.md)
-  - [Troubleshooting](app/ui/troubleshooting.md)
   - [Accessibility](app/accessibility.md)
   - [Accessing Types](app/accessing-types.md)
 
@@ -69,9 +68,10 @@
   - [Logging](programming/logging.md)
   - [Notifications](programming/notifications.md)
   - [Object Oriented](programming/object-oriented.md)
-  - [Troubleshooting](programming/troubleshooting.md)
+  - [Developer Troubleshooting](programming/troubleshooting.md)
   - [Dependency Management](programming/dependency-management.md)
   - [CI Workflows](programming/ci-workflows.md)
+  - [Release Workflow](programming/release-workflow.md)
   - [Using AI Assistants](programming/using-ai.md)
 
 - **TypeDoc API**

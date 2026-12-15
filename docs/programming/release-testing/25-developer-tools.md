@@ -36,4 +36,4 @@ Demo: `templates/demos/demo-wfs-renderer.html`
 | Invalid URL                    | Error on bad URL       | 1. Enter a bad URL<br>2. Click fetch                             | Error is shown without crashing                                              | M    |
 | Non-WFS URL                    | Non-WFS error handling | 1. Enter a URL to a non-WFS service<br>2. Click fetch            | Appropriate error handling (no crash)                                        | M    |
 
-> All Layer Zoom Levels tests moved to [08 — Layers](08-layers.md#all-layer-zoom-levels-comprehensive).
+> All Layer Zoom Levels tests moved to [08 — Layers](programming/release-testing/08-layers.md#all-layer-zoom-levels-comprehensive).

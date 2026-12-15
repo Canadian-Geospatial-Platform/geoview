@@ -31,7 +31,7 @@ Config: `configs/navigator/layers/geocore-duplicates.json`
 | --------------------- | --------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---- |
 | Non-existing layer ID | Bad sublayer shows as error | 1. Run `testAddEsriDynamicMissingSublayerKeepsValidSibling` in `suite-layer`                       | Bad sublayer reaches error; valid sibling and root layer load successfully                                           | A    |
 
-> Error layer reload tested in [20 — Edge Cases](20-edge-cases.md#error-layer-reload).
+> Error layer reload tested in [20 — Edge Cases](programming/release-testing/20-edge-cases.md#error-layer-reload).
 
 ## Wrong Layer Type
 
@@ -59,7 +59,7 @@ The suite covers individual bad-URL failures for the layer types marked A below.
 
 ## Layer Loading Status
 
-> Tested from the Layers panel in [08 — Layers](08-layers.md#loading-status) and the Legend panel in [07 — Legend](07-legend.md#loading-status).
+> Tested from the Layers panel in [08 — Layers](programming/release-testing/08-layers.md#loading-status) and the Legend panel in [07 — Legend](programming/release-testing/07-legend.md#loading-status).
 
 ## Notifications on Error
 
@@ -67,7 +67,7 @@ The suite covers individual bad-URL failures for the layer types marked A below.
 | -------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---- |
 | Error notification appears | Failed layers trigger notifications | 1. Run the `suite-layer` bad-URL tests and inspect their assertions                              | Each failure appears as an error entry in the notification panel | A    |
 
-> Notification stacking (repeated errors) tested in [01 — Global](01-global.md#notifications-panel) using the notification buttons.
+> Notification stacking (repeated errors) tested in [01 — Global](programming/release-testing/01-global.md#notifications-panel) using the notification buttons.
 
 ## Default Config Behavior
 

@@ -504,10 +504,10 @@ export type { TypeSourceImageStaticInitialConfig };
 
 GeoView uses `geoview-test-suite`, a custom in-browser framework, not Jest/Vitest/Mocha.
 Add config validation in ConfigTester and happy-path/expected-error lifecycle tests in LayerTester.
-Use the [config template](../app/testing/test-templates.md#template-b--config-validation-test)
-and [layer lifecycle template](../app/testing/test-templates.md#template-c--layer-lifecycle-test-happy-path);
+Use the [config template](app/testing/test-templates.md#template-b-config-validation-test)
+and [layer lifecycle template](app/testing/test-templates.md#template-c-layer-lifecycle-test-happy-path);
 register calls and audit suite/catalog/checklist counts using the
-[suite authoring rules](../app/testing/creating-tests.md#step-2-create-a-test-suite).
+[suite authoring rules](app/testing/creating-tests.md#step-2-create-a-test-suite).
 
 ### Integration Tests
 
@@ -645,8 +645,8 @@ protected applyStyle(olLayer: BaseLayer, styleConfig: any): void {
 
 - **[GeoView Layers Guide](app/layers/layers.md)** - User-facing layer documentation
 - **[Layer API Reference](app/api/layer-api.md)** - API methods
-- **[Event Helper](event-helper.md)** - Delegate event system
-- **[Best Practices](best-practices.md)** - General coding standards
+- **[Event Helper](programming/event-helper.md)** - Delegate event system
+- **[Best Practices](programming/best-practices.md)** - General coding standards
 
 ## Example: Complete Layer Implementation
 

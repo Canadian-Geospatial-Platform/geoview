@@ -202,6 +202,25 @@ The quote workflow checks `docs/**/*.md`, `packages/*/README*.md`, root-level `R
 
 From `packages/`, run `npm run docs:format` to fix quotes and `npm run docs:format:check` to check the same scope without writing. Both use `packages/.prettierrc` and report skipped fences by file and opening line. Check mode exits nonzero for quote violations; neither command reformats prose, tables, or the layout of code examples.
 
+### Repository scripts
+
+The root `scripts/` folder holds Node.js maintenance scripts for documentation and AI files. They are separate from `rush build` and `npm run check`, which only cover source code. Run them from `packages/` through these npm commands:
+
+| Command                     | Script                         | What it does                                                                                                  | When to run it                                    |
+| --------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `npm run docs:format`       | `format-markdown-examples.cjs` | Fixes quotes in Markdown JS/TS examples ([rules](#markdown-code-examples))                                    | After adding or editing code examples in docs     |
+| `npm run docs:format:check` | `format-markdown-examples.cjs` | Reports the same quote issues without changing files                                                          | Before a PR that changes code examples            |
+| `npm run docs:check`        | `check-doc-links.cjs`          | Reports broken links, heading anchors and issue template URLs ([rules](docs/README.md#linking-rules))         | After editing links or renaming headings or files |
+| `npm run ai:check`          | `ai-health-check.cjs`          | Checks AI instruction files and en/fr translation keys ([details](docs/programming/using-ai.md#health-check)) | After editing AI files or translations            |
+
+Only `docs:format` changes files. The check commands print each problem with its file and line, exit nonzero when they find one, and leave the fix to you. They need no extra install beyond `rush install` (`docs:check` needs only Node.js). The `Docs links` pull request workflow (`.github/workflows/docs-links.yml`) runs `docs:check` on pull requests that change documentation.
+
+`check-doc-links.test.cjs` and `format-markdown-examples.test.cjs` test the scripts themselves. After changing a script, run them from `packages/`:
+
+```bash
+node --test "../scripts/*.test.cjs"
+```
+
 ## How to push to upstream
 
 We follow the fork and pull model which lets anyone fork an existing repository and push changes to their personal fork without requiring access be granted to the source repository. The changes must then be pulled into the source repository by the project maintainer.

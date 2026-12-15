@@ -109,7 +109,7 @@ cgpv.logger.logInfo('My plugin loaded');
 ## See Also
 
 - **[TypeCGPV — TypeDoc](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/types/TypeCGPV.html)** — Complete type reference
-- [api.md](api.md) — API class methods (`createMapFromConfig`, `reload`, etc.)
-- [map-viewer-api.md](map-viewer-api.md) — MapViewer instance methods
-- [layer-api.md](layer-api.md) — Layer management API
+- [app/api/api.md](app/api/api.md) — API class methods (`createMapFromConfig`, `reload`, etc.)
+- [app/api/map-viewer-api.md](app/api/map-viewer-api.md) — MapViewer instance methods
+- [app/api/layer-api.md](app/api/layer-api.md) — Layer management API
 - [controllers.md](app/events/controllers.md) — Controllers API documentation

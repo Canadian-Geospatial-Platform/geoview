@@ -7,7 +7,7 @@
 > - Use verified entries to prepare PR notes and final release notes. At release time, archive the completed file before creating a fresh tracker for the next version; never discard the completed cycle.
 > - This file is the source of truth for "what changed since the last release" — the git log is too noisy.
 > - Use `/update-release-candidate` after branch/PR reviews or completed testing changes.
-> - Follow the [canonical maintenance and archive procedure](./README.md#release-candidate-maintenance).
+> - Follow the [canonical maintenance and archive procedure](programming/release-testing/README.md#release-candidate-maintenance).
 
 ---
 

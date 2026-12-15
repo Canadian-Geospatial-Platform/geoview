@@ -1,9 +1,10 @@
 /* eslint-disable no-console */
 // Checks AI-instruction health: size budgets, agent/skill/instruction metadata, broken relative links and
 // heading anchors, encoding, en/fr key parity.
-// Usage: node scripts/ai-health-check.cjs  (from repo root)
+// Usage: npm run ai:check (from packages/). See CONTRIBUTING.md#repository-scripts.
 const fs = require('fs');
 const path = require('path');
+const { inspect } = require('./check-doc-links.cjs');
 
 const root = path.resolve(__dirname, '..');
 let failures = 0;
@@ -78,73 +79,16 @@ const aiFiles = [
   path.join(root, '.github/copilot-instructions.md'),
   path.join(root, 'docs/programming/using-ai.md'),
   ...walk(path.join(root, '.github'), (f) => f.endsWith('.md') && !f.includes(`${path.sep}ISSUE_TEMPLATE`)),
-  ...walk(path.join(root, '.github/ai'), (f) => f.endsWith('.md')),
 ];
-// Section links route agents into public docs, so a renamed heading must fail just like a missing file.
-// Anchors follow GitHub's heading slugs (what agents and GitHub resolve); the published docs site may differ
-// for headings with unusual punctuation.
-const slugify = (heading) => {
-  let plainHeading = heading;
-  let previousHeading;
-  // Removing a tag can expose another tag in malformed nested markup; normalize to a fixed point.
-  do {
-    previousHeading = plainHeading;
-    plainHeading = plainHeading.replace(/<[^>]+>/g, '');
-  } while (plainHeading !== previousHeading);
-  return plainHeading
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .trim()
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-    .replace(/ /g, '-');
-};
-const anchorCache = new Map();
-const getAnchors = (file) => {
-  if (anchorCache.has(file)) return anchorCache.get(file);
-  const anchors = new Set();
-  const seen = new Map();
-  let inFence = false;
-  fs.readFileSync(file, 'utf8')
-    .split(/\r?\n/)
-    .forEach((line) => {
-      if (/^\s*(```|~~~)/.test(line)) {
-        inFence = !inFence;
-        return;
-      }
-      if (inFence) return;
-      for (const m of line.matchAll(/<a\s+(?:id|name)=["']([^"']+)["']/gi)) anchors.add(m[1]);
-      const heading = line.match(/^#{1,6}\s+(.+?)(?:\s+#+)?\s*$/);
-      if (!heading) return;
-      const base = slugify(heading[1]);
-      const count = seen.get(base) ?? 0;
-      seen.set(base, count + 1);
-      anchors.add(count ? `${base}-${count}` : base);
-    });
-  anchorCache.set(file, anchors);
-  return anchors;
-};
-// Links inside code samples are examples, not navigation.
-const stripCode = (text) => text.replace(/^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?^[ \t]*\1/gm, '').replace(/`[^`\n]*`/g, '');
-
-[...new Set(aiFiles)].forEach((f) => {
+aiFiles.forEach((f) => {
   const text = fs.readFileSync(f, 'utf8');
   // Double-encoded UTF-8 (e.g. "â€”" instead of "—") from a wrong-codepage save.
   if (/â€|â†|Ã©|Ã¨/.test(text)) fail(`${rel(f)}: mojibake detected (file re-saved with the wrong encoding)`);
-  for (const m of stripCode(text).matchAll(/\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g)) {
-    const link = m[1];
-    // Skip external URLs, site-absolute paths and template placeholders such as rt-NN.
-    if (/^[a-z][a-z0-9+.-]*:/i.test(link) || link.startsWith('/') || /NN|rt-NN/.test(link)) continue;
-    const [linkPath, anchor] = link.split('#');
-    const target = linkPath ? path.resolve(path.dirname(f), decodeURI(linkPath)) : f;
-    if (!fs.existsSync(target)) {
-      fail(`${rel(f)}: broken link ${link}`);
-      continue;
-    }
-    if (anchor && target.endsWith('.md') && !getAnchors(target).has(decodeURIComponent(anchor))) {
-      fail(`${rel(f)}: broken anchor ${link} (no matching heading in ${rel(target)})`);
-    }
-  }
 });
+const aiLinkFiles = new Set(aiFiles.map(rel));
+for (const { file, line, href, reason } of inspect(root, (file) => aiLinkFiles.has(file)).failures) {
+  fail(`${file}:${line} ${href} -> ${reason}`);
+}
 
 // Skills: discovery depends on the name matching the folder and a "Use when" description; registration keeps
 // the entry points and developer guide in sync.

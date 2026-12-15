@@ -1,0 +1,35 @@
+name: Check documentation links
+
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'packages/*/README.md'
+      - '.github/**/*.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/workflows/docs-links.yml'
+      - '*.md'
+      - 'scripts/**'
+      - 'packages/package.json'
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24.22.1"
+
+jobs:
+  docs-links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: node --test scripts/check-doc-links.test.cjs
+      - run: npm run docs:check
+        working-directory: packages

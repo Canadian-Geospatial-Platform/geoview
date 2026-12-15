@@ -41,8 +41,8 @@ Keep one owner for each kind of information, not two complete copies of the topi
   Use absolute URLs in `.github/ISSUE_TEMPLATE/` files. See the
   [linking rules](../../docs/README.md#linking-rules), including Docsify heading IDs. The scoped
   `docs-links.instructions.md` loads them when you edit these files.
-- `npm run ai:check` checks links and anchors only in AI files, with GitHub heading IDs. It does not
-  check `docs/` pages or package READMEs, so check their links by hand after moving or renaming content.
+- From `packages/`, run `npm run docs:check` after editing links. It applies the renderer-specific
+  rules above. `npm run ai:check` uses the same link checker for AI files and the published AI guide.
 - When behavior or implementation changes, inspect both ends and affected EN/FR guide text.
   Update the contract, implementation notes, and links together where affected; remove obsolete
   notes rather than retaining historical workarounds as current requirements.

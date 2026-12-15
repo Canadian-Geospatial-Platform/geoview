@@ -47,7 +47,7 @@ This guide explains how the GeoView repository is set up for AI coding assistant
 | 2    | **Default agent**               | Implement the fix. Paste the issue; name a specialist (for example `LayerExpert`) when the area is clear.                                                                                                                 |
 | 3    | **`BranchReview`** agent        | Check the branch against GeoView best practices and conventions, including duplicated or misplaced content in changed docs. Also records the change in the release tracker.                                               |
 | 4    | **`IssueReview`** agent         | Compare the final diff with the issue's proposed fix, capture lessons learned when they differ, and refine the release tracker entry using the issue.                                                                     |
-| 5    | **Release tracker** (automatic) | Steps 3 and 4 record the change in [RELEASE-CANDIDATE.md](./release-testing/RELEASE-CANDIDATE.md) for PR and release notes through `/update-release-candidate`. Run the skill yourself only if you skipped those reviews. |
+| 5    | **Release tracker** (automatic) | Steps 3 and 4 record the change in [RELEASE-CANDIDATE.md](programming/release-testing/RELEASE-CANDIDATE.md) for PR and release notes through `/update-release-candidate`. Run the skill yourself only if you skipped those reviews. |
 
 ### Why the default agent fixes the issue, not `IssueReview`
 
@@ -298,7 +298,7 @@ npm run ai:check
 It checks:
 
 - Size budgets for `copilot-instructions.md`, `AGENTS.md`, the scoped instruction files and agent files
-- Broken relative links **and heading anchors** in all AI markdown files, so renaming a public heading that an AI file links to fails the check (anchors use GitHub-style heading slugs; links inside code samples are ignored)
+- Broken links and heading anchors in AI Markdown and this guide, using the [renderer-specific linking rules](README.md#linking-rules). Run `npm run docs:check` from `packages/` for the full documentation scope.
 - Garbled characters from files re-saved with the wrong encoding
 - Agent frontmatter: `name` matches the file name, description starts with `[Workflow]` or `[Specialist]`, and the Knowledge upkeep line is present
 - Known agent-name suffixes agree with the declared role (`*Expert`/`*Explorer`/`*Reviewer`/`*Architect` for specialists; `*Creator`/`*Review`/`*Update` for workflows)
@@ -333,6 +333,6 @@ The shared settings also exclude `packages/geoview-core/public/builds/` (stale b
 
 ## See Also
 
-- [Best Practices](best-practices.md) — Coding standards and conventions
-- [Controller Architecture](controller-architecture.md) — Controller and domain design
-- [Troubleshooting](troubleshooting.md) — Service-specific fixes and known issues
+- [Best Practices](programming/best-practices.md) — Coding standards and conventions
+- [Controller Architecture](programming/controller-architecture.md) — Controller and domain design
+- [Troubleshooting](programming/troubleshooting.md) — Service-specific fixes and known issues

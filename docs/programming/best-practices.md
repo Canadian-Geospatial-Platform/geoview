@@ -180,7 +180,7 @@ Parsed text must remain React text rather than being interpreted as HTML a secon
 List panels (data table, details, geochart, time slider) keep visibility-hidden entries in a separate
 "Hidden layers" list; the eye toggle shows them again. Out-of-scale entries remain excluded.
 Hiding a selected layer returns its panel to the guide; scale changes alone do not clear selection.
-The UI owns grouping and focus, while [LayerController](controller-architecture.md#layercontroller)
+The UI owns grouping and focus, while [LayerController](programming/controller-architecture.md#layercontroller)
 owns visibility actions. Legend/Layers remain the visibility controls, not consumers of this grouping.
 
 Maintainers can consult the repository's
@@ -346,7 +346,7 @@ use `@returns`, not `@return`.
 - Preserve existing `TODO`, `NOTE`, `FIXME`, `WCAG`, `TO.DOCONT` and eslint-disable comments.
   Remove issue notes only when the issue is resolved; never convert `// GV` implementation notes to JSDoc.
 
-See [logger trace conventions](logging.md#characteristics-to-know-when-using-logger).
+See [logger trace conventions](programming/logging.md#characteristics-to-know-when-using-logger).
 
 Golden Rule of JSDoc in TypeScript Projects
 
@@ -461,7 +461,7 @@ Skip the blank line when the comment:
 
 ## 10- How we order functions in component
 
-Follow the [complete component and custom-hook order in section 8](#8--how-we-order-code-at-the-beginning-of-a-component). Within the functions and callbacks group, place core helper functions before event handlers and keep `useCallback` declarations together. Effects follow callbacks; rendering helpers and the final return come last.
+Follow the [complete component and custom-hook order in section 8](#_8-how-we-order-code-at-the-beginning-of-a-component). Within the functions and callbacks group, place core helper functions before event handlers and keep `useCallback` declarations together. Effects follow callbacks; rendering helpers and the final return come last.
 
 ## 11- How we order functions in classes
 
@@ -747,11 +747,11 @@ Keep the test isolated by clearing pre-existing state and registering cleanup fo
 
 ## <a id="accessibility"></a>17- Accessibility (WCAG 2.1 Level AA)
 
-The [accessibility guide](../app/accessibility.md) owns the shared guidance:
+The [accessibility guide](app/accessibility.md) owns the shared guidance:
 
-- [Best practices and examples](../app/accessibility.md#003-best-practices) explain semantic controls, focus management, Escape dismissal, tooltips, and image alternatives
-- [ARIA guidance](../app/accessibility.md#004-aria-best-practices) covers names, states, and live announcements
-- The [code-review checklist](../app/accessibility.md#code-review-checklist) provides a concise review aid
+- [Best practices and examples](app/accessibility.md#_003-best-practices) explain semantic controls, focus management, Escape dismissal, tooltips, and image alternatives
+- [ARIA guidance](app/accessibility.md#_004-aria-best-practices) covers names, states, and live announcements
+- The [code-review checklist](app/accessibility.md#code-review-checklist) provides a concise review aid
 
 `IconButton` requires an `aria-label` prop at compile time; reviewers still need to check that its value is meaningful.
 
@@ -872,7 +872,7 @@ setStoreLayerSide(layerPath: string, side: SwipeSide): void {
 
 React components keep their own `logTraceRender` / `logTraceUseEffect` / `logTraceUseMemo` calls — those trace rendering, not business flow, and are unaffected by this rule.
 
-See **[Logging — Where to log](logging.md#where-to-log--controllers-not-store-state-files)** and **[Using the Store](using-store.md)**.
+See **[Logging — Where to log](programming/logging.md#where-to-log-controllers-not-store-state-files)** and **[Using the Store](programming/using-store.md)**.
 
 ## <a id="no-mapviewer-in-components"></a>20- Components go through controllers, never the `MapViewer`
 
@@ -904,8 +904,8 @@ getMapSize(): number[] | undefined {
 
 `this.mapViewer` remains available inside the plugin class itself (e.g. `this.mapViewer.mapId`, lifecycle wiring), but it must not leak into the rendered component. All other plugins already follow this — they pass `mapId`, not the viewer.
 
-See **[Controller Architecture — Best Practices](controller-architecture.md#best-practices)**.
+See **[Controller Architecture — Best Practices](programming/controller-architecture.md#best-practices)**.
 
 ## 19- Styling and CSS conventions
 
-Styling, spacing, and theming conventions are collected in a dedicated document since this area is expected to keep growing: [styling-best-practices.md](./styling-best-practices.md).
+Styling, spacing, and theming conventions are collected in a dedicated document since this area is expected to keep growing: [styling-best-practices.md](programming/styling-best-practices.md).

@@ -2,48 +2,53 @@
 
 ## Creating and Managing Map Configurations
 
-To assist you in creating or customizing map configurations, we provide a dedicated [Map Configuration Repository on [GitHub]:(https://github.com/Canadian-Geospatial-Platform/geoview-demo). This repository contains a collection of sample configurations, documentation, API functions to help you get started quickly.
+To help you create or customize map configurations, the [GeoView demo repository](https://github.com/Canadian-Geospatial-Platform/geoview-demo) provides sample configurations, documentation and API examples.
 
 ## Solution
 
-GeoView mapping capabilities are based on [OpenLayers](https://openlayers.org/) open source viewer. The overall project uses the latest [React](https://reactjs.org/) framework version 19+. With this in mind, here is the list of the main dependencies
+GeoView mapping capabilities are based on the [OpenLayers](https://openlayers.org/) open source library. The viewer is built with [React](https://react.dev/) 19 and TypeScript. Other main dependencies are:
 
-- [i18next](https://www.i18next.com/) to do localization in English and French
-
-- [material-ui](https://mui.com/) to do the layout
+- [MUI](https://mui.com/) for the user interface components and layout
+- [i18next](https://www.i18next.com/) for English and French localization
+- [Zustand](https://zustand.docs.pmnd.rs/) for application state
 
 ## Project Structure
 
-This project is now a monorepo and contains the following packages under the `packages` folder:
+This project is a [Rush](https://rushjs.io/) monorepo. Its packages are under the `packages` folder:
 
-- [geoview-core](packages/geoview-core) - the core is responsible for managing APIs, layers, user interface and rendering the maps. The core will also expose API access to be used in internal, external packages and apps that uses the viewer.
+- [geoview-core](packages/geoview-core/README.md) - the starter project. It manages the APIs, layers, user interface (including the core panels such as Layers, Details, Legend and Data table) and map rendering, and bundles the other packages. It also exposes the API used by packages and by applications that embed the viewer.
+- Optional packages that add features to the viewer:
+  - [geoview-about-panel](packages/geoview-about-panel/README.md) - information panel with Markdown or simple content.
+  - [geoview-aoi-panel](packages/geoview-aoi-panel/README.md) - list of predefined areas of interest to zoom to.
+  - [geoview-custom-legend](packages/geoview-custom-legend/README.md) - legend with a configured order, headers and groups.
+  - [geoview-drawer](packages/geoview-drawer/README.md) - drawing, editing and measuring tools.
+  - [geoview-filter-panel](packages/geoview-filter-panel/README.md) - attribute filters for map layers.
+  - [geoview-geochart](packages/geoview-geochart/README.md) - charts built from the features selected on the map.
+  - [geoview-stac-browser](packages/geoview-stac-browser/README.md) - browse, search and preview STAC collections and items.
+  - [geoview-swiper](packages/geoview-swiper/README.md) - draggable bar that compares layers side by side.
+  - [geoview-time-slider](packages/geoview-time-slider/README.md) - filters time-aware layers by date.
+- [geoview-test-suite](packages/geoview-test-suite/README.md) - in-browser automated tests (for testing only).
+- `eslint-and-prettier-config` (the `packages` folder itself) - shared ESLint, Prettier and TypeScript configuration, plus the `format`, `lint`, `fix` and `check` scripts.
 
-- [geoview-details-panel](packages/geoview-details-panel) - a package that displays a panel with details when a location / feature is clicked on the map.
-
-- [geoview-layers-panel](packages/geoview-layers-panel) - a package that displays a panel with a list of loaded layers and their legend.
-
-- [geoview-swiper](packages/geoview-swiper) - a package that enable a swiper control to tooggle visibility of layers from one side to the other side of the swiper bar.
+See [GeoView Packages](docs/app/packages/README.md) for how to load each package in a map configuration.
 
 ## Development
 
-Our developers use [Visual Studio Code](https://code.visualstudio.com/) with a few extentions to help linting and formatting
+Our developers use [Visual Studio Code](https://code.visualstudio.com/) with a few extensions to help with linting and formatting:
 
 - Prettier - Code formatter
-
 - ESLint
-
 - Better Comments
-
-- We are using [React Dev Tools](https://chrome.google.com/webstore/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi)
+- [React Developer Tools](https://chrome.google.com/webstore/detail/react-developer-tools/fmkadmapgofadopljbjfkapdkoienihi) browser extension
 
 ### Documentation for GeoView
 
-- [click here](https://canadian-geospatial-platform.github.io/geoview/public/docs/) to view generated typedoc for the GeoView core.
-- [click here](./docs/README.md) to view best practicies and how to develop with GeoView.
+- [TypeDoc API reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/) generated from the GeoView core source.
+- [GeoView documentation](docs/README.md) for configuration, best practices and how to develop with GeoView.
 
 ### Contributing to the project
 
-see our [contributing guide](CONTRIBUTING.md)
+See our [contributing guide](CONTRIBUTING.md). It also describes the [documentation and AI check scripts](CONTRIBUTING.md#repository-scripts) in the `scripts` folder.
 
 ## Building the project
 
@@ -129,7 +134,7 @@ packages/geoview-core/dist
 $ rush serve
 ```
 
-GeoView will be serve from http://localhost:8080/
+GeoView will be served from http://localhost:8080/
 
 ## Deploy to gh-pages
 
@@ -159,45 +164,23 @@ We'll go through the simplest way to use the Canadian Geospatial Platform Viewer
 
 ### Using the viewer on your own project
 
-For the moment, the developement bundle of the viewer is hosted under:
+Load an official release from the GeoView CDN or host a release zip file on your own web server; see [Installing GeoView](docs/app/config/create-map.md#installing-geoview). The examples below use the CDN path for release 2.3.0; replace the version with the release you want.
 
-```text
-https://canadian-geospatial-platform.github.io/geoview/public/cgpv-main.js
-```
+The bundle at `https://canadian-geospatial-platform.github.io/geoview/public/cgpv-main.js` is a development preview built from the `develop` branch. It changes with every merge, so do not use it in production.
 
-_As the viewer is still in development, this bundle will always contain the latest commits. We really recommand to use one of our release on your web server_
+_Development builds (local `rush serve` / `rush build-dev` and the hosted gh-pages preview) display their version with a `-dev.<shortHash>` suffix in the app bar **Version** popover (e.g. `v.2.3.0-dev.a1b2c3d`), so you can tell them apart from an official release (clean `v.2.3.0`). See [docs/programming/release-workflow.md](docs/programming/release-workflow.md#build-version-suffix-dev-vs-release) for details._
 
-_To install an official release from the GeoView CDN or from a release zip file, see [Installing GeoView](./docs/app/config/create-map.md#installing-geoview)._
+There are multiple ways to load maps. Below is a basic example; to see all supported ways, read [Creating Maps in GeoView](docs/app/config/create-map.md#creating-maps-in-geoview).
 
-_Development builds (local `rush serve` / `rush build-dev` and the hosted gh-pages preview) display their version with a `-dev.<shortHash>` suffix in the app bar **Version** popover (e.g. `v.2.3.0-dev.a1b2c3d`), so you can tell them apart from an official release (clean `v.2.3.0`). See [docs/programming/release-workflow.md](./docs/programming/release-workflow.md#build-version-suffix-dev-vs-release) for details._
+#### Loading a map using an inline configuration
 
-To use the viewer on your own project, you need to include the above script in a script tag in your **HTML** file
+The viewer can load multiple maps on the page; give each map a **different id**. Add a **div element** with the **class** `geoview-map` for each map. _You can also load maps inside any **JS** framework such as React, Angular or Vue._
 
-```html
-<!DOCTYPE html>
-<html>
-  <body>
-    ...
-  </body>
-  <script src="https://canadian-geospatial-platform.github.io/geoview/public/cgpv-main.js"></script>
-</html>
-```
+It's **recommended** to pass an **id attribute**. If an id is not passed, the viewer generates one for you, and you will need to find it before using the APIs that control this map.
 
-After including the viewer in your page, the viewer will allow you to load maps and draw them on your page.
+_Tip: to list all maps on the page, run `console.log(cgpv.api.getMapViewerIds())`._
 
-There are multiple ways to load maps. Below we will show a basic usage of loading a map, if you want to see how you can load the map in all supported ways then [click here](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/docs/app/loading-maps.md).
-
-#### Loading a map using a config passed in as inline to the map div element
-
-The viewer allows you to load multiple maps on the page, you need to provide a **different id** for each map. Maps are added in the body tag of the **HTML** document. _You can also load maps inside any **JS** framework such as React, Angular, VueJS._
-
-For the viewer to recognize that you are trying to render a map on the page, you need to have a **div element** with **class** "geoview-map".
-
-It's **recommended** to pass in an **id attribute**, if an id is not passed then the viewer will auto generate an id for you. If you want to use APIs that control this map then you will need to view all created maps on the page and figure out the id of the created map.
-
-_Tip: to view all maps on the page you can console out the maps using this function: console.log(cgpv.api.getMapViewerIds())_
-
-Below is an example of a simple map, with an id **mapOne**. This map will be using LCC projection (EPSG:3978) and will have a zoom of 4, a center of 60 latitude and -100 longtitude. The interaction of the map will be dynamic (meaning that you can move around and zoom in/out). It will use the transport, shaded with labels as the basemap. It will display an esri dynamic layer with multiple sub layers. The language of the map will be English.
+Below is an example of a simple map with the id **mapOne**. This map uses the LCC projection (EPSG:3978) and dynamic interaction (you can pan and zoom). It uses the shaded transport basemap with labels and displays an Esri dynamic layer with two sub-layers. The map language is English.
 
 ```html
 <div
@@ -233,32 +216,27 @@ Below is an example of a simple map, with an id **mapOne**. This map will be usi
 ></div>
 ```
 
-Once you add the above to the body of the html file. You must **call** the **init function** to allow the viewer to render the map.
-
-```html
-<script>
-  // init functions, takes one parameter as a function callback. Any code inside the callback will run once map has finished rendering.
-  cgpv.init(function () {});
-</script>
-```
+After adding the map element, load the script once and **call** `cgpv.init()` to render the maps. `cgpv.init()` takes no arguments. To run code once a map is ready, register `cgpv.onMapInit` or `cgpv.onMapReady` before calling `cgpv.init()`; see [Initialization Events](docs/app/config/create-map.md#initialization-events).
 
 Full example:
 
 ```html
 <!DOCTYPE html>
-<html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>My GeoView map</title>
+  </head>
   <body>
-    <div
-      id="mapOne"
-      class="geoview-map"
-      style="height: 100vh;"
-      data-lang="en"
-      data-config="{... insert your configuration ...}"
-    ></div>
-    <script src="https://canadian-geospatial-platform.github.io/geoview/public/cgpv-main.js"></script>
+    <div id="mapOne" class="geoview-map" style="height: 100vh;" data-lang="en" data-config="{... insert your configuration ...}"></div>
+    <script src="https://viewer-visualiseur.services.geo.ca/apps/GeoView/2.3.0/cgpv-main.js"></script>
     <script>
-      // init functions, takes one parameter as a function callback. Any code inside the callback will run once map has finished rendering.
-      cgpv.init(function () {});
+      // Optional: runs when the map and its UI are ready (layers may still be loading)
+      cgpv.onMapReady((mapViewer) => {
+        console.log(`Map ready: ${mapViewer.mapId}`);
+      });
+
+      cgpv.init();
     </script>
   </body>
 </html>

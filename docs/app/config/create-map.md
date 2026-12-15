@@ -180,7 +180,7 @@ The specified GeoCore layers are appended to any layers already defined in `data
 
 When set, the map will load configuration from URL parameters if they are present. This is especially useful for sharing specific map views or configurations via links.
 
-> **Demo:** [demo-share.html](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/templates/demos/demo-share.html)
+> **Demo:** [demo-share.html](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/templates/demos-specific/demo-share.html)
 
 When `data-shared` is used together with `data-config` or `data-config-url`, the base configuration from those attributes is preserved, and URL parameters selectively override specific properties:
 

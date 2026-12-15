@@ -10,15 +10,15 @@ Multi-step workflows that test cross-panel and cross-feature interactions. These
 
 The following integration scenarios are fully covered in their domain-specific test files:
 
-- **North Pole Lifecycle** → [13 — Projection](13-projection.md#north-pole-flag-on-projection-switch)
-- **Unrestricted Zoom Extent** → [12 — View Settings](12-view-settings.md#max-extent)
-- **Layers in Visible Range** → [08 — Layers](08-layers.md#layer-zoom-levels)
-- **Data Table Filter by Extent** → [11 — Data Table](11-data-table.md#filter-by-map-extent)
-- **Geocore Auto-Creation** → [17a — Time Slider](17a-package-time-slider.md#geocore-auto-creation) and [17b — Geochart](17b-package-geochart.md#geocore-auto-creation)
-- **Time Slider Filter Store** → [19b — Store Verification](19b-store-verification.md#time-slider-state)
-- **Data Table + Style Classes** → [11 — Data Table](11-data-table.md#table-with-style-classes)
-- **Parent/Child Visibility** → [08 — Layers](08-layers.md#visibility) and [01 — Global](01-global.md#cross-panel-layer-visibility)
-- **Wrong Layer Type Crash** → [03 — Config Validation](03-config.md#wrong-layer-type)
+- **North Pole Lifecycle** → [13 — Projection](programming/release-testing/13-projection.md#north-pole-flag-on-projection-switch)
+- **Unrestricted Zoom Extent** → [12 — View Settings](programming/release-testing/12-view-settings.md#max-extent)
+- **Layers in Visible Range** → [08 — Layers](programming/release-testing/08-layers.md#layer-zoom-levels)
+- **Data Table Filter by Extent** → [11 — Data Table](programming/release-testing/11-data-table.md#filter-by-map-extent)
+- **Geocore Auto-Creation** → [17a — Time Slider](programming/release-testing/17a-package-time-slider.md#geocore-auto-creation) and [17b — Geochart](programming/release-testing/17b-package-geochart.md#geocore-auto-creation)
+- **Time Slider Filter Store** → [19b — Store Verification](programming/release-testing/19b-store-verification.md#time-slider-state)
+- **Data Table + Style Classes** → [11 — Data Table](programming/release-testing/11-data-table.md#table-with-style-classes)
+- **Parent/Child Visibility** → [08 — Layers](programming/release-testing/08-layers.md#visibility) and [01 — Global](programming/release-testing/01-global.md#cross-panel-layer-visibility)
+- **Wrong Layer Type Crash** → [03 — Config Validation](programming/release-testing/03-config.md#wrong-layer-type)
 
 ## Layer Config with Table Disabled
 
@@ -33,7 +33,7 @@ Config: Any layer config with `initialSettings.controls.table: false`.
 
 Config: `configs/navigator/demos/06-zoom-layer.json`
 
-> UI-level zoom-to-extent buttons also tested in [07 — Legend](07-legend.md#shortcuts--actions) and [08 — Layers](08-layers.md#actions).
+> UI-level zoom-to-extent buttons also tested in [07 — Legend](programming/release-testing/07-legend.md#shortcuts-amp-actions) and [08 — Layers](programming/release-testing/08-layers.md#actions).
 
 | Test                   | Description                              | Steps                                                   | Expected Result                                     | Auto |
 | ---------------------- | ---------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- | ---- |
@@ -50,7 +50,7 @@ Config: `configs/navigator/demos/06-zoom-layer.json`
 
 ## Style Classes + Toggle All
 
-> Individual class toggles tested in [08 — Layers](08-layers.md#style-classes-visibility). Table reflecting class filter tested in [11 — Data Table](11-data-table.md#table-with-style-classes).
+> Individual class toggles tested in [08 — Layers](programming/release-testing/08-layers.md#style-classes-visibility). Table reflecting class filter tested in [11 — Data Table](programming/release-testing/11-data-table.md#table-with-style-classes).
 
 | Test                      | Description                              | Steps                                                                                      | Expected Result                                          | Auto |
 | ------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ---- |
