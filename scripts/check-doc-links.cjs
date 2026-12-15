@@ -33,10 +33,19 @@ function maskInline(text) {
   return text.replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)|<!--[\s\S]*?-->/g, (code) => code.replace(/[^\n]/g, ' '));
 }
 
+function withoutTags(text) {
+  // Repeat until stable so removing one tag cannot leave another behind (CodeQL js/incomplete-multi-character-sanitization).
+  let previous;
+  let result = text;
+  do {
+    previous = result;
+    result = result.replace(/<[^>]+>/g, '');
+  } while (result !== previous);
+  return result;
+}
+
 function slug(heading, docsify) {
-  const text = heading
-    .replace(/!?\[([^\]]*)\]\([^)]+\)/g, '$1')
-    .replace(/<[^>]+>/g, '')
+  const text = withoutTags(heading.replace(/!?\[([^\]]*)\]\([^)]+\)/g, '$1'))
     .replace(/(`+|\*\*|__|~~)(.+?)\1/g, '$2')
     .trim();
   if (!docsify)
