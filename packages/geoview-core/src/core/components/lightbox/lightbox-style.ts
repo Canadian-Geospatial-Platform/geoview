@@ -1,7 +1,7 @@
 import { styled } from '@mui/material/styles';
 import Lightbox from 'yet-another-react-lightbox';
 
-import { GEOVIEW_SHAPE, geoViewColors as defaultGeoViewColors } from '@/ui/style/default';
+import { geoViewColors as defaultGeoViewColors } from '@/ui/style/default';
 import { getFocusIndicatorStyles } from '@/ui/style/themeOptionsGenerator';
 
 /** Themed lightbox component. */
@@ -12,7 +12,7 @@ export const ThemedLightbox = styled(Lightbox)(({ theme }) => ({
       gap: theme.spacing(1.5),
     },
     '& .yarl__button': {
-      borderRadius: GEOVIEW_SHAPE.borderRadiusFull,
+      borderRadius: theme.shape.borderRadiusFull,
       width: 44,
       height: 44,
       padding: theme.spacing(0),
