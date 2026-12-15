@@ -371,6 +371,9 @@ Start at [themeOptionsGenerator.ts](../../packages/geoview-core/src/ui/style/the
   universal ring. App-bar/nav-bar ring suppression remains a separate accessibility/design review item.
   Verify clipping in paint-contained tables, adjacent button groups, portals, and fullscreen.
   Scale/mouse-position groups, OpenLayers controls, AOI cards, media, and vendor overlays need separate checks.
+- [Lightbox](../../packages/geoview-core/src/core/components/lightbox/lightbox-style.ts) styles YARL controls
+  within the themed component and uses `getFocusIndicatorStyles` with an external-theme fallback. Keep
+  overrides scoped there and retain specificity over YARL focus rules rather than restoring global vendor overrides.
 - Keep a real outline for forced-colors mode. Browser emulation is not Windows High Contrast sign-off;
   SVG Checkbox/Radio indicators need platform verification. Use the
   [visual-indicator release tests](../../docs/programming/release-testing/21-wcag-accessibility.md#contrast--visual-indicators)

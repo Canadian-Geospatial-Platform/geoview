@@ -114,6 +114,7 @@ function LightboxNavButton({ direction }: LightboxNavButtonProps): JSX.Element {
  *
  * Memoized to prevent re-renders when parent updates but lightbox props have not changed.
  *
+ * @param props - Properties defined in LightboxProps interface
  * @returns The lightbox element
  */
 export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }: LightboxProps): JSX.Element => {
@@ -123,9 +124,9 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
   const { t } = useTranslation<string>();
 
   // State
-  const [isOpen, setIsOpen] = useState(open);
-  const [closeOnPullDown] = useState(true);
-  const [closeOnBackdropClick] = useState(true);
+  const [isOpen, setIsOpen] = useState<boolean>(open);
+  const [closeOnPullDown] = useState<boolean>(true);
+  const [closeOnBackdropClick] = useState<boolean>(true);
 
   // Store
   const mapId = useStoreGeoViewMapId();
@@ -144,6 +145,7 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
    * Manages inert attribute on shell children when the lightbox opens or closes.
    */
   useEffect(() => {
+    logger.logTraceUseEffect('LIGHTBOX - inert shell children', isOpen, activeTrapGeoView, mapId);
     const shellElement = DomHelper.getShellElement(mapId);
     if (!shellElement) return;
 
@@ -176,6 +178,7 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
    * Traps focus within lightbox buttons when open.
    */
   useEffect(() => {
+    logger.logTraceUseEffect('LIGHTBOX - focus trap', isOpen);
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent): void => {

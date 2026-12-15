@@ -4,6 +4,7 @@ import Lightbox from 'yet-another-react-lightbox';
 import { GEOVIEW_SHAPE, geoViewColors as defaultGeoViewColors } from '@/ui/style/default';
 import { getFocusIndicatorStyles } from '@/ui/style/themeOptionsGenerator';
 
+/** Themed lightbox component. */
 export const ThemedLightbox = styled(Lightbox)(({ theme }) => ({
   // Triple class beats YARL's 0-3-0 button rules (:focus:not(:focus-visible), :focus-visible:hover) regardless of stylesheet order.
   '&&&': {
