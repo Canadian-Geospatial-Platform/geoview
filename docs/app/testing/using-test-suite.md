@@ -77,7 +77,7 @@ Each test transitions through these statuses:
 
 Tests log granular steps during execution:
 
-```
+```text
 Test Adding Esri Dynamic layer on map...
   ✓ Creating the GeoView Layer Configuration...
   ✓ Adding layer to the map...
@@ -91,13 +91,13 @@ Test Adding Esri Dynamic layer on map...
 
 **Regular tests** (true positives) verify expected behavior:
 
-```
+```text
 Test Adding Esri Dynamic layer  →  ✓ success
 ```
 
 **Error tests** (true negatives) verify that errors are properly thrown:
 
-```
+```text
 Test Adding Esri Dynamic with bad url  →  ✓ success (expected error was thrown)
 ```
 
@@ -120,11 +120,11 @@ The plugin emits events you can subscribe to:
 ```javascript
 // Events: onTestStarted, onTestUpdated, onSuccess, onFailure
 testSuitePlugin.onSuccess((sender, event) => {
-  console.log("Test passed:", event.test.getTitle());
+  console.log('Test passed:', event.test.getTitle());
 });
 
 testSuitePlugin.onFailure((sender, event) => {
-  console.error("Test failed:", event.test.getTitle(), event.test.getError());
+  console.error('Test failed:', event.test.getTitle(), event.test.getError());
 });
 ```
 

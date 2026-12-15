@@ -558,7 +558,7 @@ wait rejects if the config enters an error state first. Use `whenThisThen` only 
 below remains a fallback, not the default registration pattern.
 
 ```typescript
-import { whenThisThen } from "geoview-core/core/utils/utilities";
+import { whenThisThen } from 'geoview-core/core/utils/utilities';
 
 // Wait for a layer to be registered before querying
 // prettier-ignore

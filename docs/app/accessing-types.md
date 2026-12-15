@@ -4,13 +4,15 @@ GeoView provides the types used in the project for developers to use in their ow
 
 **The types are available at:**
 
-    https://github.com/Canadian-Geospatial-Platform/geoview/tree/types
+```text
+https://github.com/Canadian-Geospatial-Platform/geoview/tree/types
+```
 
 ### If types are out of synch
 
 The types needs to be rebuild from time to time. To do this, follow this procedure
 
-```
+```bash
 rush build
 ```
 
@@ -38,13 +40,17 @@ Because the types branch is a node module package, you can install it as a dev d
 
 and run
 
-    npm install
+```bash
+npm install
+```
 
 #### Method 2: Install the package directly from command line
 
 You can install the package directly like how you install any other module, simply run in the command line:
 
-    npm install -D https://github.com/Canadian-Geospatial-Platform/geoview/tree/types
+```bash
+npm install -D https://github.com/Canadian-Geospatial-Platform/geoview/tree/types
+```
 
 ### Importing types in your project
 
@@ -52,7 +58,9 @@ To import types, you simply import it from the `geoview-core-types` module.
 
 In a typescript react project you can import types like this:
 
-    import { TypeWindow, TypeButtonPanel } from "geoview-core-types";
+```typescript
+import { TypeWindow, TypeButtonPanel } from 'geoview-core-types';
+```
 
 #### Recommendation:
 
@@ -60,7 +68,7 @@ It's recommended to set the type of the window object as `TypeWindow` to be able
 
 GeoView is exported to the window object so you should be able to do:
 
-```js
+```typescript
 const w = window as TypeWindow;
 const cgpv = w['cgpv'];
 ```
@@ -73,8 +81,12 @@ Because the types are hosted in a github branch and not [npmjs.com](https://www.
 
 To do that, in the root of your project, in a command line type:
 
-    npm uninstall geoview-core-types
+```bash
+npm uninstall geoview-core-types
+```
 
 Then re-install the module by typing:
 
-    npm install -D https://github.com/Canadian-Geospatial-Platform/geoview/tree/types
+```bash
+npm install -D https://github.com/Canadian-Geospatial-Platform/geoview/tree/types
+```

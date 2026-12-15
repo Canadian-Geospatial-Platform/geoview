@@ -49,7 +49,7 @@ Add `test-suite` to your map configuration:
 
 ## Architecture Overview
 
-```
+```text
 TestSuitePlugin (AbstractPlugin)
   └── GVAbstractTestSuite (extends AbstractTestSuite)
         └── *Tester (extends GVAbstractTester → AbstractTester)

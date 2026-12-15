@@ -88,7 +88,7 @@ async (test) => {
 (test) => {
   // The "act" is happening in the wrong section
   const resolved = this.getMapViewer().layer.getGeoviewLayerByRootId(gvLayerId);
-  Test.assertIsDefined("resolved", resolved);
+  Test.assertIsDefined('resolved', resolved);
 },
 
 // ✅ Good: the function under test runs in EXECUTION and flows through `result`
@@ -96,12 +96,12 @@ async (test) => {
   await this.helperStepAddLayerOnMap(test, gvConfig);
   await this.helperStepCheckLayerAtLayerPath(test, layerPath);
 
-  test.addStep("Resolving the first layer under the root id...");
+  test.addStep('Resolving the first layer under the root id...');
   return this.getMapViewer().layer.getGeoviewLayerByRootId(gvLayerId); // the "act"
 },
 (test, result) => {
   // Assertion only — verify the passed result
-  Test.assertIsDefined("resolved", result);
+  Test.assertIsDefined('resolved', result);
   Test.assertIsEqual(result.getLayerPath(), layerPath);
 },
 ```
@@ -286,7 +286,7 @@ and Run All tables. They are cleared when the suite is reset and do not count as
 
 ```typescript
 await this.lockPageExclusivityForSuiteExecution();
-this.addStep("Exclusive page access acquired");
+this.addStep('Exclusive page access acquired');
 ```
 
 For page-level changes such as scroll or body-portal dialogs, await this lock after settling the suite's

@@ -162,7 +162,7 @@ For changed Markdown listed in Phase 1, apply [documentation.md](../ai/documenta
 
 Present findings organized by file with violation counts:
 
-```
+```markdown
 ## Branch Review Summary
 
 **Branch**: feature/my-feature → upstream/develop

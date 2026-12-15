@@ -59,7 +59,7 @@ Geographic helpers for service metadata, WKT conversion, coordinate formatting, 
 const esriMeta = await cgpv.api.utilities.geo.getESRIServiceMetadata(esriUrl);
 const wmsMeta = await cgpv.api.utilities.geo.getWMSServiceMetadata(
   wmsUrl,
-  "layer1,layer2",
+  'layer1,layer2',
 );
 
 // Extract map server URL from a service URL
@@ -73,12 +73,12 @@ const geom = cgpv.api.utilities.geo.wktToGeometry(wktString);
 const dms = cgpv.api.utilities.geo.coordFormatDMS(45.4215);
 
 // Measurements (geodesic; pass the projection of the geometry coordinates, e.g. the map projection)
-const area = cgpv.api.utilities.geo.getArea(polygonGeometry, "EPSG:3978");
-const length = cgpv.api.utilities.geo.getLength(lineGeometry, "EPSG:3978");
+const area = cgpv.api.utilities.geo.getArea(polygonGeometry, 'EPSG:3978');
+const length = cgpv.api.utilities.geo.getLength(lineGeometry, 'EPSG:3978');
 const distance = cgpv.api.utilities.geo.calculateDistance(
   coords,
-  "EPSG:4326",
-  "EPSG:3978",
+  'EPSG:4326',
+  'EPSG:3978',
 );
 // → { total: number (km), sections: number[] }
 ```
@@ -103,15 +103,15 @@ const lonLat = cgpv.api.utilities.projection.transformToLonLat(
 // Transform point arrays between projections
 const transformed = cgpv.api.utilities.projection.transformPoints(
   points,
-  "EPSG:4326",
-  "EPSG:3978",
+  'EPSG:4326',
+  'EPSG:3978',
 );
 
 // Transform nested coordinate arrays (handles Coordinate, Coordinate[], Coordinate[][], Coordinate[][][])
 const result = cgpv.api.utilities.projection.transformCoordinates(
   coords,
-  "EPSG:4326",
-  "EPSG:3857",
+  'EPSG:4326',
+  'EPSG:3857',
 );
 
 // Transform and densify extents (adds intermediate points for accuracy)
@@ -131,12 +131,12 @@ ISO 8601 date formatting, UTC/local conversion, and millisecond helpers.
 
 ```typescript
 // Format dates
-const formatted = cgpv.api.utilities.date.formatDate(new Date(), "YYYY-MM-DD");
+const formatted = cgpv.api.utilities.date.formatDate(new Date(), 'YYYY-MM-DD');
 const iso = cgpv.api.utilities.date.formatDateToISO(new Date());
 const pattern = cgpv.api.utilities.date.formatDatePattern(
   date,
-  "year",
-  "seconds",
+  'year',
+  'seconds',
 );
 
 // UTC ↔ Local conversion

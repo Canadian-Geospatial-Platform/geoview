@@ -12,7 +12,7 @@ GeoView follows a **release branch** workflow (based on Git Flow) that allows re
 
 ## Release Cycle Overview
 
-```
+```text
 upstream/develop ──PR──PR──PR──┬───PR──PR──PR──────────────────merge main──►
                                │                                    ↑
                         cut release branch                          │

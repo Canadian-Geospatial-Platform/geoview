@@ -17,10 +17,10 @@ the focusable map target. Static maps disable map interactions.
 
 ```typescript
 // Synchronous — throws if not found
-const mapViewer = cgpv.api.getMapViewer("mapId");
+const mapViewer = cgpv.api.getMapViewer('mapId');
 
 // Asynchronous — waits until available
-const mapViewer = await cgpv.api.getMapViewerAsync("mapId");
+const mapViewer = await cgpv.api.getMapViewerAsync('mapId');
 ```
 
 ---
@@ -53,9 +53,9 @@ mapViewer.setView({
 });
 
 // Language, projection, theme
-await mapViewer.setLanguage("fr", true); // true = reload layers
+await mapViewer.setLanguage('fr', true); // true = reload layers
 await mapViewer.setProjection(3857);
-mapViewer.setTheme("dark");
+mapViewer.setTheme('dark');
 ```
 
 ### Map Actions
@@ -216,14 +216,14 @@ that cannot define an orientation reject with the errors documented in TypeDoc.
 ```typescript
 const select = mapViewer.initSelectInteractions();
 const extent = mapViewer.initExtentInteractions();
-const draw = mapViewer.initDrawInteractions("my-geometries", "Polygon", {
-  strokeColor: "blue",
-  fillColor: "rgba(0, 0, 255, 0.2)",
+const draw = mapViewer.initDrawInteractions('my-geometries', 'Polygon', {
+  strokeColor: 'blue',
+  fillColor: 'rgba(0, 0, 255, 0.2)',
 });
-const modify = mapViewer.initModifyInteractions("my-geometries", {
-  strokeColor: "red",
+const modify = mapViewer.initModifyInteractions('my-geometries', {
+  strokeColor: 'red',
 });
-const snap = mapViewer.initSnapInteractions("my-geometries");
+const snap = mapViewer.initSnapInteractions('my-geometries');
 ```
 
 ---

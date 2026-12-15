@@ -27,17 +27,17 @@ Internally, GeoView uses `plugin` in API names and `package` for the correspondi
 
 ```typescript
 const mapViewer = await cgpv.api.createMapFromConfig(
-  "mapDiv",
+  'mapDiv',
   JSON.stringify({
     map: {
-      interaction: "dynamic",
+      interaction: 'dynamic',
       viewSettings: {
         projection: 3978,
         initialView: { zoomAndCenter: [4, [-95, 55]] },
       },
-      basemapOptions: { basemapId: "transport", shaded: true },
+      basemapOptions: { basemapId: 'transport', shaded: true },
     },
-    theme: "dark",
+    theme: 'dark',
   }),
   800,
 );
@@ -49,29 +49,29 @@ Use `createMapFromConfigFast()` to return immediately without waiting for the ma
 
 ```typescript
 // Reload with a new config
-await cgpv.api.reload("mapId", newConfig);
+await cgpv.api.reload('mapId', newConfig);
 
 // Reload using current state (e.g., after language change)
-await cgpv.api.reloadWithCurrentState("mapId");
+await cgpv.api.reloadWithCurrentState('mapId');
 ```
 
 ### Deleting a Map
 
 ```typescript
-await cgpv.api.deleteMapViewer("mapId", true); // true = also remove the div
+await cgpv.api.deleteMapViewer('mapId', true); // true = also remove the div
 ```
 
 ### Accessing a Map Viewer
 
 ```typescript
 // Synchronous — throws if not found
-const mapViewer = cgpv.api.getMapViewer("mapId");
+const mapViewer = cgpv.api.getMapViewer('mapId');
 
 // Asynchronous — waits for the map to be created
-const mapViewer = await cgpv.api.getMapViewerAsync("mapId");
+const mapViewer = await cgpv.api.getMapViewerAsync('mapId');
 
 // Check existence
-if (cgpv.api.hasMapViewer("mapId")) { ... }
+if (cgpv.api.hasMapViewer('mapId')) { ... }
 
 // List all map IDs
 const ids = cgpv.api.getMapViewerIds();
