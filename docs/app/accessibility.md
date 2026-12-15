@@ -137,6 +137,10 @@ Interactive elements use context-specific accessible names through visible text,
 - Panels: "Layers panel", "Legend panel", "Details panel"
 - Button toggle states: Communicated via `aria-pressed` with stable labels; checkbox controls use checkbox semantics
 
+### 3. Reduced Motion
+
+Reduced-motion preferences currently affect viewer scrolling and disable the notification bell's shake animation; MUI transitions do not yet honor this preference.
+
 ---
 
 ## 002. Intentional Interaction Patterns
@@ -277,7 +281,7 @@ App-bar, map-info and data-table zoom-to-feature activation reveals the complete
 in the viewport, leaving a small gap above it (reduced when needed to fit the section). Sections already
 visible with that gap do not move. Taller sections use stable alignment with the same gap.
 About/Version and Notifications buttons and their popover contents do not trigger this page scrolling.
-Scrolling respects reduced-motion preferences and does not itself change focus. Footer-bar clicks,
+Scrolling does not itself change focus. Footer-bar clicks,
 shortcuts that open a footer tab, and selections from a footer list align the footer bottom with the
 same gap below it when it fits; taller footers align at the top. Map-info buttons (expand, attribution, position, scale) stop
 propagation, so only clicks on the bar itself trigger this scroll. See the [shell scrolling implementation notes](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/ui-style-a11y-i18n.md#shell-scrolling) for maintenance details.
