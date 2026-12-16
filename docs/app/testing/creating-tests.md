@@ -56,12 +56,12 @@ Declare any result `type` or `interface` a tester needs in a `// #region TYPES A
 this.test(message, callback, callbackAssert, callbackFinalize?)
 ```
 
-| Parameter          | Signature                | Purpose                                     |
-| ------------------ | ------------------------ | ------------------------------------------- |
-| `message`          | `string`                 | Description shown in test output            |
-| `callback`         | `(test) => Promise<T>`   | Execute test logic, return result           |
-| `callbackAssert`   | `(test, result) => void` | Run assertions on the result (throw = fail) |
-| `callbackFinalize` | `(test) => void`         | Cleanup (always runs, optional)             |
+| Parameter          | Signature                                 | Purpose                                                 |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------- |
+| `message`          | `string`                                  | Description shown in test output                        |
+| `callback`         | `(test) => T \| Promise<T>`               | Execute test logic, return result                       |
+| `callbackAssert`   | `(test, result) => void \| Promise<void>` | Run assertions on the result (throw = fail); awaited    |
+| `callbackFinalize` | `(test, result) => void \| Promise<void>` | Cleanup (always runs, optional); a throw fails the test |
 
 ### The Three Callbacks Are Three Distinct Sections (enforced)
 
@@ -82,8 +82,8 @@ Every test is split into three sections, and **each section has exactly one job*
 ```typescript
 // ❌ Bad: the function under test runs in the ASSERTION callback
 async (test) => {
-  await this.helperStepAddLayerOnMap(test, gvConfig);
-  return this.helperStepCheckLayerAtLayerPath(test, layerPath);
+  await this.addLayerOnMap(test, gvConfig, layerPath);
+  return this.waitLayerAtLayerPath(test, layerPath);
 },
 (test) => {
   // The "act" is happening in the wrong section
@@ -93,8 +93,8 @@ async (test) => {
 
 // ✅ Good: the function under test runs in EXECUTION and flows through `result`
 async (test) => {
-  await this.helperStepAddLayerOnMap(test, gvConfig);
-  await this.helperStepCheckLayerAtLayerPath(test, layerPath);
+  await this.addLayerOnMap(test, gvConfig, layerPath);
+  await this.waitLayerAtLayerPath(test, layerPath);
 
   test.addStep('Resolving the first layer under the root id...');
   return this.getMapViewer().layer.getGeoviewLayerByRootId(gvLayerId); // the "act"
@@ -114,21 +114,28 @@ Use when the test should **throw** a specific error to pass:
 
 ```typescript
 testBadUrlFails(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
+  let rootLayerPath: string | undefined;
+
   return this.testError(
     'Test with bad url should fail...',
     LayerServiceMetadataUnableToFetchError,
     async (test) => {
-      test.addStep('Creating config with bad URL...');
-      const config = MyLayer.createGeoviewLayerConfig(id, name, GVAbstractTester.BAD_URL, false, [...]);
-      await this.helperStepAddLayerOnMap(test, config);
+      // Capture the root path before addition so the failed fixture can be removed in cleanup
+      await this.addLayerEsriDynamicWithBadUrl(test, {
+        onLayerPath: (rootPath): void => {
+          rootLayerPath = rootPath;
+        },
+      });
     },
     undefined,  // optional: additional assertion on the error
     (test) => {
-      this.removeLayerConfigAndAssert(test, layerPath);
+      if (rootLayerPath) this.removeLayerConfigAndAssert(test, rootLayerPath);
     }
   );
 }
 ```
+
+For a configuration without a fixture helper, build it with `TestConstants.BAD_URL` and call the lower-level `addLayerOnMap(test, gvConfig, layerPath)` inside the `testError()` callback.
 
 ### Accessor Methods
 
@@ -206,12 +213,7 @@ return the fixture alongside those observations (for example, `{ gvLayer, data: 
 Keep VPN/projection skip guards in the test before calling the helper. Tests expecting addition or
 loading errors continue using the lower-level helpers inside `testError()`.
 
-**Static helpers** on `LayerTester` (require explicit `mapId`):
-
-```typescript
-LayerTester.helperStepAssertLayerExists(test, this.getMapId(), layerPath, iconImage?, iconsList?)
-LayerTester.helperStepAssertStyleApplied(test, this.getMapId(), layerPath, iconImage?, iconsList?)
-```
+**LayerTester assertion helpers:** `LayerTester` checks panel entries, legend-store entries and applied styles with private static helpers such as `#assertCheckLayerExistsInStore` and `#assertStyleApplied`. Other testers cannot call them; assert against the store directly, for example with `getStoreLayerLegendLayerByPath(this.getMapId(), layerPath)`.
 
 ### Shared Constants
 
@@ -310,6 +312,8 @@ protected override async onCanExecuteTestSuite(): Promise<boolean> {
 }
 ```
 
+When the method resolves to `false`, `launchTestSuite()` throws `TestSuiteCannotExecuteError` with a generic message. The registered suites throw `TestSuiteCannotExecuteError` themselves, with a message that names the missing requirement. Use `this.getMapViewer().hasAppbarTab(tabId)` or `hasFooterbarTab(tabId)` for app-bar and footer-bar tabs.
+
 ### Mixed Parallel + Sequential
 
 When some tests modify shared map state (zoom, projection):
@@ -342,12 +346,12 @@ import { GVTestSuiteMyFeature } from './tests/suites/suite-my-feature';
 
 ## Step 4: Add to HTML Test Page
 
-In `packages/geoview-core/public/templates/tests.html`, create a map div:
+In `packages/geoview-core/public/templates/tests/tests.html`, create a map div:
 
 ```html
 <div
   id="mapMyFeature"
-  class="geoviewMap"
+  class="geoview-map"
   data-lang="en"
   data-config="{
     'map': { 'viewSettings': { 'projection': 3978 } },
@@ -378,8 +382,8 @@ in both individual-map and Run All tables.
 2.  **Comment the test logic** — `test.addStep()` is not a code comment; add `//` comments that explain each block (see [Comment the Test Logic](#comment-the-test-logic))
 3.  **Use static assertions** from `Test` class — never use `if/else` for checks
 4.  **Always clean up** — remove layers, reset state in `callbackFinalize`
-5.  **Use `generateId()`** for layer IDs — prevents conflicts between parallel tests
-6.  **Add constants to `GVAbstractTester`** — URLs, expected icon lists go there
+5.  **Let fixture helpers generate layer IDs** — the `addLayer...` helpers that build a configuration call `generateId()` so parallel tests do not conflict (GeoCore fixtures use the ID that GeoCore returns); call `generateId()` (from `geoview-core/core/utils/utilities`) yourself only when you build a configuration without a helper
+6.  **Add constants to `TestConstants`** — URLs, UUIDs and expected icon lists go in `src/tests/testers/constants.ts` (see [Shared Constants](#shared-constants))
 7.  **Import layer classes directly** — e.g., `EsriDynamic`, `WMS`, `GeoJSON` for `createGeoviewLayerConfig()`
 
 ## Best Practices
@@ -569,4 +573,4 @@ if (!layer) {
 - Review [Test Architecture](app/testing/test-architecture.md#class-hierarchy) for deeper understanding
 - See [API Reference](app/testing/api-reference.md) for complete API documentation
 - Study existing testers in `src/tests/testers/` for more examples
-- Read about [Available Test Suites](app/testing/available-suites.md) for real-world examples
+- Read about [Available Suites](app/testing/README.md#available-suites) for real-world examples

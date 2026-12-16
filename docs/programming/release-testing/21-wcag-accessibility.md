@@ -3,17 +3,19 @@
 > **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-21-wcag-accessibility.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-21-wcag-accessibility.html) — Links to wcag.html test page and related release testing pages.
+>
+> **Blocked:** the rt-21 link to `wcag.html` is broken (it uses a `../tests/` path). Open [wcag.html](https://canadian-geospatial-platform.github.io/geoview/public/wcag.html) directly.
 
-Keyboard navigation, focus management, screen reader support, and WCAG compliance testing.
+Keyboard navigation, focus management, screen reader support, and WCAG compliance testing. The expected behaviour is described in [Accessibility](app/accessibility.md); this file keeps the release checks.
 
-Test page: `templates/tests/wcag.html`
+Test page: [wcag.html](https://canadian-geospatial-platform.github.io/geoview/public/wcag.html) (`templates/tests/wcag.html`). Reflow checks use [wcag-reflow.html](https://canadian-geospatial-platform.github.io/geoview/public/wcag-reflow.html) (`templates/tests/wcag-reflow.html`, six app-bar layouts, including a 400px-wide map).
 
 Crosshair/Details regression rows use [tests.html](https://canadian-geospatial-platform.github.io/geoview/public/tests.html),
 **Group 6 — A11Y and UX, map13**, which has app-bar Details/Layers, map popovers, a footer panel, and local polygon features.
 
-> **Details configuration:** If a configuration lists Details in both bars, the footer copy is removed and only the app-bar Details panel is used.
+> **Details configuration:** see [Accessibility — Focus Traps](app/accessibility.md#focus-traps-for-enhanced-navigation) for how Details behaves when it is configured in both bars.
 
-Enable **Settings → Keyboard navigation** for manual checks. Rows marked `A` are covered by that suite;
+Enable **Settings → Keyboard navigation** for manual checks. Rows marked `A` are covered by the Group 6 — A11Y and UX suite (suite-a11y-ux);
 the remaining rows still require manual verification.
 
 ---
@@ -35,8 +37,8 @@ Tabbing inward from an outer skip link opens a dialog asking to enable keyboard 
 | Test                     | Description                      | Steps                                                  | Expected Result                                                 | Auto |
 | ------------------------ | -------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------- | ---- |
 | Dialog appears           | Inward Tab opens the dialog      | 1. Focus the top skip link<br>2. Press Tab             | "Keyboard navigation" dialog appears with focus on Enable       | M    |
-| Enable button            | Enables WCAG focus trap          | 1. On MapEN (English) in `templates/tests/wcag.html`, Tab inward from the top skip link and activate "Enable"<br>2. Repeat on RT-02 Map 4 | Dynamic map: focus starts on the top "Skip to main content - Map" link without activating the crosshair; Enter focuses the map and activates the crosshair. Static map: focus moves to the viewer shell without activating the crosshair | M    |
-| Skip button              | Bypasses viewer in either direction | 1. Open from the top link and activate Skip<br>2. Repeat from the bottom link | Forward Skip focuses that viewer's bottom link; reverse Skip focuses its top link | M |
+| Enable button            | Enables WCAG focus trap          | 1. On MapEN (English) in `templates/tests/wcag.html`, Tab inward from the top skip link and activate "Enable"<br>2. Repeat on RT-02 Map 4 | Dynamic map: focus starts on the top "Skip to main content - Map" link without activating the crosshair; Enter focuses the map and activates the crosshair. Static map: focus moves to the viewer shell without activating the crosshair. Automated on the Group 6 viewers in `testForwardEntryEnable` and `testStaticEntryEnable` (suite-a11y-ux) | A    |
+| Skip button              | Bypasses viewer in either direction | 1. Open from the top link and activate Skip<br>2. Repeat from the bottom link | Forward Skip focuses that viewer's bottom link; reverse Skip focuses its top link. Automated in `testForwardAndReverseEntrySkip` (suite-a11y-ux) | A |
 | Dialog can reappear      | Boundary entry is repeatable     | 1. Dismiss the dialog<br>2. Tab inward from an outer skip link again | The same viewer's dialog reopens | M |
 
 ## Ctrl+Q Exit WCAG Mode
@@ -44,18 +46,21 @@ Tabbing inward from an outer skip link opens a dialog asking to enable keyboard 
 | Test                | Description                      | Steps                                                          | Expected Result                                         | Auto |
 | ------------------- | -------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------- | ---- |
 | Exit from map       | Ctrl+Q exits when focused on map | 1. With WCAG mode enabled and focus on the map, press `Ctrl+Q` | Focus trap disabled; focus returns to the top skip link | M    |
-| Exit from panel     | Ctrl+Q exits from footer panel   | 1. With focus inside a footer bar panel, press `Ctrl+Q`        | WCAG mode exits; focus escapes the viewer               | M    |
+| Exit from panel     | Ctrl+Q exits from footer panel   | 1. With focus inside a footer bar panel, press `Ctrl+Q`        | WCAG mode exits; focus moves to the top skip link       | M    |
 | Exit from app bar   | Ctrl+Q exits from app bar        | 1. With focus on an app bar button, press `Ctrl+Q`             | WCAG mode exits                                         | M    |
 | Re-enter after exit | Dialog reappears after Ctrl+Q    | 1. After Ctrl+Q, Tab back into the viewer                      | WCAG dialog appears again to re-enable                  | M    |
 
 ## Map Focus & Crosshair
 
+> Escape cancelling a measurement or drawing sketch with the crosshair, then returning focus to the tool button, is tested in [05 — Measurement Tool](programming/release-testing/05-navbar.md#measurement-tool) (row "Finish, cancel, undo") and [17e — Keyboard Shortcuts](programming/release-testing/17e-package-drawer.md#keyboard-shortcuts) (row "Escape — Exit mode").
+
 | Test                            | Description                   | Steps                                                             | Expected Result                                                                     | Auto |
 | ------------------------------- | ----------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---- |
 | Ctrl+M activates crosshair      | Focus map without toggling    | 1. On map13, focus a viewer control with no panel open<br>2. Press `Ctrl+M` twice | Map stays focused with the crosshair active; no feature query is triggered | A    |
+| Cmd+M on macOS                  | macOS shortcut and browser default | 1. On macOS, on map13, focus a viewer control with no panel open<br>2. Press `Cmd+M`<br>3. On RT-02 Map 4 (static), focus a viewer button and press `Ctrl+M` | `Cmd+M` focuses the map and activates the crosshair like `Ctrl+M`; on the static map, `Ctrl+M` is ignored and does not activate the focused button (the browser default is cancelled inside the viewer) | M |
 | Crosshair graphic at map centre | Visual placement and rendering | 1. On map13, focus a viewer control<br>2. Press `Ctrl+M`<br>3. Inspect the map | Crosshair graphic is visible at the centre of the map viewport | M |
 | Ctrl+M closes map controls      | Preserve footer, not triggers | 1. On map13, open app-bar Details with its feature sub-panel, a map popover, and a footer panel<br>2. Press `Ctrl+M`<br>3. Repeat with Layers and the other map popovers | Entire app-bar panel and popover close without reclaiming focus; footer stays open; map is focused and crosshair active | A |
-| Ctrl+M respects modal dialogs   | Focus-owned modal stays open  | 1. Open Export on map13, then repeat with the layer data table modal and feature detail modal<br>2. Focus a modal control<br>3. Press `Ctrl+M` | Modal stays open and focused; crosshair stays inactive | M |
+| Ctrl+M respects modal dialogs   | Focus-owned modal stays open  | 1. Open Export on map13, then repeat with the layer data table modal and feature detail modal<br>2. Focus a modal control<br>3. Press `Ctrl+M` | Modal stays open and focused; crosshair stays inactive. Automated in `testKeyboardShortcutIgnoredForOverlay` (export, basic table, feature detail, lightbox, fullscreen, legend fullscreen) and `testKeyboardShortcutIgnoredForExportModal` (suite-a11y-ux) | A |
 | Ctrl+M in Export dropdown       | Portaled menu stays focused   | 1. On map13, open Export and expand its format dropdown<br>2. Focus a format option<br>3. Press `Ctrl+M` | Export and its dropdown stay open; focus stays in the dropdown; crosshair stays inactive | A |
 | Ctrl+M in Share                 | Preserve existing Share focus | 1. On map13, open Share<br>2. Press `Ctrl+M` | Share stays open and focused; crosshair stays inactive | A |
 | First focus is skip-to-map link | Skip link before map canvas   | 1. Enter the map area via Tab                                     | First focusable element is the skip-to-map link (not the map canvas directly)       | M    |
@@ -67,6 +72,7 @@ Tabbing inward from an outer skip link opens a dialog asking to enable keyboard 
 | Static map — no crosshair       | Crosshair disabled on static  | 1. Load a static map (`interaction: 'static'`)<br>2. Press Ctrl+M | Crosshair does NOT activate; map element has `tabIndex=-1` (not keyboard-focusable) | M    |
 | Static map — viewer controls    | Viewer still accessible       | 1. On RT-02 Map 4, Tab through controls                       | Notifications, About, attribution, and scale are focusable; no Settings button is rendered      | M    |
 | Rotation                        | Crosshair works with rotation | 1. Rotate the map<br>2. Use crosshair                             | Crosshair and panning work correctly with rotation applied                          | M    |
+| Crosshair with map info expanded | Query uses the visible crosshair | 1. On map13, press `Ctrl+M` and place the crosshair on a polygon edge<br>2. Expand the map info bar and press Enter<br>3. Collapse the bar and press Enter again | Both queries use the coordinate under the visible crosshair at the centre of the map viewport, not a point shifted by the map info bar | M |
 | Click with Details              | Details focus removes crosshair | 1. On RT-10 Details Map 1 (`templates/release-testing/rt-10-details.html`), enable keyboard navigation and press `Ctrl+M`<br>2. With the crosshair active, click a feature on the map with the mouse<br>3. Wait for Details to open | Details opens, focus moves into its panel, and the crosshair is removed | M |
 | Click without Details           | Mouse click preserves crosshair | 1. On RT-02 Map 1 (`templates/release-testing/rt-02-map.html`), which has no Details in either bar, enable keyboard navigation and press `Ctrl+M`<br>2. With the crosshair active, click the map with the mouse | No Details panel opens; the crosshair stays active | M |
 | Hover preserves crosshair       | Keyboard mode prevents hover focus changes | 1. On RT-10 Details Map 1, enable keyboard navigation and press `Ctrl+M` with the mouse outside the map<br>2. With the crosshair active, move the mouse onto and across the map without clicking<br>3. Repeat on RT-02 Map 1 | Map focus, keyboard navigation, and the crosshair stay active; hovering does not open Details. This is intended by the keyboard-mode hover guard | M |
@@ -106,6 +112,7 @@ Keyboard-owned panels retain Tab/Shift+Tab boundaries. Non-modal panels permit d
 | Exit button in footer   | Exit returns focus to tabs and reopening restores Exit focus | 1. Open Data Table with the keyboard and verify focus enters its "Exit" button<br>2. Activate Exit and verify focus returns to the tab selector<br>3. Collapse and reopen Data Table with the keyboard | Focus returns to the tab selector after Exit; reopening places focus on the Exit button | A |
 | Escape from right panel | First Esc exits right panel trap | 1. With focus in the right panel (layer details/settings)<br>2. Press Escape     | Focus moves to the left layer list                       | M    |
 | Escape from layer list  | Second Esc exits panel           | 1. With focus on the left layer list<br>2. Press Escape                          | Focus returns to the footer bar tab                      | M    |
+| Scrollable right panel  | Panel content is a keyboard stop | 1. Open the Layers footer panel and select a layer with long details<br>2. Tab to the right-panel content<br>3. Press ArrowDown and ArrowUp past both edges | The content receives focus; the arrow keys scroll the panel, not the page, and scrolling stops at its top and bottom edges | M |
 
 ### App Bar Panels
 
@@ -188,6 +195,16 @@ not a passing result for the universal focus-indicator check.
 | Focus indicators visible      | Focus ring on all elements | 1. Tab through all elements                          | Every focused element has a visible focus ring/outline   | M    |
 | Focus indicator in all themes | Focus visible in all theme | 1. Switch to every theme<br>2. Tab through elements  | Focus indicators are still visible (sufficient contrast) | M    |
 | Color is not sole indicator   | Status uses icons/text too | 1. Check layer status changes (loaded/error/loading) | Icons or text are used in addition to color              | M    |
+
+## Resize, Reflow & Text Spacing
+
+Procedures are in [Accessibility — Quick Testing Tips](app/accessibility.md#_005-quick-testing-tips-and-notes).
+
+| Test                  | Description                       | Steps                                                                                                  | Expected Result                                                                                   | Auto |
+| --------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ---- |
+| Resize text (1.4.4)   | Text readable at 200% zoom        | 1. On `templates/tests/wcag.html`, set browser zoom to 200%                                            | Text remains readable; no content or functionality is lost                                       | M    |
+| Reflow (1.4.10)       | Content fits 320 CSS pixels       | 1. Open `wcag-reflow.html` with the content area 1280 CSS pixels wide<br>2. Zoom to 400%<br>3. Check each of the six maps | Controls, text, and panels reflow without loss of content or functionality; only the map itself may need two-dimensional scrolling | M    |
+| Text spacing (1.4.12) | Content survives text spacing     | 1. On `templates/tests/wcag.html`, apply the [text spacing bookmarklet](https://www.html5accessibility.com/tests/tsbookmarklet.html) | No loss of content or functionality with line height 1.5, paragraph spacing 2, letter spacing 0.12 and word spacing 0.16 times the font size | M    |
 
 ## Multi-Map WCAG
 

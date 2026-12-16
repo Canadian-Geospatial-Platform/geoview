@@ -105,7 +105,7 @@
           // listen to map moveend event
           mapViewer.onMapMoveEnd((sender, payload) => {
             mapPosition.innerHTML =
-              mapPosition.innerHTML = `<p>Map ${sender.mapId} with latitude ${payload.lonlat[1]} and longitude ${payload.lonlat[0]}</p>`;
+              mapPosition.innerHTML = `<p>Map ${sender.mapId} with center x ${payload.lonlat[0]} and y ${payload.lonlat[1]} (map projection)</p>`;
           });
 
           // listen to map rotation event

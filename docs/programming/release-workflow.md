@@ -44,7 +44,7 @@ From this point:
 ### Phase 2 — Release Testing (2-3 Weeks)
 
 1. Create a **Release Testing Issue** from the [issue template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) targeting the release branch
-2. Deploy the release branch to a testing environment
+2. Deploy the release branch to a testing environment. The `main.yml` preview publishes only `develop`, so build the release branch and publish it to your fork's GitHub Pages as described in [Deploy to gh-pages](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/README-DEV.md#deploy-to-gh-pages)
 3. Testers run the [release testing checklist](programming/release-testing/README.md) against the deployed release branch
 4. Failures become bug fix PRs targeting `release/vX.Y.Z`
 
@@ -69,7 +69,7 @@ git push origin fix/issue-1234
 # 3. Create PR targeting upstream/release/v1.0.0
 #    → PR is reviewed, approved, merged
 
-# 4. Cherry-pick the merge commit to develop
+# 4. Cherry-pick the fix commit to develop
 git fetch upstream
 git checkout -b cherry-pick/issue-1234 upstream/develop
 
@@ -181,7 +181,7 @@ git push upstream develop
 git push upstream --delete release/v1.0.0
 ```
 
-**Use merge, not rebase** for `develop ← main`. Rebasing rewrites history for every contributor's local clone.
+**Use merge, not rebase** for `develop ← main`. Rebasing rewrites history for every contributor's local clone. This applies only to syncing the shared branches; feature branches are still rebased onto `upstream/develop` before a PR, as described in [Rebase and conflicts](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/CONTRIBUTING.md#rebase-and-conflicts).
 
 ## Rules Summary
 

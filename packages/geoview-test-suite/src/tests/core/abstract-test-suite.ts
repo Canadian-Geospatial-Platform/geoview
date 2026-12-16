@@ -148,7 +148,7 @@ export abstract class AbstractTestSuite<TTester extends AbstractTester = Abstrac
   /**
    * Provides an overridable hook for cleanup after a test suite launch.
    *
-   * Called after the suite status and end time are recorded, whether preparation or test execution succeeds or fails.
+   * Called after preparation and test execution, whether they succeed or fail, and before the suite status and end time are recorded.
    * It is not called if the running guard, initialization, or eligibility check fails.
    * The default implementation does nothing.
    *
@@ -401,10 +401,11 @@ export abstract class AbstractTestSuite<TTester extends AbstractTester = Abstrac
   /**
    * Launches the test suite.
    *
-   * When `DEBUG_RUN_ONLY_DEBUG_FUNCTION` is `true` and the environment is localhost,
-   * only the debug subset (`onLaunchTestSuiteDEBUG`) is executed instead of the full suite.
+   * Waits for shared page admission first, so it can queue behind a suite that owns the page exclusively.
+   * When the `DEBUG_RUN_ONLY_DEBUG_FUNCTION` field is `true`, only the debug subset (`onLaunchTestSuiteDEBUG`)
+   * is executed instead of the full suite.
    *
-   * @returns A promise that resolves when the tests are over
+   * @returns A promise that resolves with the value returned by `onLaunchTestSuite()` (or `onLaunchTestSuiteDEBUG()`)
    * @throws {TestSuiteRunningError} When the test suite is already running
    * @throws {TestSuiteCannotExecuteError} When `onCanExecuteTestSuite()` resolves to false
    */

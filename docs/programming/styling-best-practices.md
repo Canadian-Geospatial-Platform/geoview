@@ -15,6 +15,7 @@ This document collects GeoView-specific conventions for styling, CSS, and themin
 - [5- Spacing in style modules](#_5-spacing-themespacing-in-style-modules-no-sx-shorthand)
 - [6- Converting legacy spacing](#_6-handling-legacy-values-that-don39t-land-on-the-8px-grid)
 - [7- Border-radius tokens](#_7-border-radius-named-tokens-on-themeshape)
+- [8- Keyboard focus indicators](#_8-keyboard-focus-indicators)
 
 ## 1- Organizing component styles
 
@@ -56,6 +57,10 @@ the host application. GeoView must not set scrollbar colours on `html` or `body`
 the shell do not inherit its scrollbar colours and require a separate map-ownership strategy.
 
 ### Colour roles and state styling
+
+What each palette role means (including `surface`, `inverseContent`, and `layerVisibility`) is owned by
+[Accessing GeoViewColors](app/ui/theming.md#accessing-geoviewcolors-in-the-application); this section
+covers the authoring rules for using them.
 
 Keep semantic roles purpose-specific: informational content is not success, and search matches or
 map artwork are not warnings. Use `getSeverityGraphic(theme)` for custom severity icons and
@@ -111,6 +116,10 @@ Keep these narrow exceptions tied to their owner; they are not general UI palett
 
 ### Typography
 
+The public typography API (variants, weight tokens, `scaleOverrides` keys, and the deprecation schedule)
+is owned by [theme typography](app/ui/theming.md#typography). This section holds the component
+authoring rules.
+
 Read the owning map's theme with `useTheme()`; never import a global default theme for component sizes.
 For theme-aware non-React DOM text, including portaled colour-picker headers,
 pass that map's theme values to the owning DOM setup and refresh existing text when its theme changes.
@@ -151,10 +160,9 @@ See the [lint maintenance notes](https://github.com/Canadian-Geospatial-Platform
 | Static `geoViewFontSizes` export                            | The owning map's `theme.typography.<variant>.fontSize`                    |
 | Static `cgpvTheme` export                                   | The owning map's theme via `useTheme()`, or `getTheme(mode)` to build one |
 
-The first four deprecated APIs are retained for compatibility and **removed in the next breaking release**.
-The static `geoViewFontSizes` and `cgpvTheme` exports are retained for compatibility and removed in a future breaking release.
-Numeric legend sizes remain exact during this transition. See [theme typography](app/ui/theming.md#typography)
-and [host-page font-size timing](app/config/create-map.md#host-page-font-size).
+The table above mirrors the public deprecation table for quick reference while authoring; the removal
+schedule is maintained in [theme typography](app/ui/theming.md#typography), so update both together.
+Numeric legend sizes remain exact during this transition. See [host-page font-size timing](app/config/create-map.md#host-page-font-size).
 
 ## 3- UI wrappers and translated labels
 
@@ -178,7 +186,8 @@ must all recognize the same theme name. When adding or renaming a theme:
 
 1. Update `TypeDisplayTheme`, `VALID_DISPLAY_THEME`, the schema enum, and `getThemeOptions`.
 2. Keep MapViewer JSDoc, public theme documentation, sandbox help, and navigator selectors consistent.
-3. Spread `defaultGeoViewColors` before palette overrides. If the theme has a custom font, pass it
+3. Spread `geoViewColors` (exported from `ui/style/default.ts`; theme files import it as
+   `defaultGeoViewColors`) before palette overrides. If the theme has a custom font, pass it
    to `generateThemeOptions` so base typography and heading fonts agree.
 4. Add a release-testing scenario in `rt-18-global-settings.html` instead of replacing an existing
    one. Renumber each following map's ID, heading, and snippet target together, and update the
@@ -295,7 +304,7 @@ borderRadius: theme.shape.borderRadiusMd,
 
 **Off-scale legacy values** move to the nearest token: `5px` goes to `borderRadiusMd`, and anything else is decided case by case. Keep `theme.shape.borderRadius` (the base) as a **number** — MUI components such as Skeleton do math on it.
 
-## 4- Keyboard focus indicators
+## 8- Keyboard focus indicators
 
 Use the focus selector that matches the element receiving focus:
 

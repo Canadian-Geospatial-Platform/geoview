@@ -40,23 +40,27 @@
 
 - **Testing**
   - [Test Suite Guide](app/testing/README.md)
+  - [Available Suites](app/testing/README.md#available-suites)
   - [Using Tests](app/testing/using-test-suite.md)
+  - [Understanding Results](app/testing/using-test-suite.md#understanding-results)
+  - [Test Catalog](app/testing/test-catalog.md)
   - [Test Architecture](app/testing/test-architecture.md)
   - [Creating Tests](app/testing/creating-tests.md)
+  - [Test Templates](app/testing/test-templates.md)
   - [API Reference](app/testing/api-reference.md)
 
 - **UI & Theming**
   - [Theming](app/ui/theming.md)
   - [Accessibility](app/accessibility.md)
+  - [A11Y Review Notes](app/wcag-review-explanations.md)
   - [Accessing Types](app/accessing-types.md)
 
 - **Release Testing**
   - [Test Plan Overview](programming/release-testing/README.md)
-  - [Automated Suite](programming/release-testing/00-automated-suite.md)
-  - [Automation Candidates](programming/release-testing/27-automation-candidates.md)
 
 - **Developer Documentation**
   - [Best Practices](programming/best-practices.md)
+  - [Styling Best Practices](programming/styling-best-practices.md)
   - [GeoView Terminology](programming/terminology.md)
   - [Controller Architecture](programming/controller-architecture.md)
   - [Using Store](programming/using-store.md)

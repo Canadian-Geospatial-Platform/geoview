@@ -4,20 +4,20 @@ Owner: MapGeoExpert. Public documentation is canonical.
 
 Read only the linked section of each doc: search for its heading and read to the next heading of the same level; expand only if needed (`AGENTS.md` → Reading linked docs).
 
-| Topic                                                                     | Canonical section                                                                                                                                                                          |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Initialization and typed map events                                       | [MapViewer events](../../docs/programming/event-helper.md#mapviewer-events)                                                                                                                |
-| Viewer/map DOM distinction, static/dynamic, crosshair/keyboard            | [Keyboard behavior](../../docs/app/accessibility.md#keyboard-navigation-mode), [Implementation](ui-style-a11y-i18n.md#keyboard-mode-and-panel-focus)                                          |
-| Touch drag-pan and hover-focused wheel zoom                                | [Map interactions](../../docs/app/api/map-viewer-api.md#map-interactions)                                                                                                                  |
-| Fixed collapsed viewer sizing and info bar                                | [MapController runtime](../../docs/programming/controller-architecture.md#mapcontroller)                                                                                                   |
-| North-pole coordinate order, rotated pixel containment, hidden transforms | [MapController runtime](../../docs/programming/controller-architecture.md#mapcontroller)                                                                                                   |
-| Effective scale/visibility                                                | [Layer runtime invariants](../../docs/programming/adding-layer-types.md#runtime-invariants)                                                                                                |
+| Topic                                                                     | Canonical section                                                                                                                                                                |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Initialization and typed map events                                       | [MapViewer events](../../docs/programming/event-helper.md#mapviewer-events)                                                                                                      |
+| Viewer/map DOM distinction, static/dynamic, crosshair/keyboard            | [Keyboard behavior](../../docs/app/accessibility.md#keyboard-navigation-mode), [Implementation](ui-style-a11y-i18n.md#keyboard-mode-and-panel-focus)                             |
+| Touch drag-pan and hover-focused wheel zoom                               | [Map interactions](../../docs/app/api/map-viewer-api.md#map-interactions)                                                                                                        |
+| Fixed collapsed viewer sizing and info bar                                | [MapController runtime](../../docs/programming/controller-architecture.md#mapcontroller)                                                                                         |
+| North-pole coordinate order, rotated pixel containment, hidden transforms | [MapController runtime](../../docs/programming/controller-architecture.md#mapcontroller)                                                                                         |
+| Effective scale/visibility                                                | [Layer runtime invariants](../../docs/programming/adding-layer-types.md#runtime-invariants), [maintenance notes](layers.md#runtime-invariant-maintenance)                        |
 | Config view shape and plugin loading                                      | [View settings](../../docs/app/config/configuration-reference.md#viewsettings-required), [Package table](../../docs/app/config/configuration-reference.md#package-configuration) |
-| Controller/store synchronization                                          | [Store access](../../docs/programming/using-store.md#store-access-patterns)                                                                                                                |
-| Awaitable test zoom versus immediate MapViewer call                       | [Test zoom gotcha](../../docs/app/testing/test-templates.md#controllers-vs-mapviewer-for-zoom)                                                                                             |
-| Viewport boundary sampling and midpoint fitting                           | [Visible Viewport Boundary](../../docs/app/api/map-viewer-api.md#visible-viewport-boundary)                                                                                                |
-| Fullscreen enter/exit view restore, size-driven view constraints          | [Fullscreen view preservation](../../docs/programming/controller-architecture.md#fullscreen-view-preservation)                                                                             |
-| Feature/group zoom bound, WMS click-point extents, fit padding, marker    | [Feature and result-group zoom](../../docs/programming/controller-architecture.md#feature-and-result-group-zoom)                                                                           |
+| Controller/store synchronization                                          | [Store access](../../docs/programming/using-store.md#store-access-patterns)                                                                                                      |
+| Awaitable test zoom versus immediate MapViewer call                       | [Test zoom gotcha](../../docs/app/testing/test-templates.md#controllers-vs-mapviewer-for-zoom)                                                                                   |
+| Viewport boundary sampling and midpoint fitting                           | [Visible Viewport Boundary](../../docs/app/api/map-viewer-api.md#visible-viewport-boundary)                                                                                      |
+| Fullscreen enter/exit view restore, size-driven view constraints          | [Fullscreen view preservation](../../docs/programming/controller-architecture.md#fullscreen-view-preservation)                                                                   |
+| Feature/group zoom bound, WMS click-point extents, fit padding, marker    | [Feature and result-group zoom](../../docs/programming/controller-architecture.md#feature-and-result-group-zoom)                                                                 |
 
 ## Viewport boundary and midpoint fitting
 
@@ -53,6 +53,8 @@ Source: [`MapViewer.createMap`](../../packages/geoview-core/src/geo/map/map-view
   rotation interactions and the navbar selector; preserve it when replacing the view for projection changes.
   Clamp the initial store `rotation` to 0 when disabled (`map-state.ts`). OL defaults have no keyboard rotation; only
   `altShiftDragRotate`/`pinchRotate` need disabling, and the `View` constraint blocks API rotation (#3788).
+- Rotation units differ: the map config, navbar selector and `setMapViewSettings` use degrees, but `MapViewer.rotate`
+  and `MapController.rotate` pass radians unchanged to OpenLayers. Convert before calling them (TODO #3801).
 - Crosshair pixel/coordinate alignment (#3712): follow the [keyboard contract](../../docs/app/accessibility.md#keyboard-navigation-mode).
   `Crosshair` samples the viewport midpoint through `MapController.getViewportCenterPosition`; the controller forwards position queries to `MapViewer`, which owns pixel/client-coordinate conversion. Keep its CSS center and sampled pixel aligned.
 

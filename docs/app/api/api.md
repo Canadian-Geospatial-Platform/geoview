@@ -76,7 +76,7 @@ Use `getMapViewer()` when you know the map is registered; it throws if the ID is
 const mapViewer = cgpv.api.getMapViewer('mapId');
 ```
 
-If map creation is still in progress, `getMapViewerAsync()` waits for the viewer to be registered. If your code needs the map and its UI to be ready, use the [`cgpv.onMapReady` lifecycle callback](app/api/cgpv.md#typical-usage) instead.
+If map creation is still in progress, `getMapViewerAsync()` waits for the viewer to be registered. If your code needs the map to be ready, call `await mapViewer.waitForMapReady()` on the returned viewer or, for maps rendered by `cgpv.init()`, use the [`cgpv.onMapReady` lifecycle callback](app/api/cgpv.md#typical-usage). A ready map can still be loading its layers; see [Lifecycle Events](app/events/map-events.md#lifecycle-events).
 
 ```typescript
 const mapViewer = await cgpv.api.getMapViewerAsync('mapId');

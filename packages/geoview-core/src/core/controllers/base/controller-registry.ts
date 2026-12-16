@@ -138,6 +138,7 @@ export class ControllerRegistry {
       this.uiController,
       this.mapController,
       this.detailsController,
+      this.dataTableController,
       this.layerController,
       this.layerCreatorController,
       this.layerSetController,

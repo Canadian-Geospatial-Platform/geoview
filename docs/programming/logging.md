@@ -1,9 +1,12 @@
 # Using Logging
 
-There are 2 ways to log to help debugging.
+There are 3 utilities to log to help debugging.
 
 - `logger` class essentially embeds console.log by offering a cleaner and organized way to structure logging information.
 - `useWhatChanged` can be used to momentarily debug why a particular `useEffect` or `useCallback` has been triggered by listing the dependencies and indicating which one has changed from one render to another.
+- `usePerformanceMonitor(componentName)` (same file as `useWhatChanged`) can be used to momentarily log each render of a component and the time since its previous render.
+
+Plugins and external code reach the first two through the `cgpv` global: `cgpv.logger` and `cgpv.ui.useWhatChanged`. `usePerformanceMonitor` is not exposed on `cgpv`.
 
 ## Characteristics to know when using `logger`
 
@@ -19,7 +22,7 @@ The logger class can be found here: [https://github.com/Canadian-Geospatial-Plat
 The `logger` provides functions for high-level logging abstraction following best-practices concepts and the following constants:
 
 ```ts
-// The most detailed messages. Disabled by default. Only shows if actually running in dev environment, never shown otherwise.
+// The most detailed messages. Disabled by default. Only shows if running in dev environment or GEOVIEW_LOG_ACTIVE key is set in local storage.
 export const LOG_TRACE_DETAILED = 1;
 // For tracing useEffect unmounting. Disabled by default. Only shows if running in dev environment or GEOVIEW_LOG_ACTIVE key is set in local storage.
 export const LOG_TRACE_USE_EFFECT_UNMOUNT = 2;
@@ -51,11 +54,13 @@ export const LOG_ERROR = 50;
 
 ![image](https://github.com/Canadian-Geospatial-Platform/geoview/assets/3472990/0e9b93a7-c660-4768-ac8d-aa0b37f04d0b)
 
-The `logger` is active when (1) running in dev environment or (2) the local storage `GEOVIEW_LOG_ACTIVE` key is set.
+The `logger` is active (`LOG_ACTIVE`) when (1) running in the dev environment — the page hostname is `localhost` **and** the port is `8080` — or (2) the local storage `GEOVIEW_LOG_ACTIVE` key holds a non-zero number (e.g. `1`; a non-numeric value such as `true` does not activate it). `LOG_ACTIVE` gates the trace, debug, marker and tracker methods only; `logInfo`, `logWarning` and `logError` are not gated by it.
 
-The `logger` singleton is created using the logging level specified by the local storage `GEOVIEW_LOG_LEVEL` value. When `GEOVIEW_LOG_LEVEL` is a number, all levels above the specified number are logged. When `GEOVIEW_LOG_LEVEL` is a comma separate value e.g.: "4, 6,10" then only those levels and all levels >= 20 are logged. **To change your logging level, edit that local storage key**. When no value can be found, the local storage is set to LOG_DEBUG level.
+The `logger` singleton is created using the logging level specified by the local storage `GEOVIEW_LOG_LEVEL` value. When `GEOVIEW_LOG_LEVEL` is a number, that level and all higher levels are logged. When `GEOVIEW_LOG_LEVEL` is a comma separate value e.g.: "4, 6,10" then only those levels and all levels >= 20 are logged. **To change your logging level, edit that local storage key**. When no value can be found, the local storage is set to LOG_DEBUG level.
 
-The `LOG_TRACE` functions are used when the developer wants to view the call stack in the console. The calls to `logger.logTrace` are meant to remain in the code forever. By default they will just be ignored, because the logger logs level LOG_DEBUG and higher. There is a extra level of granularity for tracing (`LOG_TRACE_USE_EFFECT`, `LOG_TRACE_RENDER`, etc) , due to GeoView needs.
+The `LOG_TRACE` functions are used when the developer wants to view the call stack in the console. The calls to the `logger.logTrace*` methods are meant to remain in the code forever. By default they will just be ignored, because the logger logs level LOG_DEBUG and higher. There is a extra level of granularity for tracing (`LOG_TRACE_USE_EFFECT`, `LOG_TRACE_RENDER`, etc) , due to GeoView needs.
+
+Besides the render/hook methods named above, the trace family includes `logTraceDetailed`, `logTraceUseEffectUnmount`, `logTraceCoreStoreSubscription`, `logTraceCoreAPIEvent`, `logTraceCore` and `logTraceWorker`, one per `LOG_TRACE_*` level. `logTraceUseCallback` is deprecated (it logs at a hard-coded level 3). `logPromiseFailed(stackIndication, ...messages)` is the standard handler for unresolved promises and logs through `logError`. See the [logger source](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/core/utils/logger.ts) for the full list and signatures.
 
 `LOG_DEBUG` is the default and essentially replaces the straightforward `console.log`, but only stays active in development. The calls to `logger.logDebug()` may remain in the code and be pushed up the source tree, however, they aren't meant to remain forever. In any case, in production, those will never show up unless the GEOVIEW_LOG_ACTIVE is set.
 
@@ -63,7 +68,7 @@ The `LOG_TRACE` functions are used when the developer wants to view the call sta
 
 Typically, to debug an application, the developer should use `logger.logDebug()` and when they are done, they should remove the line after some time. The line can be committed and remain in the code for a while, but they aren't meant to stay forever.
 
-A neat feature of the `logger` is the possibility to log using timing markers. Call `logMarkerStart` to start a timer using a key and then call `logMarkerCheck` and provide the same key to log the time span between 'now' and the 'start' time.
+A neat feature of the `logger` is the possibility to log using timing markers. Call `logMarkerStart` to start a timer using a key and then call `logMarkerCheck` and provide the same key to log the time span between 'now' and the 'start' time. Marker checks and tracker logs use the `LOG_DEBUG` level and only show when `LOG_ACTIVE` is true.
 
 Another neat feature of the `logger` is the possibility to track an object and log when they changed or whenever we want. Call `logTrackerStart` to start an interval timer which constantly checks object value. Below is an example of how to call it.:
 
@@ -83,12 +88,13 @@ Store state adaptors (`setStore*`, `addStore*`, `removeStore*`) are thin setters
 ```ts
 // ❌ Bad: logging inside the store state adaptor
 export const setStoreSwiperLayerSide = (mapId: string, layerPath: string, side: SwipeSide): void => {
-  getStoreSwiperState(mapId).actions.setLayerSides({ ...sides, [layerPath]: side });
+  const swiperState = getStoreSwiperState(mapId);
+  swiperState.actions.setLayerSides({ ...swiperState.layerSides, [layerPath]: side });
   logger.logInfo('Set Swiper visible side for layer path:', layerPath, side);
 };
 
-// ✅ Good: the controller owns the intent, so it owns the log
-setStoreLayerSide(layerPath: string, side: SwipeSide): void {
+// ✅ Good: the controller owns the intent, so it owns the log (SwiperController.setLayerSide)
+setLayerSide(layerPath: string, side: SwipeSide): void {
   // Save in the store
   setStoreSwiperLayerSide(this.getMapId(), layerPath, side);
 

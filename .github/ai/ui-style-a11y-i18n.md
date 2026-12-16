@@ -343,7 +343,7 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
 ### Focus-indicator maintenance
 
 Contracts: [Focus behavior](../../docs/app/accessibility.md#keyboard-focus-indicators) and
-[authoring conventions](../../docs/programming/styling-best-practices.md#4--keyboard-focus-indicators).
+[authoring conventions](../../docs/programming/styling-best-practices.md#8--keyboard-focus-indicators).
 Start at [themeOptionsGenerator.ts](../../packages/geoview-core/src/ui/style/themeOptionsGenerator.ts).
 
 - MUI's theme-level `focusVisible` owns native Material indicators. GeoView configures a 3px outline,

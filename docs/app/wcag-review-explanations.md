@@ -128,7 +128,7 @@ Documented in accessibility.md. Covered by:
 ### 2.1.1 - Keyboard
 
 **Snackbar behaviour:**
-The snackbar’s autoHideDuration is set to **5000ms**. Messages disappears after that amount of time. Whether or not this is enough time for a user to read messages depends on user, and app context.
+Each snackbar message closes automatically after **5 seconds**, or after **3 seconds** when more messages are waiting in the queue (see [Snackbar queue behavior](programming/notifications.md#snackbar-queue-behavior)). Whether or not this is enough time for a user to read messages depends on user, and app context.
 
 - Given that snackbar **messages are informational** and **do not require any action** on behalf of the user, the snackbar’s auto-hide duration is considered acceptable.
 - As an alternative, the **Notifications panel** provides a persistent, accessible alternative to the Snackbar’s announcements.

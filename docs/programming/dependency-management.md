@@ -8,10 +8,10 @@ This guide covers the two dependency management workflows for the GeoView Rush m
 
 All audit and migration reports are saved as markdown files in `docs/programming/dependency-reports/`:
 
-| Report Type         | File Name Pattern         | Example                    |
-| ------------------- | ------------------------- | -------------------------- |
-| Full audit          | `audit-YYYY-MM-DD.md`     | `audit-2026-04-30.md`      |
-| Specific dependency | `[package]-YYYY-MM-DD.md` | `openlayers-2026-04-30.md` |
+| Report Type         | File Name Pattern         | Example                                                                     |
+| ------------------- | ------------------------- | --------------------------------------------------------------------------- |
+| Full audit          | `audit-YYYY-MM-DD.md`     | [`audit-2026-04-30.md`](programming/dependency-reports/audit-2026-04-30.md) |
+| Specific dependency | `[package]-YYYY-MM-DD.md` | `openlayers-2026-04-30.md`                                                  |
 
 These files are **committed to git** (not gitignored). They serve as historical records of dependency state, migration decisions, and risk assessments — similar to Architecture Decision Records (ADRs).
 
@@ -74,10 +74,10 @@ Focus on these categories first:
 | **Map Engine**       | `ol` (OpenLayers)                                                                                                          |
 | **UI Framework**     | `@mui/material`, `@mui/icons-material`, `@mui/lab`, `@mui/system`, `@mui/x-date-pickers`, `@mui/x-tree-view`, `@emotion/*` |
 | **State Management** | `zustand`                                                                                                                  |
-| **Build**            | `webpack`, `typescript`, `ts-loader`                                                                                       |
+| **Build**            | `webpack`, `typescript`, `swc-loader`, `@swc/core`                                                                         |
 | **React Ecosystem**  | `react`, `react-dom`, `react-i18next`, `i18next`                                                                           |
 | **Data/Tables**      | `material-react-table`                                                                                                     |
-| **Utilities**        | `lodash`, `axios`, `linkify-html`                                                                                          |
+| **Utilities**        | `linkify-html`, `linkifyjs`, `sanitize-html`, `dayjs`                                                                      |
 
 For each key dependency, document:
 
@@ -144,8 +144,8 @@ Document the basics:
 | Field                     | Value                                                                    |
 | ------------------------- | ------------------------------------------------------------------------ |
 | **Package**               | e.g., `ol`                                                               |
-| **Current version**       | e.g., `9.2.0`                                                            |
-| **Target version**        | e.g., `10.0.0`                                                           |
+| **Current version**       | e.g., `10.9.0` (read it from `packages/geoview-core/package.json`)       |
+| **Target version**        | e.g., the next major release                                             |
 | **Motivation**            | New feature needed / Security fix / Peer dependency / Staying current    |
 | **Appetite for breakage** | None (drop-in) / Minor refactoring acceptable / Major rewrite acceptable |
 | **Timeline**              | Urgent / Next sprint / When convenient                                   |
@@ -163,10 +163,10 @@ Search the codebase for usage patterns:
 
 ```bash
 # Find all imports of the package
-grep -r "from 'package-name" packages/ --include="*.ts" --include="*.tsx" | wc -l
+grep -r --exclude-dir=node_modules "from 'package-name" packages/ --include="*.ts" --include="*.tsx" | wc -l
 
 # Find configuration references
-grep -r "package-name" packages/ --include="*.js" --include="*.json" | head -20
+grep -r --exclude-dir=node_modules "package-name" packages/ --include="*.js" --include="*.json" | head -20
 ```
 
 Document:
@@ -235,7 +235,7 @@ If proceeding, create a concrete plan:
 1. Create a feature branch: `git checkout -b dep/package-name-vX upstream/develop`
 2. Update `package.json` version(s)
 3. Run `rush update`
-4. Run `rush build` — fix all compile errors (the build also fails on formatting or lint issues)
+4. Run `rush build` — fix all compile errors (the build also fails on formatting differences and ESLint errors; ESLint warnings are printed but do not fail it, so review them too)
 5. Run `rush serve` — test in browser
 6. Run `npm run format` and `npm run fix` from `packages/` to correct issues
 7. Commit and create PR
@@ -276,13 +276,17 @@ pnpm only runs dependency install scripts for approved packages. If `rush update
 
 These dependencies must always be updated together:
 
-| Group       | Packages                                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------------------ |
-| **MUI**     | `@mui/material`, `@mui/icons-material`, `@mui/lab`, `@mui/system`, `@mui/x-date-pickers`, `@mui/x-tree-view` |
-| **Emotion** | `@emotion/react`, `@emotion/styled`                                                                          |
-| **React**   | `react`, `react-dom`, `@types/react`, `@types/react-dom`                                                     |
-| **i18next** | `i18next`, `react-i18next`                                                                                   |
-| **Webpack** | `webpack`, `webpack-cli`, `webpack-dev-server`                                                               |
+| Group          | Packages                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| **MUI**        | `@mui/material`, `@mui/icons-material`, `@mui/lab`, `@mui/system`, `@mui/x-date-pickers`, `@mui/x-tree-view` |
+| **Emotion**    | `@emotion/react`, `@emotion/styled`                                                                          |
+| **React**      | `react`, `react-dom`, `@types/react`, `@types/react-dom`                                                     |
+| **i18next**    | `i18next`, `react-i18next`                                                                                   |
+| **Webpack**    | `webpack`, `webpack-cli`, `webpack-dev-server`                                                               |
+| **SWC**        | `@swc/core`, `swc-loader`                                                                                    |
+| **TypeScript** | `typescript`, `@typescript-eslint/eslint-plugin`, `@typescript-eslint/parser`                                |
+
+`swc-loader` declares a peer range on `@swc/core`. The `@typescript-eslint` packages (in `packages/package.json`) declare a peer range that caps the supported `typescript` version, which every package declares.
 
 ---
 
@@ -293,20 +297,21 @@ These dependencies must always be updated together:
 GeoView uses **pnpm** (via Rush) as its package manager — **not npm**. This has important implications for security auditing:
 
 - **`npm audit`** reads the local `node_modules/` tree but does **not** understand pnpm's symlinked/hoisted structure. Results may include false positives or miss actual issues.
-- **`pnpm audit`** is the correct tool, but must be run through Rush's pnpm wrapper:
+- **`pnpm audit`** is the correct tool, but must be run with Rush's managed pnpm against the Rush workspace in `common/temp`. `common/temp/pnpm-local` is the folder that holds that pnpm, not an executable:
   ```bash
-  # From the repo root — uses Rush's managed pnpm
-  common/temp/pnpm-local audit --dir packages/geoview-core
+  # From the repo root — audits every project through the generated workspace lockfile
+  common/temp/pnpm-local/node_modules/.bin/pnpm audit --dir common/temp
   ```
 - **`npm audit fix` does NOT work in Rush** — it tries to modify a `package-lock.json` (which doesn't exist in pnpm workspaces) and would corrupt Rush's dependency management.
+- **Dependabot security alerts and PRs** report npm vulnerabilities, but Rush ignores npm lockfiles; an earlier Dependabot npm PR edited only a stray `packages/geoview-core/package-lock.json` (removed in #3727). Apply the fix through Rush with the table below.
 
 ### Fixing Vulnerabilities in Rush
 
-| Vulnerability Type                                                  | Fix Approach                                       |
-| ------------------------------------------------------------------- | -------------------------------------------------- |
-| **Direct dependency** (in our `package.json`)                       | Bump version in `package.json`, run `rush update`  |
-| **Transitive dependency** (locked by a parent)                      | Update the parent package, or add pnpm overrides   |
-| **No fix available** (e.g., lodash <=4.17.23 but latest is 4.17.21) | Document in audit report, monitor for upstream fix |
+| Vulnerability Type                                        | Fix Approach                                       |
+| --------------------------------------------------------- | -------------------------------------------------- |
+| **Direct dependency** (in our `package.json`)             | Bump version in `package.json`, run `rush update`  |
+| **Transitive dependency** (locked by a parent)            | Update the parent package, or add pnpm overrides   |
+| **No fix available** (no patched release exists upstream) | Document in audit report, monitor for upstream fix |
 
 #### pnpm Overrides (for transitive dependencies)
 
@@ -327,7 +332,7 @@ After adding overrides, run `rush update` to apply them to the lockfile. Use `ru
 
 ### Audit Checklist (include in every full audit report)
 
-1. Run `pnpm audit` (or `npm audit` as approximation) on `packages/geoview-core`
+1. Run `pnpm audit` as shown in [pnpm vs npm audit](#pnpm-vs-npm-audit) (or `npm audit` as an approximation)
 2. Classify each vulnerability:
    - **Fixable directly** — bump our version
    - **Fixable via override** — force transitive version
