@@ -97,9 +97,9 @@ Present a structured summary organized by doc file:
 ```markdown
 ## Audit Summary
 
-**Mode**: targeted (docs/programming/controller-architecture.md)
+**Mode**: targeted (docs/development/architecture/controller-architecture.md)
 
-### docs/programming/controller-architecture.md
+### docs/development/architecture/controller-architecture.md
 - **STALE**: References deprecated `SomeProcessor.doSomething()` but that class was removed; use `mapViewer.doSomething()` instead
 - **MISSING**: New controller method `mapController.zoomToExtent()` not documented
 - **OK**: Store integration patterns are still accurate

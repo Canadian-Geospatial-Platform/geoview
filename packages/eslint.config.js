@@ -12,7 +12,7 @@ const RESTRICTED_IMPORT_PATTERNS = ['@material-ui/*/*/*', '!@material-ui/core/te
 
 // Aggregate indexes ("barrels") that geoview-core source must not import: they re-export modules that import back into them (runtime cycles)
 const BARREL_IMPORT_MESSAGE =
-  'Import from the module that defines the symbol (e.g. @/ui/button/button, @/ui/icons, @/ui/layout, @/ui/mui-reexports/mui-reexports), not from a barrel. Barrels are public entry points only. See docs/programming/best-practices.md §7.';
+  'Import from the module that defines the symbol (e.g. @/ui/button/button, @/ui/icons, @/ui/layout, @/ui/mui-reexports/mui-reexports), not from a barrel. Barrels are public entry points only. See docs/development/conventions/best-practices.md §7.';
 const RESTRICTED_BARREL_PATHS = ['@/ui', '@/app', '@/api', '@/geo', '@/core/components', '@/core/stores', '.', '..'].map((name) => ({
   name,
   message: BARREL_IMPORT_MESSAGE,
@@ -20,7 +20,7 @@ const RESTRICTED_BARREL_PATHS = ['@/ui', '@/app', '@/api', '@/geo', '@/core/comp
 
 // Plugins keep the public entries (geoview-core, geoview-core/ui) but import everything else from defining modules
 const PLUGIN_BARREL_IMPORT_MESSAGE =
-  'Import from the module that defines the symbol (e.g. geoview-core/core/utils/logger, ./components/legend-item), not from a folder index. Only geoview-core and geoview-core/ui are public entry points. See docs/programming/best-practices.md §7.';
+  'Import from the module that defines the symbol (e.g. geoview-core/core/utils/logger, ./components/legend-item), not from a folder index. Only geoview-core and geoview-core/ui are public entry points. See docs/development/conventions/best-practices.md §7.';
 const RESTRICTED_PLUGIN_BARREL_PATHS = [
   'geoview-core/app',
   'geoview-core/api',
@@ -32,9 +32,9 @@ const RESTRICTED_PLUGIN_BARREL_PATHS = [
 ].map((name) => ({ name, message: PLUGIN_BARREL_IMPORT_MESSAGE }));
 
 const FONT_SIZE_MESSAGE =
-  'Use a Typography variant or theme.typography.<variant>.fontSize, not a literal size. Icons use small/medium/large/inherit. See docs/programming/styling-best-practices.md#typography.';
+  'Use a Typography variant or theme.typography.<variant>.fontSize, not a literal size. Icons use small/medium/large/inherit. See docs/development/conventions/styling-best-practices.md#typography.';
 const FONT_WEIGHT_MESSAGE =
-  'Use theme.typography.fontWeightLight/Regular/Medium/Bold, not a literal font weight. See docs/programming/styling-best-practices.md#typography.';
+  'Use theme.typography.fontWeightLight/Regular/Medium/Bold, not a literal font weight. See docs/development/conventions/styling-best-practices.md#typography.';
 const FONT_SIZE_PROPERTY = 'Property:matches([key.name="fontSize"], [key.value="fontSize"])';
 const FONT_WEIGHT_PROPERTY = 'Property:matches([key.name="fontWeight"], [key.value="fontWeight"])';
 const PACKAGES_ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -103,7 +103,7 @@ const TYPOGRAPHY_RESTRICTIONS = [
 ];
 
 const SPACING_MESSAGE =
-  'Use theme.spacing(), not a literal spacing value. Plain numbers are allowed only in inline JSX sx props. See docs/programming/styling-best-practices.md §5.';
+  'Use theme.spacing(), not a literal spacing value. Plain numbers are allowed only in inline JSX sx props. See docs/development/conventions/styling-best-practices.md §5.';
 const SPACING_KEY =
   '/^(?:(?:margin|padding)(?:Top|Right|Bottom|Left|X|Y|Block|BlockStart|BlockEnd|Inline|InlineStart|InlineEnd)?|gap|rowGap|columnGap|[mp][trblxyse]?)$/';
 const SPACING_PROPERTY = `Property:matches([key.name=${SPACING_KEY}], [key.value=${SPACING_KEY}])`;
@@ -176,17 +176,17 @@ const NON_SPACING_SYNTAX_RESTRICTIONS = [
   {
     selector: 'Property[key.name=/^border(Top|Bottom)?(Left|Right)?Radius$/] > Literal',
     message:
-      'Use a border-radius token: theme.shape.borderRadius{None,Sm,Md,Lg,Full} in style modules, or GEOVIEW_SHAPE.* from @/ui/style/default in @/ui, theme overrides and cssText. See docs/programming/styling-best-practices.md §7. Literal values are off-scale, and numbers are multiplied by the base inside sx.',
+      'Use a border-radius token: theme.shape.borderRadius{None,Sm,Md,Lg,Full} in style modules, or GEOVIEW_SHAPE.* from @/ui/style/default in @/ui, theme overrides and cssText. See docs/development/conventions/styling-best-practices.md §7. Literal values are off-scale, and numbers are multiplied by the base inside sx.',
   },
   {
     selector: 'Property[key.name=/^border(Top|Bottom)?(Left|Right)?Radius$/] > TemplateLiteral[expressions.length=0]',
     message:
-      'Use a border-radius token: theme.shape.borderRadius{None,Sm,Md,Lg,Full} in style modules, or GEOVIEW_SHAPE.* from @/ui/style/default in @/ui, theme overrides and cssText. See docs/programming/styling-best-practices.md §7.',
+      'Use a border-radius token: theme.shape.borderRadius{None,Sm,Md,Lg,Full} in style modules, or GEOVIEW_SHAPE.* from @/ui/style/default in @/ui, theme overrides and cssText. See docs/development/conventions/styling-best-practices.md §7.',
   },
   {
     selector: "Property[key.name=/^border(Top|Bottom)?(Left|Right)?Radius$/] > MemberExpression[property.name='borderRadius']",
     message:
-      'Use a border-radius token: theme.shape.borderRadius{None,Sm,Md,Lg,Full} in style modules, or GEOVIEW_SHAPE.* from @/ui/style/default in @/ui, theme overrides and cssText. See docs/programming/styling-best-practices.md §7. theme.shape.borderRadius is a number, so inside sx it renders 6 × 6 = 36px.',
+      'Use a border-radius token: theme.shape.borderRadius{None,Sm,Md,Lg,Full} in style modules, or GEOVIEW_SHAPE.* from @/ui/style/default in @/ui, theme overrides and cssText. See docs/development/conventions/styling-best-practices.md §7. theme.shape.borderRadius is a number, so inside sx it renders 6 × 6 = 36px.',
   },
 ];
 

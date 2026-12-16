@@ -6,16 +6,16 @@ Read only the linked section of each doc: search for its heading and read to the
 
 | Topic                                                     | Canonical section                                                                                           |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Summaries, tags, properties, components and hook comments | [JSDoc conventions](../../docs/programming/best-practices.md#documentation-conventions)                     |
-| Propagated errors                                         | [Propagating throws](../../docs/programming/best-practices.md#propagating-throws-from-called-functions)     |
-| Blank-line spacing before `//` comments                   | [Line comments](../../docs/programming/best-practices.md#line-comments)                                     |
-| Trace levels, localStorage controls, render/hook naming   | [Logger conventions](../../docs/programming/logging.md#characteristics-to-know-when-using-logger)           |
-| Business-flow logging ownership                           | [Where to log](../../docs/programming/logging.md#where-to-log--controllers-not-store-state-files)           |
-| Explicit return types                                     | [Type safety](../../docs/programming/best-practices.md#1--clearly-identify-the-types-of-data-you-are-using) |
-| Class regions                                             | [Class organization](../../docs/programming/best-practices.md#11--how-we-order-functions-in-classes)        |
-| memo naming and justification                             | [React performance](../../docs/programming/best-practices.md#14--react-performance-patterns)                |
+| Summaries, tags, properties, components and hook comments | [JSDoc conventions](../../docs/development/conventions/best-practices.md#documentation-conventions)                     |
+| Propagated errors                                         | [Propagating throws](../../docs/development/conventions/best-practices.md#propagating-throws-from-called-functions)     |
+| Blank-line spacing before `//` comments                   | [Line comments](../../docs/development/conventions/best-practices.md#line-comments)                                     |
+| Trace levels, localStorage controls, render/hook naming   | [Logger conventions](../../docs/development/architecture/logging.md#characteristics-to-know-when-using-logger)           |
+| Business-flow logging ownership                           | [Where to log](../../docs/development/architecture/logging.md#where-to-log--controllers-not-store-state-files)           |
+| Explicit return types                                     | [Type safety](../../docs/development/conventions/best-practices.md#1--clearly-identify-the-types-of-data-you-are-using) |
+| Class regions                                             | [Class organization](../../docs/development/conventions/best-practices.md#11--how-we-order-functions-in-classes)        |
+| memo naming and justification                             | [React performance](../../docs/development/conventions/best-practices.md#14--react-performance-patterns)                |
 | Accurate test totals                                      | [Suite creation/count rules](../../docs/testing/automated/creating-tests.md#step-2-create-a-test-suite)           |
-| Component boundary                                        | [No MapViewer in components](../../docs/programming/best-practices.md#no-mapviewer-in-components)           |
+| Component boundary                                        | [No MapViewer in components](../../docs/development/conventions/best-practices.md#no-mapviewer-in-components)           |
 
 ## Comments, JSDoc & Logging Standards
 

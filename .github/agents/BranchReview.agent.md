@@ -139,7 +139,7 @@ If any changed file modifies default config values in one of the three sources b
 
 When changed components, controllers, domains, stores, or their callers affect an action/event/state flow:
 
-- [ ] Read [controller-architecture.md](../../docs/programming/controller-architecture.md), section **Design Principles**, and the relevant sections linked from `.github/ai/controllers-store.md`. Use heading-targeted, bounded reads.
+- [ ] Read [controller-architecture.md](../../docs/development/architecture/controller-architecture.md), section **Design Principles**, and the relevant sections linked from `.github/ai/controllers-store.md`. Use heading-targeted, bounded reads.
 - [ ] Trace the changed flow through its immediate callers, domain operations/events, controller handlers, and store updates. Expand only as needed to establish ownership; respect the selected review scope.
 - [ ] Components read hooks/getters and invoke controllers for mutations; they do not call store setters, manipulate domains, or access `MapViewer`/raw OpenLayers maps. Apply this to plugin components too.
 - [ ] Domains own domain objects and behavior and emit changes; they do not depend on controllers or the Zustand store.

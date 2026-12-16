@@ -4,7 +4,7 @@
 
 - **[Event System](app/events/event-system.md)** — Shared subscription contract and links to the event catalogs
 - **[Controllers](app/events/controllers.md)** — Choosing a public API for actions; internal controller architecture is linked separately
-- **[Event Creation](app/events/event-creation.md)** — Core contributor entry point for adding a `LayerApi` event
+- **[Event Creation](development/how-to/event-creation.md)** — Core contributor entry point for adding a `LayerApi` event
 
 ## Event Types
 
@@ -15,5 +15,5 @@
 ## Related Documentation
 
 - [API Reference](app/api/api.md) — Main API entry points
-- [Controller Architecture](programming/controller-architecture.md) — Developer guide for controller patterns
-- [Event Helper](programming/event-helper.md) — Delegate event system implementation
+- [Controller Architecture](development/architecture/controller-architecture.md) — Developer guide for controller patterns
+- [Event Helper](development/architecture/event-helper.md) — Delegate event system implementation

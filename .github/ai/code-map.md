@@ -40,11 +40,11 @@ Outside `src`, `packages/geoview-core/public/locales/{en,fr}/translation.json` h
 
 For package integration, schema/defaults, lifecycle, translations, and package-specific runtime,
 use the [package reference](packages.md#shared-integration).
-The [JavaScript package overview](../../docs/app/packages/javascript-packages.md#overview) describes a legacy external-plugin approach.
+The [JavaScript package overview](../../docs/extending/javascript-packages.md#overview) describes a legacy external-plugin approach.
 
 ## Typical entry points
 
-- Add layer type: `geo/layer/geoview-layers/` + `gv-layers/` + config types; read the [creation pipeline](../../docs/programming/adding-layer-types.md#layer-creation-pipeline).
+- Add layer type: `geo/layer/geoview-layers/` + `gv-layers/` + config types; read the [creation pipeline](../../docs/development/how-to/adding-layer-types.md#layer-creation-pipeline).
 - New UI panel: component in `core/components/`, state in `core/stores/states/`, mutation in a controller.
 - New default config value: `DEFAULT_MAP_FEATURE_CONFIG`, `schema.json`, `schema-default-config.json`.
 - Docs for deeper context: `.github/ai/*.md`, `docs/programming/*.md`.

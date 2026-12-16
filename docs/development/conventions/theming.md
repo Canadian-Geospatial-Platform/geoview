@@ -4,20 +4,20 @@ GeoView display themes seed the MUI palette from
 [`IGeoViewColors`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/ui/style/types.ts).
 `default.ts` provides the defaults; each display theme inherits or overrides them.
 
-| Colour name    | Type                    | Description                                                                                  |
-| -------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
-| white          | `string`                | White constant (`#FFFFFF`)                                                                   |
-| bgColor        | `GeoViewColorClass`     | Source for generated backgrounds and surface roles                                           |
-| textColor      | `GeoViewColorClass`     | Source for the semantic MUI text palette                                                     |
-| primary        | `GeoViewColorClass`     | Source for the semantic MUI primary palette                                                  |
-| secondary      | `GeoViewColorClass`     | Source for the semantic MUI secondary palette                                                |
-| success        | `GeoViewColorClass`     | Source for the semantic MUI success palette                                                  |
-| error          | `GeoViewColorClass`     | Source for the semantic MUI error palette                                                    |
-| warning        | `GeoViewColorClass`     | Source for the semantic MUI warning palette                                                  |
-| info           | `GeoViewColorClass`     | Source for the semantic MUI info palette                                                     |
-| grey           | `GeoViewColorClass`     | GeoView grey ramp for map rendering and palette generation                                   |
-| mapArtwork?    | `IGeoViewMapArtwork`    | Role-named viewer map-artwork colours; defaults preserve existing output                     |
-| focusIndicator | `IGeoViewFocusIndicator` | Keyboard focus outline and halo colours                                                     |
+| Colour name    | Type                     | Description                                                              |
+| -------------- | ------------------------ | ------------------------------------------------------------------------ |
+| white          | `string`                 | White constant (`#FFFFFF`)                                               |
+| bgColor        | `GeoViewColorClass`      | Source for generated backgrounds and surface roles                       |
+| textColor      | `GeoViewColorClass`      | Source for the semantic MUI text palette                                 |
+| primary        | `GeoViewColorClass`      | Source for the semantic MUI primary palette                              |
+| secondary      | `GeoViewColorClass`      | Source for the semantic MUI secondary palette                            |
+| success        | `GeoViewColorClass`      | Source for the semantic MUI success palette                              |
+| error          | `GeoViewColorClass`      | Source for the semantic MUI error palette                                |
+| warning        | `GeoViewColorClass`      | Source for the semantic MUI warning palette                              |
+| info           | `GeoViewColorClass`      | Source for the semantic MUI info palette                                 |
+| grey           | `GeoViewColorClass`      | GeoView grey ramp for map rendering and palette generation               |
+| mapArtwork?    | `IGeoViewMapArtwork`     | Role-named viewer map-artwork colours; defaults preserve existing output |
+| focusIndicator | `IGeoViewFocusIndicator` | Keyboard focus outline and halo colours                                  |
 
 ## Semantic severity colours
 
@@ -26,12 +26,12 @@ GeoView uses one AA-safe main colour for each semantic severity. These values ar
 MUI from `main` using `tonalOffset: 0.2`. All four roles use white `contrastText` (badges, contained
 buttons), and MUI's default filled Alerts, including snackbars, also choose white text on these colours.
 
-| Severity | Main colour                     | White contrast | Purpose and rationale                                                     |
-| -------- | ------------------------------- | -------------- | -------------------------------------------------------------------------- |
-| error    | `#d32f2f`                       | 4.98:1         | MUI default red                                                            |
-| success  | `#2e7d32`                       | 5.13:1         | MUI default green                                                          |
-| info     | `lightBlue[800]` (`#0277bd`)    | 4.80:1         | Informational blue, distinct from success green                            |
-| warning  | `#b45309`                       | 5.02:1         | Tailwind amber-700; AA contrast without making the warning hue read as red |
+| Severity | Main colour                  | White contrast | Purpose and rationale                                                      |
+| -------- | ---------------------------- | -------------- | -------------------------------------------------------------------------- |
+| error    | `#d32f2f`                    | 4.98:1         | MUI default red                                                            |
+| success  | `#2e7d32`                    | 5.13:1         | MUI default green                                                          |
+| info     | `lightBlue[800]` (`#0277bd`) | 4.80:1         | Informational blue, distinct from success green                            |
+| warning  | `#b45309`                    | 5.02:1         | Tailwind amber-700; AA contrast without making the warning hue read as red |
 
 The warning colour replaces the brighter MUI orange, which does not provide AA contrast with white
 text. Keep these roles distinct: informational messages use blue, while success messages remain
@@ -75,15 +75,15 @@ neutral; registered rows share the info busy tint.
 
 GeoView also adds these palette extensions:
 
-| Extension | Contents and purpose |
-| --------- | -------------------- |
-| `severityGraphic` | Contrast-adjusted severity graphics, especially on dark surfaces |
-| `tableRows` | Shared base, stripe, and hover colours for Details and Data Table |
+| Extension         | Contents and purpose                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `severityGraphic` | Contrast-adjusted severity graphics, especially on dark surfaces      |
+| `tableRows`       | Shared base, stripe, and hover colours for Details and Data Table     |
 | `searchHighlight` | Match/current-match background and text pairs, independent of warning |
 
 These specialized roles are optional for reusable components that may receive a plain external MUI
 theme; shared resolvers provide fallbacks. See the
-[styling rules](programming/styling-best-practices.md#palette-extension-getters) for how
+[styling rules](development/conventions/styling-best-practices.md#palette-extension-getters) for how
 components consume the extensions.
 
 ## Typography
@@ -111,7 +111,7 @@ and `display`; the theme generator converts them with calibrated `pxToRem`.
 
 The first four APIs are deprecated and removed in the next breaking release.
 The static `geoViewFontSizes` and `cgpvTheme` exports are deprecated and removed in a future breaking release.
-See the [styling rules](programming/styling-best-practices.md#typography)
+See the [styling rules](development/conventions/styling-best-practices.md#typography)
 and [host-page font-size timing](app/config/create-map.md#host-page-font-size).
 
 ## Customizing An Existing Theme
@@ -128,11 +128,11 @@ Themes define GeoView colors, which are used to generate the semantic MUI palett
 example of the dark theme colors.
 
 ```ts
-export  const  darkThemeColors:  IGeoViewColors  = {
-	...defaultGeoViewColors,
-	bgColor:  new  GeoViewColorClass('#3C3E42', true),
-	primary:  new  GeoViewColorClass('#8ec4fa'),
-	textColor:  new  GeoViewColorClass('#ffffff'),
+export const darkThemeColors: IGeoViewColors = {
+  ...defaultGeoViewColors,
+  bgColor: new GeoViewColorClass('#3C3E42', true),
+  primary: new GeoViewColorClass('#8ec4fa'),
+  textColor: new GeoViewColorClass('#ffffff'),
 };
 ```
 

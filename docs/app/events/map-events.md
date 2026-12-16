@@ -108,4 +108,4 @@ mapViewer.basemap.onBasemapError((sender, event) => {
 
 - **[Layer Events](app/events/layer-events.md)** — Layer lifecycle and property change events
 - **[Event System Overview](app/events/event-system.md)** — How the delegate event pattern works
-- **[Creating Events](app/events/event-creation.md)** — How to add new events
+- **[Creating Events](development/how-to/event-creation.md)** — How to add new events

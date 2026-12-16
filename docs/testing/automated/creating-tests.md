@@ -506,7 +506,7 @@ expected value is correct. Add `//` comments for that:
 A comment is still needed when an `addStep()` sits directly above a block. The step tells the tester what is
 running; the comment tells the reader why the code proves the behavior. Skip comments that only restate the
 code, and put a blank line before each `//` comment
-([Line comments](programming/best-practices.md#line-comments)).
+([Line comments](development/conventions/best-practices.md#line-comments)).
 
 ✅ **Good**:
 

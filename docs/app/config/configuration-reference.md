@@ -3,7 +3,7 @@
 Complete reference for GeoView configuration objects. This guide covers all configuration options for creating and managing maps, layers, and packages.
 
 > **Quick Start:** See [Creating Maps](app/config/create-map.md) for basic usage examples
-> **For Core Developers:** See [Adding Layer Types](programming/adding-layer-types.md) for implementation details
+> **For Core Developers:** See [Adding Layer Types](development/how-to/adding-layer-types.md) for implementation details
 
 > **⚠️ Schema Validation:** Always check the browser console for schema validation errors and discrepancies. The console will display detailed error messages including the schema path, affected property, and allowed values. A map with schema errors still loads, so check the console even when the map appears to work.
 
@@ -894,7 +894,7 @@ TypeExternalPackagesProps = {
 
 **Default:** `[]`
 
-GeoView validates and keeps this array and includes it when it serializes the map configuration, but the core viewer does not currently load or initialize packages from it. Load JavaScript packages as described in [JavaScript Packages](app/packages/javascript-packages.md).
+GeoView validates and keeps this array and includes it when it serializes the map configuration, but the core viewer does not currently load or initialize packages from it. Load JavaScript packages as described in [JavaScript Packages](extending/javascript-packages.md).
 
 ---
 
@@ -1164,7 +1164,7 @@ isTimeAware?: boolean;
 
 **Default:** `true` when the resolved layer configuration omits it. GeoCore records can supply their own value.
 
-Set it to `false` to opt out of metadata-based registration. Explicit Time Slider configuration can still register the layer; see [Plugin Config Override](programming/time-dimension.md#plugin-config-override).
+Set it to `false` to opt out of metadata-based registration. Explicit Time Slider configuration can still register the layer; see [Plugin Config Override](development/architecture/time-dimension.md#plugin-config-override).
 
 **Example:**
 
@@ -2284,7 +2284,7 @@ This configures a layer's date handling; it does not load the Time Slider packag
 }
 ```
 
-See [Time Dimension Architecture](programming/time-dimension.md) for metadata parsing, range types, handle modes and filter behavior. The [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) owns package settings and examples; [Loading Packages](app/packages/README.md#loading-packages) explains how to enable it.
+See [Time Dimension Architecture](development/architecture/time-dimension.md) for metadata parsing, range types, handle modes and filter behavior. The [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) owns package settings and examples; [Loading Packages](app/packages/README.md#loading-packages) explains how to enable it.
 
 ---
 

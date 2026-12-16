@@ -37,11 +37,9 @@ Fine-grained hooks that trigger re-renders when the selected state changes.
 
 ```ts
 // Pattern: useStore[SliceName][PropertyName]
-export const useStoreMapZoom = (): number =>
-  useStore(useGeoViewStore(), (state) => state.mapState.zoom);
+export const useStoreMapZoom = (): number => useStore(useGeoViewStore(), (state) => state.mapState.zoom);
 
-export const useStoreMapClickMarker = (): TypeClickMarker | undefined =>
-  useStore(useGeoViewStore(), (state) => state.mapState.clickMarker);
+export const useStoreMapClickMarker = (): TypeClickMarker | undefined => useStore(useGeoViewStore(), (state) => state.mapState.clickMarker);
 ```
 
 ### Getter Functions (`getStore*`) — controllers and non-React code
@@ -53,9 +51,7 @@ export const getStoreMapRotation = (mapId: string): number => {
   return getStoreMapState(mapId).rotation;
 };
 
-export const getStoreMapClickMarker = (
-  mapId: string,
-): TypeClickMarker | undefined => getStoreMapState(mapId).clickMarker;
+export const getStoreMapClickMarker = (mapId: string): TypeClickMarker | undefined => getStoreMapState(mapId).clickMarker;
 ```
 
 `getStoreMapState(mapId)` is a private helper of the slice; it is not exported.
@@ -69,10 +65,7 @@ export const setStoreMapZoom = (mapId: string, zoom: number): void => {
   getStoreMapState(mapId).actions.setZoom(zoom);
 };
 
-export const setStoreMapClickMarker = (
-  mapId: string,
-  projectedCoords: number[] | undefined,
-): void => {
+export const setStoreMapClickMarker = (mapId: string, projectedCoords: number[] | undefined): void => {
   getStoreMapState(mapId).actions.setClickMarker(projectedCoords);
 };
 ```
@@ -81,7 +74,7 @@ Slices also export `addStore*` / `removeStore*` adaptors for collections (for ex
 
 ## DOM Elements and Store State
 
-Do not store live DOM elements in Zustand. The map root is resolved by `mapId` through `DomHelper.getGVRootElement(mapId)` when UI code needs it; the shell element is created by `Shell` and exposed to its descendants through `useShellContainer()`. Store lifecycle code may read the host to initialize reactive values such as map height, but should not retain the element in a state slice. Prefer an existing ref or context, and use `DomHelper` for required map-scoped lookups at the UI/browser-integration boundary. See [Best Practices §18 — Map-scoped DOM access](programming/best-practices.md#dom-access) for the root-versus-descendant guidance.
+Do not store live DOM elements in Zustand. The map root is resolved by `mapId` through `DomHelper.getGVRootElement(mapId)` when UI code needs it; the shell element is created by `Shell` and exposed to its descendants through `useShellContainer()`. Store lifecycle code may read the host to initialize reactive values such as map height, but should not retain the element in a state slice. Prefer an existing ref or context, and use `DomHelper` for required map-scoped lookups at the UI/browser-integration boundary. See [Best Practices §18 — Map-scoped DOM access](development/conventions/best-practices.md#dom-access) for the root-versus-descendant guidance.
 
 ## Store Access Patterns
 
@@ -121,10 +114,7 @@ For legend toggle-all (#3447), update each item's visibility and its layer's cla
 Controllers import `getStore*` and `setStore*` functions directly. They contain the validation and business logic.
 
 ```ts
-import {
-  getStoreMapRotation,
-  setStoreMapRotation,
-} from '@/core/stores/states/map-state';
+import { getStoreMapRotation, setStoreMapRotation } from '@/core/stores/states/map-state';
 
 export class MapController extends AbstractMapViewerController {
   rotateTo(rotation: number): void {
@@ -147,9 +137,7 @@ Inside a controller, access other controllers through `this.getControllersRegist
 
 ```ts
 // Inside a controller method
-this.getControllersRegistry().layerSetController.triggerResetFeatureInfo(
-  layerPath,
-);
+this.getControllersRegistry().layerSetController.triggerResetFeatureInfo(layerPath);
 this.getControllersRegistry().uiController.setCircularProgress(true);
 ```
 
@@ -157,12 +145,8 @@ this.getControllersRegistry().uiController.setCircularProgress(true);
 
 ```ts
 // In a plugin
-const layerPaths =
-  this.mapViewer.controllers.layerController.getLayerEntryLayerPaths();
-this.mapViewer.controllers.timeSliderController?.checkInitTimeSliderLayerAndApplyFilters(
-  layer,
-  config,
-);
+const layerPaths = this.mapViewer.controllers.layerController.getLayerEntryLayerPaths();
+this.mapViewer.controllers.timeSliderController?.checkInitTimeSliderLayerAndApplyFilters(layer, config);
 ```
 
 ## Summary Table
@@ -176,9 +160,9 @@ this.mapViewer.controllers.timeSliderController?.checkInitTimeSliderLayerAndAppl
 
 **Key rule:** Components never call `setStore*` directly — mutations always go through controller methods.
 
-**Key rule:** Components never receive a `MapViewer` prop. Core and plugin components take a `mapId` (or a `ControllerRegistry` when rendered outside the `MapViewer` React context) and call controller methods. If the controller lacks a method you need, add it — don't reach into `mapViewer.map`. See [Controller Architecture — Best Practices](programming/controller-architecture.md#best-practices).
+**Key rule:** Components never receive a `MapViewer` prop. Core and plugin components take a `mapId` (or a `ControllerRegistry` when rendered outside the `MapViewer` React context) and call controller methods. If the controller lacks a method you need, add it — don't reach into `mapViewer.map`. See [Controller Architecture — Best Practices](development/architecture/controller-architecture.md#best-practices).
 
-**Key rule:** Store state files never log business flow. `setStore*` / `addStore*` / `removeStore*` adaptors are thin setters — put `logger.logInfo` (and `logWarning` / `logError`) in the calling controller, which owns the intent behind the change. See [Logging — Where to log](programming/logging.md#where-to-log-controllers-not-store-state-files).
+**Key rule:** Store state files never log business flow. `setStore*` / `addStore*` / `removeStore*` adaptors are thin setters — put `logger.logInfo` (and `logWarning` / `logError`) in the calling controller, which owns the intent behind the change. See [Logging — Where to log](development/architecture/logging.md#where-to-log-controllers-not-store-state-files).
 
 ## Store Module Layout and Import Direction
 
@@ -199,7 +183,7 @@ The store files are split so that imports only flow one way and the store never 
 
 ## See Also
 
-- **[Best Practices](programming/best-practices.md)** - Coding standards
-- **[Logging](programming/logging.md)** - Logger levels and where logging belongs
-- **[Best Practices §18 — Map-scoped DOM access](programming/best-practices.md#dom-access)** - When to use React refs/context vs. `DomHelper` for map-scoped DOM access, and the ban on direct `document.*`
-- **[Event Helper](programming/event-helper.md)** - Delegate event system
+- **[Best Practices](development/conventions/best-practices.md)** - Coding standards
+- **[Logging](development/architecture/logging.md)** - Logger levels and where logging belongs
+- **[Best Practices §18 — Map-scoped DOM access](development/conventions/best-practices.md#dom-access)** - When to use React refs/context vs. `DomHelper` for map-scoped DOM access, and the ban on direct `document.*`
+- **[Event Helper](development/architecture/event-helper.md)** - Delegate event system

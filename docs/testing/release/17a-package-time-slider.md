@@ -6,7 +6,7 @@
 >
 > **Navigator configs:** `demos/11-package-time-slider.json`, `demos/12-package-time-slider-custom.json`
 
-Time slider plugin for time-aware layers. The time slider is a core package plugin (`geoview-time-slider`) that appears in the footer bar for layers with time dimension metadata. The [package README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md) owns the configuration options, panel controls and API, and [Time Dimension](programming/time-dimension.md) explains how time filters are built; these checks only verify the behaviour.
+Time slider plugin for time-aware layers. The time slider is a core package plugin (`geoview-time-slider`) that appears in the footer bar for layers with time dimension metadata. The [package README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md) owns the configuration options, panel controls and API, and [Time Dimension](development/architecture/time-dimension.md) explains how time filters are built; these checks only verify the behaviour.
 
 ## Layer Types
 

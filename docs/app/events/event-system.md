@@ -19,4 +19,4 @@ Keep the callback reference so it can be passed to the matching `off...` method 
 - [Layer Events](app/events/layer-events.md) — layer API and individual GV layer events
 - [Layer Set Events](app/events/layerset-events.md) — layer registration, legend and feature query events
 
-For core event implementation and delegate conventions, see [Event Helper](programming/event-helper.md) and [event declaration best practices](programming/best-practices.md#_13-event-delegate-and-payload-type-declarations).
+For core event implementation and delegate conventions, see [Event Helper](development/architecture/event-helper.md) and [event declaration best practices](development/conventions/best-practices.md#_13-event-delegate-and-payload-type-declarations).

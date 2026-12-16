@@ -845,5 +845,5 @@ The [Store Integration](#store-integration) section lists the store slices to in
 
 **For Core Developers:**
 
-- [Using Zustand Store](programming/using-store.md) - Store access patterns and controllers
-- [Adding Layer Types](programming/adding-layer-types.md) - Layer implementation details and adding new layer types
+- [Using Zustand Store](development/architecture/using-store.md) - Store access patterns and controllers
+- [Adding Layer Types](development/how-to/adding-layer-types.md) - Layer implementation details and adding new layer types

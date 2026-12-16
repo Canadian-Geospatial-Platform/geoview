@@ -138,6 +138,6 @@ The query status of each layer is kept in the store slice that the layer set upd
 
 ## Related Documentation
 
-- [Layer Set Architecture](programming/layerset-architecture.md) — internal design and data flow
+- [Layer Set Architecture](development/architecture/layerset-architecture.md) — internal design and data flow
 - [Event System](app/events/event-system.md) — delegate pattern overview
 - [Layer Events](app/events/layer-events.md) — events on individual layers

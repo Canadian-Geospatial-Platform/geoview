@@ -552,4 +552,4 @@ legendsLayerSet.offLegendQueried(handleLegendUpdate);
 
 **For Core Developers:**
 
-- [Layer Set Architecture](programming/layerset-architecture.md) - Technical implementation details and internal event system
+- [Layer Set Architecture](development/architecture/layerset-architecture.md) - Technical implementation details and internal event system

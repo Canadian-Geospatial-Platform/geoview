@@ -29,27 +29,27 @@ See the [packages overview](app/packages/README.md) and
 ## 2- Layers and visibility
 
 See the [layers guide](app/layers/layers.md),
-[runtime invariants](programming/adding-layer-types.md#runtime-invariants), and
-[layer-set architecture](programming/layerset-architecture.md).
+[runtime invariants](development/how-to/adding-layer-types.md#runtime-invariants), and
+[layer-set architecture](development/architecture/layerset-architecture.md).
 
-| Term                                | Meaning                                                                                                                                                                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **GeoView layer configuration**     | Declarative configuration for a service or layer, containing one or more layer entry configurations.                                                                                                                      |
-| **Layer entry configuration**       | Configuration for an individual layer-tree entry, including its source, initial settings, and child entries when it is a group.                                                                                           |
-| **GeoView layer**                   | A core object responsible for configuration and lifecycle, including metadata validation and creating runtime GV layers. It is not the configuration object or an OpenLayers layer.                                       |
-| **GV layer**                        | GeoView's runtime wrapper around an OpenLayers layer, providing rendering, querying, and interaction behavior.                                                                                                            |
-| **Layer path**                      | The hierarchical identifier used to resolve a layer entry. It includes its root and nested entry IDs; a bare entry ID may be ambiguous.                                                                                   |
-| **Layer state**                     | Runtime values such as visibility, opacity, selection, and style-item visibility, distinct from declarative configuration.                                                                                                |
-| **Layer status**                    | The lifecycle stage of a layer entry configuration (`TypeLayerStatus`): `newInstance`, `registered`, `processing`, `processed`, `loading`, `loaded`, or `error`. It is independent of visibility.                         |
-| **Layer set**                       | A reactive collection tracking layers and derived information for a purpose such as legends, details, or feature queries.                                                                                                 |
-| **Own visibility**                  | A layer's individual visibility setting, independent of whether a parent group hides it.                                                                                                                                  |
-| **Effective visibility**            | Visibility after accounting for the layer and its ancestors. Scale/range constraints also affect whether it actually renders.                                                                                             |
-| **Visible range**                   | The resolution/scale range in which a layer can display. Being out of range differs from being switched off.                                                                                                              |
-| **Hidden-layer panel presentation** | UI grouping of visibility-hidden entries in list panels (data table, details, geochart, time slider), not layer-domain behavior. See [panel presentation](programming/best-practices.md#hidden-layer-panel-presentation). |
+| Term                                | Meaning                                                                                                                                                                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **GeoView layer configuration**     | Declarative configuration for a service or layer, containing one or more layer entry configurations.                                                                                                                                  |
+| **Layer entry configuration**       | Configuration for an individual layer-tree entry, including its source, initial settings, and child entries when it is a group.                                                                                                       |
+| **GeoView layer**                   | A core object responsible for configuration and lifecycle, including metadata validation and creating runtime GV layers. It is not the configuration object or an OpenLayers layer.                                                   |
+| **GV layer**                        | GeoView's runtime wrapper around an OpenLayers layer, providing rendering, querying, and interaction behavior.                                                                                                                        |
+| **Layer path**                      | The hierarchical identifier used to resolve a layer entry. It includes its root and nested entry IDs; a bare entry ID may be ambiguous.                                                                                               |
+| **Layer state**                     | Runtime values such as visibility, opacity, selection, and style-item visibility, distinct from declarative configuration.                                                                                                            |
+| **Layer status**                    | The lifecycle stage of a layer entry configuration (`TypeLayerStatus`): `newInstance`, `registered`, `processing`, `processed`, `loading`, `loaded`, or `error`. It is independent of visibility.                                     |
+| **Layer set**                       | A reactive collection tracking layers and derived information for a purpose such as legends, details, or feature queries.                                                                                                             |
+| **Own visibility**                  | A layer's individual visibility setting, independent of whether a parent group hides it.                                                                                                                                              |
+| **Effective visibility**            | Visibility after accounting for the layer and its ancestors. Scale/range constraints also affect whether it actually renders.                                                                                                         |
+| **Visible range**                   | The resolution/scale range in which a layer can display. Being out of range differs from being switched off.                                                                                                                          |
+| **Hidden-layer panel presentation** | UI grouping of visibility-hidden entries in list panels (data table, details, geochart, time slider), not layer-domain behavior. See [panel presentation](development/conventions/best-practices.md#hidden-layer-panel-presentation). |
 
 ## 3- Viewer and geographic concepts
 
-See [controller architecture](programming/controller-architecture.md) and the
+See [controller architecture](development/architecture/controller-architecture.md) and the
 [accessibility guide](app/accessibility.md).
 
 | Term                                               | Meaning                                                                                                                                                                             |
@@ -63,12 +63,12 @@ See [controller architecture](programming/controller-architecture.md) and the
 
 ## 4- Controllers, domains, events, and state
 
-See [controller responsibilities](programming/controller-architecture.md#design-principles),
-[conditional controllers](programming/controller-architecture.md#plugin-conditional-controllers),
-[event delegates](programming/event-helper.md),
-[`once*`](programming/best-practices.md#_16-once-methods-must-always-accept-an-optional-filter-parameter) and
-[`waitFor*`](programming/best-practices.md#_15-prefer-waitfor-methods-for-awaiting-async-conditions) rules, and
-[store access](programming/using-store.md).
+See [controller responsibilities](development/architecture/controller-architecture.md#design-principles),
+[conditional controllers](development/architecture/controller-architecture.md#plugin-conditional-controllers),
+[event delegates](development/architecture/event-helper.md),
+[`once*`](development/conventions/best-practices.md#_16-once-methods-must-always-accept-an-optional-filter-parameter) and
+[`waitFor*`](development/conventions/best-practices.md#_15-prefer-waitfor-methods-for-awaiting-async-conditions) rules, and
+[store access](development/architecture/using-store.md).
 
 | Term                          | Meaning                                                                                                                                                                          |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -89,7 +89,7 @@ See [controller responsibilities](programming/controller-architecture.md#design-
 
 ## 5- AI assistance and documentation
 
-These are definitions, not agent execution instructions. See [Using AI Assistants](programming/using-ai.md)
+These are definitions, not agent execution instructions. See [Using AI Assistants](development/using-ai.md)
 for the repository's AI setup.
 
 | Term                           | Meaning                                                                                                                                                         |
@@ -107,7 +107,7 @@ for the repository's AI setup.
 
 ## 6- Review and release terminology
 
-See the [issue-to-PR workflow](programming/using-ai.md#recommended-issue-to-pr-workflow) and
+See the [issue-to-PR workflow](development/using-ai.md#recommended-issue-to-pr-workflow) and
 [release-testing guide](testing/release/README.md).
 
 | Term                                         | Meaning                                                                                                                                                         |

@@ -45,7 +45,7 @@ EventHelper.onceEventPromise(handlersList, filter, timeout);
 EventHelper.waitForEvent({ syncResolved, syncRejected, on, off, filter, onError, offError, errorFactory });
 ```
 
-Public `once*` methods wrap `onceEventPromise`, and `waitFor*` methods build on `once*` methods; see [`once*` filter parameters](programming/best-practices.md#_16-once-methods-must-always-accept-an-optional-filter-parameter) and [`waitFor*` methods](programming/best-practices.md#_15-prefer-waitfor-methods-for-awaiting-async-conditions).
+Public `once*` methods wrap `onceEventPromise`, and `waitFor*` methods build on `once*` methods; see [`once*` filter parameters](development/conventions/best-practices.md#_16-once-methods-must-always-accept-an-optional-filter-parameter) and [`waitFor*` methods](development/conventions/best-practices.md#_15-prefer-waitfor-methods-for-awaiting-async-conditions).
 
 ## How to Add Events to a Class
 
@@ -60,7 +60,7 @@ export type LayerVisibleChangedDelegate = EventDelegateBase<AbstractBaseGVLayer,
 
 ### Step 2 — Define event payload types
 
-Declare payloads with `interface` and delegates with `type` ([type declaration rules](programming/best-practices.md#_13-event-delegate-and-payload-type-declarations)):
+Declare payloads with `interface` and delegates with `type` ([type declaration rules](development/conventions/best-practices.md#_13-event-delegate-and-payload-type-declarations)):
 
 ```ts
 /** Base interface for layer events (no fields) */
@@ -201,7 +201,7 @@ protected override onUnhook(): void {
 
 ### Subscribing from a React Component
 
-Components read state through store hooks (for example `useStoreMapCenterCoordinates()`) and call controllers instead of holding the `MapViewer` ([component rule](programming/best-practices.md#no-mapviewer-in-components)). A direct subscription is limited to code that already receives the viewer, such as the core `Shell` container (`mapViewer.onMapComponentAdded`) or plugin code outside React components:
+Components read state through store hooks (for example `useStoreMapCenterCoordinates()`) and call controllers instead of holding the `MapViewer` ([component rule](development/conventions/best-practices.md#no-mapviewer-in-components)). A direct subscription is limited to code that already receives the viewer, such as the core `Shell` container (`mapViewer.onMapComponentAdded`) or plugin code outside React components:
 
 ```ts
 useEffect(() => {
@@ -227,7 +227,7 @@ useEffect(() => {
 4. **Always unsubscribe** — use `off*` methods in cleanup (`onUnhook()`, `useEffect` return) to prevent memory leaks
 5. **Store callback references** — keep a reference to the bound callback (or the delegate returned by `on*`) so you can pass the same reference to `off*`
 6. **Type safety** — delegate types enforce correct sender, payload, and return types at compile time
-7. **Handler parameters** — name them `sender` and `event`, even when unused ([parameter naming](programming/best-practices.md#_12-eventhelper-handler-parameter-naming))
+7. **Handler parameters** — name them `sender` and `event`, even when unused ([parameter naming](development/conventions/best-practices.md#_12-eventhelper-handler-parameter-naming))
 
 ## Naming Conventions
 
@@ -244,8 +244,8 @@ useEffect(() => {
 
 ## See Also
 
-- **[Using Zustand Store](programming/using-store.md)** — Store access patterns
-- **[Layer Set Architecture](programming/layerset-architecture.md)** — Layer sets use this event system
-- **[Controller Architecture](programming/controller-architecture.md)** — Controller event subscriptions in `onHook()` / `onUnhook()`
+- **[Using Zustand Store](development/architecture/using-store.md)** — Store access patterns
+- **[Layer Set Architecture](development/architecture/layerset-architecture.md)** — Layer sets use this event system
+- **[Controller Architecture](development/architecture/controller-architecture.md)** — Controller event subscriptions in `onHook()` / `onUnhook()`
 - **[GeoView Event System](app/events/event-system.md)** — Public event surface for applications
-- **[Best Practices](programming/best-practices.md)** — Coding standards
+- **[Best Practices](development/conventions/best-practices.md)** — Coding standards

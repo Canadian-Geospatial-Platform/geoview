@@ -106,8 +106,8 @@ curated discovery index, not an exhaustive API reference; follow the source link
 signatures and behavior. Share constants from one source and extract repeated logic to the nearest
 shared plugin service or core utility.
 
-| Utility/module                                                                           | Use it for                                                                            | Important constraint                                                            |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Utility/module                                                                                                                                          | Use it for                                                                            | Important constraint                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | [DOM helpers](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/core/utils/dom-helper.ts)                  | Map-scoped IDs, element lookup, selectors, and tabbable elements                      | Keep lookups within the owning map; see the DOM-access section below            |
 | [debounce](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/core/utils/debounce.ts)                       | Coalescing repeated calls, with leading/trailing options                              | Call `cancel()` during owner cleanup; `flush()` immediately runs a pending call |
 | [General utilities](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/core/utils/utilities.ts)             | Timing, IDs, validation, deep clone/merge/equality, formatting, and shared operations | Check each helper's supported inputs; prefer events over polling                |
@@ -193,7 +193,7 @@ Parsed text must remain React text rather than being interpreted as HTML a secon
 List panels (data table, details, geochart, time slider) keep visibility-hidden entries in a separate
 "Hidden layers" list; the eye toggle shows them again. Out-of-scale entries remain excluded.
 Hiding a selected layer returns its panel to the guide; scale changes alone do not clear selection.
-The UI owns grouping and focus, while [LayerController](programming/controller-architecture.md#layercontroller)
+The UI owns grouping and focus, while [LayerController](development/architecture/controller-architecture.md#layercontroller)
 owns visibility actions. Legend/Layers remain the visibility controls, not consumers of this grouping.
 
 Maintainers can consult the repository's
@@ -349,7 +349,7 @@ use `@returns`, not `@return`.
 - Preserve existing `TODO`, `NOTE`, `FIXME`, `WCAG`, `TO.DOCONT` and eslint-disable comments.
   Remove issue notes only when the issue is resolved; never convert `// GV` implementation notes to JSDoc.
 
-See [logger trace conventions](programming/logging.md#characteristics-to-know-when-using-logger).
+See [logger trace conventions](development/architecture/logging.md#characteristics-to-know-when-using-logger).
 
 Golden Rule of JSDoc in TypeScript Projects
 
@@ -373,10 +373,7 @@ It should NOT:
  * @returns A promise that resolves with the parsed layer metadata object
  * @throws {LayerNotGeoJsonError} When an error to ...
  */
-async function fetchMetadata(
-  geoviewLayerId: string,
-  signal?: AbortSignal,
-): Promise<LayerMetadata> {}
+async function fetchMetadata(geoviewLayerId: string, signal?: AbortSignal): Promise<LayerMetadata> {}
 ```
 
 Tags Worth Using
@@ -557,19 +554,19 @@ export interface MyEvent {
 
 **Common region labels used in the codebase:**
 
-| Region label                                                           | Contents                                                                                                    |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `OVERRIDES`                                                            | Abstract / override methods                                                                                 |
-| `PUBLIC METHODS` or `METHODS`                                          | Public instance methods (may have sub-regions like `PUBLIC METHODS - DOMAIN SIMPLE GETTERS`)                |
-| `PROTECTED METHODS`                                                    | Protected instance methods                                                                                  |
-| `PRIVATE METHODS`                                                      | Private instance methods                                                                                    |
-| `DOMAIN HANDLERS`                                                      | Private handlers subscribed to domain or `MapViewer` events in controllers                                  |
-| `HANDLERS`                                                             | Private handlers for OpenLayers interaction events (for example in `geo/interaction/transform/`)            |
-| `EVENTS`                                                               | Event emit/once/on/off methods (order: `#emit`, `once`, `on`, `off` per event)                              |
-| `STATIC METHODS` or `STATIC PUBLIC METHODS` / `STATIC PRIVATE METHODS` | Static public and private methods                                                                           |
-| `EVENT TYPES` or `EVENTS & DELEGATES`                                  | Delegate types and event interfaces (outside the class body)                                                |
-| `STATE INITIALIZATION`, `STATE GETTERS & HOOKS`, `STATE ADAPTORS`      | Store state files ([store function types](programming/using-store.md#three-function-types-per-store-slice)) |
-| `INTERFACE DEFINITION`                                                 | Store state interfaces at the top of each store state file                                                  |
+| Region label                                                           | Contents                                                                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `OVERRIDES`                                                            | Abstract / override methods                                                                                              |
+| `PUBLIC METHODS` or `METHODS`                                          | Public instance methods (may have sub-regions like `PUBLIC METHODS - DOMAIN SIMPLE GETTERS`)                             |
+| `PROTECTED METHODS`                                                    | Protected instance methods                                                                                               |
+| `PRIVATE METHODS`                                                      | Private instance methods                                                                                                 |
+| `DOMAIN HANDLERS`                                                      | Private handlers subscribed to domain or `MapViewer` events in controllers                                               |
+| `HANDLERS`                                                             | Private handlers for OpenLayers interaction events (for example in `geo/interaction/transform/`)                         |
+| `EVENTS`                                                               | Event emit/once/on/off methods (order: `#emit`, `once`, `on`, `off` per event)                                           |
+| `STATIC METHODS` or `STATIC PUBLIC METHODS` / `STATIC PRIVATE METHODS` | Static public and private methods                                                                                        |
+| `EVENT TYPES` or `EVENTS & DELEGATES`                                  | Delegate types and event interfaces (outside the class body)                                                             |
+| `STATE INITIALIZATION`, `STATE GETTERS & HOOKS`, `STATE ADAPTORS`      | Store state files ([store function types](development/architecture/using-store.md#three-function-types-per-store-slice)) |
+| `INTERFACE DEFINITION`                                                 | Store state interfaces at the top of each store state file                                                               |
 
 **Rules:**
 
@@ -580,7 +577,7 @@ export interface MyEvent {
 
 ## 12- EventHelper handler parameter naming
 
-When subscribing to events emitted through our `EventHelper` delegates, handler methods should use the parameter names `sender` and `event`. The [Event Helper guide](programming/event-helper.md) describes the delegate event system these handlers subscribe to.
+When subscribing to events emitted through our `EventHelper` delegates, handler methods should use the parameter names `sender` and `event`. The [Event Helper guide](development/architecture/event-helper.md) describes the delegate event system these handlers subscribe to.
 
 This naming is required for consistency and readability across the codebase. These names are also treated as exceptions in our no-unused-parameter ESLint rule, so they should be used even when one of the arguments is not consumed in the implementation.
 
@@ -626,7 +623,7 @@ export type LayerApiLayerVisibleChangedEvent = { ... };
 // #endregion EVENT TYPES
 ```
 
-**Rationale:** Delegates are type aliases by nature (they alias a function signature via `EventDelegateBase<Sender, Event, Return>`). Event payloads are plain data shapes — `interface` gives them declaration merging capability, inheritance capabilities and clearer intent. Events without data use an empty base interface (for example `MapBaseEvent`), as shown in the [Event Helper guide](programming/event-helper.md#step-2-define-event-payload-types).
+**Rationale:** Delegates are type aliases by nature (they alias a function signature via `EventDelegateBase<Sender, Event, Return>`). Event payloads are plain data shapes — `interface` gives them declaration merging capability, inheritance capabilities and clearer intent. Events without data use an empty base interface (for example `MapBaseEvent`), as shown in the [Event Helper guide](development/architecture/event-helper.md#step-2-define-event-payload-types).
 
 ## 14- React Performance Patterns
 
@@ -712,7 +709,7 @@ waitForMapReady(): Promise<MapBaseEvent> {
 | `waitForLayersLoaded()`          | `LayerController`        | Map is ready + all layers are loaded                                                |
 | `waitForOverviewMapVisibility()` | `MapController`          | Overview map reaches expected visibility                                            |
 
-When a `waitFor*` method accepts a `timeout`, pass it to the `once*` method; the promise rejects when the deadline expires. `EventHelper.waitForEvent` combines a synchronous fast-path, a payload filter, and an optional error event that rejects the promise (see the [Event Helper guide](programming/event-helper.md#eventhelper-static-methods)).
+When a `waitFor*` method accepts a `timeout`, pass it to the `once*` method; the promise rejects when the deadline expires. `EventHelper.waitForEvent` combines a synchronous fast-path, a payload filter, and an optional error event that rejects the promise (see the [Event Helper guide](development/architecture/event-helper.md#eventhelper-static-methods)).
 
 **Why prefer `waitFor*` over `whenThisThen` polling:**
 
@@ -811,10 +808,7 @@ import { DomHelper } from '@/core/utils/dom-helper';
 
 const el = DomHelper.getGVElementById(mapId, 'appBar'); // suffix → builds "map1-appBar", scoped
 const btn = DomHelper.getGVElementByFullId(mapId, closeButtonId); // caller already has the full id
-const tab = DomHelper.queryGVSelector(
-  mapId,
-  '[role="tab"][aria-selected="true"]',
-);
+const tab = DomHelper.queryGVSelector(mapId, '[role="tab"][aria-selected="true"]');
 ```
 
 ### React: refs and map-scoped lookup
@@ -867,7 +861,7 @@ Business-flow logging (`logger.logInfo` / `logWarning` / `logError`) belongs at 
 
 Store state adaptors (`setStore*`, `addStore*`, `removeStore*`) are thin setters. They know _what_ changed but not _why_ — the intent lives in the controller that called them, so the controller logs (for example, `SwiperController.setLayerSide()` calls `setStoreSwiperLayerSide()` and then logs). React components keep their own `logTraceRender` / `logTraceUseEffect` / `logTraceUseMemo` calls — those trace rendering, not business flow, and are unaffected by this rule.
 
-See **[Logging — Where to log](programming/logging.md#where-to-log-controllers-not-store-state-files)** for the rule and its example, and **[Using the Store](programming/using-store.md)**.
+See **[Logging — Where to log](development/architecture/logging.md#where-to-log-controllers-not-store-state-files)** for the rule and its example, and **[Using the Store](development/architecture/using-store.md)**.
 
 ## <a id="no-mapviewer-in-components"></a>20- Components go through controllers, never the `MapViewer`
 
@@ -899,8 +893,8 @@ getMapSize(): number[] | undefined {
 
 `this.mapViewer` remains available inside the plugin class itself (e.g. `this.mapViewer.mapId`, lifecycle wiring), but it must not leak into the rendered component. All other plugins already follow this — they pass `mapId`, not the viewer.
 
-See **[Controller Architecture — Best Practices](programming/controller-architecture.md#best-practices)**.
+See **[Controller Architecture — Best Practices](development/architecture/controller-architecture.md#best-practices)**.
 
 ## 21- Styling and CSS conventions
 
-Styling, spacing, and theming conventions are collected in a dedicated document since this area is expected to keep growing: [styling-best-practices.md](programming/styling-best-practices.md).
+Styling, spacing, and theming conventions are collected in a dedicated document since this area is expected to keep growing: [styling-best-practices.md](development/conventions/styling-best-practices.md).

@@ -80,13 +80,13 @@ Availability depends on the build, package configuration, and source capabilitie
 2. **Script:** connect page controls and viewer events through APIs/controllers; create, reload, or delete maps, or add geometries without enabling the drawing package.
 3. **Package:** build reusable functionality on the existing map/layer APIs, UI components, localization, controllers, and plugin lifecycle.
 
-**More information:** [Creating Maps](app/config/create-map.md), [API entry points](app/api/api.md), [Geometry API](app/api/geometry-api.md), [Events](app/events/event-system.md), and [package development](app/packages/core-packages.md). Component developers should follow [Controller Architecture](programming/controller-architecture.md). Custom code remains responsible for cleanup, data handling, translations, and accessibility.
+**More information:** [Creating Maps](app/config/create-map.md), [API entry points](app/api/api.md), [Geometry API](app/api/geometry-api.md), [Events](app/events/event-system.md), and [package development](extending/core-packages.md). Component developers should follow [Controller Architecture](development/architecture/controller-architecture.md). Custom code remains responsible for cleanup, data handling, translations, and accessibility.
 
 ### Language, themes, accessibility, and standards
 
 **Adapt the same viewer to your audience and presentation.** English/French UI and selectable themes accompany WCAG 2.1 AA-oriented keyboard/crosshair navigation, focus management, accessible control names, and screen-reader announcements. Host content and provider metadata still need localization and accessibility review.
 
-This is not blanket WCAG certification. The [Accessibility guide](app/accessibility.md) explains interaction patterns and known gaps; [Theming](app/ui/theming.md) explains appearance customization. GeoView also connects to documented OGC services and uses ISO 8601 temporal conventions; see [Time Dimension Architecture](programming/time-dimension.md), rather than treating this as general ISO certification.
+This is not blanket WCAG certification. The [Accessibility guide](app/accessibility.md) explains interaction patterns and known gaps; [Theming](development/conventions/theming.md) explains appearance customization. GeoView also connects to documented OGC services and uses ISO 8601 temporal conventions; see [Time Dimension Architecture](development/architecture/time-dimension.md), rather than treating this as general ISO certification.
 
 ### Hosting
 
@@ -96,4 +96,4 @@ This is not blanket WCAG certification. The [Accessibility guide](app/accessibil
 
 - **Create your first map:** [Installing GeoView](app/config/create-map.md#installing-geoview) and [Creating Maps](app/config/create-map.md).
 - **Choose data and workflows:** [Layers](app/layers/layers.md), [Configuration Reference](app/config/configuration-reference.md), and [Packages](app/packages/README.md).
-- **Integrate or extend:** [API entry points](app/api/api.md), [Events](app/events/event-system.md), [package development](app/packages/core-packages.md), and the full [TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/).
+- **Integrate or extend:** [API entry points](app/api/api.md), [Events](app/events/event-system.md), [package development](extending/core-packages.md), and the full [TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/).

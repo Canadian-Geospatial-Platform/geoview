@@ -2,7 +2,7 @@
 
 > **👥 Audience:** Developers using GeoView in their applications
 >
-> **For Core Contributors:** See [Adding Layer Types](programming/adding-layer-types.md) for implementation details
+> **For Core Contributors:** See [Adding Layer Types](development/how-to/adding-layer-types.md) for implementation details
 
 GeoView Layers are the primary way to display spatial data on your map. This guide explains layer concepts, types, configuration, and usage.
 
@@ -47,10 +47,7 @@ console.log(gvLayer.getVisible(), gvLayer.getOpacity());
 // Config tier — layer entry config, then up to the GeoView layer config
 const layerEntryConfig = mapViewer.layer.getLayerEntryConfig(layerPath);
 const geoviewLayerConfig = layerEntryConfig.getGeoviewLayerConfig();
-console.log(
-  geoviewLayerConfig.geoviewLayerId,
-  geoviewLayerConfig.geoviewLayerType,
-);
+console.log(geoviewLayerConfig.geoviewLayerId, geoviewLayerConfig.geoviewLayerType);
 ```
 
 > **Naming note:** `getGeoviewLayer()` returns the **GV layer** (runtime tier), not the config-tier GeoView layer. To reach the config tier, use `getLayerEntryConfig()` followed by `.getGeoviewLayerConfig()`.
@@ -240,10 +237,7 @@ const config = mapViewer.layer.getLayerEntryConfig(layerPath);
 
 // Get the GeoView layer config (top-level config tier) from a layer entry config
 const geoviewLayerConfig = config.getGeoviewLayerConfig();
-console.log(
-  geoviewLayerConfig.geoviewLayerId,
-  geoviewLayerConfig.geoviewLayerType,
-);
+console.log(geoviewLayerConfig.geoviewLayerId, geoviewLayerConfig.geoviewLayerType);
 ```
 
 ### Control Visibility
@@ -328,11 +322,7 @@ cgpv.onMapInit((mapViewer) => {
 
   // Layer visibility toggled
   mapViewer.layer.onLayerVisibilityToggled((sender, payload) => {
-    console.log(
-      'Layer visibility changed:',
-      payload.layer.getLayerPath(),
-      payload.visible,
-    );
+    console.log('Layer visibility changed:', payload.layer.getLayerPath(), payload.visible);
   });
 });
 ```
@@ -349,7 +339,7 @@ Set date-related options on the root GeoView layer configuration:
 
 See [Temporal Configuration](app/config/configuration-reference.md#temporal-configuration) for the layer properties and an example. A fixed date constraint belongs in the layer entry's `layerFilter`, as described in [Filtering Layers](#filtering-layers).
 
-For range types, handle selection, playback and runtime temporal filtering, use [Time Dimension Architecture](programming/time-dimension.md). For interactive slider settings and examples, use the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration).
+For range types, handle selection, playback and runtime temporal filtering, use [Time Dimension Architecture](development/architecture/time-dimension.md). For interactive slider settings and examples, use the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration).
 
 ## Filtering Layers
 
@@ -387,10 +377,7 @@ Feature queries are handled through the layer set controller:
 
 ```typescript
 // Query all features for a layer
-const result =
-  await mapViewer.controllers.layerSetController.triggerGetAllFeatureInfo(
-    layerPath,
-  );
+const result = await mapViewer.controllers.layerSetController.triggerGetAllFeatureInfo(layerPath);
 
 result.results.forEach((feature) => {
   console.log('Feature properties:', feature.fieldInfo);
@@ -762,13 +749,11 @@ mapViewer.layer.onLayerFirstLoaded((sender, payload) => {
   if (payload.layer.getLayerPath() === result.layerPath) {
     // Zoom to layer extent
     const layerController = mapViewer.controllers.layerController;
-    layerController
-      .getExtentOfMultipleLayers([result.layerPath])
-      .then((extent) => {
-        if (extent) {
-          mapViewer.zoomToExtent(extent);
-        }
-      });
+    layerController.getExtentOfMultipleLayers([result.layerPath]).then((extent) => {
+      if (extent) {
+        mapViewer.zoomToExtent(extent);
+      }
+    });
   }
 });
 ```
@@ -783,10 +768,7 @@ async function loadLayersByCategory(category: string) {
     try {
       await mapViewer.layer.addGeoviewLayer(layerConfig);
     } catch (error) {
-      console.warn(
-        `Failed to load layer ${layerConfig.geoviewLayerId}:`,
-        error,
-      );
+      console.warn(`Failed to load layer ${layerConfig.geoviewLayerId}:`, error);
     }
   }
 }
@@ -814,4 +796,4 @@ mapViewer.layer.onLayerVisibilityToggled((sender, payload) => {
 
 ---
 
-> **🔧 For Core Contributors:** See [Adding Layer Types](programming/adding-layer-types.md) for implementing new layer types
+> **🔧 For Core Contributors:** See [Adding Layer Types](development/how-to/adding-layer-types.md) for implementing new layer types

@@ -169,7 +169,7 @@ When creating a new package in the monorepo it will involve creating necessary f
 
      The entry point for the plugin. It defines the plugin class, its translations, and registers the class so the viewer can find it. See [Creating the plugin entry point](#creating-the-plugin-entry-point).
 
-> **Note:** Controllers live in `geoview-core/src/core/controllers/`, not inside the package. If your package needs a controller, create it in `packages/geoview-core/src/core/controllers/` and register it in the `ControllerRegistry`. See [Controller Architecture](programming/controller-architecture.md).
+> **Note:** Controllers live in `geoview-core/src/core/controllers/`, not inside the package. If your package needs a controller, create it in `packages/geoview-core/src/core/controllers/` and register it in the `ControllerRegistry`. See [Controller Architecture](development/architecture/controller-architecture.md).
 
 ### Creating the plugin entry point
 
@@ -317,7 +317,7 @@ To type-check only your package, run `npm run build` (`tsc --build`) in its fold
 
 ## Package Best Practices
 
-1. **Use controllers:** components get data and run actions through controllers and the store, not through `MapViewer`. See [Controller Architecture](programming/controller-architecture.md).
+1. **Use controllers:** components get data and run actions through controllers and the store, not through `MapViewer`. See [Controller Architecture](development/architecture/controller-architecture.md).
 2. **Type safety:** type every interface and configuration object; do not use `any`.
 3. **Accessibility:** make the package UI usable with a keyboard and a screen reader (WCAG 2.1 AA). See the [Accessibility guide](app/accessibility.md).
 4. **Internationalization:** provide every string in English and French.

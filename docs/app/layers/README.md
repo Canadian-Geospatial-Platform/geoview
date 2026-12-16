@@ -12,4 +12,4 @@ Documentation for GeoView layer types, configuration, and layer set management.
 
 - [Layer API](app/api/layer-api.md) - Layer management API
 - [Layer Events](app/events/layer-events.md) - Layer-specific events
-- [Adding Layer Types](programming/adding-layer-types.md) - Developer guide for implementing new layer types
+- [Adding Layer Types](development/how-to/adding-layer-types.md) - Developer guide for implementing new layer types

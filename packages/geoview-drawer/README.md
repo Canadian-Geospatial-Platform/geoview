@@ -121,13 +121,13 @@ if (drawer) {
 | `downloadDrawings()`, `uploadDrawings(file)`, `triggerUploadDialog()`                                                   | Save the drawings to `drawings.geojson`, load drawings from a GeoJSON `File`, or open the file picker.                                                         |
 | `setShortcutsEnabled(enabled)`, `isKeyboardShortcutsEnabled()`                                                          | Turn the single-key shortcuts on or off, or read their state.                                                                                                  |
 
-`mapViewer.controllers` is a legacy accessor and the controller is `undefined` when the drawer package is not loaded. See [DrawerController](../../docs/programming/controller-architecture.md#drawercontroller) in the controller architecture guide. The package has no package-specific events.
+`mapViewer.controllers` is a legacy accessor and the controller is `undefined` when the drawer package is not loaded. See [DrawerController](../../docs/development/architecture/controller-architecture.md#drawercontroller) in the controller architecture guide. The package has no package-specific events.
 
 ## Notes
 
 ### Drawing behavior
 
-- Drawing or editing and the map's measurement tool are mutually exclusive: starting one stops the other, without removing completed drawings. While drawing or editing, map clicks act on the drawings instead of querying layer details. See [DrawerController](../../docs/programming/controller-architecture.md#drawercontroller).
+- Drawing or editing and the map's measurement tool are mutually exclusive: starting one stops the other, without removing completed drawings. While drawing or editing, map clicks act on the drawings instead of querying layer details. See [DrawerController](../../docs/development/architecture/controller-architecture.md#drawercontroller).
 - Measurements are geodesic lengths, perimeters and areas computed in the current map projection with [GeoUtilities](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/GeoUtilities.html). They are updated when the display language changes.
 - Drawings are reprojected when the map projection changes.
 - Undo and redo history keeps the last 50 actions (add, delete, modify and clear). Restored drawings keep their style and follow the current measurement visibility. While drawing, undo first removes the last vertex of the sketch.

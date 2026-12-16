@@ -54,16 +54,16 @@ Also: `AGENTS.md` (delegation policy), `.github/memories/repo/` (gotchas), `docs
 
 ## Key Files to Reference
 
-- [layerset-architecture.md](../docs/programming/layerset-architecture.md) — Layer data synchronization
-- [adding-layer-types.md](../docs/programming/adding-layer-types.md) — Extending layer support
-- [best-practices.md](../docs/programming/best-practices.md) — Code style and architecture patterns
-- [styling-best-practices.md](../docs/programming/styling-best-practices.md) — Styling, spacing, and theming
-- [using-store.md](../docs/programming/using-store.md) — Zustand usage
-- [event-helper.md](../docs/programming/event-helper.md) — Delegate event system
-- [controller-architecture.md](../docs/programming/controller-architecture.md) — Controller and domain design
-- [time-dimension.md](../docs/programming/time-dimension.md) — Time dimension parsing and time slider
-- [layer-filters.md](../docs/programming/layer-filters.md) — Layer filter architecture
-- [troubleshooting.md](../docs/programming/troubleshooting.md) — Service-specific fixes and known issues
+- [layerset-architecture.md](../docs/development/architecture/layerset-architecture.md) — Layer data synchronization
+- [adding-layer-types.md](../docs/development/how-to/adding-layer-types.md) — Extending layer support
+- [best-practices.md](../docs/development/conventions/best-practices.md) — Code style and architecture patterns
+- [styling-best-practices.md](../docs/development/conventions/styling-best-practices.md) — Styling, spacing, and theming
+- [using-store.md](../docs/development/architecture/using-store.md) — Zustand usage
+- [event-helper.md](../docs/development/architecture/event-helper.md) — Delegate event system
+- [controller-architecture.md](../docs/development/architecture/controller-architecture.md) — Controller and domain design
+- [time-dimension.md](../docs/development/architecture/time-dimension.md) — Time dimension parsing and time slider
+- [layer-filters.md](../docs/development/architecture/layer-filters.md) — Layer filter architecture
+- [troubleshooting.md](../docs/development/troubleshooting.md) — Service-specific fixes and known issues
 
 ## Where Code Lives
 

@@ -29,14 +29,14 @@
   - [Map Events](app/events/map-events.md)
   - [Layer Events](app/events/layer-events.md)
   - [Layer Set Events](app/events/layerset-events.md)
-  - [Event Creation](app/events/event-creation.md)
+  - [Event Creation](development/how-to/event-creation.md)
   - [Controllers API](app/events/controllers.md)
 
 - **Packages**
   - [Packages Overview](app/packages/README.md)
   - [Loading Packages](app/packages/README.md#loading-packages)
-  - [Core Package Development](app/packages/core-packages.md)
-  - [JavaScript Packages](app/packages/javascript-packages.md)
+  - [Core Package Development](extending/core-packages.md)
+  - [JavaScript Packages](extending/javascript-packages.md)
 
 - **Testing**
   - [Test Suite Guide](testing/automated/README.md)
@@ -50,7 +50,7 @@
   - [API Reference](testing/automated/api-reference.md)
 
 - **UI & Theming**
-  - [Theming](app/ui/theming.md)
+  - [Theming](development/conventions/theming.md)
   - [Accessibility](app/accessibility.md)
   - [A11Y Review Notes](testing/accessibility-review.md)
   - [Accessing Types](app/accessing-types.md)
@@ -59,24 +59,24 @@
   - [Test Plan Overview](testing/release/README.md)
 
 - **Developer Documentation**
-  - [Best Practices](programming/best-practices.md)
-  - [Styling Best Practices](programming/styling-best-practices.md)
+  - [Best Practices](development/conventions/best-practices.md)
+  - [Styling Best Practices](development/conventions/styling-best-practices.md)
   - [GeoView Terminology](programming/terminology.md)
-  - [Controller Architecture](programming/controller-architecture.md)
-  - [Using Store](programming/using-store.md)
-  - [LayerSet Architecture](programming/layerset-architecture.md)
-  - [Layer Filters](programming/layer-filters.md)
-  - [Time Dimension](programming/time-dimension.md)
-  - [Adding Layer Types](programming/adding-layer-types.md)
-  - [Event Helper](programming/event-helper.md)
-  - [Logging](programming/logging.md)
-  - [Notifications](programming/notifications.md)
-  - [Object Oriented](programming/object-oriented.md)
-  - [Developer Troubleshooting](programming/troubleshooting.md)
+  - [Controller Architecture](development/architecture/controller-architecture.md)
+  - [Using Store](development/architecture/using-store.md)
+  - [LayerSet Architecture](development/architecture/layerset-architecture.md)
+  - [Layer Filters](development/architecture/layer-filters.md)
+  - [Time Dimension](development/architecture/time-dimension.md)
+  - [Adding Layer Types](development/how-to/adding-layer-types.md)
+  - [Event Helper](development/architecture/event-helper.md)
+  - [Logging](development/architecture/logging.md)
+  - [Notifications](development/architecture/notifications.md)
+  - [Object Oriented](development/conventions/object-oriented.md)
+  - [Developer Troubleshooting](development/troubleshooting.md)
   - [Dependency Management](maintainers/dependency-management.md)
   - [CI Workflows](maintainers/ci-workflows.md)
   - [Release Workflow](maintainers/release-workflow.md)
-  - [Using AI Assistants](programming/using-ai.md)
+  - [Using AI Assistants](development/using-ai.md)
 
 - **TypeDoc API**
   - [TypeScript API Reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/ ':ignore')

@@ -336,6 +336,6 @@ The shared settings also exclude `packages/geoview-core/public/builds/` (stale b
 
 ## See Also
 
-- [Best Practices](programming/best-practices.md) — Coding standards and conventions
-- [Controller Architecture](programming/controller-architecture.md) — Controller and domain design
-- [Troubleshooting](programming/troubleshooting.md) — Service-specific fixes and known issues
+- [Best Practices](development/conventions/best-practices.md) — Coding standards and conventions
+- [Controller Architecture](development/architecture/controller-architecture.md) — Controller and domain design
+- [Troubleshooting](development/troubleshooting.md) — Service-specific fixes and known issues

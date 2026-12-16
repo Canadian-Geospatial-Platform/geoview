@@ -2,7 +2,7 @@
 
 > **⚠️ Legacy Approach:** This document describes vanilla JavaScript package development using an IIFE pattern and external script loading.
 >
-> **For Modern Development:** Use TypeScript and the monorepo structure described in [Core Package Development](app/packages/core-packages.md) for better type safety, tooling, and integration.
+> **For Modern Development:** Use TypeScript and the monorepo structure described in [Core Package Development](extending/core-packages.md) for better type safety, tooling, and integration.
 
 ## Overview
 
@@ -106,7 +106,7 @@ Use `this.react.createElement` to create React elements without JSX:
           {
             onClick: () => setCount(count + 1),
           },
-          `${t('CounterPlugin.count')} ${count}`,
+          `${t('CounterPlugin.count')} ${count}`
         );
       };
 
@@ -127,10 +127,7 @@ Use `this.react.createElement` to create React elements without JSX:
       };
 
       // Create a panel on the app bar
-      this.panel = mapViewer.appBarApi.createAppbarPanel(
-        buttonProps,
-        panelProps,
-      );
+      this.panel = mapViewer.appBarApi.createAppbarPanel(buttonProps, panelProps);
     }
 
     onRemove() {
@@ -153,7 +150,7 @@ Use `this.react.createElement` to create React elements without JSX:
 > const { t } = useTranslation<string>();
 > ```
 >
-> This avoids using `this.translate` and provides better type safety. See [Core Package Development](app/packages/core-packages.md).
+> This avoids using `this.translate` and provides better type safety. See [Core Package Development](extending/core-packages.md).
 
 ## Loading the Package
 
@@ -184,12 +181,7 @@ cgpv.api.plugin.addPlugin(pluginId, pluginClass, mapId, props);
 
 ```js
 cgpv.onMapInit((mapViewer) => {
-  cgpv.api.plugin.addPlugin(
-    'counter',
-    window.geoviewPlugins['counter'],
-    mapViewer.mapId,
-    { someOption: true },
-  );
+  cgpv.api.plugin.addPlugin('counter', window.geoviewPlugins['counter'], mapViewer.mapId, { someOption: true });
 });
 ```
 
@@ -245,7 +237,7 @@ The viewer is bundled with core packages. Load them by adding their ID to the ap
 
 ## See Also
 
-- **[Core Package Development](app/packages/core-packages.md)** - Modern TypeScript package development (recommended)
+- **[Core Package Development](extending/core-packages.md)** - Modern TypeScript package development (recommended)
 - **[Packages Overview](app/packages/README.md)** - Bundled packages and links to their READMEs
 - **[Controllers API](app/events/controllers.md)** - Controllers for performing actions
 - **[API Reference](app/api/api.md)** - Main API methods

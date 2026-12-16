@@ -61,7 +61,7 @@ The sections below describe the map container attributes and the programmatic ap
 GeoView text sizes are independent of the host page's root font size and follow the user's browser
 default. Set the host's root font size **before the first map initializes**: GeoView calibrates once
 per document and does not change the host's root styles. This guarantee applies to calibrated GeoView
-themes, not standalone components using a plain external MUI theme. See [typography](app/ui/theming.md#typography).
+themes, not standalone components using a plain external MUI theme. See [typography](development/conventions/theming.md#typography).
 
 ### Creating Maps in GeoView
 
@@ -133,13 +133,7 @@ The `data-config` attribute allows you to specify the map configuration directly
 The `data-config-url` attribute specifies a URL to a JSON configuration file. This is useful for larger configurations or when you want to reuse the same configuration across multiple maps.
 
 ```html
-<div
-  id="myMap"
-  class="geoview-map"
-  data-lang="en"
-  data-config-url="configs/map-config.json"
-  style="width: 100%; height: 400px;"
-></div>
+<div id="myMap" class="geoview-map" data-lang="en" data-config-url="configs/map-config.json" style="width: 100%; height: 400px;"></div>
 ```
 
 The JSON file should have the same structure as the inline `data-config` value.
@@ -190,13 +184,7 @@ When `data-shared` is used together with `data-config` or `data-config-url`, the
 - **Layers** (`keys`) — **appended** to existing config layers, not replaced
 
 ```html
-<div
-  id="myMap"
-  class="geoview-map"
-  data-lang="en"
-  data-shared
-  style="width: 100%; height: 400px;"
-></div>
+<div id="myMap" class="geoview-map" data-lang="en" data-shared style="width: 100%; height: 400px;"></div>
 ```
 
 With this setup, you can share a link with URL parameters to load a specific map configuration.
@@ -254,20 +242,11 @@ const mapConfig = JSON.stringify({
 });
 
 // Create the map (awaits map ready by default)
-const mapViewer = await cgpv.api.createMapFromConfig(
-  'dynamicMap',
-  mapConfig,
-  500,
-);
+const mapViewer = await cgpv.api.createMapFromConfig('dynamicMap', mapConfig, 500);
 console.log('Map created successfully:', mapViewer.mapId);
 
 // Or without waiting for map ready
-const mapViewer2 = await cgpv.api.createMapFromConfig(
-  'dynamicMap2',
-  mapConfig,
-  500,
-  false,
-);
+const mapViewer2 = await cgpv.api.createMapFromConfig('dynamicMap2', mapConfig, 500, false);
 ```
 
 **When to use this approach:**
@@ -288,9 +267,7 @@ cgpv.onMapInit((mapViewer) => {
 
   // Listen to ANY/ALL layer status at ANY time (generic event catcher)
   mapViewer.layer.onLayerStatusChanged((sender, payload) => {
-    console.log(
-      `LayerApi: ${payload.config.layerPath} (generic event) status changed to ${payload.status}`,
-    );
+    console.log(`LayerApi: ${payload.config.layerPath} (generic event) status changed to ${payload.status}`);
   });
 });
 

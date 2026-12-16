@@ -6,18 +6,18 @@ Read only the linked section of each doc: search for its heading and read to the
 
 | Topic                                                                     | Canonical section                                                                                                                                                                |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Initialization and typed map events                                       | [MapViewer events](../../docs/programming/event-helper.md#mapviewer-events)                                                                                                      |
+| Initialization and typed map events                                       | [MapViewer events](../../docs/development/architecture/event-helper.md#mapviewer-events)                                                                                                      |
 | Viewer/map DOM distinction, static/dynamic, crosshair/keyboard            | [Keyboard behavior](../../docs/app/accessibility.md#keyboard-navigation-mode), [Implementation](ui-style-a11y-i18n.md#keyboard-mode-and-panel-focus)                             |
 | Touch drag-pan and hover-focused wheel zoom                               | [Map interactions](../../docs/app/api/map-viewer-api.md#map-interactions)                                                                                                        |
-| Fixed collapsed viewer sizing and info bar                                | [MapController runtime](../../docs/programming/controller-architecture.md#mapcontroller)                                                                                         |
-| North-pole coordinate order, rotated pixel containment, hidden transforms | [MapController runtime](../../docs/programming/controller-architecture.md#mapcontroller)                                                                                         |
-| Effective scale/visibility                                                | [Layer runtime invariants](../../docs/programming/adding-layer-types.md#runtime-invariants), [maintenance notes](layers.md#runtime-invariant-maintenance)                        |
+| Fixed collapsed viewer sizing and info bar                                | [MapController runtime](../../docs/development/architecture/controller-architecture.md#mapcontroller)                                                                                         |
+| North-pole coordinate order, rotated pixel containment, hidden transforms | [MapController runtime](../../docs/development/architecture/controller-architecture.md#mapcontroller)                                                                                         |
+| Effective scale/visibility                                                | [Layer runtime invariants](../../docs/development/how-to/adding-layer-types.md#runtime-invariants), [maintenance notes](layers.md#runtime-invariant-maintenance)                        |
 | Config view shape and plugin loading                                      | [View settings](../../docs/app/config/configuration-reference.md#viewsettings-required), [Package table](../../docs/app/config/configuration-reference.md#package-configuration) |
-| Controller/store synchronization                                          | [Store access](../../docs/programming/using-store.md#store-access-patterns)                                                                                                      |
+| Controller/store synchronization                                          | [Store access](../../docs/development/architecture/using-store.md#store-access-patterns)                                                                                                      |
 | Awaitable test zoom versus immediate MapViewer call                       | [Test zoom gotcha](../../docs/testing/automated/test-templates.md#controllers-vs-mapviewer-for-zoom)                                                                                   |
 | Viewport boundary sampling and midpoint fitting                           | [Visible Viewport Boundary](../../docs/app/api/map-viewer-api.md#visible-viewport-boundary)                                                                                      |
-| Fullscreen enter/exit view restore, size-driven view constraints          | [Fullscreen view preservation](../../docs/programming/controller-architecture.md#fullscreen-view-preservation)                                                                   |
-| Feature/group zoom bound, WMS click-point extents, fit padding, marker    | [Feature and result-group zoom](../../docs/programming/controller-architecture.md#feature-and-result-group-zoom)                                                                 |
+| Fullscreen enter/exit view restore, size-driven view constraints          | [Fullscreen view preservation](../../docs/development/architecture/controller-architecture.md#fullscreen-view-preservation)                                                                   |
+| Feature/group zoom bound, WMS click-point extents, fit padding, marker    | [Feature and result-group zoom](../../docs/development/architecture/controller-architecture.md#feature-and-result-group-zoom)                                                                 |
 
 ## Viewport boundary and midpoint fitting
 
@@ -62,7 +62,7 @@ For Swiper render clipping and drag isolation, follow [package-specific runtime 
 
 ## Details zoom implementation
 
-Public contract: [Feature and result-group zoom](../../docs/programming/controller-architecture.md#feature-and-result-group-zoom).
+Public contract: [Feature and result-group zoom](../../docs/development/architecture/controller-architecture.md#feature-and-result-group-zoom).
 
 - Every Details zoom (feature, group, follow pan) calls `startDetailsZoom` in `DetailsPanel`, which bumps an operation counter and returns an `isStale` check passed down to `LayerController`. A layout effect keyed on the selected layer and map click bumps the counter and ends follow mode in its **cleanup**, so every click or layer change (including A → B → A) and unmount supersede pending lookups and animations. Keep click-marker suppression (`lastDetailsZoomRef.clickCoordinates`) separate from follow validity.
 - `LayerController.#zoomToExtentRestrictedIfCurrent` captures the OpenLayers fit callback's completion flag and returns `complete && !isStale()`. The general zoom promise also fulfills after cancellation, so promise fulfillment alone must never disable a zoom button or apply feature highlights; `zoomToExtentRestrictedAndHighlight` and `zoomToFeaturesGroupExtent` return that boolean.
@@ -77,7 +77,7 @@ Sources: [Details panel](../../packages/geoview-core/src/core/components/details
 
 ## Layer zoom button state
 
-Public contract: [LayerController](../../docs/programming/controller-architecture.md#layercontroller).
+Public contract: [LayerController](../../docs/development/architecture/controller-architecture.md#layercontroller).
 
 - `useLayerZoomButtonState` wraps `useZoomButtonState` for the "Zoom to layer" button, shared by `LayerDetails` (layers right panel) and `SecondaryControls` (legend). It layers its own operation counter on top: `zoomToLayerExtent`'s completion boolean only marks the layer zoomed when the fit completed **and** the operation is still current. The hook's `zoomToLayerAndForget` entry point returns `void` and logs failures internally.
 - A `useLayoutEffect` keyed on `targetKey` (the layer path and bounds) bumps the counter in its **cleanup**, so a target change (including A → B → A), changed bounds, or unmount supersedes a pending zoom before it can mark the wrong layer zoomed — the same guard family as the Details zoom's `isStale` check, but scoped to this hook's own instance instead of a panel-wide counter.

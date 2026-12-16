@@ -443,7 +443,7 @@ For **ESRI**, `default` is always `[range[0], range[last]]` (2 elements, dual ha
 
 ## Filter Generation
 
-Changing the Time Slider updates the layer's temporal filter fragment, preserving other active filters. For programmatic changes, use `setLayerFiltersTime()` with a supported expression; it applies the filter without a separate apply call but does not synchronize slider controls. See [Layer Filter Architecture](programming/layer-filters.md#map-rendering) for filter composition and the runtime setter contract.
+Changing the Time Slider updates the layer's temporal filter fragment, preserving other active filters. For programmatic changes, use `setLayerFiltersTime()` with a supported expression; it applies the filter without a separate apply call but does not synchronize slider controls. See [Layer Filter Architecture](development/architecture/layer-filters.md#map-rendering) for filter composition and the runtime setter contract.
 
 `TimeSliderController.#generateFilterString()` stores service-neutral SQL-like predicates for every layer type:
 

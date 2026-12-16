@@ -747,8 +747,8 @@ Vector layers render features through the style function created in `AbstractGVV
 
 - **[GeoView Layers Guide](app/layers/layers.md)** - User-facing layer documentation
 - **[Layer API Reference](app/api/layer-api.md)** - API methods
-- **[Event Helper](programming/event-helper.md)** - Delegate event system
-- **[Best Practices](programming/best-practices.md)** - General coding standards
+- **[Event Helper](development/architecture/event-helper.md)** - Delegate event system
+- **[Best Practices](development/conventions/best-practices.md)** - General coding standards
 
 ## Example: Complete Layer Implementation
 

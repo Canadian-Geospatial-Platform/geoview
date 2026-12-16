@@ -92,7 +92,7 @@ States: `visible`, `legendCollapsed`, `opacity`, `hoverable`, `queryable`
 
 > Ref config: `24a-initial-settings-filters.json` (config filters) + time-slider layer via navigator. Use the Demos Navigator.
 >
-> Each layer combines five filter fragments with AND logic: the initial config filter (`layerFilter`), the class filter (legend class toggles), the data filter (data table column filters), the time filter (time slider) and the panel filter (Filter Panel package). See [Layer Filters](programming/layer-filters.md). The config `layerFilter` is applied on load; the other sources are changed via UI. Changing one must update both map rendering and data table rows.
+> Each layer combines five filter fragments with AND logic: the initial config filter (`layerFilter`), the class filter (legend class toggles), the data filter (data table column filters), the time filter (time slider) and the panel filter (Filter Panel package). See [Layer Filters](development/architecture/layer-filters.md). The config `layerFilter` is applied on load; the other sources are changed via UI. Changing one must update both map rendering and data table rows.
 
 ### Class Filter ↔ Data Table Sync
 

@@ -17,7 +17,7 @@ This agent creates a feedback loop between issue drafting and implementation:
 2. A developer implements the fix in a branch
 3. **This agent** compares the branch diff against the issue, reports alignment, and **records lessons learned in the canonical public docs**, linking them from the matching `.github/ai/` reference
 
-**Do not implement the fix.** This agent reviews a finished fix written by someone else. If the branch has no changes for the issue yet, stop and point the user to [using-ai.md](../../docs/programming/using-ai.md), section **Recommended Issue-to-PR Workflow**: fix with the default agent first, then return here in a new chat.
+**Do not implement the fix.** This agent reviews a finished fix written by someone else. If the branch has no changes for the issue yet, stop and point the user to [using-ai.md](../../docs/development/using-ai.md), section **Recommended Issue-to-PR Workflow**: fix with the default agent first, then return here in a new chat.
 
 ## Workflow
 

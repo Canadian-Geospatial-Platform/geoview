@@ -41,7 +41,7 @@ Event system and event handling:
 
 - **[Event System](app/events/event-system.md)** - Core event concepts and architecture
 - **[Controllers API](app/events/controllers.md)** - Controllers for performing actions
-- **[Event Creation](app/events/event-creation.md)** - Core contributor entry point for adding `LayerApi` events
+- **[Event Creation](development/how-to/event-creation.md)** - Core contributor entry point for adding `LayerApi` events
 - **[Map Events](app/events/map-events.md)** - Map-specific events
 - **[Layer Events](app/events/layer-events.md)** - Layer-specific events
 - **[Layer Set Events](app/events/layerset-events.md)** - Layer set events
@@ -99,25 +99,25 @@ Package system and development:
 
 Best practices and patterns for contributing to GeoView core:
 
-- **[Best Practices](programming/best-practices.md)** - Coding standards and conventions
-- **[Styling Best Practices](programming/styling-best-practices.md)** - Styling, CSS, and theming conventions
+- **[Best Practices](development/conventions/best-practices.md)** - Coding standards and conventions
+- **[Styling Best Practices](development/conventions/styling-best-practices.md)** - Styling, CSS, and theming conventions
 - **[GeoView Terminology](programming/terminology.md)** - Glossary of terms used in the docs and source code
-- **[Controller Architecture](programming/controller-architecture.md)** - Controller and domain design
-- **[Event Helper](programming/event-helper.md)** - Delegate event system
-- **[Using Zustand Store](programming/using-store.md)** - State management internals
-- **[Layer Set Architecture](programming/layerset-architecture.md)** - Layer Set system internals
-- **[Layer Filters](programming/layer-filters.md)** - How layer filter sources combine for the map, data table, and queries
-- **[Time Dimension](programming/time-dimension.md)** - Temporal data from OGC and ESRI services and the time slider
-- **[Adding Layer Types](programming/adding-layer-types.md)** - Implementing new layer types
-- **[Logging](programming/logging.md)** - Logging standards and practices
-- **[Notifications](programming/notifications.md)** - Snackbar messages and the notifications panel
-- **[Object-Oriented Patterns](programming/object-oriented.md)** - OOP patterns in GeoView
-- **[Developer Troubleshooting](programming/troubleshooting.md)** - Service-specific fixes and known issues
+- **[Controller Architecture](development/architecture/controller-architecture.md)** - Controller and domain design
+- **[Event Helper](development/architecture/event-helper.md)** - Delegate event system
+- **[Using Zustand Store](development/architecture/using-store.md)** - State management internals
+- **[Layer Set Architecture](development/architecture/layerset-architecture.md)** - Layer Set system internals
+- **[Layer Filters](development/architecture/layer-filters.md)** - How layer filter sources combine for the map, data table, and queries
+- **[Time Dimension](development/architecture/time-dimension.md)** - Temporal data from OGC and ESRI services and the time slider
+- **[Adding Layer Types](development/how-to/adding-layer-types.md)** - Implementing new layer types
+- **[Logging](development/architecture/logging.md)** - Logging standards and practices
+- **[Notifications](development/architecture/notifications.md)** - Snackbar messages and the notifications panel
+- **[Object-Oriented Patterns](development/conventions/object-oriented.md)** - OOP patterns in GeoView
+- **[Developer Troubleshooting](development/troubleshooting.md)** - Service-specific fixes and known issues
 - **[Dependency Management](maintainers/dependency-management.md)** - Toolchain, dependency updates and security audits
 - **[CI Workflows](maintainers/ci-workflows.md)** - GitHub Actions builds, deployment and type publication
 - **[Release Workflow](maintainers/release-workflow.md)** - Preparing, testing, publishing, and syncing a release
 - **[Release Testing Plan](testing/release/README.md)** - Manual release-testing checklist and release candidate tracker
-- **[Using AI Assistants](programming/using-ai.md)** - Copilot agents, skills, instructions and CLI for this repo
+- **[Using AI Assistants](development/using-ai.md)** - Copilot agents, skills, instructions and CLI for this repo
 
 ## 🔌 For Packages & Extension Developers
 
@@ -128,15 +128,15 @@ Guides for extending GeoView functionality:
 ### Package Development
 
 - **[Packages](app/packages/)** - Package list, loading, and links to each package README
-- **[Core Package Development](app/packages/core-packages.md)** - Creating TypeScript packages (Rush.js)
-- **[JavaScript Package Development](app/packages/javascript-packages.md)** - Creating vanilla JS packages (legacy)
+- **[Core Package Development](extending/core-packages.md)** - Creating TypeScript packages (Rush.js)
+- **[JavaScript Package Development](extending/javascript-packages.md)** - Creating vanilla JS packages (legacy)
 
 ### Documentation Organization
 
 > **📂 Documentation Structure:**
 >
 > - **For API Users:** See [API Reference](app/api/), [Layers](app/layers/), and [Events](app/events/)
-> - **For Core Developers:** See [Best Practices](programming/best-practices.md)
+> - **For Core Developers:** See [Best Practices](development/conventions/best-practices.md)
 
 ## 📋 Additional Resources
 
@@ -144,7 +144,7 @@ Guides for extending GeoView functionality:
 
 - **[Accessibility](app/accessibility.md)** - Accessibility features, interaction patterns, and documented limitations
 - **[A11Y Review Notes](testing/accessibility-review.md)** - Notes from the GeoView accessibility review
-- **[Theming](app/ui/theming.md)** - UI themes and styling
+- **[Theming](development/conventions/theming.md)** - UI themes and styling
 - **[Troubleshooting](app/ui/troubleshooting.md)** - Error messages, notifications, and what to do when something goes wrong
 
 ### Configuration
@@ -161,13 +161,13 @@ Guides for extending GeoView functionality:
 | Create a map     | [Creating Maps](app/config/create-map.md)                       |
 | Access a map     | [Accessing a Map Viewer](app/api/api.md#accessing-a-map-viewer) |
 | Add a layer      | [Layer API](app/api/layer-api.md#adding-a-layer)                |
-| Create a package | [Core Package Development](app/packages/core-packages.md)       |
+| Create a package | [Core Package Development](extending/core-packages.md)          |
 | Handle events    | [Event System](app/events/event-system.md)                      |
 | Use utilities    | [API Utilities](app/api/utilities.md)                           |
 | Draw geometry    | [Geometry API](app/api/geometry-api.md)                         |
 | Run tests        | [Test Suite Guide](testing/automated/using-test-suite.md)       |
 | Troubleshooting  | [Troubleshooting](app/ui/troubleshooting.md)                    |
-| Contribute code  | [Best Practices](programming/best-practices.md)                 |
+| Contribute code  | [Best Practices](development/conventions/best-practices.md)     |
 
 ## 📁 Documentation Structure
 
@@ -216,11 +216,11 @@ GeoView uses a clear separation between **listening to events** and **performing
 - **Actions (Modifying State):** Use controller methods
   - Example: `mapController.zoomToExtent(extent)`
 
-See [Using Zustand Store](programming/using-store.md) for details on the architecture.
+See [Using Zustand Store](development/architecture/using-store.md) for details on the architecture.
 
 ### Package Development
 
-Package development uses TypeScript and the monorepo structure. See the [Core Package Development Guide](app/packages/core-packages.md) for complete instructions.
+Package development uses TypeScript and the monorepo structure. See the [Core Package Development Guide](extending/core-packages.md) for complete instructions.
 
 ## ✍️ Contributing to Documentation
 
@@ -228,17 +228,17 @@ Package development uses TypeScript and the monorepo structure. See the [Core Pa
 
 Each topic has one owner. Write the content in its owner and link to it from other documents instead of copying it: copies drift, and every change then has to be repeated in several files.
 
-| Topic                                                                          | Owner                                                                                                                                                 | Other documents                                                                                                                                                         |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One package: purpose, configuration, properties, examples, and API             | The package README, `packages/<package>/README.md`, written from the [package README template](app/packages/core-packages.md#package-readme-template) | Link to the README; do not repeat its properties or examples                                                                                                            |
-| Package system: overview, package index, and how each package is loaded        | [Packages Overview](app/packages/README.md), including [Loading Packages](app/packages/README.md#loading-packages)                                    | Notes on `appBar`, `footerBar`, `navBar`, and `corePackages` link to Loading Packages                                                                                   |
-| Creating a package                                                             | [Core Package Development](app/packages/core-packages.md)                                                                                             | Link to the guide instead of summarizing its steps                                                                                                                      |
-| Map configuration schema, including the generic `corePackagesConfig` mechanism | [Configuration Reference](app/config/configuration-reference.md)                                                                                      | Package-specific properties stay in the package README                                                                                                                  |
-| Layer types and layer behaviour                                                | [Layers](app/layers/)                                                                                                                                 | Configuration docs give the settings and link to the concept                                                                                                            |
-| Time dimension behaviour                                                       | [Time Dimension](programming/time-dimension.md)                                                                                                       | Layer and time-slider docs give their settings and link to it                                                                                                           |
-| Events and controllers                                                         | [Events](app/events/)                                                                                                                                 | Link to the relevant event page                                                                                                                                         |
-| API methods, parameters, and types                                             | [TypeDoc](#typescript-api-reference-typedoc)                                                                                                          | [API Reference](app/api/) pages keep concepts, concise summary tables, and usage examples; link to TypeDoc instead of copying code definitions or exhaustive signatures |
-| Internal architecture and development practices                                | Guides in `programming/`                                                                                                                              | Link to the guide section                                                                                                                                               |
+| Topic                                                                          | Owner                                                                                                                                              | Other documents                                                                                                                                                         |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One package: purpose, configuration, properties, examples, and API             | The package README, `packages/<package>/README.md`, written from the [package README template](extending/core-packages.md#package-readme-template) | Link to the README; do not repeat its properties or examples                                                                                                            |
+| Package system: overview, package index, and how each package is loaded        | [Packages Overview](app/packages/README.md), including [Loading Packages](app/packages/README.md#loading-packages)                                 | Notes on `appBar`, `footerBar`, `navBar`, and `corePackages` link to Loading Packages                                                                                   |
+| Creating a package                                                             | [Core Package Development](extending/core-packages.md)                                                                                             | Link to the guide instead of summarizing its steps                                                                                                                      |
+| Map configuration schema, including the generic `corePackagesConfig` mechanism | [Configuration Reference](app/config/configuration-reference.md)                                                                                   | Package-specific properties stay in the package README                                                                                                                  |
+| Layer types and layer behaviour                                                | [Layers](app/layers/)                                                                                                                              | Configuration docs give the settings and link to the concept                                                                                                            |
+| Time dimension behaviour                                                       | [Time Dimension](development/architecture/time-dimension.md)                                                                                       | Layer and time-slider docs give their settings and link to it                                                                                                           |
+| Events and controllers                                                         | [Events](app/events/)                                                                                                                              | Link to the relevant event page                                                                                                                                         |
+| API methods, parameters, and types                                             | [TypeDoc](#typescript-api-reference-typedoc)                                                                                                       | [API Reference](app/api/) pages keep concepts, concise summary tables, and usage examples; link to TypeDoc instead of copying code definitions or exhaustive signatures |
+| Internal architecture and development practices                                | Guides in `programming/`                                                                                                                           | Link to the guide section                                                                                                                                               |
 
 ### Linking Rules
 

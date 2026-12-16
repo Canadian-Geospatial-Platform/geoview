@@ -49,7 +49,7 @@ Config: `configs/navigator/demos/17-package-custom-legend.json`
 
 ## Filter Panel
 
-Config: `configs/navigator/demos/19-package-filter-panel.json` (panel open on load, titled "Custom Filter Panel Title"). Filters apply as soon as a control changes; within a layer they are combined with `AND`, and the result is the layer's panel filter (see [Layer Filter Architecture](programming/layer-filters.md)).
+Config: `configs/navigator/demos/19-package-filter-panel.json` (panel open on load, titled "Custom Filter Panel Title"). Filters apply as soon as a control changes; within a layer they are combined with `AND`, and the result is the layer's panel filter (see [Layer Filter Architecture](development/architecture/layer-filters.md)).
 
 | Test               | Description                                        | Steps                                                                                                                                                                                                                                                             | Expected Result                                                                                                                                    | Auto |
 | ------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |

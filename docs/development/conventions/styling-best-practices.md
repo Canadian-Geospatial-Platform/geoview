@@ -1,6 +1,6 @@
 # Styling & CSS Best Practices
 
-This document collects GeoView-specific conventions for styling, CSS, and theming. See [best-practices.md](programming/best-practices.md) for general coding conventions.
+This document collects GeoView-specific conventions for styling, CSS, and theming. See [best-practices.md](development/conventions/best-practices.md) for general coding conventions.
 
 ## Contents
 
@@ -59,7 +59,7 @@ the shell do not inherit its scrollbar colours and require a separate map-owners
 ### Colour roles and state styling
 
 What each palette role means (including `surface`, `inverseContent`, and `layerVisibility`) is owned by
-[Accessing GeoViewColors](app/ui/theming.md#accessing-geoviewcolors-in-the-application); this section
+[Accessing GeoViewColors](development/conventions/theming.md#accessing-geoviewcolors-in-the-application); this section
 covers the authoring rules for using them.
 
 Keep semantic roles purpose-specific: informational content is not success, and search matches or
@@ -76,7 +76,7 @@ The theme's `MuiSvgIcon` override already applies these graphic colours to
 `<ErrorIcon color="error" />`, `<WarningIcon color="warning" />`, `<InfoIcon color="info" />`, and
 `<CheckIcon color="success" />`. Do not add a per-component colour override for those icons.
 
-See [the severity and status palette](app/ui/theming.md#semantic-severity-colours) for layer-status colour roles and behavior.
+See [the severity and status palette](development/conventions/theming.md#semantic-severity-colours) for layer-status colour roles and behavior.
 
 Do not add one-off UI or component colour literals to `themeOptionsGenerator.ts`; compose styling
 from palette roles and tokens. The canonical MUI `common.black` and `common.white` values are the
@@ -117,7 +117,7 @@ Keep these narrow exceptions tied to their owner; they are not general UI palett
 ### Typography
 
 The public typography API (variants, weight tokens, `scaleOverrides` keys, and the deprecation schedule)
-is owned by [theme typography](app/ui/theming.md#typography). This section holds the component
+is owned by [theme typography](development/conventions/theming.md#typography). This section holds the component
 authoring rules.
 
 Read the owning map's theme with `useTheme()`; never import a global default theme for component sizes.
@@ -161,7 +161,7 @@ See the [lint maintenance notes](https://github.com/Canadian-Geospatial-Platform
 | Static `cgpvTheme` export                                   | The owning map's theme via `useTheme()`, or `getTheme(mode)` to build one |
 
 The table above mirrors the public deprecation table for quick reference while authoring; the removal
-schedule is maintained in [theme typography](app/ui/theming.md#typography), so update both together.
+schedule is maintained in [theme typography](development/conventions/theming.md#typography), so update both together.
 Numeric legend sizes remain exact during this transition. See [host-page font-size timing](app/config/create-map.md#host-page-font-size).
 
 ## 3- UI wrappers and translated labels
@@ -169,7 +169,7 @@ Numeric legend sizes remain exact during this transition. See [host-page font-si
 Inside `geoview-core`, import UI components and icons from their defining `@/ui/...` module (for example
 `@/ui/button/button`, `@/ui/layout`, `@/ui/icons`, `@/ui/mui-reexports/mui-reexports`), never from the `@/ui`
 barrel or directly from MUI. Only MUI hooks, utilities, and types are imported directly from MUI. Plugins keep
-using the public `geoview-core/ui` entry. See [Best Practices §7](programming/best-practices.md#_7-how-we-order-the-import-statements)
+using the public `geoview-core/ui` entry. See [Best Practices §7](development/conventions/best-practices.md#_7-how-we-order-the-import-statements)
 for the direct-import rule. GeoView wrappers provide additional behavior: for example, IconButton
 requires `aria-label`, uses it as the fallback tooltip, and exposes additional tooltip, ref, and
 visibility props. Inspect the wrapper rather than assuming it has the same interface as MUI.
@@ -239,7 +239,7 @@ margin: '0px',
 
 **Unitless zero for other CSS lengths.** For CSS length values outside the spacing properties covered above, prefer `0` over a zero with a unit (such as `'0px'`) when CSS permits it. This convention does not replace `theme.spacing(0)` for in-scope spacing declarations. Preserve units where they affect meaning or are required, such as `%` in `0%`.
 
-- **Exception — inline `sx` props in JSX:** shorthand is acceptable there, but per [best-practices.md](programming/best-practices.md) inline styles should generally be minimized — prefer moving styles into a `*-style.ts` module using explicit `theme.spacing()` instead of reaching for inline `sx`.
+- **Exception — inline `sx` props in JSX:** shorthand is acceptable there, but per [best-practices.md](development/conventions/best-practices.md) inline styles should generally be minimized — prefer moving styles into a `*-style.ts` module using explicit `theme.spacing()` instead of reaching for inline `sx`.
 
 **Why:**
 

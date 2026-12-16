@@ -4,7 +4,7 @@ applyTo: 'packages/geoview-core/src/geo/layer/**,packages/geoview-core/src/api/c
 ---
 
 Canonical sections (search the named heading and read only that section):
-[adding-layer-types.md](../../docs/programming/adding-layer-types.md) → **Runtime invariants**;
+[adding-layer-types.md](../../docs/development/how-to/adding-layer-types.md) → **Runtime invariants**;
 [configuration-reference.md](../../docs/app/config/configuration-reference.md) → **Schema Validation**, **Canonical Property Order**, and **Error Handling**.
 Source routing: [layers.md](../ai/layers.md) → **Source navigation**;
 [config-schema.md](../ai/config-schema.md) → **Source navigation and implementation gotchas**.

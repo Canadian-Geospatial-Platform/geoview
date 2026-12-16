@@ -44,7 +44,7 @@ known migration steps.
 Before adding an entry, check whether the same change is already recorded and update that entry
 instead of duplicating it. Preserve unrelated entries and the current release version.
 
-For AI-assisted updates, see [Using AI Assistants](programming/using-ai.md#skills-workflows). The agent-specific
+For AI-assisted updates, see [Using AI Assistants](development/using-ai.md#skills-workflows). The agent-specific
 review, approval, and reporting procedure lives in the repository's AI reference, not in this guide.
 
 #### Using the tracker for PR notes

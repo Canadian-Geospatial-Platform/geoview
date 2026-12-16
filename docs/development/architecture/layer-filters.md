@@ -178,7 +178,7 @@ User moves time slider thumb(s)
 
 ### Filter Format by Layer Type
 
-`#generateFilterString()` produces the same service-neutral predicate for every layer type, using quoted ISO dates such as `date_field >= '2023-01-01T00:00:00Z' and date_field <= '2023-12-31T00:00:00Z'`. The layer converts it when the filter is applied: WMS and ESRI Image turn it into a `TIME` parameter, ESRI Dynamic sends it in `layerDefs`, and vector layers evaluate it client-side. See [Time Dimension — Filter Generation](programming/time-dimension.md#filter-generation) for the predicate shapes and per-service conversion.
+`#generateFilterString()` produces the same service-neutral predicate for every layer type, using quoted ISO dates such as `date_field >= '2023-01-01T00:00:00Z' and date_field <= '2023-12-31T00:00:00Z'`. The layer converts it when the filter is applied: WMS and ESRI Image turn it into a `TIME` parameter, ESRI Dynamic sends it in `layerDefs`, and vector layers evaluate it client-side. See [Time Dimension — Filter Generation](development/architecture/time-dimension.md#filter-generation) for the predicate shapes and per-service conversion.
 
 ### Enable/Disable Filtering
 
@@ -188,7 +188,7 @@ The time slider UI has a filtering toggle. When filtering is disabled:
 - The time slider still displays the current range but no filter is applied
 - `hasTimeFilter()` returns `false`
 
-See [programming/time-dimension.md](programming/time-dimension.md) for the full time slider architecture.
+See [development/architecture/time-dimension.md](development/architecture/time-dimension.md) for the full time slider architecture.
 
 ---
 

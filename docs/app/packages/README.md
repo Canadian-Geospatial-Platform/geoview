@@ -11,7 +11,7 @@ This page lists the packages and explains how to load them. Each package README 
 **Packages** are collections of components that extend the viewer:
 
 - **Core packages** are maintained by the GeoView team in this repository. They are listed in [Core Packages](#core-packages).
-- **External packages** are developed outside the GeoView repository. See [JavaScript Package Development](app/packages/javascript-packages.md).
+- **External packages** are developed outside the GeoView repository. See [JavaScript Package Development](extending/javascript-packages.md).
 
 ## Core Packages
 
@@ -55,16 +55,16 @@ Put package settings directly in [corePackagesConfig](app/config/configuration-r
 
 ## Development
 
-- **[Core Package Development](app/packages/core-packages.md)**: create a TypeScript package in the Rush monorepo (recommended).
-- **[Package Management](app/packages/core-packages.md#package-management)**: install dependencies, build and test packages.
-- **[JavaScript Package Development](app/packages/javascript-packages.md)**: create a vanilla JavaScript package (legacy).
+- **[Core Package Development](extending/core-packages.md)**: create a TypeScript package in the Rush monorepo (recommended).
+- **[Package Management](extending/core-packages.md#package-management)**: install dependencies, build and test packages.
+- **[JavaScript Package Development](extending/javascript-packages.md)**: create a vanilla JavaScript package (legacy).
 
 ## Related Documentation
 
 - **[Configuration Reference](app/config/configuration-reference.md#package-configuration)**: package configuration in the map schema
 - **[Controllers API](app/events/controllers.md)**: controllers for performing actions
 - **[API Reference](app/api/api.md)**: core API methods
-- **[State Management](programming/using-store.md)**: Zustand store architecture
+- **[State Management](development/architecture/using-store.md)**: Zustand store architecture
 
 ---
 

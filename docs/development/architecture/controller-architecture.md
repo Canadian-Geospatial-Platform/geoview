@@ -172,34 +172,16 @@ export class ControllerRegistry {
 
   readonly allControllers: AbstractController[] = [];
 
-  constructor(
-    mapViewer: MapViewer,
-    uiDomain: UIDomain,
-    layerDomain: LayerDomain,
-  ) {
+  constructor(mapViewer: MapViewer, uiDomain: UIDomain, layerDomain: LayerDomain) {
     // Always-present controllers
     this.uiController = new UIController(mapViewer, this, uiDomain);
     this.mapController = new MapController(mapViewer, this);
-    this.layerController = new LayerController(
-      mapViewer,
-      this,
-      layerDomain,
-      uiDomain,
-    );
-    this.layerCreatorController = new LayerCreatorController(
-      mapViewer,
-      this,
-      uiDomain,
-      layerDomain,
-    );
+    this.layerController = new LayerController(mapViewer, this, layerDomain, uiDomain);
+    this.layerCreatorController = new LayerCreatorController(mapViewer, this, uiDomain, layerDomain);
     this.pluginController = new PluginController(mapViewer, this);
     this.detailsController = new DetailsController(mapViewer, this);
     this.dataTableController = new DataTableController(mapViewer, this);
-    this.layerSetController = new LayerSetController(
-      mapViewer,
-      this,
-      layerDomain,
-    );
+    this.layerSetController = new LayerSetController(mapViewer, this, layerDomain);
 
     // Plugin-conditional controllers
     if (hasSwiperPlugin(getGeoViewStore(mapViewer.mapId))) {
@@ -220,7 +202,7 @@ export class ControllerRegistry {
       this.layerController,
       this.layerCreatorController,
       this.layerSetController,
-      this.pluginController,
+      this.pluginController
     );
     if (this.swiperController) this.allControllers.push(this.swiperController);
     if (this.drawerController) this.allControllers.push(this.drawerController);
@@ -266,16 +248,12 @@ this.#uiDomain = new UIDomain(
   mapFeaturesConfig.displayLanguage ?? 'en',
   mapFeaturesConfig.theme ?? 'geo.ca',
   mapFeaturesConfig.globalSettings?.displayDateMode ?? 'long',
-  'local',
+  'local'
 );
 this.#layerDomain = new LayerDomain();
 
 // Create all controllers (the registry hooks them in its constructor)
-this.controllers = new ControllerRegistry(
-  this,
-  this.#uiDomain,
-  this.#layerDomain,
-);
+this.controllers = new ControllerRegistry(this, this.#uiDomain, this.#layerDomain);
 ```
 
 ### Cleanup
@@ -297,10 +275,7 @@ export const ControllerContext = createContext<ControllerRegistry | null>(null);
 
 export function useControllers(): ControllerRegistry {
   const ctx = useContext(ControllerContext);
-  if (!ctx)
-    throw new Error(
-      'useControllers must be used inside ControllerContext.Provider',
-    );
+  if (!ctx) throw new Error('useControllers must be used inside ControllerContext.Provider');
   return ctx;
 }
 ```
@@ -319,10 +294,7 @@ export function useLayerController(): LayerController {
 ```
 
 ```typescript
-import {
-  useLayerController,
-  useUIController,
-} from '@/core/controllers/use-controllers';
+import { useLayerController, useUIController } from '@/core/controllers/use-controllers';
 
 // In a React component — prefer individual hooks
 const layerController = useLayerController();
@@ -347,11 +319,7 @@ For controllers that react to domain events and propagate changes to the store.
 import { AbstractMapViewerController } from '@/core/controllers/base/abstract-map-viewer-controller';
 import type { ControllerRegistry } from '@/core/controllers/base/controller-registry';
 import type { MapViewer } from '@/geo/map/map-viewer';
-import type {
-  CustomDomain,
-  DomainValueChangedDelegate,
-  DomainValueChangedEvent,
-} from '@/core/domains/custom-domain';
+import type { CustomDomain, DomainValueChangedDelegate, DomainValueChangedEvent } from '@/core/domains/custom-domain';
 
 export class CustomController extends AbstractMapViewerController {
   /** The custom domain instance associated with this controller */
@@ -360,11 +328,7 @@ export class CustomController extends AbstractMapViewerController {
   /** The bounded reference to the handle value changed */
   #boundedHandleValueChanged: DomainValueChangedDelegate;
 
-  constructor(
-    mapViewer: MapViewer,
-    controllerRegistry: ControllerRegistry,
-    customDomain: CustomDomain,
-  ) {
+  constructor(mapViewer: MapViewer, controllerRegistry: ControllerRegistry, customDomain: CustomDomain) {
     super(mapViewer, controllerRegistry);
     this.#customDomain = customDomain;
 
@@ -407,10 +371,7 @@ export class CustomController extends AbstractMapViewerController {
    * @param sender - The custom domain that emitted the event
    * @param event - The event containing the new value
    */
-  #handleValueChanged(
-    sender: CustomDomain,
-    event: DomainValueChangedEvent,
-  ): void {
+  #handleValueChanged(sender: CustomDomain, event: DomainValueChangedEvent): void {
     setStoreCustomValue(this.getMapId(), event.value);
   }
 
@@ -423,7 +384,7 @@ export class CustomController extends AbstractMapViewerController {
 - Store the domain as a private field
 - Create **bounded references** (`.bind(this)`) in the constructor for each event handler
 - Subscribe in `onHook()`, unsubscribe in `onUnhook()` using the same bounded reference
-- Handlers receive `(sender, event)` (see [Event Helper](programming/event-helper.md)) and live in a `DOMAIN HANDLERS` region, as in `UIController` and `LayerController`
+- Handlers receive `(sender, event)` (see [Event Helper](development/architecture/event-helper.md)) and live in a `DOMAIN HANDLERS` region, as in `UIController` and `LayerController`
 - Handler methods update the store via store helper functions
 
 ### Pattern 2: MapViewer Event-Driven Controller
@@ -486,10 +447,7 @@ export class TimeSliderController extends AbstractMapViewerController {
    * @param layer - The layer to check
    * @param timesliderConfig - Optional time slider configuration
    */
-  checkInitTimeSliderLayerAndApplyFilters(
-    layer: AbstractGVLayer,
-    timesliderConfig?: TypeTimeSliderProps,
-  ): void {
+  checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer, timesliderConfig?: TypeTimeSliderProps): void {
     // If there is no Time Slider, ignore
     if (!isStoreTimeSliderInitialized(this.getMapId())) return;
 
@@ -497,23 +455,11 @@ export class TimeSliderController extends AbstractMapViewerController {
     const layerTimeDimension = layer.getTimeDimension();
     if (!layerTimeDimension || !layerTimeDimension.isValid) return;
 
-    const timeSliderValues = TimeSliderController.#getInitialTimeSliderValues(
-      layer.getLayerConfig(),
-      layerTimeDimension,
-      timesliderConfig,
-    );
+    const timeSliderValues = TimeSliderController.#getInitialTimeSliderValues(layer.getLayerConfig(), layerTimeDimension, timesliderConfig);
     if (timeSliderValues) {
-      addStoreTimeSliderLayer(
-        this.getMapId(),
-        layer.getLayerPath(),
-        timeSliderValues,
-      );
+      addStoreTimeSliderLayer(this.getMapId(), layer.getLayerPath(), timeSliderValues);
       // ... apply the time filters, then save filtering and values in the store ...
-      setStoreTimeSliderValues(
-        this.getMapId(),
-        layer.getLayerPath(),
-        timeSliderValues.values,
-      );
+      setStoreTimeSliderValues(this.getMapId(), layer.getLayerPath(), timeSliderValues.values);
       this.getControllersRegistry().uiController.showTabButton('time-slider');
     }
   }
@@ -526,10 +472,7 @@ export class TimeSliderController extends AbstractMapViewerController {
    */
   updateTimeSliderValues(layerPath: string, values: number[]): void {
     // Read current state
-    const timeSliderValues = getStoreTimeSliderLayer(
-      this.getMapId(),
-      layerPath,
-    );
+    const timeSliderValues = getStoreTimeSliderLayer(this.getMapId(), layerPath);
     if (!timeSliderValues) return;
 
     // ... re-apply the time filters on the layer ...
@@ -549,11 +492,7 @@ Add the new controller to `ControllerRegistry`:
 export class ControllerRegistry {
   readonly customController: CustomController; // Add typed property
 
-  constructor(
-    mapViewer: MapViewer,
-    uiDomain: UIDomain,
-    layerDomain: LayerDomain,
-  ) {
+  constructor(mapViewer: MapViewer, uiDomain: UIDomain, layerDomain: LayerDomain) {
     // ... existing controllers ...
     this.customController = new CustomController(mapViewer, this, customDomain);
     this.allControllers.push(this.customController);
@@ -577,7 +516,7 @@ if (hasCustomPlugin(getGeoViewStore(mapViewer.mapId))) {
 
 ## Integration with the Zustand Store
 
-This section shows how controllers use the store. Store naming, regions, and access rules are defined in [Using Zustand Store](programming/using-store.md).
+This section shows how controllers use the store. Store naming, regions, and access rules are defined in [Using Zustand Store](development/architecture/using-store.md).
 
 ### Store Structure
 
@@ -602,11 +541,9 @@ Components read state through selector hooks — one per state property:
 
 ```typescript
 // Naming pattern: useStore{SliceName}{PropertyName}
-export const useStoreCustomSomeValue = (): string =>
-  useStore(useGeoViewStore(), (state) => state.customState.someValue);
+export const useStoreCustomSomeValue = (): string => useStore(useGeoViewStore(), (state) => state.customState.someValue);
 
-export const useStoreCustomItems = (): CustomItem[] =>
-  useStore(useGeoViewStore(), (state) => state.customState.items);
+export const useStoreCustomItems = (): CustomItem[] => useStore(useGeoViewStore(), (state) => state.customState.items);
 ```
 
 ### Store Getter Functions (Non-Component Code)
@@ -615,14 +552,11 @@ Controllers and other TypeScript code access the store through getter functions:
 
 ```typescript
 // Naming pattern: getStore{SliceName}{PropertyName}
-const getStoreCustomState = (mapId: string): ICustomState =>
-  getGeoViewStore(mapId).getState().customState;
+const getStoreCustomState = (mapId: string): ICustomState => getGeoViewStore(mapId).getState().customState;
 
-export const getStoreCustomSomeValue = (mapId: string): string =>
-  getStoreCustomState(mapId).someValue;
+export const getStoreCustomSomeValue = (mapId: string): string => getStoreCustomState(mapId).someValue;
 
-export const getStoreCustomItems = (mapId: string): CustomItem[] =>
-  getStoreCustomState(mapId).items;
+export const getStoreCustomItems = (mapId: string): CustomItem[] => getStoreCustomState(mapId).items;
 ```
 
 ### Store Setter Functions (State Updates)
@@ -775,7 +709,7 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
    }
    ```
 
-   `setStore*` / `addStore*` / `removeStore*` adaptors are thin setters with no knowledge of why the change happened. See [Logging — Where to log](programming/logging.md#where-to-log-controllers-not-store-state-files).
+   `setStore*` / `addStore*` / `removeStore*` adaptors are thin setters with no knowledge of why the change happened. See [Logging — Where to log](development/architecture/logging.md#where-to-log-controllers-not-store-state-files).
 
 7. **Expose a controller method instead of letting components reach into the `MapViewer`**
 
@@ -796,7 +730,7 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
    }
    ```
 
-   See [Components go through controllers](programming/best-practices.md#no-mapviewer-in-components).
+   See [Components go through controllers](development/conventions/best-practices.md#no-mapviewer-in-components).
 
 ### DON'T ❌
 
@@ -808,7 +742,7 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
 
 2. **Don't pass the `MapViewer` into a React component**
 
-   React components — including plugin components — must never receive a `MapViewer` prop or touch `mapViewer.map` (the raw OpenLayers map). They receive a `mapId` (or a `ControllerRegistry` for plugin components rendered outside the `MapViewer` React context) and go through controllers. If the controller has no method for what you need, **add one** (DO #7). The rule, a before/after example, and the plugin-class exception are in [Components go through controllers](programming/best-practices.md#no-mapviewer-in-components).
+   React components — including plugin components — must never receive a `MapViewer` prop or touch `mapViewer.map` (the raw OpenLayers map). They receive a `mapId` (or a `ControllerRegistry` for plugin components rendered outside the `MapViewer` React context) and go through controllers. If the controller has no method for what you need, **add one** (DO #7). The rule, a before/after example, and the plugin-class exception are in [Components go through controllers](development/conventions/best-practices.md#no-mapviewer-in-components).
 
 3. **Don't import store setters in React components**
 
@@ -922,7 +856,7 @@ No `onHook()` subscriptions. Its public API includes `setLayerSide()`, `setSwipe
 `setLayerVisibleIncludingParents` re-enables hidden ancestors without changing sibling own flags.
 A group becoming visible inherently reveals other individually-visible children. The controller
 synchronizes visibility and range state for UI consumers; panel grouping, selection, and focus belong
-to those consumers. See [Hidden-layer panel presentation](programming/best-practices.md#hidden-layer-panel-presentation).
+to those consumers. See [Hidden-layer panel presentation](development/conventions/best-practices.md#hidden-layer-panel-presentation).
 
 The most heavily-connected controller. In `onHook()`, it subscribes to 2 `MapViewer` events (`onMapMoveEnd`, `onMapLayersProcessed`) and 22 `LayerDomain` events:
 
@@ -1104,7 +1038,7 @@ packages/geoview-core/src/
 
 ## See Also
 
-- **[Using Zustand Store](programming/using-store.md)** — Store patterns and practices
-- **[Layer Set Architecture](programming/layerset-architecture.md)** — Layer data synchronization via layer sets
-- **[Best Practices](programming/best-practices.md)** — General coding standards
-- **[Event Helper](programming/event-helper.md)** — Delegate event system
+- **[Using Zustand Store](development/architecture/using-store.md)** — Store patterns and practices
+- **[Layer Set Architecture](development/architecture/layerset-architecture.md)** — Layer data synchronization via layer sets
+- **[Best Practices](development/conventions/best-practices.md)** — General coding standards
+- **[Event Helper](development/architecture/event-helper.md)** — Delegate event system

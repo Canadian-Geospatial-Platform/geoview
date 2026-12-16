@@ -43,24 +43,24 @@ type MapViewerDelegate = (mapViewer: MapViewer) => void;
 <script>
   // Register handlers BEFORE init
   cgpv.onMapInit((mapViewer) => {
-    console.log("Map init:", mapViewer.mapId);
+    console.log('Map init:', mapViewer.mapId);
 
     // Add more listeners on the MapViewer itself
     mapViewer.onMapLayersLoaded((sender) => {
-      console.log("All layers loaded:", sender.mapId);
+      console.log('All layers loaded:', sender.mapId);
     });
   });
 
   cgpv.onMapReady((mapViewer) => {
-    console.log("Map ready (layers may still be loading):", mapViewer.mapId);
+    console.log('Map ready (layers may still be loading):', mapViewer.mapId);
   });
 
   // Initialize all maps
   cgpv.init();
 
   // Later: access a map via the API (maps are registered asynchronously after init)
-  cgpv.api.getMapViewerAsync("map1").then((mapViewer) => {
-    console.log("Map registered:", mapViewer.mapId);
+  cgpv.api.getMapViewerAsync('map1').then((mapViewer) => {
+    console.log('Map registered:', mapViewer.mapId);
   });
 </script>
 ```
@@ -113,7 +113,7 @@ GeoView logging system. Use instead of `console.log`:
 cgpv.logger.logInfo('My plugin loaded');
 ```
 
-See [Using Logging](programming/logging.md) for the available methods and log levels.
+See [Using Logging](development/architecture/logging.md) for the available methods and log levels.
 
 ---
 

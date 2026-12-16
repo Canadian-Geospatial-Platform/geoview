@@ -74,7 +74,7 @@ outline without the halo in keyboard navigation mode.
 
 Some app-bar/nav-bar controls still suppress the standard ring; this remains an accessibility/design
 review item. See the [contrast and visual-indicator release tests](testing/release/21-wcag-accessibility.md#contrast-amp-visual-indicators)
-for verification, and [styling best practices](programming/styling-best-practices.md#_8-keyboard-focus-indicators)
+for verification, and [styling best practices](development/conventions/styling-best-practices.md#_8-keyboard-focus-indicators)
 for developer guidance.
 
 #### Focus Traps for Enhanced Navigation
@@ -700,7 +700,7 @@ Some content within the GeoView app may not include a lang attribute to identify
 
 ## <a id="code-review-checklist"></a>008. Code Review Checklist — Common Accessibility Patterns
 
-This section helps branch reviewers spot common accessibility issues. Some checks are supported by TypeScript or ESLint; others require human judgment and runtime testing. See the related [best practices](programming/best-practices.md#accessibility).
+This section helps branch reviewers spot common accessibility issues. Some checks are supported by TypeScript or ESLint; others require human judgment and runtime testing. See the related [best practices](development/conventions/best-practices.md#accessibility).
 
 **Purpose:** Assist developers during branch review by flagging patterns that commonly lead to accessibility issues. These are **not merge blockers** — they help catch mistakes early, but WIP and incremental improvements are welcome.
 

@@ -131,7 +131,7 @@ walk(path.join(root, '.github/agents'), (f) => f.endsWith('.agent.md')).forEach(
 const aiFiles = [
   path.join(root, 'AGENTS.md'),
   path.join(root, '.github/copilot-instructions.md'),
-  path.join(root, 'docs/programming/using-ai.md'),
+  path.join(root, 'docs/development/using-ai.md'),
   ...walk(path.join(root, '.github'), (f) => f.endsWith('.md') && !f.includes(`${path.sep}ISSUE_TEMPLATE`)),
 ];
 aiFiles.forEach((f) => {
@@ -150,7 +150,7 @@ for (const { file, line, href, reason } of inspect(root, (file) => aiLinkFiles.h
 // Skills: discovery depends on the name matching the folder and a "Use when" description; registration keeps
 // the entry points and developer guide in sync.
 const agentsText = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
-const usingAiPath = path.join(root, 'docs/programming/using-ai.md');
+const usingAiPath = path.join(root, 'docs/development/using-ai.md');
 const usingAiText = fs.existsSync(usingAiPath) ? fs.readFileSync(usingAiPath, 'utf8') : '';
 walk(path.join(root, '.github/skills'), (f) => path.basename(f) === 'SKILL.md').forEach((f) => {
   const folder = path.basename(path.dirname(f));
@@ -171,7 +171,7 @@ walk(path.join(root, '.github/skills'), (f) => path.basename(f) === 'SKILL.md').
 
   // Each skill must be registered in AGENTS.md and documented as /name in the developer guide.
   if (!new RegExp(`\\b${folder}\\b`).test(agentsText)) fail(`${rel(f)}: skill "${folder}" is not listed in AGENTS.md`);
-  if (!usingAiText.includes(`\`/${folder}\``)) fail(`${rel(f)}: skill "/${folder}" is not listed in docs/programming/using-ai.md`);
+  if (!usingAiText.includes(`\`/${folder}\``)) fail(`${rel(f)}: skill "/${folder}" is not listed in docs/development/using-ai.md`);
   return undefined;
 });
 

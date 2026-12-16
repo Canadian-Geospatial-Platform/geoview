@@ -29,7 +29,7 @@ Implementation: Use `#` private members and `protected` members to restrict acce
   }
   ```
 
-- Avoid class variables of type Promise. It's preferable to have a method that returns a Promise and centralizes the management of resolution and rejection (see [`waitFor*` methods](programming/best-practices.md#_15-prefer-waitfor-methods-for-awaiting-async-conditions)). Existing exceptions are private coordination fields exposed through methods: `AsyncSemaphore.#completePr` (returned by `awaitTerminate()`) and `Projection.#pendingAdditions` (in-flight projection additions that prevent duplicate fetches).
+- Avoid class variables of type Promise. It's preferable to have a method that returns a Promise and centralizes the management of resolution and rejection (see [`waitFor*` methods](development/conventions/best-practices.md#_15-prefer-waitfor-methods-for-awaiting-async-conditions)). Existing exceptions are private coordination fields exposed through methods: `AsyncSemaphore.#completePr` (returned by `awaitTerminate()`) and `Projection.#pendingAdditions` (in-flight projection additions that prevent duplicate fetches).
 - When you use the _definite assignment assertion_ (! after a property declaration), include comments explaining why and indicating which code sections will affect the property.
 
   **Examples of a _definite assignment assertion_**
@@ -74,7 +74,7 @@ Definition: Inheritance is a mechanism for creating a new class from an existing
 
 Implementation: Use inheritance to promote code reuse. Ensure that the inheritance hierarchy is logical and represents an "is-a" relationship.
 
-GeoView's main hierarchies include `AbstractGeoViewLayer` → `AbstractGeoViewRaster` / `AbstractGeoViewVector` (GeoView layers), `AbstractBaseGVLayer` → `AbstractGVLayer` / `GVGroupLayer` (GV layers), `ConfigBaseClass` → `AbstractBaseLayerEntryConfig` (layer entry configs), `AbstractController` → `AbstractMapViewerController` (controllers), and `AbstractPlugin` → `AppBarPlugin` / `FooterPlugin` / `MapPlugin` / `NavBarPlugin` (plugins). See [Use inheritance whenever possible](programming/best-practices.md#_4-use-inheritance-whenever-possible) for narrowing derived types.
+GeoView's main hierarchies include `AbstractGeoViewLayer` → `AbstractGeoViewRaster` / `AbstractGeoViewVector` (GeoView layers), `AbstractBaseGVLayer` → `AbstractGVLayer` / `GVGroupLayer` (GV layers), `ConfigBaseClass` → `AbstractBaseLayerEntryConfig` (layer entry configs), `AbstractController` → `AbstractMapViewerController` (controllers), and `AbstractPlugin` → `AppBarPlugin` / `FooterPlugin` / `MapPlugin` / `NavBarPlugin` (plugins). See [Use inheritance whenever possible](development/conventions/best-practices.md#_4-use-inheritance-whenever-possible) for narrowing derived types.
 
 ## 4. Polymorphism
 
@@ -154,7 +154,7 @@ Following these best practices in object-oriented programming will help you writ
 
 ## See Also
 
-- **[Best Practices](programming/best-practices.md)** — GeoView coding rules, including class member ordering
-- **[Event Helper](programming/event-helper.md)** — Private handler arrays and public `on*` / `off*` / `once*` methods
-- **[Controller Architecture](programming/controller-architecture.md)** — Controller base classes and the registry
+- **[Best Practices](development/conventions/best-practices.md)** — GeoView coding rules, including class member ordering
+- **[Event Helper](development/architecture/event-helper.md)** — Private handler arrays and public `on*` / `off*` / `once*` methods
+- **[Controller Architecture](development/architecture/controller-architecture.md)** — Controller base classes and the registry
 - **[Terminology](programming/terminology.md)** — Shared GeoView terms
