@@ -61,7 +61,7 @@ Config: `configs/navigator/demos/29-symbol-shapes-fill-patterns.json` — Demos 
 
 ## Feature Labels
 
-Config: `configs/navigator/demos/25-configured-feature-labels.json` — Demos Navigator **Layer Text / Label Settings** (rt-09 Map 5 is blocked). The **Toronto Neighbourhoods** layer labels `AREA_NA7` (Arial 12px bold italic, white 2px halo, background box with padding, wrapping, offset, declutter, zoom 5–19); the **U2 Tour Locations** layer uses a multi-segment text array with `declutterMode: obstacle`. For each `layerText` property, see [Layer Text Configuration](app/config/configuration-reference.md#layer-text-configuration).
+Config: `configs/navigator/demos/25-configured-feature-labels.json` — Demos Navigator **Layer Text / Label Settings** (rt-09 Map 5 is blocked). The **Toronto Neighbourhoods** layer labels `AREA_NA7` (Arial 12px bold italic, white 2px halo, background box with padding, wrapping, offset, declutter, zoom 5–19); the **U2 Tour Locations** layer uses a multi-segment text array with `declutterMode: obstacle`. For each `layerText` property, see [Layer Text Configuration](guide/config/configuration-reference.md#layer-text-configuration).
 
 > Label toggle on/off tested in [08 — Layers](testing/release/08-layers.md#text-labelling).
 

@@ -6,7 +6,7 @@
 >
 > **Navigator configs** (for detailed tests with multiple layer types): `24-initial-settings.json`, `24a-...-filters.json`, `24b-...-states-controls.json`, `24c-...-cascading.json`, `24d-...-layer-config.json`
 
-Initial controls, states, filters, cascading behavior, and layer-specific source config. The `initialSettings` property is available at both the GeoView layer level and individual layer entry level. It contains `controls`, `states`, `bounds`, `extent`, `minZoom`/`maxZoom` and `className`; see [Initial Settings](app/config/configuration-reference.md#initial-settings) for the keys and defaults.
+Initial controls, states, filters, cascading behavior, and layer-specific source config. The `initialSettings` property is available at both the GeoView layer level and individual layer entry level. It contains `controls`, `states`, `bounds`, `extent`, `minZoom`/`maxZoom` and `className`; see [Initial Settings](guide/config/configuration-reference.md#initial-settings) for the keys and defaults.
 
 ## Selected Tab & Layer
 

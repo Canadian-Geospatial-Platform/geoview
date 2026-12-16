@@ -14,7 +14,7 @@ Features:
 
 ## Loading
 
-The package id is `custom-legend`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `custom-legend`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -24,7 +24,7 @@ The package uses the first configuration it finds:
 2. **File fallback:** Without a `custom-legend` entry, a map loaded with `data-config-url` checks for `<map-config-name>-custom-legend.json` beside the map configuration (for example, `my-map-custom-legend.json` beside `my-map.json`).
 3. The default configuration, [default-config-custom-legend.json](./default-config-custom-legend.json).
 
-The selected object replaces the default configuration; it is not merged with it, so always include `legendList`. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console; the package still uses the configuration. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
+The selected object replaces the default configuration; it is not merged with it, so always include `legendList`. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console; the package still uses the configuration. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for general details.
 
 ## Properties
 
@@ -45,10 +45,10 @@ Each `legendList[]` item, and each item of a group's `children[]`, is one of the
 
 Displays the standard GeoView legend of one layer.
 
-| Property                 | Type      | Default | Description                                                                                                                                                       |
-| ------------------------ | --------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type` **required**      | `"layer"` | —       | Identifies a layer item.                                                                                                                                          |
-| `layerPath` **required** | string    | —       | [Layer path](../../docs/programming/terminology.md) of a layer in the map configuration, such as `"active-fires/activefires_current"` (`geoviewLayerId/layerId`). |
+| Property                 | Type      | Default | Description                                                                                                                                                    |
+| ------------------------ | --------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type` **required**      | `"layer"` | —       | Identifies a layer item.                                                                                                                                       |
+| `layerPath` **required** | string    | —       | [Layer path](../../docs/overview/terminology.md) of a layer in the map configuration, such as `"active-fires/activefires_current"` (`geoviewLayerId/layerId`). |
 
 #### Header item
 

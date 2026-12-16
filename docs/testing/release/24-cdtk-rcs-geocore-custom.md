@@ -55,7 +55,7 @@ Config: `configs/navigator/layers/wfs-cdtk.json` (Map 4)
 
 Config: `configs/navigator/layers/rcs-gcgeo.json` (Map 5)
 
-An `rcs` layer resolves its UUID through the RCS service at `serviceUrls.rcsUrl` (default `https://gcgeo.gc.ca/geonetwork/srv/api/v2/docs`); a config can override it. The Layers Navigator lists this config as "gcGeo RCS - VPN". See [serviceUrls](app/config/configuration-reference.md#serviceurls-optional).
+An `rcs` layer resolves its UUID through the RCS service at `serviceUrls.rcsUrl` (default `https://gcgeo.gc.ca/geonetwork/srv/api/v2/docs`); a config can override it. The Layers Navigator lists this config as "gcGeo RCS - VPN". See [serviceUrls](guide/config/configuration-reference.md#serviceurls-optional).
 
 | Test            | Description                 | Steps                                                             | Expected Result                                                                     | Auto |
 | --------------- | --------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---- |

@@ -8,7 +8,7 @@
 
 Testing the public JavaScript API, event system, geometry API, dynamic panel management, and programmatic map manipulation.
 
-For the API and events these checks exercise, see [cgpv](app/api/cgpv.md), [MapViewer API](app/api/map-viewer-api.md), [Layer API](app/api/layer-api.md), [Geometry API](app/api/geometry-api.md), [Map events](app/events/map-events.md) and [Layer events](app/events/layer-events.md).
+For the API and events these checks exercise, see [cgpv](reference/api/cgpv.md), [MapViewer API](reference/api/map-viewer-api.md), [Layer API](reference/api/layer-api.md), [Geometry API](reference/api/geometry-api.md), [Map events](reference/events/map-events.md) and [Layer events](reference/events/layer-events.md).
 
 ## API Functions & Events
 

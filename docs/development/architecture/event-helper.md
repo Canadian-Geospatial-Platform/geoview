@@ -141,7 +141,7 @@ When the event is awaited, also expose a `once*` method with an optional `filter
 
 ### MapViewer Events
 
-For the global `cgpv.onMapInit` / `cgpv.onMapReady` registration order and `cgpv.init()` lifecycle, see [The `cgpv` Global Object](app/api/cgpv.md#typical-usage).
+For the global `cgpv.onMapInit` / `cgpv.onMapReady` registration order and `cgpv.init()` lifecycle, see [The `cgpv` Global Object](reference/api/cgpv.md#typical-usage).
 
 `MapViewer` defines map-level events (`packages/geoview-core/src/geo/map/map-viewer.ts`):
 
@@ -247,5 +247,5 @@ useEffect(() => {
 - **[Using Zustand Store](development/architecture/using-store.md)** — Store access patterns
 - **[Layer Set Architecture](development/architecture/layerset-architecture.md)** — Layer sets use this event system
 - **[Controller Architecture](development/architecture/controller-architecture.md)** — Controller event subscriptions in `onHook()` / `onUnhook()`
-- **[GeoView Event System](app/events/event-system.md)** — Public event surface for applications
+- **[GeoView Event System](reference/events/event-system.md)** — Public event surface for applications
 - **[Best Practices](development/conventions/best-practices.md)** — Coding standards

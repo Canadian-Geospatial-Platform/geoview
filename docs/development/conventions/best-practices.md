@@ -758,11 +758,11 @@ Keep the test isolated by clearing pre-existing state and registering cleanup fo
 
 ## <a id="accessibility"></a>17- Accessibility (WCAG 2.1 Level AA)
 
-The [accessibility guide](app/accessibility.md) owns the shared guidance:
+The [accessibility guide](overview/accessibility.md) owns the shared guidance:
 
-- [Best practices and examples](app/accessibility.md#_003-best-practices) explain semantic controls, focus management, Escape dismissal, tooltips, and image alternatives
-- [ARIA guidance](app/accessibility.md#_004-aria-best-practices) covers names, states, and live announcements
-- The [code-review checklist](app/accessibility.md#code-review-checklist) provides a concise review aid
+- [Best practices and examples](overview/accessibility.md#_003-best-practices) explain semantic controls, focus management, Escape dismissal, tooltips, and image alternatives
+- [ARIA guidance](overview/accessibility.md#_004-aria-best-practices) covers names, states, and live announcements
+- The [code-review checklist](overview/accessibility.md#code-review-checklist) provides a concise review aid
 
 `IconButton` requires an `aria-label` prop at compile time; reviewers still need to check that its value is meaningful.
 

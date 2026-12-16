@@ -38,7 +38,7 @@ Cross-cutting tests that apply to all panels and the viewer shell.
 > `Ctrl+Q` in [Ctrl+Q Exit WCAG Mode](testing/release/21-wcag-accessibility.md#ctrlq-exit-wcag-mode),
 > and Tab cycling in [Tab Order](testing/release/21-wcag-accessibility.md#tab-order) and
 > [Footer Bar Panels](testing/release/21-wcag-accessibility.md#footer-bar-panels).
-> See [Keyboard Navigation Mode](app/accessibility.md#keyboard-navigation-mode) for the behaviour.
+> See [Keyboard Navigation Mode](overview/accessibility.md#keyboard-navigation-mode) for the behaviour.
 
 ## Map Section Scrolling
 

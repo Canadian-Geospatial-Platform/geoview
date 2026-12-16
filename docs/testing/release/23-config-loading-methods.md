@@ -6,7 +6,7 @@
 >
 > **Blocked:** The demo links on rt-23 use a `../` path and do not open. Use the direct demo link in each section.
 
-Testing all supported methods for loading map configurations, including div attributes, URL parameters, function calls, and share mechanics. For the attributes and URL parameters, see [Create a map](app/config/create-map.md).
+Testing all supported methods for loading map configurations, including div attributes, URL parameters, function calls, and share mechanics. For the attributes and URL parameters, see [Create a map](guide/config/create-map.md).
 
 ## Default Config Loading (All Methods)
 
@@ -23,7 +23,7 @@ Demo: [default-config.html](https://canadian-geospatial-platform.github.io/geovi
 
 Demo: [default-config.html](https://canadian-geospatial-platform.github.io/geoview/public/default-config.html) — `map5A`
 
-URL parameters apply only to a map div with `data-shared`. On a div that also has `data-config` or `data-config-url`, they override the projection, zoom, center and basemap, and the `keys` layers are added to the config layers. `i` sets the interaction and `v` the config version. See [`data-shared`](app/config/create-map.md#data-shared).
+URL parameters apply only to a map div with `data-shared`. On a div that also has `data-config` or `data-config-url`, they override the projection, zoom, center and basemap, and the `keys` layers are added to the config layers. `i` sets the interaction and `v` the config version. See [`data-shared`](guide/config/create-map.md#data-shared).
 
 | Test                    | Description                 | Steps                                                                                                                                      | Expected Result                                                                                                            | Auto |
 | ----------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ---- |

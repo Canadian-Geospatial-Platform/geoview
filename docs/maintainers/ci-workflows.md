@@ -38,7 +38,7 @@ described in [Security Auditing](maintainers/dependency-management.md#security-a
 
 ## Type publication
 
-`type-build.yml` maintains the `types` branch that [Accessing Types](app/accessing-types.md)
+`type-build.yml` maintains the `types` branch that [Accessing Types](reference/api/accessing-types.md)
 installs from. `rush build` also writes declarations to `packages/geoview-core/types/`
 locally, but it never publishes them.
 

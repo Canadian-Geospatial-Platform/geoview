@@ -162,7 +162,7 @@ See the [lint maintenance notes](https://github.com/Canadian-Geospatial-Platform
 
 The table above mirrors the public deprecation table for quick reference while authoring; the removal
 schedule is maintained in [theme typography](development/conventions/theming.md#typography), so update both together.
-Numeric legend sizes remain exact during this transition. See [host-page font-size timing](app/config/create-map.md#host-page-font-size).
+Numeric legend sizes remain exact during this transition. See [host-page font-size timing](guide/config/create-map.md#host-page-font-size).
 
 ## 3- UI wrappers and translated labels
 
@@ -177,7 +177,7 @@ visibility props. Inspect the wrapper rather than assuming it has the same inter
 All user-visible text and labels use `t('domain.key')`; add each key to both en/fr translation files.
 Namespaces are case-sensitive (for example `appbar`, `mapctrl`, `dataTable`) and interpolation uses
 i18next `{{name}}`. Reuse existing keys before adding new ones, and verify meaningful French text.
-For interaction semantics and focus behavior, see the [accessibility guide](app/accessibility.md).
+For interaction semantics and focus behavior, see the [accessibility guide](overview/accessibility.md).
 
 ## 4- Registering display themes
 
@@ -316,4 +316,4 @@ Let the theme provide the standard indicator for MUI controls. For custom contro
 
 When an inset offset equals the outline width, use the existing `FOCUS_OUTLINE_WIDTH` constant (for example, ``outlineOffset: `-${FOCUS_OUTLINE_WIDTH}` ``) rather than repeating its pixel value. Keep distinct one-off offsets literal; do not add tokens for them. Use `boxShadow: 'none'` directly when the halo must be suppressed.
 
-Form controls show their focus outline in keyboard navigation mode. Keep indicators visible when controls are clipped or inset, and preserve fallback indicators for external themes. See the [accessibility guide](app/accessibility.md#keyboard-focus-indicators) for user-facing focus behavior.
+Form controls show their focus outline in keyboard navigation mode. Keep indicators visible when controls are clipped or inset, and preserve fallback indicators for external themes. See the [accessibility guide](overview/accessibility.md#keyboard-focus-indicators) for user-facing focus behavior.

@@ -2,7 +2,7 @@
 
 > **Audience:** Core developers extending GeoView functionality
 >
-> **For API Users:** See [GeoView Layers Guide](app/layers/layers.md) for using existing layer types
+> **For API Users:** See [GeoView Layers Guide](guide/layers/layers.md) for using existing layer types
 
 This guide explains how to add support for new layer types to GeoView.
 
@@ -745,8 +745,8 @@ Vector layers render features through the style function created in `AbstractGVV
 
 ## See Also
 
-- **[GeoView Layers Guide](app/layers/layers.md)** - User-facing layer documentation
-- **[Layer API Reference](app/api/layer-api.md)** - API methods
+- **[GeoView Layers Guide](guide/layers/layers.md)** - User-facing layer documentation
+- **[Layer API Reference](reference/api/layer-api.md)** - API methods
 - **[Event Helper](development/architecture/event-helper.md)** - Delegate event system
 - **[Best Practices](development/conventions/best-practices.md)** - General coding standards
 

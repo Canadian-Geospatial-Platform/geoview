@@ -112,7 +112,7 @@ and `display`; the theme generator converts them with calibrated `pxToRem`.
 The first four APIs are deprecated and removed in the next breaking release.
 The static `geoViewFontSizes` and `cgpvTheme` exports are deprecated and removed in a future breaking release.
 See the [styling rules](development/conventions/styling-best-practices.md#typography)
-and [host-page font-size timing](app/config/create-map.md#host-page-font-size).
+and [host-page font-size timing](guide/config/create-map.md#host-page-font-size).
 
 ## Customizing An Existing Theme
 

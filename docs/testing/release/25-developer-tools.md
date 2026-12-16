@@ -6,7 +6,7 @@
 >
 > **Blocked:** The demo links on rt-25 use a `../` path and do not open. Use the direct demo link in each section.
 
-Testing the ESRI Renderer and WFS Renderer conversion tools that generate valid GeoView style configurations from external service metadata. The output is a `layerStyle` object keyed by geometry type (for example `"Point"`); see [Layer Style Configuration](app/config/configuration-reference.md#layer-style-configuration).
+Testing the ESRI Renderer and WFS Renderer conversion tools that generate valid GeoView style configurations from external service metadata. The output is a `layerStyle` object keyed by geometry type (for example `"Point"`); see [Layer Style Configuration](guide/config/configuration-reference.md#layer-style-configuration).
 
 ## ESRI Renderer Style Configuration Tool
 

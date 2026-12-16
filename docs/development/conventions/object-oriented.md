@@ -157,4 +157,4 @@ Following these best practices in object-oriented programming will help you writ
 - **[Best Practices](development/conventions/best-practices.md)** — GeoView coding rules, including class member ordering
 - **[Event Helper](development/architecture/event-helper.md)** — Private handler arrays and public `on*` / `off*` / `once*` methods
 - **[Controller Architecture](development/architecture/controller-architecture.md)** — Controller base classes and the registry
-- **[Terminology](programming/terminology.md)** — Shared GeoView terms
+- **[Terminology](overview/terminology.md)** — Shared GeoView terms

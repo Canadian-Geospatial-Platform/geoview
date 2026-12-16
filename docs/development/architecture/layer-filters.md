@@ -200,7 +200,7 @@ The config filter comes from the map configuration and is applied when the layer
 
 ### How It's Set
 
-Set `layerFilter` on a **layer entry** (an item of `listOfLayerEntryConfig`), not on the GeoView layer or in `initialSettings`. The schema accepts it on vector, vector tile, WMS, ESRI Dynamic, and ESRI Image layer entries. See [`layerFilter` in the Configuration Reference](app/config/configuration-reference.md#layerfilter-optional) for the configuration contract.
+Set `layerFilter` on a **layer entry** (an item of `listOfLayerEntryConfig`), not on the GeoView layer or in `initialSettings`. The schema accepts it on vector, vector tile, WMS, ESRI Dynamic, and ESRI Image layer entries. See [`layerFilter` in the Configuration Reference](guide/config/configuration-reference.md#layerfilter-optional) for the configuration contract.
 
 ```json
 {
@@ -478,7 +478,7 @@ layer.setLayerFiltersPanel(filterString);
 layer.setLayerFiltersTime(undefined);
 ```
 
-Mutating the `LayerFilters` object directly updates its fragments and cached expression, but does not itself run the GV layer's adapter hook, request a re-render, or emit the filter-applied event. Use the layer setters above for runtime time/data/panel changes. See [Filtering Layers](app/layers/layers.md#filtering-layers) for integration guidance and source limitations.
+Mutating the `LayerFilters` object directly updates its fragments and cached expression, but does not itself run the GV layer's adapter hook, request a re-render, or emit the filter-applied event. Use the layer setters above for runtime time/data/panel changes. See [Filtering Layers](guide/layers/layers.md#filtering-layers) for integration guidance and source limitations.
 
 ---
 

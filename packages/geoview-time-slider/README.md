@@ -18,7 +18,7 @@ The panel lists one entry per slider, keyed by its first layer path. An entry is
 
 ## Loading
 
-The package id is `time-slider`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `time-slider`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -30,7 +30,7 @@ GeoView takes the package configuration from the first source found:
 
 The selected object replaces the default configuration; it is not merged with it. GeoView validates it against [`schema.json`](./schema.json) and only logs validation errors to the console. With the default configuration, layers with a time dimension in their metadata still get a slider; add a `sliders` entry only to override metadata values or to add a slider to a layer without time metadata.
 
-Time slider configurations from GeoCore records are appended to `corePackagesConfig` when the layer is added. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for the general package configuration rules.
+Time slider configurations from GeoCore records are appended to `corePackagesConfig` when the layer is added. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for the general package configuration rules.
 
 ## Properties
 
@@ -182,9 +182,9 @@ The package does not emit its own events.
 ## Notes
 
 - **Time dimension concepts.** Range types, handle count, handle priority and filter syntax are described in [Time Dimension Architecture](../../docs/development/architecture/time-dimension.md), including [Filter Generation](../../docs/development/architecture/time-dimension.md#filter-generation).
-- **Layer-level settings.** Use [Temporal Configuration](../../docs/app/config/configuration-reference.md#temporal-configuration) for metadata participation (`isTimeAware`) and layer-wide date formats. Registration and override behavior are described in [Plugin Config Override](../../docs/development/architecture/time-dimension.md#plugin-config-override).
+- **Layer-level settings.** Use [Temporal Configuration](../../docs/guide/config/configuration-reference.md#temporal-configuration) for metadata participation (`isTimeAware`) and layer-wide date formats. Registration and override behavior are described in [Plugin Config Override](../../docs/development/architecture/time-dimension.md#plugin-config-override).
 - **Layers without time metadata.** Set `timeDimension.field`, `timeDimension.rangeItems.range` and `timeDimension.nearestValues`.
-- **Initial selection.** `footerBar.selectedTimeSliderLayerPath` selects the slider shown when the tab opens (see [footerBar](../../docs/app/config/configuration-reference.md#footerbar-optional)).
+- **Initial selection.** `footerBar.selectedTimeSliderLayerPath` selects the slider shown when the tab opens (see [footerBar](../../docs/guide/config/configuration-reference.md#footerbar-optional)).
 - **Playback and labels.** See [Playback and Labels](../../docs/development/architecture/time-dimension.md#playback-and-labels) for animation, reset and label behavior. Use `displayDateFormatShort` (for example `YYYY`) to keep labels compact.
 
 ### Known issues

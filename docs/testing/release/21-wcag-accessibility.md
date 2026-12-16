@@ -6,14 +6,14 @@
 >
 > **Blocked:** the rt-21 link to `wcag.html` is broken (it uses a `../tests/` path). Open [wcag.html](https://canadian-geospatial-platform.github.io/geoview/public/wcag.html) directly.
 
-Keyboard navigation, focus management, screen reader support, and WCAG compliance testing. The expected behaviour is described in [Accessibility](app/accessibility.md); this file keeps the release checks.
+Keyboard navigation, focus management, screen reader support, and WCAG compliance testing. The expected behaviour is described in [Accessibility](overview/accessibility.md); this file keeps the release checks.
 
 Test page: [wcag.html](https://canadian-geospatial-platform.github.io/geoview/public/wcag.html) (`templates/tests/wcag.html`). Reflow checks use [wcag-reflow.html](https://canadian-geospatial-platform.github.io/geoview/public/wcag-reflow.html) (`templates/tests/wcag-reflow.html`, six app-bar layouts, including a 400px-wide map).
 
 Crosshair/Details regression rows use [tests.html](https://canadian-geospatial-platform.github.io/geoview/public/tests.html),
 **Group 6 — A11Y and UX, map13**, which has app-bar Details/Layers, map popovers, a footer panel, and local polygon features.
 
-> **Details configuration:** see [Accessibility — Focus Traps](app/accessibility.md#focus-traps-for-enhanced-navigation) for how Details behaves when it is configured in both bars.
+> **Details configuration:** see [Accessibility — Focus Traps](overview/accessibility.md#focus-traps-for-enhanced-navigation) for how Details behaves when it is configured in both bars.
 
 Enable **Settings → Keyboard navigation** for manual checks. Rows marked `A` are covered by the Group 6 — A11Y and UX suite (suite-a11y-ux);
 the remaining rows still require manual verification.
@@ -198,7 +198,7 @@ not a passing result for the universal focus-indicator check.
 
 ## Resize, Reflow & Text Spacing
 
-Procedures are in [Accessibility — Quick Testing Tips](app/accessibility.md#_005-quick-testing-tips-and-notes).
+Procedures are in [Accessibility — Quick Testing Tips](overview/accessibility.md#_005-quick-testing-tips-and-notes).
 
 | Test                  | Description                   | Steps                                                                                                                                | Expected Result                                                                                                                              | Auto |
 | --------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ---- |

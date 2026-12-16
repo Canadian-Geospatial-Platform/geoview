@@ -4,7 +4,7 @@
 >
 > **Test page**: [rt-18-global-settings.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-18-global-settings.html) — Map 1 (geo.ca theme, no `globalSettings`), Map 2 (dark theme), Map 3 (light theme), Map 4 (Canada.ca theme), Map 5 (red highlight color, Details panel), Map 6 (ISO date display mode).
 
-Global settings that affect all layers and panels. The keys, accepted values and defaults are described in the configuration reference: [globalSettings](app/config/configuration-reference.md#globalsettings-optional) and [serviceUrls](app/config/configuration-reference.md#serviceurls-optional).
+Global settings that affect all layers and panels. The keys, accepted values and defaults are described in the configuration reference: [globalSettings](guide/config/configuration-reference.md#globalsettings-optional) and [serviceUrls](guide/config/configuration-reference.md#serviceurls-optional).
 
 Config: `configs/navigator/demos/20-global-settings.json` (`canRemoveSublayers: false`, most layer types disabled, `showUnsymbolizedFeatures: false`, `showLayerHighlightLayerBbox: false`, `coordinateInfoEnabled: true`, `hideCoordinateInfoSwitch: true`, `displayDateMode: "iso"`)
 

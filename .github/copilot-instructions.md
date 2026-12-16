@@ -5,7 +5,7 @@
 GeoView is a lightweight React+TypeScript geospatial viewer built on OpenLayers for the Canadian Geospatial Platform. This is a **Rush monorepo** with multiple packages under `packages/`:
 
 - **geoview-core**: Main package - the webpack starter/loader that provides APIs, layers, UI, and map rendering
-- **geoview-{about-panel,aoi-panel,custom-legend,drawer,filter-panel,geochart,stac-browser,swiper,time-slider}**: Plugin packages that consume geoview-core APIs. Package index and where each id is added: [Loading Packages](../docs/app/packages/README.md#loading-packages)
+- **geoview-{about-panel,aoi-panel,custom-legend,drawer,filter-panel,geochart,stac-browser,swiper,time-slider}**: Plugin packages that consume geoview-core APIs. Package index and where each id is added: [Loading Packages](../docs/guide/packages/README.md#loading-packages)
 - **geoview-test-suite**: Test engine package for creating and running tests
 
 **Key Architecture**: Plugins import and use geoview-core APIs. Core is the foundation; plugins extend functionality.
@@ -32,7 +32,7 @@ Read only the doc(s) relevant to the task, and only the linked **section** of ea
 
 | Topic                                                                   | Doc                                                       | Specialist agent           |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------- |
-| Shared GeoView terminology                                              | [terminology.md](../docs/programming/terminology.md)      | All agents                 |
+| Shared GeoView terminology                                              | [terminology.md](../docs/overview/terminology.md)      | All agents                 |
 | Cross-package architecture, design decisions, API design                | [code-map.md](ai/code-map.md) and relevant subsystem docs | GeoViewArchitect           |
 | Controllers, domains, store, events                                     | [controllers-store.md](ai/controllers-store.md)           | ControllerStoreExpert      |
 | Map/geo runtime: viewer, projections, rotation, OL interactions, swiper | [map-architecture.md](ai/map-architecture.md)             | MapGeoExpert               |
@@ -46,7 +46,7 @@ Read only the doc(s) relevant to the task, and only the linked **section** of ea
 | Manual release-testing plan                                             | [release-testing.md](ai/release-testing.md)               | TestCreator                |
 | Build, gh-pages, dependency audit                                       | [build-deploy.md](ai/build-deploy.md)                     | DepUpdate                  |
 
-Also: `AGENTS.md` (delegation policy), `.github/memories/repo/` (gotchas), `docs/programming/*.md` (deep docs).
+Also: `AGENTS.md` (delegation policy), `.github/memories/repo/` (gotchas), `docs/development/` (deep docs).
 
 **Knowledge upkeep**: public docs own concepts/behavior; AI references own linked internal maintenance details and workflows; memory holds short gotchas — see `AGENTS.md` → Knowledge upkeep.
 
@@ -71,4 +71,4 @@ The [AI code map](ai/code-map.md) lists `geoview-core/src` folder responsibiliti
 
 ## TypeDoc-First API Documentation
 
-Pages in `docs/app/api/` and `docs/app/events/` explain concepts, access patterns and examples, and link to the [TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/) for method signatures instead of listing them (see [Where documentation lives](../docs/README.md#where-documentation-lives)).
+Pages in `docs/reference/api/` and `docs/reference/events/` explain concepts, access patterns and examples, and link to the [TypeDoc reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/) for method signatures instead of listing them (see [Where documentation lives](../docs/README.md#where-documentation-lives)).

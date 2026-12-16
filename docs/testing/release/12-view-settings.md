@@ -21,7 +21,7 @@ Map 3 loads with `initialView.zoomAndCenter` (zoom 7 on Ottawa `[-75.7, 45.4]`) 
 
 ## Initial View — extent
 
-> **Note:** OpenLayers' `fit()` keeps the viewport's aspect ratio, so the view contains the whole configured extent but may be slightly wider or taller. The `initialView` options are described in [viewSettings](app/config/configuration-reference.md#viewsettings-required).
+> **Note:** OpenLayers' `fit()` keeps the viewport's aspect ratio, so the view contains the whole configured extent but may be slightly wider or taller. The `initialView` options are described in [viewSettings](guide/config/configuration-reference.md#viewsettings-required).
 
 | Test           | Description                     | Steps                  | Expected Result                                                                                                 | Auto |
 | -------------- | ------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------- | ---- |

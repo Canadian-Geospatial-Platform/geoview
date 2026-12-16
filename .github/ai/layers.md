@@ -14,8 +14,8 @@ Read only the linked section of each doc: search for its heading and read to the
 | Simple geometry visibility limitation, item identity                                         | [Style-based filters](../../docs/development/architecture/layer-filters.md#filter-source-1-class-filter-style-based)                                                                                                                                                                                      |
 | Batched legend-item visibility and class-filter store sync                                   | [Batch synchronization](../../docs/development/architecture/layer-filters.md#batch-operations-and-filter-synchronization)                                                                                                                                                                                 |
 | Time ranges, handle count, service-specific filters                                          | [Range types](../../docs/development/architecture/time-dimension.md#range-types), [Handle modes](../../docs/development/architecture/time-dimension.md#slider-handle-modes), [Filter generation](../../docs/development/architecture/time-dimension.md#filter-generation)                                                           |
-| VCS time overlay                                                                             | [Plugin overrides](../../docs/development/architecture/time-dimension.md#plugin-config-override), [GeoCore resolution](../../docs/app/config/configuration-reference.md#error-handling)                                                                                                                   |
-| Raster defaults                                                                              | [Raster sources](../../docs/app/config/configuration-reference.md#raster-sources-wms-esri-image-xyz)                                                                                                                                                                                         |
+| VCS time overlay                                                                             | [Plugin overrides](../../docs/development/architecture/time-dimension.md#plugin-config-override), [GeoCore resolution](../../docs/guide/config/configuration-reference.md#error-handling)                                                                                                                   |
+| Raster defaults                                                                              | [Raster sources](../../docs/guide/config/configuration-reference.md#raster-sources-wms-esri-image-xyz)                                                                                                                                                                                         |
 
 ## Enforcement reminders
 
@@ -31,7 +31,7 @@ Read only the linked section of each doc: search for its heading and read to the
   Inspect both inference and consumers; explicitly nest the table entry for deterministic test paths.
 - WMS: `geo/layer/geoview-layers/raster/wms.ts` metadata-path helpers (`#buildLayerIdPath`, `#findLayerMetadataInCapabilityByPath`); `add-layer-utils.ts` path lookup; tree walkers and ordered paths.
 - Opacity: `abstract-base-layer.ts` cap, `GVGroupLayer` cascade/addLayer reapplication, LayerController snapshot.
-- [No-geometry basemaps](../../docs/app/config/configuration-reference.md#basemapoptions-required): labels can be the only layer;
+- [No-geometry basemaps](../../docs/guide/config/configuration-reference.md#basemapoptions-required): labels can be the only layer;
   `createCoreBasemap` uses their tile metadata (origin, extent, resolutions, zoom) and copyright when no geometry layer
   supplies it (#3788).
 - Panel presentation of hidden layers belongs to controller/store and UI logic, not the layer domain:

@@ -21,7 +21,7 @@ The panel displays one content option, chosen in this order:
 
 ## Loading
 
-The package id is `about-panel`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `about-panel`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -31,7 +31,7 @@ The package uses the first configuration it finds:
 2. **File fallback:** Without an `about-panel` entry, a map loaded with `data-config-url` checks for `<map-config-name>-about-panel.json` beside the map configuration (for example, `my-map-about-panel.json` beside `my-map.json`).
 3. The default configuration, [default-config-about-panel.json](./default-config-about-panel.json).
 
-The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
+The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for general details.
 
 The default configuration opens the panel when the map loads and only displays the placeholder text "A description about the page.", so always provide your own configuration.
 

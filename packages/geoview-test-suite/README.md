@@ -8,7 +8,7 @@ The test page is `public/templates/tests/tests.html` in `geoview-core`. With `ru
 
 ## Loading
 
-The package id is `test-suite`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration. Suites that test another package, such as `suite-swiper`, also need that package on the same map.
+The package id is `test-suite`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration. Suites that test another package, such as `suite-swiper`, also need that package on the same map.
 
 ## Configuration
 
@@ -17,7 +17,7 @@ The package uses the first configuration it finds:
 1. **Recommended:** Set `"corePackagesConfig": [{ "test-suite": { ... } }]` in the map configuration.
 2. **File fallback:** Without a `test-suite` entry, a map loaded with `data-config-url` checks for `<map-config-name>-test-suite.json` beside the map configuration.
 
-The package has no `schema.json` and no default configuration file: its schema and default configuration are empty objects, so validation accepts any object. When no configuration provides at least one suite, the package throws an error when it is added to the map. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
+The package has no `schema.json` and no default configuration file: its schema and default configuration are empty objects, so validation accepts any object. When no configuration provides at least one suite, the package throws an error when it is added to the map. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for general details.
 
 ## Properties
 

@@ -1,6 +1,6 @@
 # Core Package Development
 
-This guide explains how to create a TypeScript core package in the GeoView Rush monorepo: register it with Rush and webpack, write its plugin class, add its id to the core configuration, and document it. The list of existing packages and how a map loads them are in the [Packages Overview](app/packages/README.md).
+This guide explains how to create a TypeScript core package in the GeoView Rush monorepo: register it with Rush and webpack, write its plugin class, add its id to the core configuration, and document it. The list of existing packages and how a map loads them are in the [Packages Overview](guide/packages/README.md).
 
 ## Creating a Core package
 
@@ -144,7 +144,7 @@ When creating a new package in the monorepo it will involve creating necessary f
 
    - schema.json
 
-     Defines the schema for the configuration. It is used for validation and auto-completion in editors. Describe the configuration at the schema root, with `properties` or a `$ref` to a definition: a schema that only has `definitions` accepts any configuration. Follow the draft-07 rules in [Schema Validation](app/config/configuration-reference.md#schema-validation).
+     Defines the schema for the configuration. It is used for validation and auto-completion in editors. Describe the configuration at the schema root, with `properties` or a `$ref` to a definition: a schema that only has `definitions` accepts any configuration. Follow the draft-07 rules in [Schema Validation](guide/config/configuration-reference.md#schema-validation).
 
    - tsconfig.json
 
@@ -284,7 +284,7 @@ The map configuration schema and the TypeScript types list the valid ids for eac
 
 1. Add the id to the `enum` array of the schema definition.
 2. Add the id to the union of the TypeScript type.
-3. Add the package to the [Core Packages](app/packages/README.md#core-packages) table of the Packages Overview.
+3. Add the package to the [Core Packages](guide/packages/README.md#core-packages) table of the Packages Overview.
 4. Optionally, to try the package on the Loading Packages demo page (`packages/geoview-core/public/templates/demos/loading-packages.html`), add the id to that page's configuration, `packages/geoview-core/public/configs/loading-packages-config.json`.
 
 ### Icons definition (Optional)
@@ -319,7 +319,7 @@ To type-check only your package, run `npm run build` (`tsc --build`) in its fold
 
 1. **Use controllers:** components get data and run actions through controllers and the store, not through `MapViewer`. See [Controller Architecture](development/architecture/controller-architecture.md).
 2. **Type safety:** type every interface and configuration object; do not use `any`.
-3. **Accessibility:** make the package UI usable with a keyboard and a screen reader (WCAG 2.1 AA). See the [Accessibility guide](app/accessibility.md).
+3. **Accessibility:** make the package UI usable with a keyboard and a screen reader (WCAG 2.1 AA). See the [Accessibility guide](overview/accessibility.md).
 4. **Internationalization:** provide every string in English and French.
 5. **Error handling:** handle errors and tell the user when an action fails.
 6. **Documentation:** document the configuration and public API in the package README.
@@ -338,7 +338,7 @@ The package `README.md` is the single source of truth for the package (see [Wher
 
 ## Loading
 
-<!-- Package id (`<package-name>`) and a link to ../../docs/app/packages/README.md#loading-packages.
+<!-- Package id (`<package-name>`) and a link to ../../docs/guide/packages/README.md#loading-packages.
      Do not copy the loading JSON: Loading Packages owns where each package is added. -->
 
 ## Configuration
@@ -376,6 +376,6 @@ The selected object replaces the default configuration; it is not merged with it
 
 ## See Also
 
-- **[Packages Overview](app/packages/README.md)** - Package list and how packages are loaded
-- **[Controllers API](app/events/controllers.md)** - Controllers for performing actions
+- **[Packages Overview](guide/packages/README.md)** - Package list and how packages are loaded
+- **[Choose a Public API](reference/api/README.md#choose-a-public-api)** - Public entry points for performing actions
 - **[Package Examples](https://github.com/Canadian-Geospatial-Platform/geoview/tree/develop/packages)** - Real package implementations

@@ -2,7 +2,7 @@
 
 > **Audience:** Core GeoView developers
 >
-> **For API Users:** See [Layer Sets Guide](app/layers/layersets.md) for using Layer Sets in your applications
+> **For API Users:** See [Layer Sets Guide](guide/layers/layersets.md) for using Layer Sets in your applications
 
 This document describes the internal architecture and implementation details of the Layer Set system in GeoView.
 
@@ -700,7 +700,7 @@ export interface LayerRegisteredEvent {
 }
 ```
 
-The `LayerConfigRegistered` event follows the same pattern. The query events (`QueryEnded`, `LayerQueried`, `LegendQueried`) are declared in their own sets; their `on*` methods return `void`, and their `once*` methods accept a filter (and a timeout for `QueryEnded` and `LayerQueried`). The [Layer Set Events](app/events/layerset-events.md) page describes the payloads.
+The `LayerConfigRegistered` event follows the same pattern. The query events (`QueryEnded`, `LayerQueried`, `LegendQueried`) are declared in their own sets; their `on*` methods return `void`, and their `once*` methods accept a filter (and a timeout for `QueryEnded` and `LayerQueried`). The [Layer Set Events](reference/events/layerset-events.md) page describes the payloads.
 
 ## Best Practices for Core Developers
 
@@ -841,7 +841,7 @@ The [Store Integration](#store-integration) section lists the store slices to in
 
 **For API Users:**
 
-- [Layer Sets Guide](app/layers/layersets.md) - Using Layer Sets in applications
+- [Layer Sets Guide](guide/layers/layersets.md) - Using Layer Sets in applications
 
 **For Core Developers:**
 

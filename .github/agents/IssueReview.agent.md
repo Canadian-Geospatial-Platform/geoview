@@ -154,7 +154,7 @@ End with a one-paragraph summary:
 
 ## Constraints
 
-- Only modify documentation needed to record lessons: the matching public section in `docs/programming/` or `docs/app/`, the link to it in `.github/ai/*.md`, `.github/memories/repo/*`, or the index in `.github/copilot-instructions.md`, plus `docs/maintainers/RELEASE-CANDIDATE.md` in Step 5. Do not edit source code, configuration or any other files. On a read-only request, edit nothing and propose all changes in the report.
+- Only modify documentation needed to record lessons: the matching public section in `docs/` (see [Where documentation lives](../../docs/README.md#where-documentation-lives)), the link to it in `.github/ai/*.md`, `.github/memories/repo/*`, or the index in `.github/copilot-instructions.md`, plus `docs/maintainers/RELEASE-CANDIDATE.md` in Step 5. Do not edit source code, configuration or any other files. On a read-only request, edit nothing and propose all changes in the report.
 - DO NOT approve or reject the PR — only provide the comparison report and the documentation updates
 - Be objective — if the branch's approach is better than the issue's proposal, say so and capture the lesson
 - Focus on facts from the diff, not speculation

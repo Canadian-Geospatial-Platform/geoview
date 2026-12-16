@@ -99,7 +99,7 @@ These resources are complementary, not a mandatory chain where each one must be 
 1. **Load the repository guidance available to the AI tool.** `AGENTS.md` is the tool-neutral entry point; `.github/copilot-instructions.md` provides Copilot's project overview and specialist-doc index. Which files load automatically depends on the tool.
 2. **Apply matching scoped instructions.** Files in `.github/instructions/` add rules for the source files being edited; they point to deeper references where useful.
 3. **Identify the package and owning subsystem.** Use the subsystem index and, when helpful, a matching specialist agent to focus the investigation.
-4. **Read the relevant AI reference and public documentation.** `.github/ai/*.md` contains concise agent-focused patterns and lessons. `docs/programming/` and `docs/app/` explain architecture, behavior, and APIs for developers; consult them whenever they help, not only as a last resort. **Read the linked section, not the whole document:** the AI references link to specific headings, and agents read from that heading to the next one, expanding only when the section is not enough. This matters because several linked docs are long; `configuration-reference.md` alone is over 2,400 lines.
+4. **Read the relevant AI reference and public documentation.** `.github/ai/*.md` contains concise agent-focused patterns and lessons. The `docs/` sections (`development/`, `reference/`, `guide/`, and others; see the [documentation index](README.md)) explain architecture, behavior, and APIs for developers; consult them whenever they help, not only as a last resort. **Read the linked section, not the whole document:** the AI references link to specific headings, and agents read from that heading to the next one, expanding only when the section is not enough. This matters because several linked docs are long; `configuration-reference.md` alone is over 2,400 lines.
 5. **Search the code for existing implementations and follow the closest applicable patterns.** Not every task needs every instruction file, agent, or document.
 
 | Piece                     | Loaded when                                 | Size goal        |
@@ -152,7 +152,7 @@ Each file points to its matching specialist doc for the full details.
 | `packages.md`           | Package schema/defaults, lifecycle, translations, and package-specific runtime routing |
 | `documentation.md`      | Documentation ownership, behavior/implementation links, code blocks, AI summaries      |
 
-The deeper human-oriented docs in `docs/programming/` (this folder) remain the source for architecture explanations; the AI docs link to them rather than duplicate them.
+The deeper human-oriented docs in `docs/development/` (this folder) remain the source for architecture explanations; the AI docs link to them rather than duplicate them.
 
 ## Custom Agents
 
@@ -249,7 +249,7 @@ Every agent is expected to keep the AI docs current. The canonical rules are in 
 | Internal implementation-maintenance details      | Owning AI reference, cross-linked with public behavior  |
 | Short, stable gotcha                             | `.github/memories/repo/gotchas.md`                      |
 | Rule that must apply on every edit of some files | Matching `.github/instructions/*.instructions.md`       |
-| Public behavior or API devs/users rely on        | `docs/programming/` or `docs/app/`                      |
+| Public behavior or API devs/users rely on        | the matching `docs/` section                            |
 
 Lessons must be factual, concise and deduplicated, and should cite the issue or PR. Agents list the docs they changed in their final report. Read-only agents (`CodeExplorer`) propose the update instead of editing. You can trigger the process yourself with `/capture-lesson`.
 

@@ -12,7 +12,7 @@ behavior implemented in core controllers/stores, rather than duplicating shared 
 | Plugin lifecycle and package development                      | [Creating the plugin entry point](../../docs/extending/core-packages.md#creating-the-plugin-entry-point) |
 | Package dependencies, building, and testing                   | [Package Management](../../docs/extending/core-packages.md#package-management)                           |
 | Package `schema.json` root and draft-07 rules                 | [Package folder files](../../docs/extending/core-packages.md#create-a-folder-for-your-package)           |
-| Loading through app bar, footer bar, nav bar, or corePackages | [Loading Packages](../../docs/app/packages/README.md#loading-packages)                                      |
+| Loading through app bar, footer bar, nav bar, or corePackages | [Loading Packages](../../docs/guide/packages/README.md#loading-packages)                                      |
 | Component/controller/store ownership                          | [Controller relationships](../../docs/development/architecture/controller-architecture.md#the-controller-paradigm)       |
 | UI wrappers, styles, and translation conventions              | [UI reference](ui-style-a11y-i18n.md#source-navigation-and-translation-workflow)                            |
 

@@ -2,7 +2,7 @@
 
 This document explains how GeoView handles temporal data from OGC (WMS) and ESRI services, how time dimensions are parsed into a unified internal model, and how the time slider UI is configured from that model.
 
-This is the reference for temporal behavior. For settings and examples, use [layer-level Temporal Configuration](app/config/configuration-reference.md#temporal-configuration) or the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration).
+This is the reference for temporal behavior. For settings and examples, use [layer-level Temporal Configuration](guide/config/configuration-reference.md#temporal-configuration) or the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration).
 
 ## Table of Contents
 
@@ -145,7 +145,7 @@ ESRI services (MapServer, ImageServer, FeatureServer) expose temporal metadata v
 
 Time-dimension ranges and defaults use ISO 8601 date strings, such as `2023-10-29T12:00:00Z`. Slider positions use milliseconds since January 1, 1970 UTC. Service date formats describe how endpoint values are parsed; display formats describe how those dates are labelled for users.
 
-Use the layer's [date-format settings](app/config/configuration-reference.md#temporal-configuration) for service parsing and general display, or the Time Slider README's per-slider overrides.
+Use the layer's [date-format settings](guide/config/configuration-reference.md#temporal-configuration) for service parsing and general display, or the Time Slider README's per-slider overrides.
 
 ### TimeDimension Type
 
@@ -539,4 +539,4 @@ When the Time Slider package is loaded, layers with a valid metadata time dimens
 
 Per-slider time-dimension settings overlay the metadata-derived model. The configured range replaces the metadata range; handle mode, nearest-values mode and defaults follow the resolution rules above. The main layer uses the configured filter field when supplied. Linked layers use their corresponding `fields` entry when supplied, otherwise their metadata field; the shared field override is accepted when no metadata field exists or it names an outfield on that layer.
 
-The [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) owns the configuration properties, defaults and examples, including how to supply a dimension for a layer without time metadata. [Layer-level settings](app/config/configuration-reference.md#temporal-configuration) remain separate from these per-slider overrides.
+The [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration) owns the configuration properties, defaults and examples, including how to supply a dimension for a layer without time metadata. [Layer-level settings](guide/config/configuration-reference.md#temporal-configuration) remain separate from these per-slider overrides.
