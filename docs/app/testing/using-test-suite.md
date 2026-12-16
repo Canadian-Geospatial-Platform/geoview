@@ -23,19 +23,14 @@ Add the test-suite package to your GeoView map configuration:
 
 ### Available Suites
 
-| Suite ID           | Description                                          |
-| ------------------ | ---------------------------------------------------- |
-| `suite-core`       | Date/utility function tests                          |
-| `suite-config`     | Layer configuration validation                       |
-| `suite-map`        | Map interactions and map-scoped UI tests             |
-| `suite-layer`      | Layer add/remove, legend, queries                    |
-| `suite-map-config` | Map config creation/destruction                      |
-| `suite-geochart`   | Geochart plugin (requires geochart in footer bar)    |
-| `suite-details`    | Details panel (requires details in footer bar)       |
-| `suite-utilities`  | Utility function tests (core, date, geo, projection) |
-| `suite-swiper`     | Swiper plugin tests (requires swiper)                |
-| `suite-time-slider` | Time Slider plugin tests (requires time-slider)       |
-| `suite-a11y-ux`    | Keyboard accessibility and cross-panel UX (requires Details in the app bar) |
+The canonical suite list, with the map configuration each suite needs, is in [Available Suites](app/testing/README.md#available-suites). Commonly used IDs:
+
+- `suite-config`, `suite-layer`, `suite-layer-functions` — layer configuration, addition and runtime layer operations
+- `suite-map`, `suite-map-config` — map functions and isolated map configuration
+- `suite-details` — needs `details` in `appBar.tabs.core`
+- `suite-data-table`, `suite-geochart`, `suite-time-slider` — need their tab in `footerBar.tabs.core`
+
+If a requirement is not met, the suite throws `TestSuiteCannotExecuteError`, with the missing requirement in its message, and its tests do not run.
 
 ### HTML Configuration
 
@@ -49,7 +44,7 @@ Tests are triggered from HTML pages. Each map div specifies which suites to run:
 ```html
 <div
   id="mapTest"
-  class="geoviewMap"
+  class="geoview-map"
   data-lang="en"
   data-config="{
     'map': { 'viewSettings': { 'projection': 3978 } },
@@ -65,13 +60,14 @@ Tests are triggered from HTML pages. Each map div specifies which suites to run:
 
 Each test transitions through these statuses:
 
-| Status      | Meaning                                 |
-| ----------- | --------------------------------------- |
-| `new`       | Test created but not yet started        |
-| `running`   | Test callback is executing              |
-| `verifying` | Assertions are running                  |
-| `success`   | All assertions passed                   |
-| `failed`    | An error was thrown or assertion failed |
+| Status      | Meaning                                                             |
+| ----------- | ------------------------------------------------------------------- |
+| `new`       | Test created but not yet started                                    |
+| `running`   | Test callback is executing                                          |
+| `verifying` | Assertions are running                                              |
+| `success`   | All assertions passed                                               |
+| `failed`    | An error was thrown or assertion failed                             |
+| `skipped`   | The test threw `TestSkippedError` because a precondition is not met |
 
 ### Test Output
 
@@ -118,13 +114,17 @@ An error test **fails** if the expected error is NOT thrown — meaning the syst
 The plugin emits events you can subscribe to:
 
 ```javascript
-// Events: onTestStarted, onTestUpdated, onSuccess, onFailure
+// Events: onTestStarted, onTestUpdated, onSuccess, onFailure, onSkipped, onSuiteUpdated, onTestSuitesCompleted
 testSuitePlugin.onSuccess((sender, event) => {
   console.log('Test passed:', event.test.getTitle());
 });
 
 testSuitePlugin.onFailure((sender, event) => {
-  console.error('Test failed:', event.test.getTitle(), event.test.getError());
+  console.error('Test failed:', event.test.getTitle(), event.error);
+});
+
+testSuitePlugin.onSkipped((sender, event) => {
+  console.warn('Test skipped:', event.test.getTitle(), event.reason);
 });
 ```
 
@@ -136,7 +136,7 @@ testSuitePlugin.onFailure((sender, event) => {
 
 - Verify `corePackages` includes `"test-suite"`
 - Check `corePackagesConfig` has correct suite names
-- Ensure suite names are valid (see [Available Test Suites](app/testing/available-suites.md))
+- Ensure suite names are valid (see [Available Suites](app/testing/README.md#available-suites))
 
 ### Tests Failing Unexpectedly
 
@@ -176,10 +176,13 @@ Run only config validation tests:
 
 ### Full Test Coverage
 
-Run all available test suites:
+Run several suites on the same map, in order. To run every suite, use the IDs in [Available Suites](app/testing/README.md#available-suites) and configure the packages and tabs that the guarded suites need. This example adds the Geochart footer tab that `suite-geochart` requires:
 
 ```json
 {
+  "footerBar": {
+    "tabs": { "core": ["legend", "layers", "geochart"] }
+  },
   "corePackages": ["test-suite"],
   "corePackagesConfig": [
     {
@@ -210,6 +213,6 @@ Combine test suite with other core packages:
 
 ## Next Steps
 
-- Learn about [Available Test Suites](app/testing/available-suites.md)
+- Learn about [Available Suites](app/testing/README.md#available-suites)
 - Understand [Test Results](app/testing/understanding-results.md)
 - Create [Custom Tests](app/testing/creating-tests.md) for your use cases

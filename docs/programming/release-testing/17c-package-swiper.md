@@ -12,7 +12,7 @@ Swiper plugin for comparing layers. The swiper is a core package plugin (`geovie
 
 Demo: `templates/demos/package-swiper.html`
 
-Swiper is activated/deactivated via the console API:
+Swiper is activated/deactivated via the console API. The package README owns the full list in [Plugin methods](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-swiper/README.md#plugin-methods); the calls used here are:
 
 ```js
 cgpv.api
@@ -58,6 +58,7 @@ cgpv.api.getMapViewer('mapId').plugins['swiper'].setOrientation('horizontal');
 | Vertical swiper    | Split is vertical   | 1. Call `setOrientation('vertical')`                                           | Split divider is vertical (left/right)   | C    |
 | Horizontal swiper  | Split is horizontal | 1. Call `setOrientation('horizontal')`                                         | Split divider is horizontal (top/bottom) | C    |
 | Switch orientation | Smooth transition   | 1. Call `setOrientation('vertical')`<br>2. Call `setOrientation('horizontal')` | Smooth transition between orientations   | C    |
+| Configured side    | Side applies on load | 1. Load `configs/navigator/demos/14-package-swiper.json` in the Demos Navigator (horizontal, `esriFeatureLYR4/0` with `side: "up"`) | The divider is horizontal and the layer is visible only above it | M    |
 
 ## Map Rotation with Swiper
 
@@ -67,6 +68,7 @@ Demo: `templates/demos/package-swiper.html`
 | -------------- | ------------------------------ | -------------------------------------------- | ------------------------------------------------- | ---- |
 | Rotate map     | Divider rotates with map       | 1. Rotate the map while the swiper is active | Swiper divider rotates with the map correctly     | M    |
 | Swipe position | Divider moves and clips layers | 1. Drag the swiper divider                   | Divider moves smoothly and clips layers correctly | M    |
+| Keyboard move  | Arrow keys move the divider    | 1. On rt-17c Map 1, click "Activate Swiper (Layer 1)"<br>2. Tab into the viewer and choose Enable in the keyboard navigation prompt<br>3. Tab to the swiper bar and press the arrow keys | The divider moves 10 px per key press and the clipped layers follow | M    |
 
 ## Map Resize with Swiper
 
@@ -87,10 +89,10 @@ When the swiper config sets `"interactive": true`, each layer's right panel expo
 
 | Test                    | Description                             | Steps                                                                             | Expected Result                                                       | Auto |
 | ----------------------- | --------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---- |
-| Settings section shown  | Swiper section appears when interactive | 1. Open a layer's right panel<br>2. Click the settings gear                       | A "Swiper" section with a "Use with swiper bar" toggle is visible     | M    |
+| Settings section shown  | Swiper section appears when interactive | 1. Open a layer's right panel<br>2. Click the settings gear                       | A "Swiper" section with a "Use with swiper bar" toggle is visible (automated in `testSwiperSettingsGating`, suite-swiper) | A    |
 | Add via settings        | Layer joins the swiper                  | 1. Toggle "Use with swiper bar" on                                                | The layer is clipped by the swiper; a side selector appears           | M    |
-| Change side             | Layer reveals on the chosen side        | 1. With the layer in the swiper, pick a different side in the selector            | The layer's visible side switches accordingly (left/right or up/down) | M    |
-| Section hidden (static) | No section when not interactive         | 1. Load a config without `interactive` (or `false`)<br>2. Open a layer's settings | No "Swiper" section appears; swiper behaves exactly as before         | M    |
+| Change side             | Layer reveals on the chosen side        | 1. With the layer in the swiper, pick a different side in the selector            | The layer's visible side switches accordingly (left/right or up/down). That the selector follows the stored side is automated in `testSwiperActivationSides` (suite-swiper); picking a side in the selector is manual | C    |
+| Section hidden (static) | No section when not interactive         | 1. Open [demo-osdp-land.html](https://canadian-geospatial-platform.github.io/geoview/public/demo-osdp-land.html) (swiper config without `interactive`)<br>2. Open a layer's right panel and its settings, if any | No "Swiper" section appears (the settings gear is not shown when the layer has no other settings); swiper behaves exactly as before | M    |
 
 ## Swiper + Details Interaction
 
@@ -98,5 +100,5 @@ Demo: `templates/demos/package-swiper.html`
 
 | Test                      | Description                   | Steps                                     | Expected Result                                   | Auto |
 | ------------------------- | ----------------------------- | ----------------------------------------- | ------------------------------------------------- | ---- |
-| Features hidden by swiper | Hidden features not queryable | 1. Click on the hidden side of the swiper | No details appear for features on the hidden side | M    |
+| Features hidden by swiper | Hidden features not queryable | 1. Click on the hidden side of the swiper | No details appear for features on the hidden side. The per-side query check (`shouldQueryAtPixel`) is automated in `testSwiperPerLayerSides` (suite-swiper); the click is manual | C    |
 | Hover disabled            | No tooltip on hidden side     | 1. Hover over features on the hidden side | No tooltip appears for hidden features            | M    |

@@ -3,6 +3,8 @@
 > **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
 > **Test page**: [rt-20-edge-cases.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-20-edge-cases.html) — Links to referenced demo pages (outlier-metadata, circumpolar) and release testing pages.
+>
+> **Blocked:** the rt-20 links to `outlier-metadata.html` and `demo-circumpolar.html` are broken (the first uses a `../tests/` path, the second page does not exist). Open the pages with the direct links in each section below.
 
 Edge cases, metadata issues, outlier pages, overlays, sandbox, and responsive layout.
 
@@ -18,7 +20,7 @@ Edge cases, metadata issues, outlier pages, overlays, sandbox, and responsive la
 
 ## Metadata Edge Cases
 
-Demo: `templates/tests/outlier-metadata.html`
+Demo: [outlier-metadata.html](https://canadian-geospatial-platform.github.io/geoview/public/outlier-metadata.html)
 
 | Test                         | Description                               | Steps                                                                        | Expected Result                                                               | Auto |
 | ---------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---- |
@@ -37,13 +39,13 @@ Demo: `templates/tests/outlier-metadata.html`
 
 ## Circumpolar Config
 
-Config: `configs/navigator/demos/22-circumpolar.json`
+Config: `configs/navigator/demos/23-circumpolar.json` (EPSG:3573 with the Arctic SDI WMTS basemap). Load it in the [Demos Navigator](https://canadian-geospatial-platform.github.io/geoview/public/demos-navigator.html); there is no circumpolar demo page.
 
 > North pole/arrow behavior tested in [02 — Map](programming/release-testing/02-map.md#north-pole-amp-north-arrow) (EPSG:3573).
 
 | Test                   | Description          | Steps                          | Expected Result                               | Auto |
 | ---------------------- | -------------------- | ------------------------------ | --------------------------------------------- | ---- |
-| Circumpolar projection | Renders in EPSG:3573 | 1. Load the circumpolar config | Map renders correctly in EPSG:3573 projection | M    |
+| Circumpolar projection | Renders in EPSG:3573 | 1. Load `23-circumpolar.json` in the Demos Navigator | Map renders correctly in EPSG:3573 projection | M    |
 
 ## Error Layer Reload
 
@@ -51,7 +53,7 @@ Config: `configs/navigator/demos/22-circumpolar.json`
 | ---------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---- |
 | Reload bad URL               | Reload stays in error                             | 1. Load a layer with a bad URL<br>2. After it shows as error, attempt to reload it                                                                                                                                                                         | Stays in error state (no crash, no duplicates)                                                                    | M    |
 | Reload bad ID                | Reload stays in error                             | 1. Load a layer with a bad layer ID<br>2. After error, attempt reload                                                                                                                                                                                      | Same error state (no crash)                                                                                       | M    |
-| Reload after resize recovers | Reload rebuilds a layer that failed on first load | 1. Add the WMS service `https://demo.mapserver.org/cgi-bin/wms` with the viewer large enough that GetMap exceeds the server's max size (layer goes in error)<br>2. Resize the viewer smaller<br>3. In the Layers panel, click reload on the layer in error | Layer reloads from scratch and renders (no "loaded at least once" error); it keeps its position in the layer list | M    |
+| Reload after resize recovers | Reload rebuilds a layer that failed on first load | 1. On [add-layers.html](https://canadian-geospatial-platform.github.io/geoview/public/add-layers.html), add the WMS service `https://demo.mapserver.org/cgi-bin/wms` with the viewer large enough that GetMap exceeds the server's max size (layer goes in error)<br>2. Resize the viewer smaller<br>3. In the Layers panel, click reload on the layer in error | Layer reloads from scratch and renders (no "loaded at least once" error); it keeps its position in the layer list. Reloading a loaded layer in place is automated in `testReloadLayerPreservesPosition` (suite-layer-functions); the error-and-resize path is manual | M    |
 
 ## Two-Map Page
 
@@ -59,7 +61,7 @@ Config: `configs/navigator/demos/22-circumpolar.json`
 
 | Test              | Description                  | Steps                                                                                      | Expected Result                              | Auto |
 | ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- | ---- |
-| Independent state | Maps maintain separate state | 1. Load a two-map page<br>2. Change zoom, projection, and layers independently on each map | Each map maintains its own independent state | M    |
+| Independent state | Maps maintain separate state | 1. Load [rt-01-global.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-01-global.html) (Map 1 EN, Map 2 FR)<br>2. Change zoom, projection, and layers independently on each map | Each map maintains its own independent state | M    |
 
 ## Outlier Test Pages
 
@@ -78,35 +80,35 @@ Spot-check the outlier test pages for regressions.
 
 ## Overlay Objects
 
-Config property: `map.overlayObjects.pointMarkers` — non-interactive markers on the map.
+Config property: `map.overlayObjects.pointMarkers` — non-interactive markers on the map. Config: `configs/navigator/demos/09-basic-footer-layers-tab.json` (3 markers in `group1`: blue at 0.5 opacity at `[-100, 60]`, green `rgb(0, 226, 0)` at `[-80, 65]`, red `#C52022` at `[-115, 66]`). Load it in the [Demos Navigator](https://canadian-geospatial-platform.github.io/geoview/public/demos-navigator.html).
 
 | Test                 | Description                         | Steps                                                | Expected Result                                       | Auto |
 | -------------------- | ----------------------------------- | ---------------------------------------------------- | ----------------------------------------------------- | ---- |
-| Markers render       | Point markers appear at coordinates | 1. Load a config with `overlayObjects` point markers | Colored dots appear at the configured coordinates     | M    |
+| Markers render       | Point markers appear at coordinates | 1. Load `09-basic-footer-layers-tab.json` | Colored dots appear at the configured coordinates. The store side (markers created from config) is checked in `testOverlayObjectsPointMarkers` (suite-map-config); the rendered dots are manual     | C    |
 | Non-interactive      | Clicking marker doesn't query       | 1. Click on an overlay marker                        | Does NOT trigger a feature query in the Details panel | M    |
 | Custom color/opacity | Markers use configured style        | 1. Check the overlay markers visually                | Markers use their configured color and opacity        | M    |
 
 ## Config Sandbox
 
-Page: `/config-sandbox.html`
+Page: [sandbox.html](https://canadian-geospatial-platform.github.io/geoview/public/sandbox.html) (config textarea with **Validate**, **Create Map** and **Delete Map** buttons). **Create Map** deletes the current map and creates it again from the textarea. A failed creation is logged to the console only. Invalid JSON is caught by **Validate**.
 
 | Test                  | Description            | Steps                                                                         | Expected Result                       | Auto |
 | --------------------- | ---------------------- | ----------------------------------------------------------------------------- | ------------------------------------- | ---- |
-| Edit and reload       | Config changes apply   | 1. Edit the JSON in the textarea (e.g., change projection)<br>2. Click Reload | Map reinitializes with the new config | M    |
-| Invalid JSON          | Error shown gracefully | 1. Enter invalid JSON (syntax error)<br>2. Click Reload                       | Error is shown; viewer doesn't crash  | M    |
-| Add layer via sandbox | New layer appears      | 1. Add a new layer entry in the JSON<br>2. Click Reload                       | New layer appears on the map          | M    |
+| Edit and recreate     | Config changes apply   | 1. Edit the JSON in the textarea (e.g., change projection)<br>2. Click **Validate**<br>3. Click **Create Map** | Map is recreated with the new config | M    |
+| Invalid JSON          | Error shown gracefully | 1. Enter invalid JSON (syntax error)<br>2. Click **Validate**                       | The JSON error is shown under the buttons and **Create Map** is disabled; it stays disabled after edits until **Validate** succeeds. The viewer doesn't crash  | M    |
+| Add layer via sandbox | New layer appears      | 1. Add a new layer entry in the JSON<br>2. Click **Validate**, then **Create Map**                       | New layer appears on the map          | M    |
 
 ## Mobile / Responsive Layout
 
 | Test                 | Description                          | Steps                                                             | Expected Result                                              | Auto |
 | -------------------- | ------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------ | ---- |
-| Tabs become dropdown | Footer bar collapses at mobile width | 1. Resize the browser below 600px width (or use mobile emulation) | Footer bar tabs collapse into a dropdown/selector            | M    |
-| Export button hidden | Export hidden at mobile breakpoint   | 1. Resize below `md` breakpoint (~960px)                          | Export button is hidden                                      | M    |
+| Tabs become dropdown | Footer bar collapses at mobile width | 1. Resize the browser below 640px width (`sm` breakpoint, or use mobile emulation) | Footer bar tabs collapse into a dropdown/selector            | M    |
+| Export dialog stacks | Export options stack at narrow width   | 1. Resize below the `md` breakpoint (960px)<br>2. Click the Export button in the app bar | The Export button stays visible (no breakpoint hides it); in the export dialog, the options stack in one column | M    |
 | Panels usable        | Panels work at mobile width          | 1. Open panels at mobile width                                    | Content is scrollable and interactive elements are reachable | M    |
 
 ## Resizable Host Container
 
-**Page:** `templates/demos/demo-resizable-container.html` (Main page → Demos → Custom Behaviour → Resizable Container)
+**Page:** [demo-resizable-container.html](https://canadian-geospatial-platform.github.io/geoview/public/demo-resizable-container.html) (Main page → Demos → Custom Behaviour → Resizable Container)
 
 | Test                     | Description                                     | Steps                                                                                                                                                                                       | Expected Result                                                                                                                                                                                                  | Auto |
 | ------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |

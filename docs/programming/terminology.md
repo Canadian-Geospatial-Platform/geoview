@@ -32,19 +32,20 @@ See the [layers guide](app/layers/layers.md),
 [runtime invariants](programming/adding-layer-types.md#runtime-invariants), and
 [layer-set architecture](programming/layerset-architecture.md).
 
-| Term                                | Meaning                                                                                                                                                                                                                                             |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **GeoView layer configuration**     | Declarative configuration for a service or layer, containing one or more layer entry configurations.                                                                                                                                                |
-| **Layer entry configuration**       | Configuration for an individual layer-tree entry, including its source, initial settings, and child entries when it is a group.                                                                                                                     |
-| **GeoView layer**                   | A core object responsible for configuration and lifecycle, including metadata validation and creating runtime GV layers. It is not the configuration object or an OpenLayers layer.                                                                 |
-| **GV layer**                        | GeoView's runtime wrapper around an OpenLayers layer, providing rendering, querying, and interaction behavior.                                                                                                                                      |
-| **Layer path**                      | The hierarchical identifier used to resolve a layer entry. It includes its root and nested entry IDs; a bare entry ID may be ambiguous.                                                                                                             |
-| **Layer state**                     | Runtime values such as visibility, opacity, selection, and style-item visibility, distinct from declarative configuration.                                                                                                                          |
-| **Layer set**                       | A reactive collection tracking layers and derived information for a purpose such as legends, details, or feature queries.                                                                                                                           |
-| **Own visibility**                  | A layer's individual visibility setting, independent of whether a parent group hides it.                                                                                                                                                            |
-| **Effective visibility**            | Visibility after accounting for the layer and its ancestors. Scale/range constraints also affect whether it actually renders.                                                                                                                       |
-| **Visible range**                   | The resolution/scale range in which a layer can display. Being out of range differs from being switched off.                                                                                                                                        |
-| **Hidden-layer panel presentation** | UI grouping of visibility-hidden entries in panels such as details and data table. This is a panel/controller/store concern, not behavior owned by the layer domain. See [panel presentation](programming/best-practices.md#hidden-layer-panel-presentation). |
+| Term                                | Meaning                                                                                                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **GeoView layer configuration**     | Declarative configuration for a service or layer, containing one or more layer entry configurations.                                                                                                                      |
+| **Layer entry configuration**       | Configuration for an individual layer-tree entry, including its source, initial settings, and child entries when it is a group.                                                                                           |
+| **GeoView layer**                   | A core object responsible for configuration and lifecycle, including metadata validation and creating runtime GV layers. It is not the configuration object or an OpenLayers layer.                                       |
+| **GV layer**                        | GeoView's runtime wrapper around an OpenLayers layer, providing rendering, querying, and interaction behavior.                                                                                                            |
+| **Layer path**                      | The hierarchical identifier used to resolve a layer entry. It includes its root and nested entry IDs; a bare entry ID may be ambiguous.                                                                                   |
+| **Layer state**                     | Runtime values such as visibility, opacity, selection, and style-item visibility, distinct from declarative configuration.                                                                                                |
+| **Layer status**                    | The lifecycle stage of a layer entry configuration (`TypeLayerStatus`): `newInstance`, `registered`, `processing`, `processed`, `loading`, `loaded`, or `error`. It is independent of visibility.                         |
+| **Layer set**                       | A reactive collection tracking layers and derived information for a purpose such as legends, details, or feature queries.                                                                                                 |
+| **Own visibility**                  | A layer's individual visibility setting, independent of whether a parent group hides it.                                                                                                                                  |
+| **Effective visibility**            | Visibility after accounting for the layer and its ancestors. Scale/range constraints also affect whether it actually renders.                                                                                             |
+| **Visible range**                   | The resolution/scale range in which a layer can display. Being out of range differs from being switched off.                                                                                                              |
+| **Hidden-layer panel presentation** | UI grouping of visibility-hidden entries in list panels (data table, details, geochart, time slider), not layer-domain behavior. See [panel presentation](programming/best-practices.md#hidden-layer-panel-presentation). |
 
 ## 3- Viewer and geographic concepts
 
@@ -63,7 +64,11 @@ See [controller architecture](programming/controller-architecture.md) and the
 ## 4- Controllers, domains, events, and state
 
 See [controller responsibilities](programming/controller-architecture.md#design-principles),
-[event delegates](programming/event-helper.md), and [store access](programming/using-store.md).
+[conditional controllers](programming/controller-architecture.md#plugin-conditional-controllers),
+[event delegates](programming/event-helper.md),
+[`once*`](programming/best-practices.md#_16-once-methods-must-always-accept-an-optional-filter-parameter) and
+[`waitFor*`](programming/best-practices.md#_15-prefer-waitfor-methods-for-awaiting-async-conditions) rules, and
+[store access](programming/using-store.md).
 
 | Term                          | Meaning                                                                                                                                                                          |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,10 +78,13 @@ See [controller responsibilities](programming/controller-architecture.md#design-
 | **Delegate / event handler**  | A typed callback registered to receive an event. The subscriber owns the callback and its subscription lifecycle.                                                                |
 | **Hook / unhook**             | Controller lifecycle methods that establish and remove subscriptions. These are distinct from React hooks such as `useEffect`.                                                   |
 | **Controller registry**       | The per-map collection through which controllers and consumers access the appropriate controller instances.                                                                      |
+| **Conditional controller**    | A plugin controller the registry creates only when the map configuration includes its plugin. Read it with optional chaining or `use*ControllerIfExists()`.                      |
+| **`once*` method**            | A method returning a promise resolved by the next matching event. It accepts an optional `filter`; some also accept a `timeout`.                                                 |
+| **`waitFor*` method**         | A method resolving immediately when its condition already holds, or otherwise when the corresponding event fires.                                                                |
 | **Store state / state slice** | Reactive Zustand state used by the UI. A slice groups related values and thin update actions; it is not an owner of domain workflows.                                            |
 | **Selector hook**             | A React hook selecting store values and subscribing the component to relevant changes, typically named `useStore*`.                                                              |
-| **Store getter**              | A `getStore*` function reading a point-in-time value without subscribing a React component.                                                                                      |
-| **Store setter / adaptor**    | A thin `setStore*` function updating state through store actions. Controllers call these rather than components mutating the store directly.                                     |
+| **Store getter**              | A `getStore*` (or boolean `isStore*`) function reading a point-in-time value without subscribing a React component.                                                              |
+| **Store setter / adaptor**    | A thin `setStore*`, `addStore*`, or `removeStore*` function updating state through store actions. Controllers call these rather than components mutating the store directly.     |
 | **Batch synchronization**     | Explicit reconciliation of store state after an operation suppresses individual change handlers to avoid redundant updates.                                                      |
 
 ## 5- AI assistance and documentation

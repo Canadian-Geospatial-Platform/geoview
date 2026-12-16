@@ -138,7 +138,7 @@ interface TypeMapFeaturesInstance {
   serviceUrls?: TypeServiceUrls;
   theme?: TypeDisplayTheme;
   corePackagesConfig?: TypeCorePackagesConfig;
-  externalPackages?: TypeExternalPackages;
+  externalPackages?: TypeExternalPackagesProps[];
 }
 ```
 
@@ -744,6 +744,7 @@ TypeGlobalSettings = {
   displayDateMode?: DisplayDateMode;
   canRemoveSublayers?: boolean;
   disabledLayerTypes?: TypeGeoviewLayerType[];
+  showLayerHighlightLayerBbox?: boolean;
   showUnsymbolizedFeatures?: boolean;
   coordinateInfoEnabled?: boolean;
   hideCoordinateInfoSwitch?: boolean;
@@ -767,9 +768,11 @@ TypeGlobalSettings = {
 
 - **showUnsymbolizedFeatures** (Optional): Whether to display unsymbolized features in the datatable and other components
   - **Type:** `boolean`
+  - **Default:** `true`
 
 - **showLayerHighlightLayerBbox** (Optional): Whether to display bbox when layer is highlighted
-  - **Type** `boolean`
+  - **Type:** `boolean`
+  - **Default:** `true`
 
 - **coordinateInfoEnabled** (Optional): Whether the coordinate info tool is initially enabled (default: false).
   - **Type:** `boolean`
@@ -873,6 +876,25 @@ For example, this map configuration excerpt enables Swiper and sets its options 
 ```
 
 **File fallback:** Only if that package has no inline entry and the map configuration was loaded from a URL does GeoView look for `<map-config-name>-<package-id>.json` in the same directory (for example, `my-map-swiper.json` beside `my-map.json`). The file contains just the package settings, not the `corePackagesConfig` wrapper. GeoView uses one source, not a merge; if neither provides settings, it uses the package defaults.
+
+---
+
+#### externalPackages (Optional)
+
+Array of external package entries.
+
+```typescript
+externalPackages?: TypeExternalPackagesProps[];
+
+TypeExternalPackagesProps = {
+  name: string; // Required; stored with the entry, not used to find or load a package
+  configUrl?: string;
+};
+```
+
+**Default:** `[]`
+
+GeoView validates and keeps this array and includes it when it serializes the map configuration, but the core viewer does not currently load or initialize packages from it. Load JavaScript packages as described in [JavaScript Packages](app/packages/javascript-packages.md).
 
 ---
 
@@ -1155,36 +1177,6 @@ Set it to `false` to opt out of metadata-based registration. Explicit Time Slide
 
 ---
 
-#### layerFilter (Optional)
-
-OGC CQL filter expression to filter features.
-
-```typescript
-layerFilter?: string;
-```
-
-**Examples:**
-
-Simple filter:
-
-```json
-"layerFilter": "population > 1000000"
-```
-
-Complex filter:
-
-```json
-"layerFilter": "temperature > 0 AND temperature < 30"
-```
-
-Date filter:
-
-```json
-"layerFilter": "date >= '2023-01-01' AND date <= '2023-12-31'"
-```
-
----
-
 ## Layer Entry Configuration
 
 Configuration for individual sublayers within a GeoView layer.
@@ -1337,13 +1329,33 @@ See [Layer Text Configuration](#layer-text-configuration) section for complete d
 
 #### layerFilter (Optional)
 
-Filter expression for this specific layer entry.
+SQL-like filter expression applied to the features of this layer entry.
 
 ```typescript
 layerFilter?: string;
 ```
 
-Overrides the GeoView layer filter for this entry.
+Set it on the layer entry (an item of `listOfLayerEntryConfig`). The GeoView layer configuration and `initialSettings` do not accept a `layerFilter`. The schema accepts it on entries of vector layer types (`esriFeature`, `GeoJSON`, `CSV`, `KML`, `ogcFeature`, `ogcWfs`, `WKB`), `vectorTiles`, `ogcWms`, `esriDynamic`, and `esriImage`. Use actual field names; supported operators vary by layer type (see [Filtering Layers](app/layers/layers.md#filtering-layers)).
+
+**Examples:**
+
+Simple filter:
+
+```json
+"layerFilter": "population > 1000000"
+```
+
+Complex filter:
+
+```json
+"layerFilter": "temperature > 0 AND temperature < 30"
+```
+
+Date filter:
+
+```json
+"layerFilter": "date >= '2023-01-01' AND date <= '2023-12-31'"
+```
 
 ---
 
@@ -1712,30 +1724,34 @@ Configuration varies by layer type:
 #### Vector Sources (GeoJSON, CSV, WFS, etc.)
 
 ```typescript
-interface TypeSourceVectorInitialConfig {
+interface TypeVectorSourceInitialConfig {
   dataAccessPath?: string;
-  maxRecordCount?: number;
-  layerFilter?: string;
   format?: TypeVectorSourceFormats;
   featureInfo?: TypeFeatureInfoLayerConfig;
   strategy?: VectorStrategy; // 'all' | 'bbox'
   dataProjection?: string;
-  postSettings?: TypePostSettings;
+  initialPostQuery?: { header?: object; data?: object }; // Load features with an HTTP POST
   separator?: string; // For CSV files
-  crossOrigin?: string;
-  projection?: 3978 | 3857 | 4326;
 }
 
 interface TypeFeatureInfoLayerConfig {
-  queryable: boolean;
+  queryable?: boolean;
   nameField?: string;
   outfields?: TypeOutfields[];
 }
 
-type TypeVectorSourceFormats = 'GeoJSON' | 'EsriJSON' | 'KML' | 'WFS' | 'featureAPI' | 'CSV' | 'MVT' | 'WKB';
+interface TypeOutfields {
+  name: string;
+  alias: string;
+  type: 'string' | 'number' | 'date' | 'url' | 'oid';
+}
+
+type TypeVectorSourceFormats = 'GeoJSON' | 'EsriJSON' | 'KML' | 'WFS' | 'featureAPI' | 'CSV' | 'WKB';
 
 type VectorStrategy = 'all' | 'bbox';
 ```
+
+The vector source does not accept `layerFilter`, `maxRecordCount`, `crossOrigin`, or `projection`. Set `layerFilter` and `maxRecordCount` on the layer entry instead (see [layerFilter](#layerfilter-optional)).
 
 **Example:**
 
@@ -1743,12 +1759,14 @@ type VectorStrategy = 'all' | 'bbox';
 "source": {
   "dataAccessPath": "/data/features.geojson",
   "format": "GeoJSON",
-  "maxRecordCount": 10000,
   "strategy": "bbox",
   "featureInfo": {
     "queryable": true,
     "nameField": "name",
-    "outfields": ["name", "population", "area"]
+    "outfields": [
+      { "name": "name", "alias": "Name", "type": "string" },
+      { "name": "population", "alias": "Population", "type": "number" }
+    ]
   }
 }
 ```
@@ -1917,7 +1935,7 @@ interface TypeLayerStyle {
 
 Configuration for displaying text labels on map features.
 
-###TypeLayerTextConfig
+### TypeLayerTextConfig
 
 ```typescript
 layerText: {
@@ -1958,9 +1976,9 @@ layerText: {
 
   // Layout
   padding?: [number, number, number, number];
-  declutterMode?: 'declutter' | 'obstacle' | 'none'; **Not working at the moment**
+  declutterMode?: 'declutter' | 'obstacle' | 'none'; // Default: 'declutter'
   wrap?: boolean;
-  wrapLines?: number
+  wrapLines?: number;
   wrapCount?: number;
 
   // Visibility

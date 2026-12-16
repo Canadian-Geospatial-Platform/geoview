@@ -27,7 +27,7 @@ rush serve
 - [API Reference](app/testing/api-reference.md) — Assertion API and test lifecycle
 - [Test Suite Package](https://github.com/Canadian-Geospatial-Platform/geoview/tree/develop/packages/geoview-test-suite) — Source code for `geoview-test-suite`
 
-The checklist has one row for each suite execution. `suite-layer` appears twice because it runs on both LCC (EPSG:3978) and Web Mercator (EPSG:3857).
+The checklist has one row for each suite execution on the test page. `suite-layer` appears twice because it runs on both LCC (EPSG:3978) and Web Mercator (EPSG:3857). For what each suite covers and the map configuration it needs, see [Available Suites](app/testing/README.md#available-suites), which owns the suite list.
 
 ## Suite Checklist
 

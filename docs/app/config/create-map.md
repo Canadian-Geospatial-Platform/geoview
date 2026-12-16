@@ -116,14 +116,14 @@ GeoView maps can be configured using several HTML attributes:
 
 ##### `data-config`
 
-The `data-config` attribute allows you to specify the map configuration directly as a JSON string.
+The `data-config` attribute allows you to specify the map configuration directly as a JSON string. The value must follow the [map configuration schema](app/config/configuration-reference.md): settings live under `map`, and `basemapOptions` and `viewSettings` are required.
 
 ```html
 <div
   id="myMap"
   class="geoview-map"
   data-lang="en"
-  data-config='{"layers":[{"id":"osm","name":"OpenStreetMap","url":"https://tile.openstreetmap.org/{z}/{x}/{y}.png","type":"osm"}],"initialView":{"zoom":4,"center":[-100,60]}}'
+  data-config='{"map":{"interaction":"dynamic","viewSettings":{"projection":3857,"initialView":{"zoomAndCenter":[4,[-100,60]]}},"basemapOptions":{"basemapId":"osm","shaded":false,"labeled":false}}}'
   style="width: 100%; height: 400px;"
 ></div>
 ```
@@ -294,20 +294,26 @@ cgpv.onMapInit((mapViewer) => {
   });
 });
 
-// Register a handler when the map is ready (map and UI are fully loaded)
+// Register a handler when the map is ready for interaction
 cgpv.onMapReady((mapViewer) => {
   // This callback is executed when map is ready / ALL layers have at least been registered.
-  // NOTE: some layers can be further along in their individual status at the time this event is triggered(!)
+  // NOTE: layers may still be processing or loading at the time this event is triggered(!)
   console.log('Map ready for interaction:', mapViewer.mapId);
+
+  // When your code needs every layer loaded, listen to the MapViewer event
+  mapViewer.onMapLayersLoaded(() => {
+    console.log('All layers loaded:', mapViewer.mapId);
+  });
 });
 ```
 
 These events are important for proper initialization sequencing:
 
 - `onMapInit` — Fires when the map object is first initialized, but before layers are processed
-- `onMapReady` — Fires when the map and UI are fully loaded and ready for interaction (**note**: layers might not be ready)
+- `onMapReady` — Fires when the map is ready for interaction; its layers are registered but may still be processing or loading
+- `mapViewer.onMapLayersLoaded` — Fires when every layer has reached the `loaded` status
 
-Using these events helps you properly sequence your application's initialization logic.
+`cgpv.onMapInit` and `cgpv.onMapReady` each keep one callback (a second call replaces the first), apply to the maps rendered by `cgpv.init()`, and must be set before `cgpv.init()` runs. Maps created with `cgpv.api.createMapFromConfig()` do not use them. See [cgpv](app/api/cgpv.md#typical-usage) for the rules and [Map Events](app/events/map-events.md#lifecycle-events) for the full lifecycle.
 
 ### Accessing a Created Map
 
@@ -324,10 +330,13 @@ const exists = cgpv.api.hasMapViewer('Map1'); // boolean
 
 // Get a map viewer by ID (throws MapViewerNotFoundError if not found)
 const mapViewer = cgpv.api.getMapViewer('Map1');
-mapViewer.layer.addGeoviewLayerByGeoCoreUUID(layer);
+
+// Add a GeoCore layer by UUID. The optional second argument is a JSON string of
+// layer entry overrides (for example, '[{"layerName":"My layer"}]').
+await mapViewer.layer.addGeoviewLayerByGeoCoreUUID('12acd145-626a-49eb-b850-0a59c9bc7506');
 
 // Get a map viewer asynchronously (waits until available)
-const mapViewer = await cgpv.api.getMapViewerAsync('Map1');
+const sameMapViewer = await cgpv.api.getMapViewerAsync('Map1');
 
 // Delete a map instance
 // deleteContainer: true removes the div from the DOM, false keeps it for reuse

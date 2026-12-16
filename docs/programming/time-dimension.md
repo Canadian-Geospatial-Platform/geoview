@@ -58,14 +58,14 @@ The WMS specification (OGC WMS 1.1.1 / 1.3.0) defines temporal extent via the `<
 
 **Parsed metadata fields:**
 
-| Field            | Description                                                                                   | Example                                                   |
-| ---------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `name`           | Dimension name (always `"time"` for temporal)                                                 | `"time"`                                                  |
-| `units`          | Unit system                                                                                   | `"ISO8601"`                                               |
-| `default`        | Default value the server uses when TIME is omitted                                            | `"2025-01-01T05:00:00.000Z"`                              |
-| `multipleValues` | Whether the server accepts multiple values in a single TIME request (`"1"` = yes, `"0"` = no) | `"1"`                                                     |
-| `nearestValue`   | Whether the server snaps to the nearest available value (`"1"` = yes, `"0"` = no)             | `"0"`                                                     |
-| `values`         | The dimension extent — defines available time points                                          | `"1696-01-01T05:00:00.000Z/2025-01-01T05:00:00.000Z/P1Y"` |
+| Field            | Description                                                                                                                         | Example                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `name`           | Dimension name (always `"time"` for temporal)                                                                                       | `"time"`                                                  |
+| `units`          | Unit system                                                                                                                         | `"ISO8601"`                                               |
+| `default`        | Default value the server uses when TIME is omitted                                                                                  | `"2025-01-01T05:00:00.000Z"`                              |
+| `multipleValues` | Whether the server accepts multiple values in a single TIME request (parsed to a boolean: `true` only for `"1"`, unset when absent) | `true`                                                    |
+| `nearestValue`   | Whether the server snaps to the nearest available value (`"1"` = yes, `"0"` = no)                                                   | `"0"`                                                     |
+| `values`         | The dimension extent — defines available time points                                                                                | `"1696-01-01T05:00:00.000Z/2025-01-01T05:00:00.000Z/P1Y"` |
 
 The `values` string determines the range type and follows three possible formats (see [Range Types](#range-types)).
 
@@ -184,7 +184,7 @@ Absolute ranges expand every aligned value into `range` and preserve their ISO 8
 
 ## Range Types
 
-The OGC `values` string (and the ESRI-to-OGC converted string) follows three possible patterns. Detection is based on string structure:
+The OGC `values` string (and the ESRI-to-OGC converted string) follows three main patterns; a single value without a comma or slash is also accepted (see [Detection Logic](#detection-logic)). Detection is based on string structure:
 
 ### Discrete Range
 
@@ -227,7 +227,7 @@ The OGC `values` string (and the ESRI-to-OGC converted string) follows three pos
 
 ### OGC `current` Keyword
 
-Standalone `current` values are resolved once during metadata parsing using the current UTC date/time. For slash-separated intervals, the replacement follows the date-only or date-time shape of the other interval segment. It is not a live endpoint that updates after the layer has loaded.
+A `current` or `present` value (case-insensitive, either the whole value or one slash-separated interval segment) is resolved once during metadata parsing using the current UTC date/time. For slash-separated intervals, the replacement follows the date-only or date-time shape of the other interval segment. It is not a live endpoint that updates after the layer has loaded.
 
 ### Grouped WMS Dimensions
 
@@ -250,16 +250,16 @@ When the parent dimension has no default, GeoView supplies its first range value
 - If the second segment is an ISO 8601 duration → end is computed as `start + duration`
 - Only produces a two-element array `[start, end]`
 - Slider allows free movement between min and max (`nearestValues: 'continuous'`)
-- GeoView computes an estimated step via `guessEstimatedStep()` based on the total interval length
+- The slider's initial step unit comes from a recognized duration (`PT1H`, `P1D`, `P1W`, `P1M` or `P1Y`), otherwise from `guessEstimatedStepUnit()`; a numeric step from `guessEstimatedStep()` is used only when no calendar unit applies (see [Continuous Mode](#continuous-mode))
 - `RangeItems.type = 'relative'`
 
 **Use case:** Near-real-time or live data with dense temporal coverage (e.g., weather radar updated every 10 minutes).
 
 ### Detection Logic
 
-Detection is ordered and mutually exclusive:
+Detection is ordered and mutually exclusive. `DateMgt.createRangeOGC()` first replaces any `current` or `present` keyword (see [OGC `current` Keyword](#ogc-current-keyword)), then classifies the resolved string:
 
-```typescript
+```text
 // 1. Discrete: comma-separated values
 if (values.split(',').length > 1) → discrete
 
@@ -268,7 +268,12 @@ else if (values.split('/').length === 2) → relative
 
 // 3. Absolute: exactly 3 slash-separated segments (start/end/period)
 else if (values.split('/').length === 3) → absolute
+
+// 4. Single value: no comma and no slash (DateMgt.isDiscreteSingleValue)
+else if (!values.includes(',') && !values.includes('/')) → discrete, range = [values]
 ```
+
+If none of these produces a value, `createRangeOGC()` throws `InvalidTimeDimensionError`.
 
 ---
 
@@ -279,7 +284,7 @@ else if (values.split('/').length === 3) → absolute
 ```text
 WMS GetCapabilities
   → XML <Dimension name="time" values="start/end/P1Y" default="...">
-  → Parsed into TypeMetadataWMSCapabilityLayerDimension { name, values, default, units }
+  → Parsed into TypeMetadataWMSCapabilityLayerDimension { name, values, default, units, multipleValues }
   → DateMgt.createDimensionFromOGC(dimensionObject)
     → createRangeOGC(dimensionObject.values)
       → Detects range type (discrete/relative/absolute)
@@ -388,18 +393,18 @@ For **OGC WMS**, two attributes on `<Dimension>` act as signals:
    - **Present** → `defaultValues = [default]` (1 element) → **1 thumb** (single handle)
    - **Absent** → `defaultValues = [range[0], range[last]]` (2 elements) → **2 thumbs** (dual handle)
 
-2. **`multipleValues` attribute** — A secondary signal:
-   - **`multipleValues="0"`** → The server only accepts a single `TIME=date` value → **1 thumb** (single handle)
-   - **`multipleValues="1"`** → The server accepts multiple values or ranges → dual handle is appropriate
-   - **Absent** → No additional signal, fall back to the `default`-based heuristic
+2. **`multipleValues` attribute** — A secondary signal, normalized to a boolean during metadata parsing (`true` only when the attribute is `"1"`):
+   - **`multipleValues="0"`** (or any value other than `"1"`) → `false` → The server only accepts a single `TIME=date` value → **1 thumb** (single handle)
+   - **`multipleValues="1"`** → `true` → The server accepts multiple values or ranges → dual handle is appropriate
+   - **Absent** → left unset; no additional signal, fall back to the `default`-based heuristic
 
-**Resolution logic:** When `default` is present, it always wins (single handle). When `default` is absent and `multipleValues="0"`, the slider uses single handle because the server cannot accept a range. When both are absent, GeoView defaults to dual handle (best guess for interval selection).
+**Resolution logic:** When `default` is present, it always wins (single handle). When `default` is absent and `multipleValues` is `false`, the slider uses single handle because the server cannot accept a range. When both are absent, GeoView defaults to dual handle (best guess for interval selection).
 
-| `default` present? | `multipleValues` | Result       | Reasoning                             |
-| ------------------ | ---------------- | ------------ | ------------------------------------- |
-| Yes                | Any / absent     | **1 thumb**  | `default` is the definitive signal    |
-| No                 | `"0"`            | **1 thumb**  | Server only accepts single value      |
-| No                 | `"1"` / absent   | **2 thumbs** | Best guess — server can handle ranges |
+| `default` present? | `multipleValues`        | Result       | Reasoning                             |
+| ------------------ | ----------------------- | ------------ | ------------------------------------- |
+| Yes                | Any / absent            | **1 thumb**  | `default` is the definitive signal    |
+| No                 | `false` (`"0"`)         | **1 thumb**  | Server only accepts single value      |
+| No                 | `true` (`"1"`) / absent | **2 thumbs** | Best guess — server can handle ranges |
 
 Examples from real services:
 
@@ -427,12 +432,12 @@ Examples from real services:
 
 For **ESRI**, `default` is always `[range[0], range[last]]` (2 elements, dual handle) since ESRI metadata does not provide a default time value or a `multipleValues` equivalent.
 
-| Source      | Condition                                    | Default Values            | Thumbs |
-| ----------- | -------------------------------------------- | ------------------------- | ------ |
-| **OGC WMS** | `default` present                            | `[default]`               | 1      |
-| **OGC WMS** | No `default`, `multipleValues="0"`           | `[range[last]]`           | 1      |
-| **OGC WMS** | No `default`, `multipleValues="1"` or absent | `[range[0], range[last]]` | 2      |
-| **ESRI**    | Always                                       | `[range[0], range[last]]` | 2      |
+| Source      | Condition                                       | Default Values            | Thumbs |
+| ----------- | ----------------------------------------------- | ------------------------- | ------ |
+| **OGC WMS** | `default` present                               | `[default]`               | 1      |
+| **OGC WMS** | No `default`, `multipleValues` `false`          | `[range[last]]`           | 1      |
+| **OGC WMS** | No `default`, `multipleValues` `true` or absent | `[range[0], range[last]]` | 2      |
+| **ESRI**    | Always                                          | `[range[0], range[last]]` | 2      |
 
 ---
 
@@ -455,7 +460,7 @@ The canonical predicate can be reused for client-side filtering and is converted
 
 ### WMS TIME Parameter
 
-`GVWMS.applyViewFilterOnSource()` converts the canonical predicate to WMS syntax:
+`GVWMS.onSetLayerFilters()` calls the shared `GVLayerUtilities.applyViewFilterOnSource()`, whose private `#parseTimeFilterForWms()` converts the canonical predicate to WMS syntax:
 
 1. Parse the predicate to extract the selected instant or range boundaries
 2. `parseDateTimeValuesEsriImageOrWMS()` normalizes each date to ISO format
@@ -464,7 +469,7 @@ The canonical predicate can be reused for client-side filtering and is converted
 
 ### ESRI Image
 
-The shared raster request boundary converts each ISO value to epoch milliseconds. Esri ImageServer receives `time=epoch` for an instant or
+The shared raster request boundary (`GVLayerUtilities.applyViewFilterOnSource()`, called from `GVEsriImage.onSetLayerFilters()`) uses `#parseTimeFilterForEsriImage()` to convert each ISO value to epoch milliseconds. Esri ImageServer receives `time=epoch` for an instant or
 `time=epoch1,epoch2` for a range.
 
 ### ESRI Dynamic
@@ -482,7 +487,7 @@ Vector rendering and data-table filtering evaluate the canonical predicate direc
 feature attribute, the evaluator converts the ISO value to milliseconds for the comparison.
 
 For single-handle discrete mode, `nextStep` is the next value in the `range` array after the current position. For continuous mode, the step is
-estimated via `guessEstimatedStep()`.
+`timeSliderValues.step` when set, otherwise it is estimated via `guessEstimatedStep()`.
 
 ---
 
@@ -524,7 +529,7 @@ Single-handle playback moves through the listed dates in discrete mode. In conti
 
 Dual-handle playback moves the selected window. Locking keeps the start handle fixed so the range grows; reverse playback locks the end handle instead. Reset restores the initial values, not necessarily the full available range.
 
-Discrete sliders show a labelled mark for every range value. Continuous single-handle sliders also show every value when the range has at least four entries; other continuous sliders use a small set of marks. For long labels, configure a shorter display format in the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#properties).
+Discrete sliders show a labelled mark for every range value. Continuous sliders also show every value when the range has at least four entries and either uses a single handle or has only four or five entries; other continuous sliders use five marks. For long labels, configure a shorter display format in the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#properties).
 
 ---
 

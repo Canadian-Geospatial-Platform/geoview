@@ -13,7 +13,7 @@ Welcome to the GeoView documentation! This documentation is organized by audienc
 
 ### API Reference
 
-**Location:** [`app/api/`](./app/api/)
+**Location:** [`app/api/`](app/api/)
 
 Start with the [CGPV Global Object](app/api/cgpv.md) to learn how GeoView initializes maps, then use [`cgpv.api`](app/api/api.md) to interact with them.
 
@@ -25,7 +25,7 @@ Start with the [CGPV Global Object](app/api/cgpv.md) to learn how GeoView initia
 
 ### Layers
 
-**Location:** [`app/layers/`](./app/layers/)
+**Location:** [`app/layers/`](app/layers/)
 
 Layer types, configuration, and management:
 
@@ -35,7 +35,7 @@ Layer types, configuration, and management:
 
 ### Events
 
-**Location:** [`app/events/`](./app/events/)
+**Location:** [`app/events/`](app/events/)
 
 Event system and event handling:
 
@@ -48,7 +48,7 @@ Event system and event handling:
 
 ### Configuration
 
-**Location:** [`app/config/`](./app/config/)
+**Location:** [`app/config/`](app/config/)
 
 Map creation and configuration:
 
@@ -57,7 +57,7 @@ Map creation and configuration:
 
 ### Packages
 
-**Location:** [`app/packages/`](./app/packages/)
+**Location:** [`app/packages/`](app/packages/)
 
 Package system and development:
 
@@ -67,7 +67,10 @@ Package system and development:
 
 - **[Test Suite Guide](app/testing/README.md)** — Overview, available suites, architecture
 - **[Using the Test Suite](app/testing/using-test-suite.md)** — Configuration, running tests, interpreting results
+- **[Test Catalog](app/testing/test-catalog.md)** — Every test by group, suite, and tester
+- **[Test Architecture](app/testing/test-architecture.md)** — Framework design and execution model
 - **[Creating Custom Tests](app/testing/creating-tests.md)** — Adding new suites and testers
+- **[Test Templates](app/testing/test-templates.md)** — Copy-paste templates for every test category
 - **[API Reference](app/testing/api-reference.md)** — Assertion methods and helpers
 
 ### TypeScript API Reference (TypeDoc)
@@ -97,15 +100,23 @@ Package system and development:
 Best practices and patterns for contributing to GeoView core:
 
 - **[Best Practices](programming/best-practices.md)** - Coding standards and conventions
+- **[Styling Best Practices](programming/styling-best-practices.md)** - Styling, CSS, and theming conventions
+- **[GeoView Terminology](programming/terminology.md)** - Glossary of terms used in the docs and source code
+- **[Controller Architecture](programming/controller-architecture.md)** - Controller and domain design
 - **[Event Helper](programming/event-helper.md)** - Delegate event system
 - **[Using Zustand Store](programming/using-store.md)** - State management internals
 - **[Layer Set Architecture](programming/layerset-architecture.md)** - Layer Set system internals
+- **[Layer Filters](programming/layer-filters.md)** - How layer filter sources combine for the map, data table, and queries
+- **[Time Dimension](programming/time-dimension.md)** - Temporal data from OGC and ESRI services and the time slider
 - **[Adding Layer Types](programming/adding-layer-types.md)** - Implementing new layer types
 - **[Logging](programming/logging.md)** - Logging standards and practices
+- **[Notifications](programming/notifications.md)** - Snackbar messages and the notifications panel
 - **[Object-Oriented Patterns](programming/object-oriented.md)** - OOP patterns in GeoView
+- **[Developer Troubleshooting](programming/troubleshooting.md)** - Service-specific fixes and known issues
 - **[Dependency Management](programming/dependency-management.md)** - Toolchain, dependency updates and security audits
 - **[CI Workflows](programming/ci-workflows.md)** - GitHub Actions builds, deployment and type publication
 - **[Release Workflow](programming/release-workflow.md)** - Preparing, testing, publishing, and syncing a release
+- **[Release Testing Plan](programming/release-testing/README.md)** - Manual release-testing checklist and release candidate tracker
 - **[Using AI Assistants](programming/using-ai.md)** - Copilot agents, skills, instructions and CLI for this repo
 
 ## 🔌 For Packages & Extension Developers
@@ -131,14 +142,15 @@ Guides for extending GeoView functionality:
 
 ### UI & Theming
 
-- **[Accessibility](./app/accessibility.md)** - Accessibility features, interaction patterns, and documented limitations
-- **[Theming](./app/ui/theming.md)** - UI themes and styling
-- **[Troubleshooting](./app/ui/troubleshooting.md)** - Error messages, notifications, and what to do when something goes wrong
+- **[Accessibility](app/accessibility.md)** - Accessibility features, interaction patterns, and documented limitations
+- **[A11Y Review Notes](app/wcag-review-explanations.md)** - Notes from the GeoView accessibility review
+- **[Theming](app/ui/theming.md)** - UI themes and styling
+- **[Troubleshooting](app/ui/troubleshooting.md)** - Error messages, notifications, and what to do when something goes wrong
 
 ### Configuration
 
-- **[Creating Maps](./app/config/create-map.md)** - Map initialization methods
-- **[Accessing Types](./app/accessing-types.md)** - TypeScript type definitions
+- **[Creating Maps](app/config/create-map.md)** - Map initialization methods
+- **[Accessing Types](app/accessing-types.md)** - TypeScript type definitions
 
 ## 🗺️ Documentation Quick Navigation
 

@@ -46,11 +46,29 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
     - [2.1.12 Initial Settings](#_2112-initial-settings)
     - [2.1.13 Domain Fields](#_2113-domain-fields)
     - [2.1.14 Domain Field Query (sequential)](#_2114-domain-field-query-suite-layer-functions-sequential)
+    - [2.1.15 Group Layer Visibility](#_2115-group-layer-visibility-suite-layer-functions)
+    - [2.1.16 ESRI Dynamic Junction Geometry Pairing](#_2116-esri-dynamic-junction-geometry-pairing-suite-layer-functions)
+    - [2.1.17 WMS Group Layer Name Resolution](#_2117-wms-group-layer-name-resolution)
+  - [2.2 Layer Functions (EPSG: 3857)](#_22-layer-functions-epsg-3857)
+    - [2.2.1 Layer Path Resolution](#_221-layer-path-resolution)
+    - [2.2.2 Zoom To Extent](#_222-zoom-to-extent-sequential)
+    - [2.2.3 Feature Query](#_223-feature-query-sequential)
+    - [2.2.4 Layer Reload](#_224-layer-reload-sequential)
+    - [2.2.5 GeoJSON Injection](#_225-geojson-injection-sequential)
+    - [2.2.6 Layer Visibility](#_226-layer-visibility-sequential)
+    - [2.2.7 Layer Naming](#_227-layer-naming-sequential)
+    - [2.2.8 Layer Opacity](#_228-layer-opacity-sequential)
+    - [2.2.9 Queryable and Hoverable](#_229-queryable-and-hoverable-sequential)
+    - [2.2.10 Text Visibility](#_2210-text-visibility-sequential)
+    - [2.2.11 WMS Styles and Class Filtering](#_2211-wms-styles-and-class-filtering-sequential)
 - [3. Map](#_3-map)
   - [3.1 Map Functions](#_31-map-functions)
   - [3.2 Map Config](#_32-map-config)
+    - [Fixed-height Layout](#fixed-height-layout)
+    - [Share Configuration](#share-configuration)
     - [Viewport Boundary and Fitting](#viewport-boundary-and-fitting)
     - [3.2.1 Footer Bar / App Bar / Nav Bar](#_321-footer-bar-app-bar-nav-bar)
+    - [Feature Info Configuration](#feature-info-configuration)
     - [3.2.2 Initial View](#_322-initial-view)
     - [3.2.3 Overlay Objects](#_323-overlay-objects)
     - [3.2.4 View Settings](#_324-view-settings)
@@ -61,6 +79,10 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
     - [3.2.9 Initial Settings — Opacity Cascading](#_329-initial-settings-opacity-cascading)
     - [3.2.10 Initial Settings — Cascading (Controls & Visibility)](#_3210-initial-settings-cascading-controls-amp-visibility)
     - [3.2.11 Initial Settings — Combo Tests](#_3211-initial-settings-combo-tests)
+    - [3.2.12 Initial Settings — Legend Collapsed](#_3212-initial-settings-legend-collapsed)
+    - [3.2.13 Initial Settings — Controls Cascading (All Controls)](#_3213-initial-settings-controls-cascading-all-controls)
+    - [3.2.14 Initial Settings — Filters](#_3214-initial-settings-filters)
+    - [3.2.15 Selected Layer Path Resolution](#_3215-selected-layer-path-resolution)
 - [4. Components](#_4-components)
   - [4.1 Details](#_41-details)
   - [4.2 Data Table](#_42-data-table)
@@ -105,27 +127,27 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 **Suite:** `suite-core` · **File:** `tests/suites/suite-core.ts` · **Tester:** `CoreTester` (`tests/testers/core-tester.ts`)
 **Execution:** Parallel (`Promise.all`), followed by sequential map-owned registration failure checks · **Guard:** None
 
-| Method                                  | Type      | Description                                                                           |
-| --------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
-| `testSimplePingValidReachable`          | test      | Test validateAndPingUrl (simple) with a directly reachable URL...                     |
-| `testSimplePingXyzTileUrl`              | test      | Test validateAndPingUrl (simple) with an XYZ tile URL template...                     |
-| `testSimplePingXyzTileUrlUnauthorized`  | test      | Test validateAndPingUrl (simple) with an XYZ tile URL returning 401...                |
-| `testValidateAndPingUrlInvalidFormat`   | test      | Test validateAndPingUrl with an invalid URL format...                                 |
-| `testValidateAndPingUrlUnreachable`     | test      | Test validateAndPingUrl with an unreachable URL...                                    |
-| `testValidateAndPingUrlWmsService`      | test      | Test validateAndPingUrl with a WMS service URL...                                     |
-| `testGeometryCollectionLegendStyles`    | test      | Test GeometryCollection legend style generation...                                    |
-| `testEsriPictureFillLegendStyles`       | test      | Test ESRI picture fill legend style generation...                                     |
-| `testDrawerStyleHistoryClone`           | test      | Test Drawer history clones preserve drawing styles...                                 |
-| `testStarSketchUndoGeometry`            | test      | Test Star sketch geometry survives undoing its first point...                         |
-| `testWfsStyleWithTextOnlyRule`          | test      | Test WFS SLD conversion with a text-only rule...                                      |
-| `testProxyGetWMSServiceMetadata`        | test      | Test GeoUtilities.getWMSServiceMetadata with Forest Burn (proxy fallback)...          |
-| `testProxyGetWMSServiceMetadataBadUrl`  | testError | Test GeoUtilities.getWMSServiceMetadata with bad URL...                               |
-| `testProxyGetWFSServiceMetadata`        | test      | Test GeoUtilities.getWFSServiceMetadata with Belgium WFS (proxy fallback)...          |
-| `testProxyGetWFSServiceMetadataBadUrl`  | testError | Test GeoUtilities.getWFSServiceMetadata with bad URL...                               |
-| `testProxyGetWMTSServiceMetadata`       | test      | Test GeoUtilities.getWMTSServiceMetadata with Taiwan WMTS service (proxy fallback)... |
-| `testProxyGetWMTSServiceMetadataBadUrl` | testError | Test GeoUtilities.getWMTSServiceMetadata with bad URL...                              |
-| `testFetchJsonWithProxyFallbackBadUrl`  | testError | Test GeoUtilities.fetchJsonWithProxyFallback with bad URL...                          |
-| `testLayerRegistrationErrorRejection` | test | Test map-owned registration failures reject before and during waits; runs after parallel tests and removes its fixtures |
+| Method                                  | Type      | Description                                                                                                             |
+| --------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `testSimplePingValidReachable`          | test      | Test validateAndPingUrl (simple) with a directly reachable URL...                                                       |
+| `testSimplePingXyzTileUrl`              | test      | Test validateAndPingUrl (simple) with an XYZ tile URL template...                                                       |
+| `testSimplePingXyzTileUrlUnauthorized`  | test      | Test validateAndPingUrl (simple) with an XYZ tile URL returning 401...                                                  |
+| `testValidateAndPingUrlInvalidFormat`   | test      | Test validateAndPingUrl with an invalid URL format...                                                                   |
+| `testValidateAndPingUrlUnreachable`     | test      | Test validateAndPingUrl with an unreachable URL...                                                                      |
+| `testValidateAndPingUrlWmsService`      | test      | Test validateAndPingUrl with a WMS service URL...                                                                       |
+| `testGeometryCollectionLegendStyles`    | test      | Test GeometryCollection legend style generation...                                                                      |
+| `testEsriPictureFillLegendStyles`       | test      | Test ESRI picture fill legend style generation...                                                                       |
+| `testDrawerStyleHistoryClone`           | test      | Test Drawer history clones preserve drawing styles...                                                                   |
+| `testStarSketchUndoGeometry`            | test      | Test Star sketch geometry survives undoing its first point...                                                           |
+| `testWfsStyleWithTextOnlyRule`          | test      | Test WFS SLD conversion with a text-only rule...                                                                        |
+| `testProxyGetWMSServiceMetadata`        | test      | Test GeoUtilities.getWMSServiceMetadata with Forest Burn (proxy fallback)...                                            |
+| `testProxyGetWMSServiceMetadataBadUrl`  | testError | Test GeoUtilities.getWMSServiceMetadata with bad URL...                                                                 |
+| `testProxyGetWFSServiceMetadata`        | test      | Test GeoUtilities.getWFSServiceMetadata with Belgium WFS (proxy fallback)...                                            |
+| `testProxyGetWFSServiceMetadataBadUrl`  | testError | Test GeoUtilities.getWFSServiceMetadata with bad URL...                                                                 |
+| `testProxyGetWMTSServiceMetadata`       | test      | Test GeoUtilities.getWMTSServiceMetadata with Taiwan WMTS service (proxy fallback)...                                   |
+| `testProxyGetWMTSServiceMetadataBadUrl` | testError | Test GeoUtilities.getWMTSServiceMetadata with bad URL...                                                                |
+| `testFetchJsonWithProxyFallbackBadUrl`  | testError | Test GeoUtilities.fetchJsonWithProxyFallback with bad URL...                                                            |
+| `testLayerRegistrationErrorRejection`   | test      | Test map-owned registration failures reject before and during waits; runs after parallel tests and removes its fixtures |
 
 ---
 
@@ -140,31 +162,31 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                     | Type      | Description                                                                                       |
-| ------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------- |
+| Method                                   | Type      | Description                                                                                       |
+| ---------------------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
 | `testInitEsriDynamicWithHistoricalFlood` | test      | Test an Esri Dynamic with Historical Flood Events                                                 |
-| `testInitEsriDynamicWithCESI`                  | test      | Test an Esri Dynamic with CESI                                                                    |
-| `testInitEsriDynamicBadUrl`                    | testError | Test an EsriDynamic config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
-| `testProcessEsriDynamicHistoricalFlood` | test | Process the Historical Flood Events Esri Dynamic configuration |
+| `testInitEsriDynamicWithCESI`            | test      | Test an Esri Dynamic with CESI                                                                    |
+| `testInitEsriDynamicBadUrl`              | testError | Test an EsriDynamic config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testProcessEsriDynamicHistoricalFlood`  | test      | Process the Historical Flood Events Esri Dynamic configuration                                    |
 
 #### 1.2.2 Esri Feature
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                     | Type      | Description                                                                                       |
-| ------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------- |
-| `testInitEsriFeatureWithTorontoNeighbourhoods` | test      | Test an Esri Feature with Toronto Neighbourhoods                                                  |
-| `testInitEsriFeatureWithHistoricalFloodEvents` | test      | Test an Esri Feature with Historical Flood Events                                                 |
-| `testInitEsriFeatureWithForestIndustry`        | test      | Test an Esri Feature with Forest Industry                                                         |
-| `testInitEsriFeatureBadUrl`                    | testError | Test an EsriFeature config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
-| `testProcessEsriFeatureWithTorontoNeighbourhoods` | test | Process the Toronto Neighbourhoods Esri Feature configuration |
+| Method                                            | Type      | Description                                                                                       |
+| ------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
+| `testInitEsriFeatureWithTorontoNeighbourhoods`    | test      | Test an Esri Feature with Toronto Neighbourhoods                                                  |
+| `testInitEsriFeatureWithHistoricalFloodEvents`    | test      | Test an Esri Feature with Historical Flood Events                                                 |
+| `testInitEsriFeatureWithForestIndustry`           | test      | Test an Esri Feature with Forest Industry                                                         |
+| `testInitEsriFeatureBadUrl`                       | testError | Test an EsriFeature config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testProcessEsriFeatureWithTorontoNeighbourhoods` | test      | Process the Toronto Neighbourhoods Esri Feature configuration                                     |
 
 #### 1.2.3 Esri Image
 
 [↑ Back to top](#table-of-contents)
 
-| Method                       | Type      | Description                                                                                     |
-| ---------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
+| Method                           | Type      | Description                                                                                     |
+| -------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
 | `testInitEsriImageWithElevation` | test      | Test an Esri Image with Elevation                                                               |
 | `testInitEsriImageBadUrl`        | testError | Test an EsriImage config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
 
@@ -172,29 +194,29 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                        | Type      | Description                                                                              |
-| --------------------------------------------- | --------- | ---------------------------------------------------------------------------------------- |
-| `testInitWMSLayerWithOWSTerrestris`                | test      | Test a WMS with OWS Terrestris                                                            |
-| `testInitWMSLayerWithOWSTerrestrisNoFullSubLayers` | test      | Test a WMS with OWS Terrestris no full sub layers                                         |
-| `testInitWMSLayerWithDatacubeMSI`                 | test      | Test a WMS with Datacube MSI                                                             |
-| `testInitWMSLayerWithDatacubeMSINoFullSubLayers`  | test      | Test a WMS with Datacube MSI                                                             |
-| `testInitWMSBadUrl`                               | testError | Test a WMS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
-| `testWmsLayerRestrictionFixture`              | test      | Test WMS LAYERS URL restrictions scope discovered and final Add Layer entries            |
-| `testProcessWMSAirborneRadioactivity`         | test      | Process the Airborne Radioactivity WMS configuration (VPN-aware)                         |
+| Method                                             | Type      | Description                                                                              |
+| -------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------- |
+| `testInitWMSLayerWithOWSTerrestris`                | test      | Test a WMS with OWS Terrestris                                                           |
+| `testInitWMSLayerWithOWSTerrestrisNoFullSubLayers` | test      | Test a WMS with OWS Terrestris no full sub layers                                        |
+| `testInitWMSLayerWithDatacubeMSI`                  | test      | Test a WMS with Datacube MSI                                                             |
+| `testInitWMSLayerWithDatacubeMSINoFullSubLayers`   | test      | Test a WMS with Datacube MSI                                                             |
+| `testInitWMSBadUrl`                                | testError | Test a WMS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| `testWmsLayerRestrictionFixture`                   | test      | Test WMS LAYERS URL restrictions scope discovered and final Add Layer entries            |
+| `testProcessWMSAirborneRadioactivity`              | test      | Process the Airborne Radioactivity WMS configuration (VPN-aware)                         |
 
 #### 1.2.5 WFS
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                    | Type      | Description                                                                                     |
-| ----------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
+| Method                                        | Type      | Description                                                                                     |
+| --------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
 | `testInitWFSLayerWithGeometCurrentConditions` | test      | Test a WFS with Geomet Current Conditions                                                       |
 | `testInitWFSBadUrl`                           | testError | Test a WFS config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_        |
 | `testInitWFSOkayUrlNoCap`                     | testError | Test a WFS config with a okay url but no capabilities... _(expects `LayerNoCapabilitiesError`)_ |
-| `testOgcLayerRestrictionFixtures`         | test      | Test WFS LAYERS URL parsing, discovery scoping, and final Add Layer configuration               |
-| `testOgcLayerRestrictionUnknownId`        | testError | Test an unadvertised WFS LAYERS identifier raises validation feedback                           |
-| `testOgcLayerRestrictionEmptyId`          | testError | Test an empty WFS LAYERS identifier is rejected                                                 |
-| `testProcessWFSGeomet`                    | test      | Process the Geomet WFS configuration                                                             |
+| `testOgcLayerRestrictionFixtures`             | test      | Test WFS LAYERS URL parsing, discovery scoping, and final Add Layer configuration               |
+| `testOgcLayerRestrictionUnknownId`            | testError | Test an unadvertised WFS LAYERS identifier raises validation feedback                           |
+| `testOgcLayerRestrictionEmptyId`              | testError | Test an empty WFS LAYERS identifier is rejected                                                 |
+| `testProcessWFSGeomet`                        | test      | Process the Geomet WFS configuration                                                            |
 
 #### 1.2.6 GeoJSON
 
@@ -206,7 +228,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testGeojsonWithGeometryCollection` | test      | Test a Geojson with GeometryCollection sample file                                                            |
 | `testGeoJSONBadUrlExpectSkip`       | test      | Test a GeoJSON config with a bad url expecting a skip...                                                      |
 | `testGeoJSONBadUrlExpectError`      | testError | Test a GeoJSON config with a bad url expecting a fail... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
-| `testProcessGeoJsonPolygons`        | test      | Process the polygon GeoJSON configuration                                                                   |
+| `testProcessGeoJsonPolygons`        | test      | Process the polygon GeoJSON configuration                                                                     |
 
 #### 1.2.7 CSV
 
@@ -221,10 +243,10 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 [↑ Back to top](#table-of-contents)
 
-| Method                       | Type      | Description                                                                                       |
-| ---------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
-| `testOGCFeatureLakes` | test      | Test an OGC Feature with Pygeoapi                                                                 |
-| `testOGCFeatureBadUrl`       | testError | Test an OGC Feature config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| Method                 | Type      | Description                                                                                       |
+| ---------------------- | --------- | ------------------------------------------------------------------------------------------------- |
+| `testOGCFeatureLakes`  | test      | Test an OGC Feature with Pygeoapi                                                                 |
+| `testOGCFeatureBadUrl` | testError | Test an OGC Feature config with a bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
 
 #### 1.2.9 WKB
 
@@ -268,9 +290,9 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                  | Type | Description                                                                                              |
-| --------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- |
-| `testInvalidGeoviewLayerTypeIsFiltered` | test | Test an invalid geoviewLayerType is reported and filtered while a valid entry is retained               |
+| Method                                  | Type | Description                                                                               |
+| --------------------------------------- | ---- | ----------------------------------------------------------------------------------------- |
+| `testInvalidGeoviewLayerTypeIsFiltered` | test | Test an invalid geoviewLayerType is reported and filtered while a valid entry is retained |
 
 #### 1.2.14 Settings Cascade
 
@@ -295,33 +317,33 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 
 **File:** `tests/testers/utilities-core-tester.ts`
 
-| Method                            | Type | Description                                                                                                  |
-| --------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------ |
-| `testRange`                       | test | Test range() generates correct sequences...                                                                  |
-| `testCamelCase`                   | test | Test camelCase() converts strings...                                                                         |
-| `testDeepEqual`                   | test | Test deepEqual() compares values...                                                                          |
-| `testDeepClone`                   | test | Test deepClone() creates independent copies...                                                               |
-| `testDeepMerge`                   | test | Test deepMerge() merges objects...                                                                           |
-| `testShallowEquals`               | test | Test shallowObjectEqual() and shallowArrayEqual()...                                                         |
-| `testIsNumeric`                   | test | Test isNumeric() validates numeric strings...                                                                |
-| `testIsObjectEmpty`               | test | Test isObjectEmpty() checks empty objects...                                                                 |
-| `testGenerateIdAndIsValidUUID`    | test | Test generateId() and isValidUUID()...                                                                       |
-| `testSetAlphaColor`               | test | Test setAlphaColor() modifies alpha channel...                                                               |
-| `testIsJsonString`                | test | Test isJsonString() validates JSON strings...                                                                |
-| `testJsonParsing`                 | test | Test removeCommentsFromJSON() and parseJSONConfig()...                                                       |
-| `testEscapeRegExp`                | test | Test escapeRegExp() escapes regex characters...                                                              |
-| `testIsImage`                     | test | Test isImage() detects image URLs...                                                                         |
-| `testStringify`                   | test | Test stringify() handles null/undefined/values...                                                            |
-| `testSafeStringify`               | test | Test safeStringify() handles circular references...                                                          |
-| `testDeepMergeObjects`            | test | Test deepMergeObjects() merges multiple objects...                                                           |
-| `testFindPropertyByRegexPath`     | test | Test findPropertyByRegexPath() finds nested properties...                                                    |
-| `testFormatMeasurements`          | test | Test formatMeasurementValue(), formatLength(), formatArea()...                                               |
-| `testNormalizeDatacubeAccessPath` | test | Test normalizeDatacubeAccessPath() transforms URLs...                                                        |
-| `testEnsureHttpsOnSecurePage`     | test | Test metadata HTTP URLs upgrade only on HTTPS pages without changing paths, queries, or other URL schemes... |
+| Method                            | Type | Description                                                                                                     |
+| --------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------- |
+| `testRange`                       | test | Test range() generates correct sequences...                                                                     |
+| `testCamelCase`                   | test | Test camelCase() converts strings...                                                                            |
+| `testDeepEqual`                   | test | Test deepEqual() compares values...                                                                             |
+| `testDeepClone`                   | test | Test deepClone() creates independent copies...                                                                  |
+| `testDeepMerge`                   | test | Test deepMerge() merges objects...                                                                              |
+| `testShallowEquals`               | test | Test shallowObjectEqual() and shallowArrayEqual()...                                                            |
+| `testIsNumeric`                   | test | Test isNumeric() validates numeric strings...                                                                   |
+| `testIsObjectEmpty`               | test | Test isObjectEmpty() checks empty objects...                                                                    |
+| `testGenerateIdAndIsValidUUID`    | test | Test generateId() and isValidUUID()...                                                                          |
+| `testSetAlphaColor`               | test | Test setAlphaColor() modifies alpha channel...                                                                  |
+| `testIsJsonString`                | test | Test isJsonString() validates JSON strings...                                                                   |
+| `testJsonParsing`                 | test | Test removeCommentsFromJSON() and parseJSONConfig()...                                                          |
+| `testEscapeRegExp`                | test | Test escapeRegExp() escapes regex characters...                                                                 |
+| `testIsImage`                     | test | Test isImage() detects image URLs...                                                                            |
+| `testStringify`                   | test | Test stringify() handles null/undefined/values...                                                               |
+| `testSafeStringify`               | test | Test safeStringify() handles circular references...                                                             |
+| `testDeepMergeObjects`            | test | Test deepMergeObjects() merges multiple objects...                                                              |
+| `testFindPropertyByRegexPath`     | test | Test findPropertyByRegexPath() finds nested properties...                                                       |
+| `testFormatMeasurements`          | test | Test formatMeasurementValue(), formatLength(), formatArea()...                                                  |
+| `testNormalizeDatacubeAccessPath` | test | Test normalizeDatacubeAccessPath() transforms URLs...                                                           |
+| `testEnsureHttpsOnSecurePage`     | test | Test metadata HTTP URLs upgrade only on HTTPS pages without changing paths, queries, or other URL schemes...    |
 | `testSanitizeHtmlContent`         | test | Check HTML sanitization and linkification preserve comparisons, markup, and links while removing unsafe content |
-| `testEnhanceLinksAccessibility`   | test | Test enhanceLinksAccessibility() adds screen reader text...                                                  |
-| `testTransformMarkdownIds`        | test | Test guide anchor IDs and hrefs are prefixed consistently...                                                 |
-| `testGetLocalizedMessage`         | test | Test getLocalizedMessage() returns translated strings...                                                     |
+| `testEnhanceLinksAccessibility`   | test | Test enhanceLinksAccessibility() adds screen reader text...                                                     |
+| `testTransformMarkdownIds`        | test | Test guide anchor IDs and hrefs are prefixed consistently...                                                    |
+| `testGetLocalizedMessage`         | test | Test getLocalizedMessage() returns translated strings...                                                        |
 
 #### 1.3.2 UtilitiesDateTester
 
@@ -351,7 +373,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 **File:** `tests/testers/utilities-geo-tester.ts`
 
 | Method                                             | Type | Description                                                                                    |
-| --- | -------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------- |
+| -------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------- |
 | `testGetBaseUrl`                                   | test | Test GeoUtilities.getBaseUrl() extracts base URL...                                            |
 | `testGetMapServerUrl`                              | test | Test GeoUtilities.getMapServerUrl() truncates at MapServer...                                  |
 | `testCoordFormatDMS`                               | test | Test GeoUtilities.coordFormatDMS() converts decimal degrees...                                 |
@@ -367,7 +389,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 | `testReadFeaturesFromGeoJSONEmbeddedCRSPrecedence` | test | Test embedded GeoJSON CRS overrides a conflicting source projection...                         |
 | `testReadFeaturesFromEsriJSONProjectionObject`     | test | Test EsriJSON reader accepts an OpenLayers source projection...                                |
 | `testGeodesicMeasuresAcrossProjections`            | test | Test GeoUtilities.getLength(), getArea() and calculateDistance() are projection independent... |
-| 16  | `testGeometryMeasurementLabelSanitization`         | test | Test geometry measurement labels sanitize HTML and preserve canvas text...                    |
+| `testGeometryMeasurementLabelSanitization`         | test | Test geometry measurement labels sanitize HTML and preserve canvas text...                     |
 
 #### 1.3.4 UtilitiesProjectionTester
 
@@ -376,7 +398,7 @@ This catalog lists every test by group, suite, and tester. Each entry gives the 
 **File:** `tests/testers/utilities-projection-tester.ts`
 
 | Method                             | Type | Description                                                                                          |
-| --- | ---------------------------------- | ---- | ---------------------------------------------------------------------------------------------------- |
+| ---------------------------------- | ---- | ---------------------------------------------------------------------------------------------------- |
 | `testProjectionNames`              | test | Test Projection.PROJECTION_NAMES contains expected entries...                                        |
 | `testReadEPSGNumber`               | test | Test Projection.readEPSGNumber() extracts EPSG codes...                                              |
 | `testGetProjectionLonLat`          | test | Test Projection.getProjectionLonLat() returns EPSG:4326...                                           |
@@ -412,13 +434,13 @@ For file-based layers, the notification identifies the underlying source-load fa
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                         | Type      | Description                                                                                                                               |
-| ---------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `testAddEsriDynamicHistoFloodEvents`           | test      | Test Adding Esri Dynamic Histo Flood Events on map...                                                                                     |
-| `testAddEsriDynamicAnnotation`                 | test      | Test adding an Esri Dynamic annotation group, its three sublayers, and panel entries                                                      |
-| `testAddEsriDynamicCaseSensitiveExport`        | test      | Test GeoCore UUID `31f841b6-a544-47f9-93fb-b111a46fc654` exports with canonical bbox/size keys and returns the requested image dimensions |
-| `testAddEsriDynamicBadUrl`                            | testError | Test Adding Esri Dynamic with bad URL and verify the typed failure appears in the notification panel                |
-| `testAddEsriDynamicMissingSublayerKeepsValidSibling`  | test      | Test a missing CESI sublayer reaches error while its valid sibling and root layer load                              |
+| Method                                               | Type      | Description                                                                                                                               |
+| ---------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `testAddEsriDynamicHistoFloodEvents`                 | test      | Test Adding Esri Dynamic Histo Flood Events on map...                                                                                     |
+| `testAddEsriDynamicAnnotation`                       | test      | Test adding an Esri Dynamic annotation group, its three sublayers, and panel entries                                                      |
+| `testAddEsriDynamicCaseSensitiveExport`              | test      | Test GeoCore UUID `31f841b6-a544-47f9-93fb-b111a46fc654` exports with canonical bbox/size keys and returns the requested image dimensions |
+| `testAddEsriDynamicBadUrl`                           | testError | Test Adding Esri Dynamic with bad URL and verify the typed failure appears in the notification panel                                      |
+| `testAddEsriDynamicMissingSublayerKeepsValidSibling` | test      | Test a missing CESI sublayer reaches error while its valid sibling and root layer load                                                    |
 
 #### 2.1.2 Esri Feature — Lifecycle
 
@@ -446,12 +468,12 @@ For file-based layers, the notification identifies the underlying source-load fa
 
 | Method                                           | Type      | Description                                                                          |
 | ------------------------------------------------ | --------- | ------------------------------------------------------------------------------------ |
-| `testAddWMSLayerWithOWSTerrestris`                | test      | Test Adding WMS Terrestris on map...                                                  |
+| `testAddWMSLayerWithOWSTerrestris`               | test      | Test Adding WMS Terrestris on map...                                                 |
 | `testAddWMSLayerWithDatacubeMSI`                 | test      | Test Adding WMS Datacube MSI on map...                                               |
 | `testAddWMSLayerWithDatacubeRingOfFire`          | test      | Test Adding WMS Datacube Ring of Fire XML Halifax on map...                          |
 | `testAddWMSLayerLandcoverGroupDimension`         | test      | Test Adding WMS Landcover group with a group time dimension...                       |
 | `testAddWMSLayerLandcoverGroupDimensionNegative` | test      | Test Adding WMS Landcover sub-layers without a group time dimension...               |
-| `testAddWMSNonna`                                | test      | Test the Nonna WMS CORS proxy fallback                                              |
+| `testAddWMSNonna`                                | test      | Test the Nonna WMS CORS proxy fallback                                               |
 | `testAddWMSCitiesWithWFS`                        | test      | Test Cities WMS addition with WFS-backed toggleable legend class items               |
 | `testAddWMSCitiesWithoutWFS`                     | test      | Test Cities WMS without external WFS uses a service legend image                     |
 | `testAddWMSBadUrl`                               | testError | Test Adding WMS with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
@@ -470,10 +492,10 @@ For file-based layers, the notification identifies the underlying source-load fa
 
 [↑ Back to top](#table-of-contents)
 
-| Method                                 | Type      | Description                                                             |
-| -------------------------------------- | --------- | ----------------------------------------------------------------------- |
-| `testAddGeoJSONWithMetadataPolygons`   | test      | Test Adding GeoJSON with Metadata layer on map...                       |
-| `testAddGeoJSONBadUrl`                 | testError | Test Adding GeoJSON with bad url... _(expects `LayerStatusErrorError`)_ |
+| Method                               | Type      | Description                                                             |
+| ------------------------------------ | --------- | ----------------------------------------------------------------------- |
+| `testAddGeoJSONWithMetadataPolygons` | test      | Test Adding GeoJSON with Metadata layer on map...                       |
+| `testAddGeoJSONBadUrl`               | testError | Test Adding GeoJSON with bad url... _(expects `LayerStatusErrorError`)_ |
 
 #### 2.1.7 GeoTIFF — Lifecycle
 
@@ -497,10 +519,10 @@ For file-based layers, the notification identifies the underlying source-load fa
 
 [↑ Back to top](#table-of-contents)
 
-| Method                          | Type      | Description                                                                                  |
-| ------------------------------- | --------- | -------------------------------------------------------------------------------------------- |
-| `testAddOGCFeatureLakes` | test      | Test Adding an OGC Feature with Pygeoapi layer on map...                                     |
-| `testAddOGCFeatureWithBadUrl`   | testError | Test Adding OGC Feature with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
+| Method                        | Type      | Description                                                                                  |
+| ----------------------------- | --------- | -------------------------------------------------------------------------------------------- |
+| `testAddOGCFeatureLakes`      | test      | Test Adding an OGC Feature with Pygeoapi layer on map...                                     |
+| `testAddOGCFeatureWithBadUrl` | testError | Test Adding OGC Feature with bad url... _(expects `LayerServiceMetadataUnableToFetchError`)_ |
 
 #### 2.1.10 WKB — Lifecycle
 
@@ -543,11 +565,11 @@ visibility and collapsed states of children `0`, `1`, and `2`.
 
 **Loading failures:**
 
-| Method | Type | Description |
-| ------ | ---- | ----------- |
-| `testAddImageStaticBadUrl` | testError | Verifies a bad static image directory causes a layer error and notification |
-| `testAddImageStaticBadFile` | testError | Verifies a bad static image filename causes a layer error and notification |
-| `testAddGeoCoreNoLayers` | test | Verifies a GeoCore record with no layers is reported and not added |
+| Method                      | Type      | Description                                                                 |
+| --------------------------- | --------- | --------------------------------------------------------------------------- |
+| `testAddImageStaticBadUrl`  | testError | Verifies a bad static image directory causes a layer error and notification |
+| `testAddImageStaticBadFile` | testError | Verifies a bad static image filename causes a layer error and notification  |
+| `testAddGeoCoreNoLayers`    | test      | Verifies a GeoCore record with no layers is reported and not added          |
 
 #### 2.1.13 Domain Fields
 
@@ -656,13 +678,13 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 [↑ Back to top](#table-of-contents)
 
 | Method                                   | Type | Description                                                                         |
-| --- | ---------------------------------------- | ---- | ----------------------------------------------------------------------------------- |
+| ---------------------------------------- | ---- | ----------------------------------------------------------------------------------- |
 | `testSetGeojsonSourceReplacesFeatures`   | test | Test public GeoJSON object injection and JSON-string replacement...                 |
 | `testSetGeojsonSourceReprojectsFeatures` | test | Test public GeoJSON replacement features reproject after a map projection change... |
 
 ---
 
-#### 2.2.5 Layer Visibility (sequential)
+#### 2.2.6 Layer Visibility (sequential)
 
 [↑ Back to top](#table-of-contents)
 
@@ -672,7 +694,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testToggleEsriDynamicAnnotationVisibility` | test | Test toggling an Esri Dynamic annotation group off and on in runtime and store                                                                                                       |
 | `testCrossPanelLayerVisibility`             | test | Test hiding and showing through the Layers eye button updates Legend styling, Data Table and Details availability/content, query results, cached features, and rendered map features |
 
-#### 2.2.6 Layer Naming (sequential)
+#### 2.2.7 Layer Naming (sequential)
 
 [↑ Back to top](#table-of-contents)
 
@@ -680,7 +702,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | ------------------ | ---- | ------------------------------------------------------------------------------------------------------------- |
 | `testSetLayerName` | test | Test repeated `LayerApi.setLayerName` calls update runtime, legend store, and the rendered Layers panel label |
 
-#### 2.2.7 Layer Opacity (sequential)
+#### 2.2.8 Layer Opacity (sequential)
 
 [↑ Back to top](#table-of-contents)
 
@@ -690,7 +712,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 
 ---
 
-#### 2.2.8 Queryable and Hoverable (sequential)
+#### 2.2.9 Queryable and Hoverable (sequential)
 
 [↑ Back to top](#table-of-contents)
 
@@ -699,7 +721,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testSetLayerQueryable` | test | Test public queryable transitions and repeated assignments synchronize runtime/store flags |
 | `testSetLayerHoverable` | test | Test public hoverable transitions and repeated assignments synchronize runtime/store flags |
 
-#### 2.2.9 Text Visibility (sequential)
+#### 2.2.10 Text Visibility (sequential)
 
 [↑ Back to top](#table-of-contents)
 
@@ -707,7 +729,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | ---------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
 | `testSetLayerTextVisibility` | test | Test controller text-visibility transitions and repeated assignments synchronize the runtime flag and legend store |
 
-#### 2.2.10 WMS Styles and Class Filtering (sequential)
+#### 2.2.11 WMS Styles and Class Filtering (sequential)
 
 [↑ Back to top](#table-of-contents)
 
@@ -746,7 +768,7 @@ waiting for replacement configurations rather than accepting a stale loaded laye
 | `testLanguageSwitchUI('fr')`                                                                                               | test | Switch English to French and verify the defined control/tab label inventory plus actual button tooltips.                                                                                                                                              |
 | `testLanguageSwitchUI('en')`                                                                                               | test | Switch French to English using the same inventory; restore the incoming language and remove the fixture.                                                                                                                                              |
 | `testCreateAndSetBasemap`                                                                                                  | test | Test create and set basemap                                                                                                                                                                                                                           |
-| `testMapRotation('lcc-bearing' / 'lcc-arrow' / 'wm-arrow' / 'polar-rotation' / 'reset' / 'fix-north')`                     | test | Check arrow direction in LCC and Web Mercator, the polar map transform in both rotation directions, and Reset and Fix North on the rotation panel.                                                                                                  |
+| `testMapRotation('lcc-bearing' / 'lcc-arrow' / 'wm-arrow' / 'polar-rotation' / 'reset' / 'fix-north')`                     | test | Check arrow direction in LCC and Web Mercator, the polar map transform in both rotation directions, and Reset and Fix North on the rotation panel.                                                                                                    |
 | `testMapInteraction('pan' / 'touch-pan' / 'scroll-zoom' / 'button-zoom' / 'pinch-zoom' / 'double-click' / 'click-marker')` | test | Dispatch synthetic pointer/wheel gestures on the viewport and check the point under the pointer stays put, navbar buttons zoom half a level, and the click marker tip sits at the click; restore view and focus.                                      |
 | `testNorthPoleAndArrow(3978 / 3857 / 3573)`                                                                                | test | Check rendered LCC pole/arrow transitions and direction, and indicator visibility in two Web Mercator and polar views; restore the incoming projection and view.                                                                                      |
 | `testNonQueryableLayerNotInDetails`                                                                                        | test | Test non-queryable layer not in details after map click                                                                                                                                                                                               |
@@ -829,7 +851,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testDataTableSelectedTabAppBar`          | test | Test DataTable in app bar with selectedDataTableLayerPath                                                               |
 | `testNoFooterBarAppBarConfigHasDefaults`  | test | Test no footerBar or app bar config creates default tabs (layers, data-table) and (geolocator, legend, details, export) |
 | `testEmptyFooterBarAppBarTabsHasNoFooter` | test | Test footerBar with empty tabs array has no footer bar                                                                  |
-| `testDuplicatedPanelsRemovedFromFooter`   | test | Check duplicate panels are removed from footer components and reported in one warning                                  |
+| `testDuplicatedPanelsRemovedFromFooter`   | test | Check duplicate panels are removed from footer components and reported in one warning                                   |
 | `testNoNavBarHasDefaults`                 | test | Test no navBar config value creates default navigation controls                                                         |
 | `testEmptyNavBarHasZoomRotate`            | test | Test navBar with empty array has only zoom and rotate                                                                   |
 | `testStaticMapBlocksInput`                | test | Test static map interaction ignores pan and zoom gestures                                                               |
@@ -998,11 +1020,11 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | ---------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `testClearAllHighlights`                             | test | Test Clear all highlights on layer _{layerPath}_ ...                                                                                                  |
 | `testPolygonFeatureDetailsTable`                     | test | Check polygon Details field labels, values, images, and map-configured date formatting using a temporary fixture...                                   |
-| `testFeatureDetailsHtmlValues`                       | test | Query polygon field values containing comparisons, safe HTML and escaped markup, and inspect the rendered Details table |
+| `testFeatureDetailsHtmlValues`                       | test | Query polygon field values containing comparisons, safe HTML and escaped markup, and inspect the rendered Details table                               |
 | `testDateLanguageSwitch`                             | test | Keep a queried polygon feature selected while switching English/French/English; compare the rendered creation date with the selected locale's format. |
 | `testAirborneFeatureDetailsTable`                    | test | Check rendered Airborne WMS/WFS location, province, and string date fields; requires VPN and restores the map extent...                               |
 | `testCitiesFeatureDetailsTable`                      | test | Check rendered Cities WMS/WFS name and population using a temporary fixture...                                                                        |
-| `testCitiesFeatureWithoutWFSDetailsTable`            | test | Check rendered Cities WMS feature details without WFS                                                                                                |
+| `testCitiesFeatureWithoutWFSDetailsTable`            | test | Check rendered Cities WMS feature details without WFS                                                                                                 |
 | `testShowCoordinateInfoToggle`                       | test | Toggle coordinate information, check decimal and DMS values after map clicks, hide content while disabled, and re-enable for the latest location...   |
 | `testZoomToResultsGroupExtent`                       | test | Test group-result zoom using its own polygon fixture; removes the fixture and restores the map extent...                                              |
 | `testZoomToFeatureBoundAndPan`                       | test | Test bounded feature zoom and navigation using its own polygon fixture; removes the fixture and restores the map extent...                            |
@@ -1021,18 +1043,18 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 `testDataTableHtmlValues` checks rendered comparison values, safe HTML and escaped markup using injected GeoJSON features.
 **Execution:** Sequential · **Guard:** `data-table` must be in `footerBar.tabs.core`
 
-| Method                                             | Type | Description                                                                                                                                                                                                                              |
-| -------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `testAddGeoJsonCheckDataTablePopulated`            | test | Test GeoJSON population, hidden geoviewID, column visibility changes, row-count updates, default/disabled map filtering, province/date/global filters, Ontario extent filtering, and temporary row-zoom highlight expiry...              |
-| `testAddCommemorativeCheckDataTablePopulated`      | test | Test the 600-feature Esri layer populates the store and rendered table, visible cells contain loaded feature values, the localized summary reports 600 features, empty range filters are excluded, and clearing resets column filters... |
-| `testEmptyFieldNameDoesNotCrashDataTable`          | test | Test a layer with an empty field name renders the data table without crashing...                                                                                                                                                         |
-| `testCitiesNameFilterCount`                        | test | Test Cities name filter for "mo" returns 30; population minimum 1,000,000 returns 6; maximum 1,750,000 returns 3...                                                                                                                      |
-| `testFilterByExtentUnavailableForEsriDynamic`      | test | Test filter-by-extent toggle absent for Esri Dynamic layer...                                                                                                                                                                            |
-| `testFilterByExtentAvailableForVector`             | test | Test filter-by-extent toggle is available for vector layers                                                                                                                                                                             |
-| `testShowUnsymbolizedFeaturesTrue`                 | test | Test the table includes unsymbolized features when enabled                                                                                                                                                                              |
-| `testShowUnsymbolizedFeaturesFalse` | test | Test showUnsymbolizedFeatures false pre-filters data table...                                                                                                                                                                            |
-| `testLayersToDataTableShortcut`                    | test | Click the Layers shortcut and verify Data Table opens with the fixture layer selected; restore panels and remove the fixture.                                                                                                            |
-| `testConfigDisabledDataTableShortcut`              | test | Compare enabled and controls.table=false fixtures; clicking the disabled shortcut must leave both panels and table selection unchanged.                                                                                                  |
+| Method                                        | Type | Description                                                                                                                                                                                                                              |
+| --------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testAddGeoJsonCheckDataTablePopulated`       | test | Test GeoJSON population, hidden geoviewID, column visibility changes, row-count updates, default/disabled map filtering, province/date/global filters, Ontario extent filtering, and temporary row-zoom highlight expiry...              |
+| `testAddCommemorativeCheckDataTablePopulated` | test | Test the 600-feature Esri layer populates the store and rendered table, visible cells contain loaded feature values, the localized summary reports 600 features, empty range filters are excluded, and clearing resets column filters... |
+| `testEmptyFieldNameDoesNotCrashDataTable`     | test | Test a layer with an empty field name renders the data table without crashing...                                                                                                                                                         |
+| `testCitiesNameFilterCount`                   | test | Test Cities name filter for "mo" returns 30; population minimum 1,000,000 returns 6; maximum 1,750,000 returns 3...                                                                                                                      |
+| `testFilterByExtentUnavailableForEsriDynamic` | test | Test filter-by-extent toggle absent for Esri Dynamic layer...                                                                                                                                                                            |
+| `testFilterByExtentAvailableForVector`        | test | Test filter-by-extent toggle is available for vector layers                                                                                                                                                                              |
+| `testShowUnsymbolizedFeaturesTrue`            | test | Test the table includes unsymbolized features when enabled                                                                                                                                                                               |
+| `testShowUnsymbolizedFeaturesFalse`           | test | Test showUnsymbolizedFeatures false pre-filters data table...                                                                                                                                                                            |
+| `testLayersToDataTableShortcut`               | test | Click the Layers shortcut and verify Data Table opens with the fixture layer selected; restore panels and remove the fixture.                                                                                                            |
+| `testConfigDisabledDataTableShortcut`         | test | Compare enabled and controls.table=false fixtures; clicking the disabled shortcut must leave both panels and table selection unchanged.                                                                                                  |
 
 ---
 
@@ -1071,7 +1093,7 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 | `testSwiperConfigPersistence`       | test | Test Swiper interactive configuration persistence...                                     |
 | `testSwiperHoverSuppression`        | test | Test Swiper hover-query suppression over the bar and handle...                           |
 | `testSwiperSettingsGating`          | test | Test Swiper settings-panel gating...                                                     |
-| `testSwiperActivationSides`        | test | Test Swiper activation defaults and repeated side changes update interactive settings... |
+| `testSwiperActivationSides`         | test | Test Swiper activation defaults and repeated side changes update interactive settings... |
 
 ---
 
@@ -1082,13 +1104,13 @@ its expected error. Finalizers restore the host width, map target, and usable vi
 **Suite:** `suite-time-slider` · **File:** `tests/suites/suite-time-slider.ts` · **Tester:** `TimeSliderTester` (`tests/testers/time-slider-tester.ts`)
 **Execution:** Sequential · **Guard:** `time-slider` must be in `footerBar.tabs.core` and time-slider controller must exist
 
-| Method                                     | Type | Description                                                                                      |
-| ------------------------------------------ | ---- | ------------------------------------------------------------------------------------------------ |
-| `testGroupedLayerSelection`                | test | Test Time Slider selects the main slider for additional layer paths...                            |
-| `testFooterTabLifecycle`                   | test | Check footer visibility through removal, undo, and re-addition using synthetic temporal GeoJSON fixtures on an empty map |
-| `testResetValues`                          | test | Test Time Slider reset restores registered default values...                                     |
-| `testConstrainValues`                      | test | Test Time Slider prevents dual-handle overlap for discrete and continuous ranges...              |
-| `testWMSLayerLandcoverGroupDimensionFlags` | test | Test WMS Landcover group dimension flags are set in the store on the group and its sub-layers... |
+| Method                                     | Type | Description                                                                                                                                            |
+| ------------------------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `testGroupedLayerSelection`                | test | Test Time Slider selects the main slider for additional layer paths...                                                                                 |
+| `testFooterTabLifecycle`                   | test | Check footer visibility through removal, undo, and re-addition using synthetic temporal GeoJSON fixtures on an empty map                               |
+| `testResetValues`                          | test | Test Time Slider reset restores registered default values...                                                                                           |
+| `testConstrainValues`                      | test | Test Time Slider prevents dual-handle overlap for discrete and continuous ranges...                                                                    |
+| `testWMSLayerLandcoverGroupDimensionFlags` | test | Test WMS Landcover group dimension flags are set in the store on the group and its sub-layers...                                                       |
 | `testLayersToTimeSliderShortcut`           | test | Click the temporal layer's Layers shortcut and verify Time Slider opens with that layer selected; restore panels and remove the fixture.               |
 | `testDateLanguageSwitch`                   | test | Switch English/French/English on the selected temporal fixture; verify thumb timestamps remain unchanged and accessible dates use the selected locale. |
 

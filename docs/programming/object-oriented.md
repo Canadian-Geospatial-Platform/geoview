@@ -6,50 +6,61 @@ Best practices in object-oriented programming (OOP) are crucial for writing clea
 
 Definition: Encapsulation is the practice of keeping the internal state and behavior of an object hidden from the outside world and only exposing a public interface.
 
-Implementation: Use private and protected access modifiers to restrict access to internal state. Provide public getter and setter methods if necessary.
+Implementation: Use `#` private members and `protected` members to restrict access to internal state. Provide public getter and setter methods if necessary.
 
 ### Implementation restrictions
 
-- Private variables are declared by preceding the property name with #.
-- Getter set setters are declared using functions. The syntax used in JavaScript to declare getter and setter is not used. The reason is that it's easier to differentiate between public and private properties.
+- Private properties **and methods** are declared by preceding the name with `#` (ECMAScript private members). The TypeScript `private` keyword is not used.
+- Use `protected` for members that subclasses must reach. Base classes often expose `protected` template methods that subclasses implement — for example, `AbstractBaseGVLayer` declares `protected abstract onRefresh(...)` and `onWaitForLoadedOnce()`, which its public `refresh()` and `waitForLoadedOnce()` methods call.
+- Getters and setters are declared using functions (`getX()` / `setX()`). Prefer this over the JavaScript `get` / `set` accessor syntax, because it makes it easier to differentiate between public properties and computed or private values. Existing exceptions are read-only `get` accessors for simple identifiers and state flags: `ConfigBaseClass.layerPath` / `layerStatus` and `MapViewer.mapInit` / `mapReady` / `mapLayersProcessed` / `mapLayersLoaded`.
 
-  **Example of a getter implemented using a function to get the value of a private variable**
+  **Example of a getter implemented using a function to get the value of a private variable** (from `AbstractGeoViewLayer`; subclasses such as `EsriDynamic` override it with a more precise return type)
 
-```typescript
-   /**
-    * Gets the service metadata.
-    *
-    * @returns The GeoView service metadata
-    */
-   getServiceMetadata(): Record<string, unknown> {
-     return this.#serviceMetadata;
-   }
-```
+  ```typescript
+  /**
+   * Overridable method to get the metadata.
+   *
+   * Override this function to return the more precise type (covariant return).
+   *
+   * @returns The metadata, if it exists, or undefined if it does not exist
+   */
+  getMetadata(): unknown | undefined {
+    return this.#metadata;
+  }
+  ```
 
-- It is forbidden to create class variables of type Promise. It's preferable to have a method that returns a Promise and centralizes the management of resolution and rejection.
+- Avoid class variables of type Promise. It's preferable to have a method that returns a Promise and centralizes the management of resolution and rejection (see [`waitFor*` methods](programming/best-practices.md#_15-prefer-waitfor-methods-for-awaiting-async-conditions)). Existing exceptions are private coordination fields exposed through methods: `AsyncSemaphore.#completePr` (returned by `awaitTerminate()`) and `Projection.#pendingAdditions` (in-flight projection additions that prevent duplicate fetches).
 - When you use the _definite assignment assertion_ (! after a property declaration), include comments explaining why and indicating which code sections will affect the property.
 
-  **Example of a _definite assignment assertion_**
+  **Examples of a _definite assignment assertion_**
 
-```typescript
-   // GV NOTE START ****************************************************************************************************
-   // The following attributes use the 'definite assignment assertion' (! after the property name) to indicate that
-   // it will not be null or undefined when used. It is not initialized by the constructor. We declare it here
-   // to make it clear that this AbstractGeoviewLayerConfig class owns (and expects) these attributes.
+  ```typescript
+  // In MapViewer
+  /** The OpenLayers map instance */
+  // Note: The '!' is used here, because it's being created just a bit late, but not late enough that we want to keep checking for undefined throughout the code base
+  map!: OLMap;
 
-   // The initialSettings property is initialized by the applyDefaultValues and the metadata processing methods.
+  // In AbstractBaseGVLayer
+  /** The OpenLayer layer // '!' is used here, because the children constructors are supposed to create the olLayer. */
+  #olLayer!: BaseLayer;
+  ```
 
-   /** Initial settings to apply to the GeoView layer at creation time. */
-   initialSettings!: TypeLayerInitialSettings;
+  When several attributes share the same explanation, group them under one comment block:
 
-   // The geoviewLayerType property is initialized by the children classes. Each child class knows the value to
-   // assign to this property.
+  ```typescript
+  // GV NOTE START ****************************************************************************************************
+  // The following attributes use the 'definite assignment assertion' (! after the property name) to indicate that
+  // they will not be null or undefined when used. They are not assigned directly by the constructor: the constructor
+  // and #release() call #refreshComplete(), which assigns both. (Pattern shown with the AsyncSemaphore attributes.)
 
-   /** Type of GeoView layer. */
-   geoviewLayerType!: TypeGeoviewLayerType;
+  /** Completion callback function. */
+  #completeFn!: () => void;
 
-   // GV NOTE END *****************************************************************************************************
-```
+  /** Promise to await for termination. */
+  #completePr!: Promise<void>;
+
+  // GV NOTE END *****************************************************************************************************
+  ```
 
 ## 2. Abstraction
 
@@ -63,6 +74,8 @@ Definition: Inheritance is a mechanism for creating a new class from an existing
 
 Implementation: Use inheritance to promote code reuse. Ensure that the inheritance hierarchy is logical and represents an "is-a" relationship.
 
+GeoView's main hierarchies include `AbstractGeoViewLayer` → `AbstractGeoViewRaster` / `AbstractGeoViewVector` (GeoView layers), `AbstractBaseGVLayer` → `AbstractGVLayer` / `GVGroupLayer` (GV layers), `ConfigBaseClass` → `AbstractBaseLayerEntryConfig` (layer entry configs), `AbstractController` → `AbstractMapViewerController` (controllers), and `AbstractPlugin` → `AppBarPlugin` / `FooterPlugin` / `MapPlugin` / `NavBarPlugin` (plugins). See [Use inheritance whenever possible](programming/best-practices.md#_4-use-inheritance-whenever-possible) for narrowing derived types.
+
 ## 4. Polymorphism
 
 Definition: Polymorphism allows objects to be treated as instances of their parent class rather than their actual class. It enables one interface to be used for a general class of actions.
@@ -74,6 +87,8 @@ Implementation: Use method overriding and interface implementation to achieve po
 Definition: Favor composition over inheritance to achieve greater flexibility. Composition involves building complex objects from simpler ones by combining them.
 
 Implementation: Use member variables to hold references to other objects. This allows you to reuse functionality without creating a rigid class hierarchy.
+
+In GeoView, inheritance and composition are complementary: use inheritance for true specializations (the hierarchies listed in [Inheritance](#_3-inheritance)), and composition for collaborators. For example, controllers receive the `MapViewer`, the `ControllerRegistry`, and their domains through their constructors instead of inheriting from them.
 
 ## 6. Single Responsibility Principle (SRP)
 
@@ -129,10 +144,17 @@ Definition: Regularly review code with peers to identify issues and improve code
 
 Implementation: Conduct code reviews and engage in pair programming sessions to share knowledge and ensure adherence to best practices.
 
-## 15. Unit Testing and Test-Driven Development (TDD)
+## 15. Testing
 
-Definition: Write tests to verify that your code works as expected. Use TDD to write tests before writing the actual code.
+Definition: Write tests to verify that your code works as expected.
 
-Implementation: Write unit tests for your classes and methods. Use testing frameworks and practice TDD to ensure your code is reliable and maintainable.
+Implementation: GeoView does not use a unit-testing framework such as Jest or Vitest. Behavior is verified with the in-browser test suite in `packages/geoview-test-suite`; see [GeoView Test Suite](app/testing/README.md) for how to add and run tests.
 
 Following these best practices in object-oriented programming will help you write code that is clean, maintainable, and scalable.
+
+## See Also
+
+- **[Best Practices](programming/best-practices.md)** — GeoView coding rules, including class member ordering
+- **[Event Helper](programming/event-helper.md)** — Private handler arrays and public `on*` / `off*` / `once*` methods
+- **[Controller Architecture](programming/controller-architecture.md)** — Controller base classes and the registry
+- **[Terminology](programming/terminology.md)** — Shared GeoView terms

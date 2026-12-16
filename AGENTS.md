@@ -39,12 +39,12 @@ Rush monorepo (`packages/`): `geoview-core` (APIs, layers, UI, map) + plugins (`
 ## Reading linked docs
 
 - Follow a `doc.md#heading` link by searching for that heading, then reading only from it to the next heading of the same or higher level. Without a heading link, search for the topic first and read a bounded range around the matches.
-- Expand to neighbouring sections, and to the whole document only as a last resort, when the section does not answer the question; say what you expanded and why. Never read a large doc (e.g. `configuration-reference.md`, 3,600+ lines) end to end by default.
+- Expand to neighbouring sections, and to the whole document only as a last resort, when the section does not answer the question; say what you expanded and why. Never read a large doc (e.g. `configuration-reference.md`, 2,400+ lines) end to end by default.
 
 ## Where the detailed rules live (loaded on demand)
 
 - Always-on summary + index: `.github/copilot-instructions.md`
-- Specialist reference docs (read the one matching the task): `.github/ai/*.md` (controllers-store, map-architecture, packages, layers, config-schema, typescript-react, jsdoc-logging, ui-style-a11y-i18n, test-suite, build-deploy)
+- Specialist reference docs (read the one matching the task): `.github/ai/*.md` (code-map, controllers-store, map-architecture, packages, layers, config-schema, typescript-react, jsdoc-logging, ui-style-a11y-i18n, test-suite, release-testing, build-deploy, documentation)
 - Scoped rules: `.github/instructions/*.instructions.md` (auto-applied by file glob)
 - Repo memory (gotchas, architecture map): `.github/memories/repo/`
 - Deep docs: `docs/programming/*.md` (terminology, controller-architecture, layerset-architecture, best-practices, using-store, event-helper, time-dimension, layer-filters); human guide to this AI setup: `docs/programming/using-ai.md` (update it when agents/skills change)

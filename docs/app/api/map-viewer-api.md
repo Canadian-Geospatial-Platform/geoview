@@ -32,19 +32,21 @@ const mapViewer = await cgpv.api.getMapViewerAsync('mapId');
 ```typescript
 // Language, theme, projection
 mapViewer.getDisplayLanguage(); // 'en' | 'fr'
-mapViewer.getDisplayTheme(); // 'light' | 'dark'
+mapViewer.getDisplayTheme(); // 'geo.ca' | 'canada.ca' | 'light' | 'dark'
 mapViewer.getProjection(); // OL Projection object
 mapViewer.getMapState(); // Full state (projection, zoom, center, etc.)
 mapViewer.getView(); // OL View object
 
-// Center and size (async — waits for render)
-const center = await mapViewer.getCenter();
-const size = await mapViewer.getMapSize();
+// Center and size
+const center = mapViewer.getView().getCenter(); // View center, in the map projection
+const size = mapViewer.map.getSize(); // [width, height] in pixels (OpenLayers map)
+const crosshair = mapViewer.getViewportCenterPosition(); // { lonlat, projected, pixel } at the full viewport center
+await mapViewer.waitForMoveEnd(); // Resolves once any current pan/zoom has ended
 
 // Set state
-mapViewer.setCenter([-75.6972, 45.4215]);
+mapViewer.setCenter([-75.6972, 45.4215]); // lon/lat
 mapViewer.setMapZoomLevel(10);
-mapViewer.setExtent([-76.1, 45.1, -75.2, 45.7]);
+// There is no setExtent(): use zoomToExtent() or zoomToLonLatExtentOrCoordinate() (see Map Actions)
 mapViewer.setView({
   projection: 3857,
   initialView: { zoomAndCenter: [10, [-75.6972, 45.4215]] },
@@ -53,16 +55,16 @@ mapViewer.setView({
 });
 
 // Language, projection, theme
-await mapViewer.setLanguage('fr', true); // true = reload layers
-await mapViewer.setProjection(3857);
+await mapViewer.setLanguage('fr', true); // true = also reload GeoCore layers in the new language
+mapViewer.setProjection(3857); // Returns false if the projection code is not supported
 mapViewer.setTheme('dark');
 ```
 
 ### Map Actions
 
 ```typescript
-// Zoom
-await mapViewer.zoomToExtent([-76.1, 45.1, -75.2, 45.7], {
+// Zoom: zoomToExtent(extent, useAnimation, options) expects an extent in the map projection
+await mapViewer.zoomToExtent(mapViewer.convertExtentLonLatToMapProj([-76.1, 45.1, -75.2, 45.7]), true, {
   padding: [100, 100, 100, 100],
   maxZoom: 11,
 });
@@ -72,16 +74,18 @@ await mapViewer.zoomToLonLatExtentOrCoordinate([-75.6972, 45.4215]);
 mapViewer.addComponent('custom-id', <CustomComponent />);
 mapViewer.removeComponent('custom-id');
 
-// Refresh, reload, delete
-await mapViewer.refreshLayers();
-await mapViewer.reload();
-await mapViewer.delete(false);
+// Refresh the sources of all layers (synchronous)
+mapViewer.layer.refreshLayers();
 
 // Wait for all layers to reach a status
-const count = await mapViewer.waitAllLayersStatus('loaded');
+const count = await mapViewer.layer.waitForAllLayersStatus('loaded');
 
 // Create config from current state
 const config = mapViewer.createMapConfigFromMapState();
+
+// Reload or delete the map through cgpv.api (both delete the current MapViewer instance)
+const newMapViewer = await cgpv.api.reload('mapId'); // Optional 2nd argument: a new config
+await cgpv.api.deleteMapViewer('mapId', false); // false = keep the map div
 ```
 
 ### Saving and Restoring Map Configuration
@@ -242,10 +246,10 @@ projections such as EPSG:3978.
 
 ## Best Practices
 
-1. **Access after initialization** — Always access MapViewer methods after the map has been initialized
+1. **Access after initialization** — Always access MapViewer methods after the map has been initialized. Map readiness (`onMapReady`, `waitForMapReady()`) does not mean layers are loaded; wait for `onMapLayersLoaded` or `layer.waitForAllLayersStatus('loaded')` when you need them (see [Map Events](app/events/map-events.md#lifecycle-events))
 2. **Error handling** — Include error handling when using methods that may throw
 3. **Performance** — Be mindful when calling methods that trigger redraws
-4. **Cleanup** — Call `cgpv.api.deleteMapViewer(mapId)` when dynamically destroying maps
+4. **Cleanup** — Call `cgpv.api.deleteMapViewer(mapId, deleteContainer)` when dynamically destroying maps; `mapViewer.delete()` alone does not unmount the map
 
 ---
 

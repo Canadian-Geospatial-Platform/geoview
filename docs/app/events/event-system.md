@@ -9,7 +9,7 @@ Event callbacks receive `(sender, event)`: `sender` is the object emitting the e
 - `mapViewer` for map events
 - `mapViewer.layer` for `LayerApi` events across layers
 - A GV layer instance for changes to that layer
-- A layer set for query and result-set changes
+- A layer set (`mapViewer.controllers.layerSetController.*LayerSet`) for layer registration and query events
 
 Keep the callback reference so it can be passed to the matching `off...` method during cleanup. Map lifecycle and event registration timing are described in [Map Events](app/events/map-events.md).
 
@@ -17,6 +17,6 @@ Keep the callback reference so it can be passed to the matching `off...` method 
 
 - [Map Events](app/events/map-events.md) — map lifecycle, view, state, and component events
 - [Layer Events](app/events/layer-events.md) — layer API and individual GV layer events
-- [Layer Set Events](app/events/layerset-events.md) — layer set updates and query completion
+- [Layer Set Events](app/events/layerset-events.md) — layer registration, legend and feature query events
 
 For core event implementation and delegate conventions, see [Event Helper](programming/event-helper.md) and [event declaration best practices](programming/best-practices.md#_13-event-delegate-and-payload-type-declarations).

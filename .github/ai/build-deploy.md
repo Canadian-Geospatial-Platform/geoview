@@ -4,6 +4,8 @@
 
 ### gh-pages Deployment & Build Version Suffix
 
+Public contract (version table and behavior): [Build Version Suffix](../../docs/programming/release-workflow.md#build-version-suffix-dev-vs-release). The notes below are implementation details.
+
 - **The gh-pages develop preview is built with the PRODUCTION webpack config, not `webpack.dev-build.js`.** The `.github/workflows/build.yml` job runs `rush build`, which maps to each package's `build` script; for `geoview-core` that is `webpack --config webpack.prod.js`. So the public preview at `canadian-geospatial-platform.github.io/geoview/public/` is a minified/brotli **prod** bundle deployed from the `develop` branch. Official releases use the same prod build, just deployed to the CDN (`viewer-visualiseur.services.geo.ca/apps/GeoView/{VERSION}/`). "dev vs release" is therefore a **deployment** distinction, not a webpack-config one.
 - **Version suffix mechanism** (`v.2.3.0-dev.<shortHash>` on dev/preview, clean `v.2.3.0` on release): a `GEOVIEW_BUILD_IS_DEV` env flag drives it.
   - `webpack.common.js` computes `shortHash` and `versionSuffix = isDevBuild ? 'dev.<shortHash>' : ''`, injects `suffix` into `__VERSION__` via `DefinePlugin` (must be `JSON.stringify()`'d — DefinePlugin values are injected as raw code, so strings need quoting), and mirrors it in the `BannerPlugin`.
@@ -13,6 +15,8 @@
 - **Config-file `no-undef` gotcha:** in the webpack `.js` config files, `__dirname` is accepted by ESLint but `__filename` triggers `no-undef`. Use `path.resolve(__dirname, 'webpack.common.js')` instead of `__filename`.
 
 ### Package Manager & Security Auditing
+
+Public procedure (owner): [Security Auditing](../../docs/programming/dependency-management.md#security-auditing). Summary:
 
 - **Package manager:** Rush uses pnpm; read the pinned version from `pnpmVersion` in `rush.json`.
 - **Lockfile**: `common/config/rush/pnpm-lock.yaml` is the committed source of truth; `common/temp/pnpm-lock.yaml` is Rush's generated installation copy.
@@ -67,6 +71,10 @@ JamesIves/github-pages-deploy-action 4.9.0, create-pull-request 8.1.1.
 - Removed inactive, fully commented `main-deprecated`; history retains it.
 - Weekly Dependabot updates only `github-actions` against `develop`, including
   SHA pins. It does not update `node-version` values or application dependencies.
+  Dependabot security updates are a separate repository setting: on 2026-10-27 one opened
+  an npm PR (`serialize-javascript`, branch `dependabot/npm_and_yarn/packages/geoview-core/...`)
+  that edited only the stray `packages/geoview-core/package-lock.json`, which #3727 removed.
+  Rush ignores npm lockfiles; apply such fixes through Rush.
 
 #### Publication edge cases
 
@@ -125,14 +133,10 @@ passed on Windows Node 24.22.1 (all 11 projects; "success with warnings" is webp
 progress on stderr, not real warnings). Source files were not modified by the build.
 This is not a clean-install or live CI result. Actionlint was unavailable.
 
-Administrators must verify Actions policy allows these pins, hosted Ubuntu 24.04
-runners have patched bundled Node (Node 24 actions require runner 2.327.1+), and
-**Actions → General → Workflow permissions → Allow GitHub Actions to create and
-approve pull requests** is enabled. The workflow creates PRs, not approvals.
-Branch rules must allow `new-types` and `gh-pages` pushes. Keep fork approval
-restrictions, existing required checks, branch-based Pages, advanced CodeQL, and
-Dependabot configuration on the default branch. Bot-created PRs need a maintainer
-action or approved App if branch rules require automatically triggered checks.
+Administrator prerequisites (Actions policy for these pins, runner version, workflow
+permission to create PRs, branch rules for `new-types` and `gh-pages`, fork approval,
+Pages, advanced CodeQL, Dependabot configuration, and bot-created PR checks) are owned by
+[CI workflows → Repository settings](../../docs/programming/ci-workflows.md#repository-settings).
 
 Live validation remains pending. Record run URLs for locked internal/fork PRs,
 CodeQL PR/push/schedule, develop push/manual publication, other-ref build-only runs,

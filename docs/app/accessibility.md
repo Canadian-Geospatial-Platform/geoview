@@ -74,7 +74,7 @@ outline without the halo in keyboard navigation mode.
 
 Some app-bar/nav-bar controls still suppress the standard ring; this remains an accessibility/design
 review item. See the [contrast and visual-indicator release tests](programming/release-testing/21-wcag-accessibility.md#contrast-amp-visual-indicators)
-for verification, and [styling best practices](programming/styling-best-practices.md#_4-keyboard-focus-indicators)
+for verification, and [styling best practices](programming/styling-best-practices.md#_8-keyboard-focus-indicators)
 for developer guidance.
 
 #### Focus Traps for Enhanced Navigation
