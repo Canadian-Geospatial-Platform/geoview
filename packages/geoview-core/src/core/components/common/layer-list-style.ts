@@ -83,7 +83,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     '& .layerTitle': {
       fontSize: theme.typography.body1.fontSize,
       fontWeight: theme.typography.fontWeightBold,
-      lineHeight: 1.5,
+      lineHeight: theme.typography.body1.lineHeight,
       paddingRight: theme.spacing(1.25),
       display: 'block',
     },

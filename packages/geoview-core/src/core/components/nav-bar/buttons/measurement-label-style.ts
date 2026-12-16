@@ -4,10 +4,9 @@ import type { Coordinate } from 'ol/coordinate';
 import type { FeatureLike } from 'ol/Feature';
 import type { RenderFunction } from 'ol/style/Style';
 
-import { GEOVIEW_SHAPE } from '@/ui/style/default';
 import { logger } from '@/core/utils/logger';
 
-/** Canvas equivalents of the Drawer measurement tooltip CSS, independent of the display theme. */
+/** Canvas equivalents of the Drawer measurement tooltip CSS; the corner radius comes from the caller's theme. */
 const TOTAL_LABEL_STYLE = {
   font: 'bold 14px/1.5 sans-serif',
   // Match the font's explicit 14px × 1.5 line-height and the Drawer CSS.
@@ -16,8 +15,6 @@ const TOTAL_LABEL_STYLE = {
   color: '#fff',
   horizontalPadding: 8,
   verticalPadding: 4,
-  // GEOVIEW_SHAPE guarantees px strings; canvas needs the numeric CSS-pixel value.
-  radius: Number.parseFloat(GEOVIEW_SHAPE.borderRadiusSm),
   pointerSize: 6,
   // Match Drawer's 6px triangle borders and -7px left margin.
   pointerOffsetX: -1,
@@ -29,6 +26,8 @@ type CachedMeasurementLabel = {
   label: string;
   /** Vertical placement relative to the anchor. */
   offsetY: number;
+  /** Backing corner radius in CSS pixels, from the caller's theme.shape.borderRadiusSm. */
+  radius: number;
   /** Shared anchor for the backing and text. */
   geometry: Point;
   /** Backing and text styles in drawing order. */
@@ -45,19 +44,25 @@ const labelStylesByFeature = new WeakMap<FeatureLike, CachedMeasurementLabel>();
  * @param coordinate - Label anchor in map coordinates
  * @param label - Measurement text, with newlines separating perimeter and area
  * @param offsetY - Vertical offset in CSS pixels, preserving Measure's existing placement
+ * @param radius - Backing corner radius in CSS pixels, from the caller's theme.shape.borderRadiusSm
  * @returns Backing and native text styles, in drawing order
  */
-export function createMeasurementLabelStyles(feature: FeatureLike, coordinate: Coordinate, label: string, offsetY: number): Style[] {
+export function createMeasurementLabelStyles(
+  feature: FeatureLike,
+  coordinate: Coordinate,
+  label: string,
+  offsetY: number,
+  radius: number
+): Style[] {
   const cached = labelStylesByFeature.get(feature);
-  if (cached?.label === label && cached.offsetY === offsetY) {
+  if (cached?.label === label && cached.offsetY === offsetY && cached.radius === radius) {
     // Moving an anchor does not change text metrics; update the Point used by both cached styles.
     const [x, y] = cached.geometry.getCoordinates();
     if (x !== coordinate[0] || y !== coordinate[1]) cached.geometry.setCoordinates(coordinate);
     return cached.styles;
   }
 
-  const { font, lineHeight, background, color, horizontalPadding, verticalPadding, radius, pointerSize, pointerOffsetX } =
-    TOTAL_LABEL_STYLE;
+  const { font, lineHeight, background, color, horizontalPadding, verticalPadding, pointerSize, pointerOffsetX } = TOTAL_LABEL_STYLE;
   const lines = label.split('\n');
   const height = lineHeight * lines.length + verticalPadding * 2;
   const geometry = new Point(coordinate);
@@ -135,6 +140,6 @@ export function createMeasurementLabelStyles(feature: FeatureLike, coordinate: C
     }),
   ];
   // Replacing this entry also replaces the old renderer and its measured width when the label changes.
-  labelStylesByFeature.set(feature, { label, offsetY, geometry, styles });
+  labelStylesByFeature.set(feature, { label, offsetY, radius, geometry, styles });
   return styles;
 }

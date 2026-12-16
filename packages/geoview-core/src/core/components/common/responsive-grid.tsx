@@ -21,9 +21,6 @@ interface ResponsiveGridPanelProps extends GridProps {
   ariaHidden?: boolean;
 }
 
-/** Grid container padding. */
-const PADDING = '0 6px';
-
 /** Default empty sx props to avoid new object reference on every render. */
 const EMPTY_SX_PROPS: SxProps = {};
 
@@ -115,11 +112,15 @@ const usePanelSize = (isRightPanelVisible: boolean, isEnlarged: boolean, toggleM
  * @param ref - Forwarded ref for the Grid element
  * @returns The grid container element
  */
-const ResponsiveGridRoot = forwardRef(({ children, ...rest }: ResponsiveGridProps, ref) => (
-  <Grid component="div" container {...rest} padding={PADDING} ref={ref}>
-    {children}
-  </Grid>
-));
+const ResponsiveGridRoot = forwardRef(({ children, ...rest }: ResponsiveGridProps, ref) => {
+  const theme = useTheme();
+
+  return (
+    <Grid component="div" container {...rest} padding={theme.spacing(0, 0.75)} ref={ref}>
+      {children}
+    </Grid>
+  );
+});
 ResponsiveGridRoot.displayName = 'ResponsiveGridRoot';
 
 /**
