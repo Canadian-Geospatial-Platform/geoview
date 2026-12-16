@@ -9,6 +9,7 @@ Read only the linked section of each doc: search for its heading and read to the
 | UI calls controllers; controllers operate on domains, subscribe to domain/map events, and update the store | [Controller relationships](../../docs/programming/controller-architecture.md#the-controller-paradigm)                                                                                                    |
 | Base classes and hook/unhook lifecycle                                                                     | [Base classes](../../docs/programming/controller-architecture.md#base-classes), [Custom controllers](../../docs/programming/controller-architecture.md#creating-custom-controllers)                      |
 | Registry and React access                                                                                  | [Controller registry](../../docs/programming/controller-architecture.md#controller-registry), [Cross-controller calls](../../docs/programming/controller-architecture.md#cross-controller-communication) |
+| Plugin-conditional controllers (`has*Plugin()`, optional chaining, `use*ControllerIfExists()`)             | [Plugin-conditional controllers](../../docs/programming/controller-architecture.md#plugin-conditional-controllers), [React access](../../docs/programming/controller-architecture.md#react-access)       |
 | Controller responsibilities                                                                                | [Existing controllers](../../docs/programming/controller-architecture.md#existing-controllers)                                                                                                           |
 | Visibility actions and state consumed by hidden-layer panels (#3635)                                       | [LayerController](../../docs/programming/controller-architecture.md#layercontroller), [Panel implementation](ui-style-a11y-i18n.md#hidden-layer-panel-implementation)                                    |
 | Store naming, missing getters, matched regions                                                             | [Three function types](../../docs/programming/using-store.md#three-function-types-per-store-slice)                                                                                                       |
@@ -30,7 +31,8 @@ Read only the linked section of each doc: search for its heading and read to the
 
 - Components read hooks/getters and call controllers; setters are controller-only.
 - Add a dedicated missing getter and move the matched pair out of OTHERS; never read a JSON snapshot as a workaround.
-- Subscribe/unsubscribe symmetrically; EventHelper callbacks use `(sender, event)`, even when unused.
+- Subscribe/unsubscribe symmetrically; EventHelper callbacks use `(sender, event)`, even when unused
+  ([handler naming](../../docs/programming/best-practices.md#12--eventhelper-handler-parameter-naming)).
 - Explicitly sync derived filters and item state after suppressed-event batches (#3447).
 - Preserve the [LayerDomain registration promise contract](../../docs/programming/controller-architecture.md#layerdomain):
   already-failed configs must return a rejected promise, not throw synchronously before callers

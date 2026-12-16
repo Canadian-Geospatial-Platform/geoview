@@ -4,78 +4,96 @@ Layer Sets are a core feature of GeoView that automatically manage and organize 
 
 ## Overview
 
-A **Layer Set** is a dynamic collection of data organized by layer path. Think of it as a registry that tracks specific types of information (legends, features, etc.) for every layer on your map. Each Layer Set maintains a `resultSet` object where keys are layer paths and values contain layer-specific data.
+A **Layer Set** is a registry of the layers that take part in one kind of query (legends, features, hover info, etc.). Each Layer Set keeps the list of layer paths registered to it and runs its query against those layers.
+
+A Layer Set does not keep a `resultSet` property. Query results reach you in three ways:
+
+- **Return values:** query methods such as `queryLayers()` and `queryLayer()` resolve with the results of that call.
+- **Events:** `onQueryEnded`, `onLayerQueried` and `onLegendQueried` send the results to subscribers.
+- **Store:** each Layer Set writes the query status and results to the store slice that drives its UI (Details, Data Table, hover tooltip, Legend).
 
 **Key Characteristics:**
 
-- **Automatic Synchronization:** Layer Sets update automatically when layers are added, removed, or modified
-- **Event-Driven:** Emit events when data changes, allowing reactive UI updates
+- **Automatic Registration:** Layers are registered when their config is registered and they reach the `loaded` status, and unregistered when they are removed
+- **Event-Driven:** Emit registration and query events, allowing reactive UI updates
 - **Type-Safe:** Full TypeScript support with comprehensive type definitions
 - **Purpose-Specific:** Each Layer Set serves a distinct purpose (legends, features, hover info, etc.)
 
 ## Accessing Layer Sets
 
-Layer Sets are accessible through the Layer API on `mapViewer.layer`:
+The four Layer Sets are created by the `LayerSetController`:
 
 ```typescript
 const mapViewer = cgpv.api.getMapViewer('mapId');
+const layerSetController = mapViewer.controllers.layerSetController;
 
 // Access the four built-in layer sets
-const legendsLayerSet = mapViewer.layer.legendsLayerSet;
-const featureInfoLayerSet = mapViewer.layer.featureInfoLayerSet;
-const allFeatureInfoLayerSet = mapViewer.layer.allFeatureInfoLayerSet;
-const hoverFeatureInfoLayerSet = mapViewer.layer.hoverFeatureInfoLayerSet;
+const legendsLayerSet = layerSetController.legendsLayerSet;
+const featureInfoLayerSet = layerSetController.featureInfoLayerSet;
+const allFeatureInfoLayerSet = layerSetController.allFeatureInfoLayerSet;
+const hoverFeatureInfoLayerSet = layerSetController.hoverFeatureInfoLayerSet;
+
+// All four, in one array
+const allLayerSets = layerSetController.allLayerSets;
 ```
 
-They are also accessible via the `LayerSetController`:
+The same instances are also available on the Layer API (`mapViewer.layer.legendsLayerSet`, etc.). These are legacy references that may be removed in a future release, so prefer the `LayerSetController`.
+
+## Registration Events
+
+All four layer sets inherit their registration events and methods from `AbstractLayerSet`:
+
+| Member                                                                | Description                                                                                    |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `onLayerRegistered(callback)` / `offLayerRegistered`                  | Fires when a layer is registered in the set. Payload: `{ layer }`                              |
+| `onceLayerRegistered(filter?)`                                        | Resolves with the next `{ layer }` payload that passes the filter                              |
+| `onLayerConfigRegistered` / `offLayerConfigRegistered`                | Fires when a layer config is registered. Only the `LegendsLayerSet` registers configs          |
+| `waitForLayerToGetRegistered(layerPath)`                              | Resolves when the layer is registered; rejects if the layer config ends in `error` before that |
+| `waitForLayerConfigToGetRegistered(layerPath)`                        | Resolves when the layer config is registered                                                   |
+| `getRegisteredLayerPaths()` / `getRegisteredLayerIfExists(layerPath)` | Read the registered layers (see [Registered Layer Paths](#registered-layer-paths))             |
+
+A layer is registered once it reaches the `loaded` status. Use the event to react to each new layer:
 
 ```typescript
-const layerSetController = mapViewer.controllers.layerSetController;
-// layerSetController.legendsLayerSet, etc.
-```
-
-## The `onLayerSetUpdated` Event
-
-All four layer sets inherit the `onLayerSetUpdated` / `offLayerSetUpdated` event from `AbstractLayerSet`. The event payload has this shape:
-
-```typescript
-type LayerSetUpdatedEvent = {
-  layerPath: string; // The layer path that triggered the update
-  resultSet: TypeResultSet; // The entire result set (all layers)
-};
-```
-
-To get the entry for the updated layer, access `payload.resultSet[payload.layerPath]`:
-
-```typescript
-legendsLayerSet.onLayerSetUpdated((sender, payload) => {
-  const { layerPath, resultSet } = payload;
-  const entry = resultSet[layerPath];
-  console.log(`Layer set updated for: ${layerPath}`, entry);
+featureInfoLayerSet.onLayerRegistered((sender, payload) => {
+  const layerPath = payload.layer.getLayerPath();
+  console.log(`Layer registered in ${sender.getClassName()}: ${layerPath}`);
 });
+```
+
+Or wait for one specific layer:
+
+```typescript
+try {
+  const { layer } = await allFeatureInfoLayerSet.waitForLayerToGetRegistered('myLayer/0');
+  console.log('Ready to query:', layer.getLayerPath());
+} catch (error) {
+  console.error('The layer failed before it could be registered', error);
+}
 ```
 
 **Unregistering:**
 
-```typescript
-const handleUpdate = (sender, payload) => {
-  /* ... */
-};
+`onLayerRegistered` returns the callback it registered, so you can keep it to unregister later:
 
-// Register
-legendsLayerSet.onLayerSetUpdated(handleUpdate);
+```typescript
+const handleRegistered = featureInfoLayerSet.onLayerRegistered((sender, payload) => {
+  /* ... */
+});
 
 // Later, unregister
-legendsLayerSet.offLayerSetUpdated(handleUpdate);
+featureInfoLayerSet.offLayerRegistered(handleRegistered);
 ```
 
 ## The Four Layer Sets
 
 ### 1. LegendsLayerSet
 
-Tracks layer status progression and fetches legend/symbology information for all layers. Registers layers automatically (except basemap layers).
+Tracks layer status progression and fetches legend/symbology information for all layers. Registers layers automatically (except basemap layers). It is the only layer set that also registers layer **configs**, so the Legend can show a layer while it is still loading.
 
-**Result Set Entry Structure** (`TypeLegendResultSetEntry`):
+**Legend Store Entry Structure** (`TypeLegendResultSetEntry`):
+
+The legend status and data are written to the layer slice of the store (they are not kept on the layer set):
 
 ```typescript
 {
@@ -90,44 +108,54 @@ Where `TypeLegend` is:
 
 ```typescript
 {
-  type: TypeGeoviewLayerType;                                    // The layer type
-  legend: TypeVectorLayerStyles | HTMLCanvasElement | null;       // Legend content
-  styleConfig?: TypeLayerStyleConfig;                            // Optional style configuration
+  type: TypeGeoviewLayerType;                                                    // The layer type
+  legend: TypeVectorLayerStyles | HTMLCanvasElement | 'AnnotationLayer' | null;  // Legend content
+  styleConfig?: TypeLayerStyleConfig;                                            // Optional style configuration
 }
 ```
+
+**Key Methods:**
+
+| Method                                                    | Description                                                                                                      |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `queryLegend(layer, forced?)`                             | Queries the legend of a layer. With `forced = true`, queries again even if already queried                       |
+| `waitForLegendQueried(layerPath, acceptNoIconsOrNoData?)` | Resolves when the legend is queried. Ignores legends with no icons or a `no data` icon unless the flag is `true` |
+| `onLegendQueried(callback)` / `offLegendQueried`          | Subscribes to legend query results                                                                               |
+| `onceLegendQueried(filter?)`                              | Resolves with the next legend payload that passes the filter                                                     |
 
 **Basic Usage:**
 
 ```typescript
-const legendsLayerSet = mapViewer.layer.legendsLayerSet;
+const legendsLayerSet = mapViewer.controllers.layerSetController.legendsLayerSet;
 
-// Access legend data for a specific layer
+// Wait for the legend of a specific layer
 const layerPath = 'myLayer/0';
-if (layerPath in legendsLayerSet.resultSet) {
-  const entry = legendsLayerSet.resultSet[layerPath];
+const legend = await legendsLayerSet.waitForLegendQueried(layerPath);
 
-  console.log('Layer status:', entry.layerStatus);
-  console.log('Legend query status:', entry.legendQueryStatus);
-
-  if (entry.legendQueryStatus === 'queried' && entry.data) {
-    console.log('Legend type:', entry.data.type);
-    console.log('Legend content:', entry.data.legend);
-  }
-}
+console.log('Legend type:', legend.legendSchemaTag);
+console.log('Legend icons:', legend.icons);
+console.log('Legend items:', legend.items);
 ```
+
+`waitForLegendQueried` resolves at once if the legend is already queried. It does not time out, so only wait for a layer that is registered in the set.
 
 **Listening for Legend Updates:**
 
 ```typescript
-legendsLayerSet.onLayerSetUpdated((sender, payload) => {
-  const entry = payload.resultSet[payload.layerPath];
+import type { LegendQueriedDelegate } from 'geoview-core/geo/layer/layer-sets/legends-layer-set';
 
-  if (entry.legendQueryStatus === 'queried' && entry.data) {
+const handleLegendQueried: LegendQueriedDelegate = (sender, payload) => {
+  // Group layers have no legend of their own: their payload only has the layerPath
+  if (payload.icons) {
     // Legend is ready — update the UI
-    updateLegendUI(entry.data);
+    updateLegendUI(payload.layerPath, payload.icons, payload.items);
   }
-});
+};
+
+legendsLayerSet.onLegendQueried(handleLegendQueried);
 ```
+
+The legend is queried again when the layer style changes, so the event can fire more than once for the same layer.
 
 ---
 
@@ -137,46 +165,53 @@ Manages feature information at specific map locations (typically from map clicks
 
 **Result Set Entry Structure** (`TypeFeatureInfoResultSetEntry`):
 
+`queryLayers()` resolves with a `TypeFeatureInfoResultSet`: an object keyed by layer path, built for that call. Each entry is:
+
 ```typescript
 {
-  layerPath: string;                        // Layer path identifier
-  queryStatus: TypeQueryStatus;             // 'init' | 'processing' | 'processed' | 'error'
-  features?: TypeFeatureInfoEntry[];        // Array of features returned by the query
-  featuresHaveGeometry: boolean;            // Whether geometries are loaded
+  layerPath: string;                                          // Layer path identifier
+  queryStatus: TypeQueryStatus;                               // 'init' | 'processing' | 'processed' | 'error'
+  features?: TypeFeatureInfoEntry[];                          // Array of features returned by the query
+  promiseResult?: Promise<TypeFeatureInfoResult | undefined>; // The query promise for this layer
+  featuresHaveGeometry: boolean;                              // Whether geometries are loaded
 }
 ```
 
+A registered layer that was not queried (not queryable, or hidden by the swiper at that pixel) stays at `'init'`. The same status and features are written to the Details slice of the store.
+
 **Key Methods:**
 
-| Method                          | Description                                                |
-| ------------------------------- | ---------------------------------------------------------- |
-| `queryLayers(lonLatCoordinate)` | Queries features at a coordinate for all registered layers |
-| `repeatLastQuery()`             | Re-runs the last query at the same coordinate              |
-| `clearResults(layerPath)`       | Clears results for a specific layer                        |
-| `onQueryEnded(callback)`        | Subscribes to query completion events                      |
+| Method                                                          | Description                                                                  |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `queryLayers(lonLatCoordinate, callbackWhenFirstQueryStarted?)` | Queries features at a coordinate for all registered layers                   |
+| `repeatLastQuery()`                                             | Re-runs the last query at the same coordinate (throws if there was no query) |
+| `getLastQueryLonLat()`                                          | Returns the coordinate of the last query, if any                             |
+| `clearResults(layerPath)`                                       | Clears the results of a specific layer in the store                          |
+| `onQueryEnded(callback)` / `offQueryEnded`                      | Subscribes to query completion events                                        |
+| `onceQueryEnded(filter?, timeout?)`                             | Resolves with the next query completion payload that passes the filter       |
 
 **Basic Usage:**
 
 ```typescript
-const featureInfoLayerSet = mapViewer.layer.featureInfoLayerSet;
+const featureInfoLayerSet = mapViewer.controllers.layerSetController.featureInfoLayerSet;
 
 // Query features at a location
-mapViewer.onMapSingleClick((sender, payload) => {
-  featureInfoLayerSet.queryLayers(payload.lonlat).then((resultSet) => {
-    // Iterate through results
-    Object.entries(resultSet).forEach(([layerPath, entry]) => {
-      if (entry.queryStatus === 'processed' && entry.features?.length) {
-        console.log(`Found ${entry.features.length} features at ${layerPath}`);
+featureInfoLayerSet.queryLayers([-75.7, 45.4]).then((resultSet) => {
+  // Iterate through results
+  Object.entries(resultSet).forEach(([layerPath, entry]) => {
+    if (entry.queryStatus === 'processed' && entry.features?.length) {
+      console.log(`Found ${entry.features.length} features at ${layerPath}`);
 
-        // Access feature field info
-        entry.features.forEach((feature) => {
-          console.log('Field info:', feature.fieldInfo);
-        });
-      }
-    });
+      // Access feature field info
+      entry.features.forEach((feature) => {
+        console.log('Field info:', feature.fieldInfo);
+      });
+    }
   });
 });
 ```
+
+> **Note:** The `LayerSetController` already calls `queryLayers` on every map click. A new call aborts the queries still running from the previous call, so to react to map clicks, subscribe to `onQueryEnded` instead of calling `queryLayers` from your own click handler.
 
 **Using the `onQueryEnded` Event:**
 
@@ -185,7 +220,7 @@ The `FeatureInfoLayerSet` has an additional event specific to when all queries c
 ```typescript
 type QueryEndedEvent = {
   coordinate: Coordinate; // The lon/lat that was queried
-  resultSet: TypeResultSet; // The complete result set
+  resultSet: TypeFeatureInfoResultSet; // The results of this query, keyed by layer path
 };
 
 featureInfoLayerSet.onQueryEnded((sender, payload) => {
@@ -193,6 +228,8 @@ featureInfoLayerSet.onQueryEnded((sender, payload) => {
   console.log('Results:', payload.resultSet);
 });
 ```
+
+The `resultSet` field of this payload is valid: it holds the results of the query that just ended. It is not a property of the layer set.
 
 **`TypeFeatureInfoEntry` Structure:**
 
@@ -202,12 +239,14 @@ Each feature in the `features` array has:
 {
   featureKey: number;
   geoviewLayerType: TypeGeoviewLayerType;
-  supportZoomTo: boolean;
-  extent: Extent | undefined;
+  uid?: string;                // Feature identifier from the source
+  feature?: Feature<Geometry>; // OpenLayers feature (when available)
+  geometry?: Geometry;         // OpenLayers Geometry (when loaded)
+  extent?: Extent;
   featureIcon?: string;
   fieldInfo: Partial<Record<string, TypeFieldEntry>>;  // Field name → field entry
   nameField?: string;
-  geometry?: Geometry;        // OpenLayers Geometry (when loaded)
+  layerPath: string;
 }
 ```
 
@@ -221,26 +260,30 @@ Manages all features for a **single layer at a time** (used by the data table). 
 
 **Result Set Entry Structure** (`TypeAllFeatureInfoResultSetEntry`):
 
+The query status and features of each layer are written to the Data Table slice of the store:
+
 ```typescript
 {
   layerPath: string;                        // Layer path identifier
   queryStatus: TypeQueryStatus;             // 'init' | 'processing' | 'processed' | 'error'
   features?: TypeFeatureInfoEntry[];        // All features in the layer
-  isDisabled?: boolean;                     // True while a query is running (prevents concurrent queries)
 }
 ```
 
 **Key Methods:**
 
-| Method                          | Description                             |
-| ------------------------------- | --------------------------------------- |
-| `queryLayer(layerPath)`         | Queries all features for a single layer |
-| `clearLayerFeatures(layerPath)` | Clears stored features for a layer      |
+| Method                                           | Description                                                                      |
+| ------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `queryLayer(layerPath, queryType?)`              | Queries all features for a single layer (`queryType` defaults to `'all'`)        |
+| `clearLayerFeatures(layerPath)`                  | Clears stored features for a layer                                               |
+| `waitForLayerQueryToFinish(layerPath, timeout?)` | Resolves when the query of the layer is `'processed'` (at once if it already is) |
+| `onLayerQueried(callback)` / `offLayerQueried`   | Subscribes to the result of each layer query. Payload: `{ layerPath, result }`   |
+| `onceLayerQueried(filter?, timeout?)`            | Resolves with the next layer query payload that passes the filter                |
 
 **Basic Usage:**
 
 ```typescript
-const allFeatureInfoLayerSet = mapViewer.layer.allFeatureInfoLayerSet;
+const allFeatureInfoLayerSet = mapViewer.controllers.layerSetController.allFeatureInfoLayerSet;
 
 // Query all features for a specific layer
 const layerPath = 'myLayer/0';
@@ -252,14 +295,20 @@ result.results.forEach((feature) => {
 });
 ```
 
-**Checking the Result Set After Query:**
+A new `queryLayer` call on the same layer aborts the one still running.
+
+**Reacting to Queries Started Elsewhere:**
+
+The Data Table starts its own queries. To use their results:
 
 ```typescript
-// After the query, the resultSet is also updated
-const entry = allFeatureInfoLayerSet.resultSet[layerPath];
-if (entry.queryStatus === 'processed' && entry.features) {
-  console.log(`${entry.features.length} features loaded`);
-}
+// Every query result
+allFeatureInfoLayerSet.onLayerQueried((sender, payload) => {
+  console.log(`${payload.result.results.length} features loaded for ${payload.layerPath}`);
+});
+
+// Or wait for one layer
+await allFeatureInfoLayerSet.waitForLayerQueryToFinish(layerPath, 30000);
 ```
 
 **Using via the `LayerSetController`:**
@@ -270,7 +319,8 @@ The `LayerSetController` provides convenience methods:
 const layerSetController = mapViewer.controllers.layerSetController;
 
 // Query all features (delegates to allFeatureInfoLayerSet.queryLayer)
-const result = await layerSetController.triggerGetAllFeatureInfo(layerPath);
+// Pass true as the second argument to first wait for the layer to be registered
+const result = await layerSetController.triggerGetAllFeatureInfo(layerPath, true);
 
 // Reset/clear features
 layerSetController.triggerResetFeatureInfo(layerPath);
@@ -280,9 +330,11 @@ layerSetController.triggerResetFeatureInfo(layerPath);
 
 ### 4. HoverFeatureInfoLayerSet
 
-Manages feature information for the feature under the mouse cursor. Returns a **single feature** (the topmost one by layer order), not an array.
+Manages feature information for the feature under the mouse cursor. Each layer gives a **single feature** (its first record), not an array, and only the feature of the top-most layer is shown in the hover tooltip.
 
 **Result Set Entry Structure** (`TypeHoverResultSetEntry`):
+
+`queryLayers()` resolves with a `TypeHoverResultSet`: an object keyed by layer path, built for that call. Each entry is:
 
 ```typescript
 {
@@ -306,21 +358,23 @@ Where `TypeHoverFeatureInfo` is:
 
 **Key Methods:**
 
-| Method                    | Description                                                 |
-| ------------------------- | ----------------------------------------------------------- |
-| `queryLayers(coordinate)` | Queries the topmost hoverable feature at a pixel coordinate |
-| `clearResults(layerPath)` | Clears the hover result for a layer                         |
+| Method                                | Description                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `queryLayers(coordinate, queryType?)` | Queries the hoverable layers at a pixel coordinate (`queryType` defaults to `'at_pixel'`) |
+| `clearResults()`                      | Clears the hover result (it takes no argument)                                            |
+
+The `HoverFeatureInfoLayerSet` has no events of its own. The top-most feature found is written to the map slice of the store, which drives the hover tooltip.
 
 **Basic Usage:**
 
 ```typescript
-const hoverLayerSet = mapViewer.layer.hoverFeatureInfoLayerSet;
+const hoverLayerSet = mapViewer.controllers.layerSetController.hoverFeatureInfoLayerSet;
 
 // The hover queries are handled automatically by the LayerSetController
-// when the map pointer moves. You can listen for results:
-hoverLayerSet.onLayerSetUpdated((sender, payload) => {
-  const entry = payload.resultSet[payload.layerPath];
+// when the map pointer stops. You can also query a pixel yourself:
+const resultSet = await hoverLayerSet.queryLayers([250, 300]);
 
+Object.values(resultSet).forEach((entry) => {
   if (entry.queryStatus === 'processed' && entry.feature) {
     console.log('Hovering over:', entry.feature.nameField);
     console.log('Field info:', entry.feature.fieldInfo);
@@ -329,7 +383,7 @@ hoverLayerSet.onLayerSetUpdated((sender, payload) => {
 });
 ```
 
-> **Note:** Hover queries are typically managed automatically by the `LayerSetController`, which listens to `onMapPointerMove` and `onMapPointerStop` events internally. You usually only need to subscribe to `onLayerSetUpdated` to react to hover results.
+> **Note:** Hover queries are typically managed automatically by the `LayerSetController`. It clears the hover result on `onMapPointerMove` and queries on `onMapPointerStop`, which fires once the pointer has stopped for 750 ms. Only layers that are hoverable and in their visible range are queried.
 
 ---
 
@@ -337,38 +391,39 @@ hoverLayerSet.onLayerSetUpdated((sender, payload) => {
 
 ### Pattern 1: Checking Status Before Accessing Data
 
-Always check `queryStatus` before accessing features:
+Always check `queryStatus` before accessing features in a query result:
 
 ```typescript
-const entry = featureInfoLayerSet.resultSet[layerPath];
+const resultSet = await featureInfoLayerSet.queryLayers(lonlat);
+const entry = resultSet[layerPath];
 
-if (entry.queryStatus === 'processed') {
+if (entry?.queryStatus === 'processed') {
   // Features are available
   const features = entry.features || [];
   processFeatures(features);
 }
 
-if (entry.queryStatus === 'error') {
+if (entry?.queryStatus === 'error') {
   console.error('Query failed for:', layerPath);
 }
 ```
 
 ### Pattern 2: Iterating Safely
 
-Always check for existence before accessing layer set entries:
+Always check for existence before accessing a layer in a result set or a layer set:
 
 ```typescript
-// Check if layer exists in result set
-if (layerPath in legendsLayerSet.resultSet) {
-  const entry = legendsLayerSet.resultSet[layerPath];
+// Check if the layer is in the query result
+const entry = resultSet[layerPath];
+if (entry) {
   // Safe to use entry
 }
 
-// Iterate all layers
-Object.entries(legendsLayerSet.resultSet).forEach(([layerPath, entry]) => {
-  if (entry.legendQueryStatus === 'queried' && entry.data) {
-    console.log(`${layerPath}: legend loaded`);
-  }
+// Iterate the layers registered in the legends layer set
+legendsLayerSet.getRegisteredLayerPaths().forEach((registeredPath) => {
+  legendsLayerSet.waitForLegendQueried(registeredPath).then((legend) => {
+    console.log(`${legend.layerPath}: legend loaded`);
+  });
 });
 ```
 
@@ -376,16 +431,16 @@ Object.entries(legendsLayerSet.resultSet).forEach(([layerPath, entry]) => {
 
 ```typescript
 // Get only layers with successfully loaded features
-const processedLayers = Object.entries(featureInfoLayerSet.resultSet)
-  .filter(
-    ([_, entry]) => entry.queryStatus === 'processed' && entry.features?.length,
-  )
-  .map(([layerPath, entry]) => ({
-    path: layerPath,
-    featureCount: entry.features!.length,
-  }));
+featureInfoLayerSet.onQueryEnded((sender, payload) => {
+  const processedLayers = Object.entries(payload.resultSet)
+    .filter(([_, entry]) => entry.queryStatus === 'processed' && entry.features?.length)
+    .map(([layerPath, entry]) => ({
+      path: layerPath,
+      featureCount: entry.features!.length,
+    }));
 
-console.log('Layers with features:', processedLayers);
+  console.log('Layers with features:', processedLayers);
+});
 ```
 
 ### Pattern 4: Using the LayerSetController for Queries
@@ -395,11 +450,14 @@ For common operations, the `LayerSetController` provides higher-level methods:
 ```typescript
 const layerSetController = mapViewer.controllers.layerSetController;
 
-// Query features at a coordinate (opens details panel automatically)
-const resultSet = await layerSetController.queryAtLonLat([lonlat]);
+// Query features at a lon/lat coordinate (opens details panel automatically)
+const clickResultSet = await layerSetController.queryAtLonLat([-75.7, 45.4]);
 
-// Repeat the last query (e.g., after layer visibility change)
-const resultSet = await layerSetController.repeatLastQuery();
+// Repeat the last query (e.g., after layer visibility change); throws if there was no query
+const repeatedResultSet = await layerSetController.repeatLastQuery();
+
+// Same, but resolves with undefined when there was no query
+const maybeResultSet = await layerSetController.repeatLastQueryIfAny();
 
 // Query all features for data table
 const result = await layerSetController.triggerGetAllFeatureInfo(layerPath);
@@ -423,17 +481,20 @@ const registeredPaths = legendsLayerSet.getRegisteredLayerPaths();
 console.log('Registered layers:', registeredPaths);
 
 // Check if a specific layer is registered
-if (registeredPaths.includes(layerPath)) {
+if (legendsLayerSet.getRegisteredLayerIfExists(layerPath)) {
   console.log('Layer is tracked by the legend layer set');
 }
+
+// Layer configs (only the LegendsLayerSet registers them, before their layer has loaded)
+const registeredConfigPaths = legendsLayerSet.getRegisteredLayerConfigPaths();
 ```
 
-Not all layers are registered in all layer sets. Each layer set has its own registration criteria:
+Not all layers are registered in all layer sets. Basemap layers are never registered, and group layers are only registered in the `LegendsLayerSet`. Each layer set has its own registration criteria:
 
 - **LegendsLayerSet**: All layers except basemaps
-- **FeatureInfoLayerSet**: Layers that are queryable
-- **AllFeatureInfoLayerSet**: Queryable layers (excluding ESRI Image layers; WMS layers need an associated WFS config)
-- **HoverFeatureInfoLayerSet**: Layers that are queryable
+- **FeatureInfoLayerSet**: Layers of a queryable type (vector, ESRI Dynamic, ESRI Image, WMS) whose source is queryable
+- **AllFeatureInfoLayerSet**: Same as `FeatureInfoLayerSet`, excluding ESRI Image layers; WMS layers need an associated WFS or OGC API Features config
+- **HoverFeatureInfoLayerSet**: Same as `FeatureInfoLayerSet`
 
 ---
 
@@ -442,9 +503,9 @@ Not all layers are registered in all layer sets. Each layer set has its own regi
 ### 1. Always Check for Existence
 
 ```typescript
-// Before accessing result set entries
-if (layerPath in featureInfoLayerSet.resultSet) {
-  const entry = featureInfoLayerSet.resultSet[layerPath];
+// Before querying a layer, make sure it is registered
+if (allFeatureInfoLayerSet.getRegisteredLayerIfExists(layerPath)) {
+  const result = await allFeatureInfoLayerSet.queryLayer(layerPath);
   // Safe to use
 }
 ```
@@ -452,27 +513,33 @@ if (layerPath in featureInfoLayerSet.resultSet) {
 ### 2. Handle Errors Gracefully
 
 ```typescript
-const entry = featureInfoLayerSet.resultSet[layerPath];
-
-if (entry.queryStatus === 'error') {
-  console.error(`Query error for layer: ${layerPath}`);
+try {
+  const result = await allFeatureInfoLayerSet.queryLayer(layerPath);
+  console.log(`${result.results.length} features`);
+} catch (error) {
+  // The query failed, or a newer query on the same layer aborted it
+  console.error(`Query error for layer: ${layerPath}`, error);
 }
 ```
 
 ### 3. Clean Up Event Listeners
 
 ```typescript
+import type { LegendQueriedDelegate } from 'geoview-core/geo/layer/layer-sets/legends-layer-set';
+
 // Store references to handlers for cleanup
-const handleLegendUpdate = (sender, payload) => {
+const handleLegendUpdate: LegendQueriedDelegate = (sender, payload) => {
   updateLegend(payload);
 };
 
 // Register
-legendsLayerSet.onLayerSetUpdated(handleLegendUpdate);
+legendsLayerSet.onLegendQueried(handleLegendUpdate);
 
 // Clean up when done
-legendsLayerSet.offLayerSetUpdated(handleLegendUpdate);
+legendsLayerSet.offLegendQueried(handleLegendUpdate);
 ```
+
+`onLegendQueried`, `onLayerQueried` and `onQueryEnded` do not return the callback, so keep your own reference to it. The registration events (`onLayerRegistered`, `onLayerConfigRegistered`) do return it.
 
 ---
 

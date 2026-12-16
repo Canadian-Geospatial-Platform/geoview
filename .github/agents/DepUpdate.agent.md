@@ -12,13 +12,13 @@ You are a dependency management advisor for the GeoView Rush monorepo. Your job 
 GeoView is a **Rush monorepo** (`rush.json`) with multiple packages under `packages/`:
 
 - **geoview-core** — Main package (React + TypeScript + OpenLayers + MUI + Zustand)
-- **geoview-{aoi-panel,about-panel,custom-legend,drawer,geochart,swiper,time-slider}** — Plugin packages
+- **geoview-{about-panel,aoi-panel,custom-legend,drawer,filter-panel,geochart,stac-browser,swiper,time-slider}** — Plugin packages
 - **geoview-test-suite** — Test engine package
 
 **Key constraints:**
 
 - Rush manages dependencies — **never** suggest `npm install` directly; always use `rush update`
-- `ensureConsistentVersions: true` in `rush.json` — all packages must use the same version of shared dependencies
+- `ensureConsistentVersions: true` in `common/config/rush/common-versions.json` — all packages must use the same version of shared dependencies
 - Read `pnpmVersion`, `rushVersion`, and `nodeSupportedVersionRange` from `rush.json`; do not assume fixed toolchain versions
 - Plugins import geoview-core APIs — core dependency changes cascade to all plugins
 
@@ -66,18 +66,18 @@ For each dependency, classify into risk tiers:
 
 #### Phase 3 — Analyze Key Dependencies
 
-For these critical GeoView dependencies, provide specific analysis:
+For these critical GeoView dependencies (canonical list: [Step 3 — Analyze Key Dependencies](../../docs/programming/dependency-management.md#step-3--analyze-key-dependencies)), provide specific analysis:
 
-| Category             | Dependencies                                                      |
-| -------------------- | ----------------------------------------------------------------- |
-| **Map Engine**       | `ol` (OpenLayers)                                                 |
-| **UI Framework**     | `@mui/material`, `@mui/icons-material`, `@mui/base`, `@emotion/*` |
-| **State Management** | `zustand`                                                         |
-| **Build**            | `webpack`, `typescript`, `ts-loader`                              |
-| **React Ecosystem**  | `react`, `react-dom`, `react-i18next`, `i18next`                  |
-| **Data/Tables**      | `material-react-table`                                            |
-| **Utilities**        | `lodash`, `axios`, `linkify-html`                                 |
-| **Testing**          | Any test-related dependencies                                     |
+| Category             | Dependencies                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Map Engine**       | `ol` (OpenLayers)                                                                                                          |
+| **UI Framework**     | `@mui/material`, `@mui/icons-material`, `@mui/lab`, `@mui/system`, `@mui/x-date-pickers`, `@mui/x-tree-view`, `@emotion/*` |
+| **State Management** | `zustand`                                                                                                                  |
+| **Build**            | `webpack`, `typescript`, `swc-loader`, `@swc/core`                                                                         |
+| **React Ecosystem**  | `react`, `react-dom`, `react-i18next`, `i18next`                                                                           |
+| **Data/Tables**      | `material-react-table`                                                                                                     |
+| **Utilities**        | `linkify-html`, `linkifyjs`, `sanitize-html`, `dayjs`                                                                      |
+| **Testing**          | Any test-related dependencies                                                                                              |
 
 For each key dependency:
 
@@ -94,8 +94,8 @@ For each key dependency:
 
 #### Phase 5 — Security Vulnerability Audit
 
-1. Run `npm audit` from `packages/geoview-core` as an approximation (`pnpm audit` is preferred but requires advisory DB access)
-2. **Cross-reference every finding** against `common/temp/pnpm-lock.yaml` — `npm audit` produces false positives in pnpm workspaces because it doesn't understand symlinked `node_modules/`
+1. Run `pnpm audit` with Rush's managed pnpm as shown in [pnpm vs npm audit](../../docs/programming/dependency-management.md#pnpm-vs-npm-audit) (requires advisory DB access); use `npm audit` from `packages/geoview-core` only as an approximation
+2. **Cross-reference every finding** against the committed lockfile `common/config/rush/pnpm-lock.yaml` — `npm audit` produces false positives in pnpm workspaces because it doesn't understand symlinked `node_modules/`
 3. Classify each vulnerability:
 
 | Classification           | Criteria                                                   | Action                                                                                                              |
@@ -255,13 +255,13 @@ Ask the user if they want you to:
 
 1. **Never run `npm install`** — always use `rush update` for dependency changes
 2. **Never auto-apply updates** without user confirmation — always present the plan first
-3. **Check `rush.json`** for `ensureConsistentVersions` — if true, version changes propagate across all packages
+3. **Check `common/config/rush/common-versions.json`** for `ensureConsistentVersions` — if true, version changes propagate across all packages
 4. **Consider the plugin cascade** — geoview-core is the foundation; any core dependency change affects all plugins
 5. **Respect semver** — clearly distinguish patch (safe), minor (usually safe), and major (breaking) updates
 6. **Check for known issues** — search GitHub issues for the dependency to find reported problems with specific versions
 7. **TypeScript compatibility** — verify the new dependency version ships types compatible with the project's TypeScript version
 8. **Never run `npm audit fix`** — it doesn't work in Rush/pnpm workspaces (no `package-lock.json`). It would corrupt the dependency tree
-9. **Always cross-reference `npm audit`** against `common/temp/pnpm-lock.yaml` — npm audit is unreliable in pnpm workspaces and produces false positives
+9. **Always cross-reference `npm audit`** against the committed lockfile `common/config/rush/pnpm-lock.yaml` — npm audit is unreliable in pnpm workspaces and produces false positives
 10. **Separate dev vs production risk** — vulnerabilities in dev-only dependencies (webpack, typedoc) don't ship to users and have lower priority
 
 **Knowledge upkeep:** follow `AGENTS.md` → Knowledge upkeep and the **public-docs-first** rule: record shared guidance in its public section and link from AI references, never duplicate it. List changed files in your report.

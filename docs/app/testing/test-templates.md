@@ -10,23 +10,25 @@ For the general guide on creating tests (tester class, suite class, registration
 
 ## Test Classification
 
-Before writing a test, classify it into one of these groups:
+Before writing a test, classify it into one of these groups. Rows marked **(proposed)** have no tester or
+suite yet; create them following [Creating Custom Tests](app/testing/creating-tests.md). Registered suite IDs
+are listed in [Available Suites](app/testing/README.md#available-suites).
 
 ### Group 1 — Core / Utility (no map interaction needed)
 
-| Category                    | Tester Class                                | Suite Class                             | Execution Pattern                |
-| --------------------------- | ------------------------------------------- | --------------------------------------- | -------------------------------- |
-| **Utility / Pure Function** | `UtilitiesCoreTester` (new) or `CoreTester` | `suite-utilities` (new) or `suite-core` | `Promise.all()` (fully parallel) |
-| **Config Validation**       | `ConfigTester`                              | `suite-config`                          | `Promise.all()` (fully parallel) |
+| Category                    | Tester Class                                                                                                     | Suite Class                       | Execution Pattern                |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------- |
+| **Utility / Pure Function** | `UtilitiesCoreTester`, `UtilitiesDateTester`, `UtilitiesGeoTester`, `UtilitiesProjectionTester`, or `CoreTester` | `suite-utilities` or `suite-core` | `Promise.all()` (fully parallel) |
+| **Config Validation**       | `ConfigTester`                                                                                                   | `suite-config`                    | `Promise.all()` (fully parallel) |
 
 ### Group 2 — Layers (layer lifecycle, rendering, queries)
 
-| Category            | Tester Class         | Suite Class             | Execution Pattern               |
-| ------------------- | -------------------- | ----------------------- | ------------------------------- |
-| **Layer Lifecycle** | `LayerTester`        | `suite-layer`           | Parallel                        |
-| **Layer Functions** | `LayerTester`        | `suite-layer-functions` | Sequential                      |
-| **Layer Query**     | `LayerTester`        | `suite-layer-functions` | Sequential (changes zoom)       |
-| **Legend**          | `LegendTester` (new) | `suite-legend` (new)    | Guarded (`legend` tab required) |
+| Category            | Tester Class                  | Suite Class                   | Execution Pattern               |
+| ------------------- | ----------------------------- | ----------------------------- | ------------------------------- |
+| **Layer Lifecycle** | `LayerTester`                 | `suite-layer`                 | Parallel                        |
+| **Layer Functions** | `LayerTester`                 | `suite-layer-functions`       | Sequential                      |
+| **Layer Query**     | `LayerTester`                 | `suite-layer-functions`       | Sequential (changes zoom)       |
+| **Legend**          | `LegendTester` **(proposed)** | `suite-legend` **(proposed)** | Guarded (`legend` tab required) |
 
 ### Group 3 — Map (state, projection, interaction)
 
@@ -37,19 +39,19 @@ Before writing a test, classify it into one of these groups:
 
 ### Group 4 — Component Panels (footer bar tabs, app bar features)
 
-| Category          | Tester Class            | Suite Class              | Execution Pattern                   |
-| ----------------- | ----------------------- | ------------------------ | ----------------------------------- |
-| **Details Panel** | `DetailsTester`         | `suite-details`          | Guarded (`details` tab required)    |
-| **Data Table**    | `DataTableTester` (new) | `suite-data-table` (new) | Guarded (`data-table` tab required) |
+| Category          | Tester Class      | Suite Class        | Execution Pattern                                            |
+| ----------------- | ----------------- | ------------------ | ------------------------------------------------------------ |
+| **Details Panel** | `DetailsTester`   | `suite-details`    | Guarded (`details` tab required in `appBar.tabs.core`)       |
+| **Data Table**    | `DataTableTester` | `suite-data-table` | Guarded (`data-table` tab required in `footerBar.tabs.core`) |
 
 ### Group 5 — Plugins (external packages)
 
-| Category        | Tester Class             | Suite Class               | Execution Pattern                       |
-| --------------- | ------------------------ | ------------------------- | --------------------------------------- |
-| **Geochart**    | `GeochartTester`         | `suite-geochart`          | Guarded (`geochart` plugin required)    |
-| **Swiper**      | `SwiperTester` (new)     | `suite-swiper` (new)      | Guarded (`swiper` plugin required)      |
-| **Time Slider** | `TimeSliderTester` (new) | `suite-time-slider` (new) | Guarded (`time-slider` plugin required) |
-| **Drawer**      | `DrawerTester` (new)     | `suite-drawer` (new)      | Guarded (`drawer` plugin required)      |
+| Category        | Tester Class                  | Suite Class                   | Execution Pattern                                                       |
+| --------------- | ----------------------------- | ----------------------------- | ----------------------------------------------------------------------- |
+| **Geochart**    | `GeochartTester`              | `suite-geochart`              | Guarded (`geochart` tab required in `footerBar.tabs.core`)              |
+| **Swiper**      | `SwiperTester`                | `suite-swiper`                | Guarded (`swiper` in `corePackages` and its controller)                 |
+| **Time Slider** | `TimeSliderTester`            | `suite-time-slider`           | Guarded (`time-slider` tab in `footerBar.tabs.core` and its controller) |
+| **Drawer**      | `DrawerTester` **(proposed)** | `suite-drawer` **(proposed)** | Guarded (`drawer` plugin required)                                      |
 
 ### Group 6 — A11Y and UX (keyboard accessibility and cross-panel interactions)
 
@@ -176,7 +178,7 @@ testMyLayerConfigValidation(): Promise<Test<TypeGeoviewLayerConfig>> {
  *
  * @returns A promise that resolves when the test completes
  */
-testAddMyLayer(): Promise<Test<AbstractGVLayer>> {
+testAddMyLayer(): Promise<Test<AbstractBaseGVLayer>> {
   const gvLayerId = generateId();
   const layerUrl = TestConstants.MY_LAYER_URL;
   const layerPath = `${gvLayerId}/${TestConstants.MY_LAYER_ID}`;
@@ -190,17 +192,16 @@ testAddMyLayer(): Promise<Test<AbstractGVLayer>> {
         gvLayerId, gvLayerName, layerUrl, false,
         [{ id: TestConstants.MY_LAYER_ID }]
       );
-      await this.helperStepAddLayerOnMap(test, gvConfig);
-      return this.helperStepCheckLayerAtLayerPath(test, layerPath);
+      await this.addLayerOnMap(test, gvConfig, layerPath);
+      return this.waitLayerAtLayerPath(test, layerPath);
+    },
+    (test, result) => {
+      test.addStep('Verifying the layer is in the legend store...');
+      Test.assertIsEqual(result.getLayerPath(), layerPath);
+      Test.assertIsDefined('legendLayer', getStoreLayerLegendLayerByPath(this.getMapId(), layerPath));
     },
     (test) => {
-      LayerTester.helperStepAssertLayerExists(
-        test, this.getMapId(), layerPath, undefined,
-        TestConstants.MY_LAYER_ICON_LIST
-      );
-    },
-    (test) => {
-      this.helperFinalizeStepRemoveLayerAndAssert(test, layerPath);
+      this.removeLayerConfigAndAssert(test, gvLayerId);
     }
   );
 }
@@ -208,10 +209,10 @@ testAddMyLayer(): Promise<Test<AbstractGVLayer>> {
 
 ### Key Rules
 
-- Always use `generateId()` to avoid ID conflicts in parallel tests
+- Prefer an existing `addLayer...` fixture helper on `GVAbstractTester`; it generates the ID and waits for the layer. When you build the configuration yourself, use `generateId()` to avoid ID conflicts in parallel tests
 - Always use `callbackFinalize` to remove the layer from the map
-- Use `this.helperStepAddLayerOnMap()` and `this.helperStepCheckLayerAtLayerPath()`
-- Use `LayerTester.helperStepAssertLayerExists()` for assertions
+- Use `this.addLayerOnMap()` and `this.waitLayerAtLayerPath()`
+- Assert against the store with `getStoreLayerLegendLayerByPath()` (from `geoview-core/core/stores/states/layer-state`). Inside `LayerTester`, reuse its private static assertions such as `LayerTester.#assertCheckLayerExistsInStore()`
 
 ---
 
@@ -240,11 +241,11 @@ testAddMyLayerBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
         gvLayerId, gvLayerName, layerUrl, false,
         [{ id: TestConstants.MY_LAYER_ID }]
       );
-      await this.helperStepAddLayerOnMap(test, gvConfig);
+      await this.addLayerOnMap(test, gvConfig, layerPath);
     },
     undefined,
     (test) => {
-      this.helperFinalizeStepRemoveLayerConfigAndAssert(test, layerPath);
+      this.removeLayerConfigAndAssert(test, gvLayerId);
     }
   );
 }
@@ -254,7 +255,7 @@ testAddMyLayerBadUrl(): Promise<Test<LayerServiceMetadataUnableToFetchError>> {
 
 - Use `this.testError()` instead of `this.test()`
 - Pass the expected error class as the second argument
-- Use `this.helperFinalizeStepRemoveLayerConfigAndAssert()` for cleanup (not `helperFinalizeStepRemoveLayerAndAssert` — the layer never loaded)
+- Use `this.removeLayerConfigAndAssert()` for cleanup; it removes the configuration even when the layer never loaded
 
 ---
 
@@ -282,11 +283,11 @@ testMyLayerQuery(): Promise<Test<TypeFeatureInfoResult>> {
         { id: TestConstants.MY_LAYER_ID },
       ]);
 
-      await this.helperStepAddLayerOnMap(test, gvConfig);
-      await this.helperStepCheckLayerAtLayerPath(test, layerPath);
+      await this.addLayerOnMap(test, gvConfig, layerPath);
+      await this.waitLayerAtLayerPath(test, layerPath);
 
       test.addStep('Waiting for allFeatureInfoLayerSet registration...');
-      await this.getMapViewer().layer.allFeatureInfoLayerSet.waitForLayerToGetRegistered(layerPath);
+      await this.getControllersRegistry().layerSetController.allFeatureInfoLayerSet.waitForLayerToGetRegistered(layerPath);
 
       test.addStep('Setting zoom level...');
       await this.getControllersRegistry().mapController.zoomMap(REQUIRED_ZOOM, TestConstants.USE_ZOOM_ANIMATION);
@@ -300,7 +301,7 @@ testMyLayerQuery(): Promise<Test<TypeFeatureInfoResult>> {
       Test.assertIsArrayLengthMinimal(result.results, 1);
     },
     (test) => {
-      this.helperFinalizeStepRemoveLayerAndAssert(test, layerPath);
+      this.removeLayerConfigAndAssert(test, gvLayerId);
     }
   );
 }
@@ -323,20 +324,20 @@ testMyLayerQuery(): Promise<Test<TypeFeatureInfoResult>> {
 
 **Controllers** are the preferred public API for map operations. They provide business logic, validation, animation support, and cross-controller coordination.
 
-**MapViewer** provides low-level OpenLayers access. Some methods manipulate OL directly (e.g., `setMapZoomLevel`), while others delegate to controllers (e.g., `setExtent` → `mapController.zoomToExtent`). The delegation pattern is currently inconsistent — this is a **transitional architecture**. In the future, MapViewer will become an internal domain class and controllers will be the sole public API.
+**MapViewer** provides low-level OpenLayers access. Some methods manipulate OL directly (e.g., `setMapZoomLevel`), while some controller methods delegate to MapViewer (e.g., `mapController.zoomToExtent` → `mapViewer.zoomToExtent`). The delegation pattern is currently inconsistent — this is a **transitional architecture**. In the future, MapViewer will become an internal domain class and controllers will be the sole public API.
 
 **In tests**, prefer controllers for map operations. Use MapViewer low-level methods only when you need immediate (non-animated) OL manipulation, such as setting zoom before a feature query.
 
-| Operation            | Controller (preferred)                                                | MapViewer (low-level)                                       |
-| -------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
-| **Zoom (animated)**  | `mapController.zoomMap(zoom, duration)` — animated, returns `Promise` |                                                             |
-| **Zoom (immediate)** |                                                                       | `mapViewer.setMapZoomLevel(zoom)` — direct OL, no animation |
-| **Zoom to extent**   | `mapController.zoomToExtent(extent)` — animated with validation       | `mapViewer.setExtent(extent)` — delegates to controller     |
-| **Zoom to initial**  | `mapController.zoomToInitialExtent()`                                 | _(none)_                                                    |
-| **Projection**       | `mapController.setProjection(code)` — returns `Promise`               | `mapViewer.setProjection(code)` — returns `boolean`         |
-| **Basemap**          | `mapController.setBasemap(options)` — high-level                      | `mapViewer.basemap.createCoreBasemap()` — creation API      |
-| **Rotation**         | `mapController.rotate(degree, animate)` — optional animation          | `mapViewer.rotate(degree)` — direct OL animate              |
-| **Language**         | _(none)_                                                              | `mapViewer.setLanguage(lang)`                               |
+| Operation            | Controller (preferred)                                                                       | MapViewer (low-level)                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Zoom (animated)**  | `mapController.zoomMap(zoom, useAnimation = true, duration?)` — returns `Promise`            |                                                                                    |
+| **Zoom (immediate)** |                                                                                              | `mapViewer.setMapZoomLevel(zoom)` — direct OL, no animation                        |
+| **Zoom to extent**   | `mapController.zoomToExtent(extent, useAnimation = true, options?)` — delegates to MapViewer | `mapViewer.zoomToExtent(extent, useAnimation = true, options)` — validates extent  |
+| **Zoom to initial**  | `mapController.zoomToInitialExtent(useAnimation = true)`                                     | _(none)_                                                                           |
+| **Projection**       | `mapController.setProjection(code)` — returns `Promise`                                      | `mapViewer.setProjection(code)` — returns `boolean`                                |
+| **Basemap**          | `mapController.setBasemap(options)` — high-level                                             | `mapViewer.basemap.createCoreBasemap()` — creation API                             |
+| **Rotation**         | `mapController.rotate(rotation, animate = true)` — rotation in radians                       | `mapViewer.rotate(rotation)` — radians, direct OL animate                          |
+| **Language**         | _(none)_                                                                                     | `await mapViewer.setLanguage(lang, reloadLayers?)` — async; used by existing tests |
 
 ### Template F1 — Controller Pattern (Preferred)
 
@@ -351,7 +352,7 @@ testControllerZoom(): Promise<Test<number>> {
     'Test MapController zoomMap with animation...',
     async (test) => {
       test.addStep('Zooming via controller with animation...');
-      await this.getControllersRegistry().mapController.zoomMap(5, 500);
+      await this.getControllersRegistry().mapController.zoomMap(5, true, 500);
 
       test.addStep('Reading current zoom...');
       return this.getMapViewer().getView().getZoom()!;
@@ -449,7 +450,7 @@ testMyPanelBehavior(): Promise<Test<ResultType>> {
 
 ### Key Rules
 
-- Use `onCanExecuteTestSuite()` guard to ensure the tab is configured in `footerBar.tabs.core`
+- Use `onCanExecuteTestSuite()` guard to ensure the tab is configured (`footerBar.tabs.core` for footer tabs; `this.getMapViewer().hasAppbarTab(tabId)` for app-bar tabs such as Details)
 - Use `this.getControllersRegistry().uiController.setActiveFooterBarTab()` to activate tabs
 - Use `delay()` after tab switches to allow UI to update (minimum 500ms, some panels need 2000ms)
 - Access store state via `getStore*` getters for assertions (e.g., `getStoreUIActiveFooterBarTab`, `getStoreDetailsFeatures`)
@@ -457,13 +458,25 @@ testMyPanelBehavior(): Promise<Test<ResultType>> {
 
 ### Suite Guard Pattern
 
+Footer-bar tab (from `suite-data-table.ts`):
+
 ```typescript
 protected override onCanExecuteTestSuite(): Promise<boolean> {
   const plugins = this.getMapViewer().mapFeaturesConfig.footerBar?.tabs?.core || [];
-  if (!plugins.includes('details'))
+  if (!plugins.includes('data-table'))
     throw new TestSuiteCannotExecuteError(
-      'To run this Test Suite, the details tab has to be loaded in the footerBar tabs core array.'
+      'To run this Test Suite, the data-table tab has to be loaded in the footerBar tabs core array.'
     );
+  return Promise.resolve(true);
+}
+```
+
+App-bar tab (from `suite-details.ts`):
+
+```typescript
+protected override onCanExecuteTestSuite(): Promise<boolean> {
+  if (!this.getMapViewer().hasAppbarTab('details'))
+    throw new TestSuiteCannotExecuteError('To run this Test Suite, the details tab has to be loaded in the appBar tabs core array.');
   return Promise.resolve(true);
 }
 ```
@@ -472,7 +485,7 @@ protected override onCanExecuteTestSuite(): Promise<boolean> {
 
 ## Template H — Guarded Plugin Test
 
-**Group 5** — For testing external plugin packages (Geochart, Swiper, Time Slider, Drawer). Each plugin suite guards execution so tests only run when the plugin is loaded.
+**Group 5** — For testing external plugin packages (Geochart, Swiper, Time Slider, and a proposed Drawer suite). Each plugin suite guards execution so tests only run when the plugin is loaded.
 
 ### Suite Guard Pattern
 
@@ -514,8 +527,8 @@ testMyPluginBehavior(): Promise<Test<ResultType>> {
 
 ### Key Rules
 
-- Always use `onCanExecuteTestSuite()` guard — check `corePackages` or `footerBar.tabs.core`
-- Access plugins via `this.getControllersRegistry().pluginController`
+- Always use `onCanExecuteTestSuite()` guard — check `corePackages` or `footerBar.tabs.core`, and the plugin controller when the tests use it (as `suite-swiper` and `suite-time-slider` do)
+- Access plugins via `this.getControllersRegistry().pluginController`, or via the plugin's own controller on the registry (`swiperController`, `timeSliderController`, `geoChartController`, `drawerController`), which is `undefined` when the plugin is not loaded
 - Plugin config goes in `corePackagesConfig` in the HTML map div
 - Each plugin gets its own HTML map div with the plugin loaded
 
@@ -527,7 +540,7 @@ testMyPluginBehavior(): Promise<Test<ResultType>> {
 
 Controllers are the preferred path for map operations. MapViewer provides low-level OL access for cases where immediate (non-animated) manipulation is needed:
 
-- **`await this.getControllersRegistry().mapController.zoomMap(zoom, duration)`** — Preferred. Animated zoom with validation. Returns a Promise that resolves when the animation completes
+- **`await this.getControllersRegistry().mapController.zoomMap(zoom, useAnimation, duration)`** — Preferred. Animated by default (`useAnimation = true`). Returns a Promise that resolves when the zoom completes
 - **`this.getMapViewer().setMapZoomLevel(zoom)`** — Low-level. Sets the OL view zoom directly and returns void (no completion signal)
 
 Use `setMapZoomLevel()` only for an immediate non-awaited change.
@@ -586,6 +599,7 @@ When a layer is removed while an async operation (like `queryLayer()`) is still 
 ```typescript
 // Primitives
 Test.assertIsEqual(actual, expected, roundToPrecision?)
+Test.assertIsEqualWithinTolerance(actual, expected, tolerance)
 Test.assertIsNotEqual(actual, expected, roundToPrecision?)
 Test.assertIsDefined('propertyName', value)
 Test.assertIsUndefined('propertyName', value)
@@ -600,6 +614,7 @@ Test.assertIsArrayLengthMinimal(array, minLength)
 Test.assertArrayIncludes(array, expectedValue)
 Test.assertArrayExcludes(array, excludedValue)
 Test.assertIsArrayEqual(actual, expected, roundToPrecision?)
+Test.assertIsArrayEqualWithinTolerance(actual, expected, tolerance)
 Test.assertIsArrayEqualJsons(actual, expected)
 
 // Objects

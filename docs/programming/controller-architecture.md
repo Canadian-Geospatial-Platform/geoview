@@ -61,8 +61,8 @@ The subscription arrow describes wiring performed by the controller, not a call 
 
 4. **Store state files** should:
    - Define the state interface (`IMapState`, `ILayerState`, etc.)
-   - Export React hooks for component consumption (`useStoreMapZoom()`)
-   - Export store getter functions for non-component code (`getStoreMapZoom(mapId)`)
+   - Export React hooks for component consumption (`useStoreMapRotation()`)
+   - Export store getter functions for non-component code (`getStoreMapRotation(mapId)`)
    - Define store adaptor functions to update the store via store actions
    - Define `actions` (setter functions that update state via `set()`)
 
@@ -122,25 +122,29 @@ export class AbstractMapViewerController extends AbstractController {
     this.#controllerRegistry = controllerRegistry;
   }
 
-  protected getMapViewer(): MapViewer {
+  getMapViewer(): MapViewer {
     return this.#mapViewer;
   }
 
-  protected getMapId(): string {
-    return this.#mapViewer.mapId;
+  getMapId(): string {
+    return this.getMapViewer().mapId;
   }
 
-  protected getControllersRegistry(): ControllerRegistry {
+  getControllersRegistry(): ControllerRegistry {
     return this.#controllerRegistry;
   }
 }
 ```
 
-**Key helpers:**
+**Key helpers (public):**
 
 - `getMapViewer()` — access the map, emit events
 - `getMapId()` — get the map identifier for store access
 - `getControllersRegistry()` — access sibling controllers for cross-controller coordination
+- `getBasemapApi()` / `getGeometryApi()` — shortcuts to the map viewer's basemap and geometry APIs
+- `performMapClickAction(coordinates, abortSignal?, clickOrigin?)` — sets the click coordinates through `MapController` and queries layers through `LayerSetController.queryAtLonLat()`
+
+**Static helpers:** `AbstractMapViewerController.generateOrderedLayerPaths(geoviewLayerConfig)` (public) builds the ordered layer paths of a layer config, and `isToolButtonFocusable(mapId)` (protected) checks whether focus can return from the map to a tool button.
 
 ## Controller Registry
 
@@ -153,16 +157,18 @@ export class ControllerRegistry {
   readonly mapController: MapController;
   readonly layerController: LayerController;
   readonly layerCreatorController: LayerCreatorController;
-  readonly layerSetController: LayerSetController;
   readonly pluginController: PluginController;
   readonly detailsController: DetailsController;
   readonly dataTableController: DataTableController;
+  readonly layerSetController: LayerSetController;
 
   // Plugin-conditional controllers
   readonly swiperController?: SwiperController;
   readonly drawerController?: DrawerController;
   readonly timeSliderController?: TimeSliderController;
   readonly geoChartController?: GeoChartController;
+  readonly filterPanelController?: FilterPanelController;
+  readonly stacBrowserController?: StacBrowserController;
 
   readonly allControllers: AbstractController[] = [];
 
@@ -174,20 +180,26 @@ export class ControllerRegistry {
     // Always-present controllers
     this.uiController = new UIController(mapViewer, this, uiDomain);
     this.mapController = new MapController(mapViewer, this);
-    this.layerController = new LayerController(mapViewer, this, layerDomain);
-    this.layerCreatorController = new LayerCreatorController(
+    this.layerController = new LayerController(
       mapViewer,
       this,
       layerDomain,
+      uiDomain,
     );
-    this.layerSetController = new LayerSetController(
+    this.layerCreatorController = new LayerCreatorController(
       mapViewer,
       this,
+      uiDomain,
       layerDomain,
     );
     this.pluginController = new PluginController(mapViewer, this);
     this.detailsController = new DetailsController(mapViewer, this);
     this.dataTableController = new DataTableController(mapViewer, this);
+    this.layerSetController = new LayerSetController(
+      mapViewer,
+      this,
+      layerDomain,
+    );
 
     // Plugin-conditional controllers
     if (hasSwiperPlugin(getGeoViewStore(mapViewer.mapId))) {
@@ -196,18 +208,15 @@ export class ControllerRegistry {
     if (hasDrawerPlugin(getGeoViewStore(mapViewer.mapId))) {
       this.drawerController = new DrawerController(mapViewer, this, uiDomain);
     }
-    if (hasTimeSliderPlugin(getGeoViewStore(mapViewer.mapId))) {
-      this.timeSliderController = new TimeSliderController(mapViewer, this);
-    }
-    if (hasGeoChartPlugin(getGeoViewStore(mapViewer.mapId))) {
-      this.geoChartController = new GeoChartController(mapViewer, this);
-    }
+    // ... same pattern for timeSliderController, geoChartController,
+    // filterPanelController and stacBrowserController
 
-    // Register all for lifecycle management
+    // Register for lifecycle management
     this.allControllers.push(
       this.uiController,
       this.mapController,
       this.detailsController,
+      this.dataTableController,
       this.layerController,
       this.layerCreatorController,
       this.layerSetController,
@@ -215,10 +224,10 @@ export class ControllerRegistry {
     );
     if (this.swiperController) this.allControllers.push(this.swiperController);
     if (this.drawerController) this.allControllers.push(this.drawerController);
-    if (this.timeSliderController)
-      this.allControllers.push(this.timeSliderController);
-    if (this.geoChartController)
-      this.allControllers.push(this.geoChartController);
+    // ... same pattern for the other plugin-conditional controllers
+
+    // The registry hooks its own controllers
+    this.hookControllers();
   }
 
   hookControllers(): void {
@@ -231,22 +240,42 @@ export class ControllerRegistry {
 }
 ```
 
+### Plugin-conditional controllers
+
+The registry creates a plugin-conditional controller only when the map configuration includes its plugin. The `has*Plugin()` checks live in `core/stores/stores-managers.ts`:
+
+| Controller              | Created when the map configuration includes |
+| ----------------------- | ------------------------------------------- |
+| `swiperController`      | `'swiper'` in `corePackages`                |
+| `drawerController`      | `'drawer'` in `navBar`                      |
+| `timeSliderController`  | `'time-slider'` in `footerBar.tabs.core`    |
+| `geoChartController`    | `'geochart'` in `footerBar.tabs.core`       |
+| `filterPanelController` | `'filter-panel'` in `appBar.tabs.core`      |
+| `stacBrowserController` | `'stac-browser'` in `appBar.tabs.core`      |
+
+Code that runs without the plugin must treat these properties as optional (for example, `this.getControllersRegistry().timeSliderController?.checkInitTimeSliderLayerAndApplyFilters(...)`).
+
 ### Initialization Sequence
 
-Controllers are created and hooked during `MapViewer` construction:
+Controllers are created and hooked during `MapViewer` construction. `MapViewer` only creates the registry; the `ControllerRegistry` constructor calls `hookControllers()` itself:
 
 ```typescript
 // In MapViewer constructor
-this.#uiDomain = new UIDomain(i18instance, displayLanguage);
+this.#uiDomain = new UIDomain(
+  i18instance,
+  mapFeaturesConfig.displayLanguage ?? 'en',
+  mapFeaturesConfig.theme ?? 'geo.ca',
+  mapFeaturesConfig.globalSettings?.displayDateMode ?? 'long',
+  'local',
+);
 this.#layerDomain = new LayerDomain();
 
-// Create and hook all controllers
+// Create all controllers (the registry hooks them in its constructor)
 this.controllers = new ControllerRegistry(
   this,
   this.#uiDomain,
   this.#layerDomain,
 );
-this.controllers.hookControllers();
 ```
 
 ### Cleanup
@@ -301,6 +330,13 @@ const uiController = useUIController();
 uiController.setActiveFooterBarTab('layers');
 ```
 
+Hooks for [plugin-conditional controllers](#plugin-conditional-controllers) (`useSwiperController()`, `useDrawerController()`, `useTimeSliderController()`, `useGeoChartController()`, `useFilterPanelController()`, `useStacBrowserController()`) throw when the plugin is not configured. Use them only in components that the plugin renders. Shared components that can render without the plugin use the `use*ControllerIfExists()` variant, which returns `undefined` instead:
+
+```typescript
+const timeSliderController = useTimeSliderControllerIfExists();
+timeSliderController?.updateTimeSliderValues(layerPath, values);
+```
+
 ## Creating Custom Controllers
 
 ### Pattern 1: Domain-Driven Controller
@@ -309,11 +345,13 @@ For controllers that react to domain events and propagate changes to the store.
 
 ```typescript
 import { AbstractMapViewerController } from '@/core/controllers/base/abstract-map-viewer-controller';
+import type { ControllerRegistry } from '@/core/controllers/base/controller-registry';
 import type { MapViewer } from '@/geo/map/map-viewer';
 import type {
   CustomDomain,
   DomainValueChangedDelegate,
-} from '@/domain/custom-domain';
+  DomainValueChangedEvent,
+} from '@/core/domains/custom-domain';
 
 export class CustomController extends AbstractMapViewerController {
   /** The custom domain instance associated with this controller */
@@ -361,16 +399,22 @@ export class CustomController extends AbstractMapViewerController {
 
   // #endregion PUBLIC METHODS
 
-  // #region ACTION HANDLERS
+  // #region DOMAIN HANDLERS
 
   /**
    * Handles when the domain value changes — propagates to the store.
+   *
+   * @param sender - The custom domain that emitted the event
+   * @param event - The event containing the new value
    */
-  #handleValueChanged(newValue: string): void {
-    setStoreCustomValue(this.getMapId(), newValue);
+  #handleValueChanged(
+    sender: CustomDomain,
+    event: DomainValueChangedEvent,
+  ): void {
+    setStoreCustomValue(this.getMapId(), event.value);
   }
 
-  // #endregion ACTION HANDLERS
+  // #endregion DOMAIN HANDLERS
 }
 ```
 
@@ -379,6 +423,7 @@ export class CustomController extends AbstractMapViewerController {
 - Store the domain as a private field
 - Create **bounded references** (`.bind(this)`) in the constructor for each event handler
 - Subscribe in `onHook()`, unsubscribe in `onUnhook()` using the same bounded reference
+- Handlers receive `(sender, event)` (see [Event Helper](programming/event-helper.md)) and live in a `DOMAIN HANDLERS` region, as in `UIController` and `LayerController`
 - Handler methods update the store via store helper functions
 
 ### Pattern 2: MapViewer Event-Driven Controller
@@ -387,28 +432,41 @@ For controllers that react to map events (clicks, pointer moves, etc.).
 
 ```typescript
 export class MapInteractionController extends AbstractMapViewerController {
+  /** The bounded references used to subscribe and unsubscribe */
+  #boundedHandleMapClicked: MapSingleClickDelegate;
+  #boundedHandlePointerMoved: MapPointerMoveDelegate;
+
   constructor(mapViewer: MapViewer, controllerRegistry: ControllerRegistry) {
     super(mapViewer, controllerRegistry);
+    this.#boundedHandleMapClicked = this.#handleMapClicked.bind(this);
+    this.#boundedHandlePointerMoved = this.#handlePointerMoved.bind(this);
   }
 
   protected override onHook(): void {
-    this.getMapViewer().onMapSingleClick(this.#handleMapClicked.bind(this));
-    this.getMapViewer().onMapPointerMove(this.#handlePointerMoved.bind(this));
+    this.getMapViewer().onMapSingleClick(this.#boundedHandleMapClicked);
+    this.getMapViewer().onMapPointerMove(this.#boundedHandlePointerMoved);
   }
 
-  #handleMapClicked(mapViewer: MapViewer, event: MapSingleClickEvent): void {
-    // Query layers, update store, etc.
-    this.getControllersRegistry().layerSetController.queryAtLonLat(
-      event.lonlat,
-    );
+  protected override onUnhook(): void {
+    this.getMapViewer().offMapPointerMove(this.#boundedHandlePointerMoved);
+    this.getMapViewer().offMapSingleClick(this.#boundedHandleMapClicked);
   }
 
-  #handlePointerMoved(mapViewer: MapViewer, event: MapPointerMoveEvent): void {
-    // Update hover state in store
-    setStoreMapPointerPosition(this.getMapId(), event.coordinate);
+  #handleMapClicked(sender: MapViewer, event: MapSingleClickEvent): void {
+    // Set the click coordinates and query layers (see LayerSetController)
+    this.performMapClickAction(event).catch((error: unknown) => {
+      logger.logPromiseFailed('performMapClickAction in #handleMapClicked', error);
+    });
+  }
+
+  #handlePointerMoved(sender: MapViewer, event: MapPointerMoveEvent): void {
+    // The event is a TypeMapMouseInfo ({ lonlat, pixel, projected, dragging })
+    setStoreMapPointerPosition(sender.mapId, event);
   }
 }
 ```
+
+In the current code, `LayerSetController` handles map clicks this way and `MapController` saves the pointer position.
 
 ### Pattern 3: Method-Driven Controller (No Subscriptions)
 
@@ -420,28 +478,42 @@ export class TimeSliderController extends AbstractMapViewerController {
     super(mapViewer, controllerRegistry);
   }
 
-  // No onHook()/onUnhook() overrides needed
+  // The OVERRIDES region is empty: no onHook()/onUnhook() overrides needed
 
   /**
    * Checks if a layer has time slider values and initializes them.
    *
    * @param layer - The layer to check
-   * @param config - Optional time slider configuration
+   * @param timesliderConfig - Optional time slider configuration
    */
   checkInitTimeSliderLayerAndApplyFilters(
     layer: AbstractGVLayer,
-    config?: TypeTimeSliderProps,
+    timesliderConfig?: TypeTimeSliderProps,
   ): void {
-    const timeDimension = layer.getTimeDimension();
-    if (!timeDimension?.isValid) return;
+    // If there is no Time Slider, ignore
+    if (!isStoreTimeSliderInitialized(this.getMapId())) return;
 
-    const values = TimeSliderController.#getInitialTimeSliderValues(
+    // ... merge the layer time dimension with timesliderConfig.timeDimension ...
+    const layerTimeDimension = layer.getTimeDimension();
+    if (!layerTimeDimension || !layerTimeDimension.isValid) return;
+
+    const timeSliderValues = TimeSliderController.#getInitialTimeSliderValues(
       layer.getLayerConfig(),
-      timeDimension,
-      config,
+      layerTimeDimension,
+      timesliderConfig,
     );
-    if (values) {
-      addStoreTimeSliderLayer(this.getMapId(), layer.getLayerPath(), values);
+    if (timeSliderValues) {
+      addStoreTimeSliderLayer(
+        this.getMapId(),
+        layer.getLayerPath(),
+        timeSliderValues,
+      );
+      // ... apply the time filters, then save filtering and values in the store ...
+      setStoreTimeSliderValues(
+        this.getMapId(),
+        layer.getLayerPath(),
+        timeSliderValues.values,
+      );
       this.getControllersRegistry().uiController.showTabButton('time-slider');
     }
   }
@@ -450,18 +522,20 @@ export class TimeSliderController extends AbstractMapViewerController {
    * Updates the time slider values for a layer.
    *
    * @param layerPath - The layer path
-   * @param values - The new time slider values
+   * @param values - The new slider values (timestamps in milliseconds)
    */
   updateTimeSliderValues(layerPath: string, values: number[]): void {
-    // Read current state, compute, update store
+    // Read current state
     const timeSliderValues = getStoreTimeSliderLayer(
       this.getMapId(),
       layerPath,
-    )!;
-    setStoreTimeSliderValues(this.getMapId(), layerPath, {
-      ...timeSliderValues,
-      values,
-    });
+    );
+    if (!timeSliderValues) return;
+
+    // ... re-apply the time filters on the layer ...
+
+    // Save in the store (values only)
+    setStoreTimeSliderValues(this.getMapId(), layerPath, values);
   }
 }
 ```
@@ -479,16 +553,17 @@ export class ControllerRegistry {
     mapViewer: MapViewer,
     uiDomain: UIDomain,
     layerDomain: LayerDomain,
-    geometryApi: GeometryApi,
   ) {
     // ... existing controllers ...
     this.customController = new CustomController(mapViewer, this, customDomain);
     this.allControllers.push(this.customController);
+
+    // ... hookControllers() stays the last call of the constructor ...
   }
 }
 ```
 
-For plugin-conditional controllers, wrap in a store check:
+For plugin-conditional controllers, wrap in a store check (add the `has*Plugin()` helper in `core/stores/stores-managers.ts`) and expose a throwing `use*Controller()` hook plus a `use*ControllerIfExists()` hook in `use-controllers.ts`:
 
 ```typescript
 readonly customController?: CustomController;
@@ -501,6 +576,8 @@ if (hasCustomPlugin(getGeoViewStore(mapViewer.mapId))) {
 ```
 
 ## Integration with the Zustand Store
+
+This section shows how controllers use the store. Store naming, regions, and access rules are defined in [Using Zustand Store](programming/using-store.md).
 
 ### Store Structure
 
@@ -568,15 +645,15 @@ export const addStoreCustomItem = (mapId: string, item: CustomItem): void => {
 ```text
 Controller performs an action on the domain
   ↓
-Domain fires event (e.g., layer registered)
+Domain fires event (e.g., layer visibility changed)
   ↓
 Controller handler receives event
   ↓
-Controller calls store setter function (e.g., addStoreLayerEntry(mapId, layer))
+Controller calls store setter function (e.g., setStoreLayerVisibility(mapId, layerPath, visible))
   ↓
 Store updates state via actions
   ↓
-React hook (e.g., useStoreLayerSelectedLayerPath()) re-renders component
+React hook (e.g., useStoreLayerVisible()) re-renders component
 ```
 
 For UI-initiated actions:
@@ -611,10 +688,22 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
 
 ```typescript
 // Inside LayerSetController
-#handleMapClicked(mapViewer: MapViewer, event: MapSingleClickEvent): void {
-  this.queryAtLonLat(event.lonlat).catch((error: unknown) => {
-    logger.logPromiseFailed('performQueryAtLonLat in #handleMapClicked', error);
+#handleMapClicked(sender: MapViewer, event: MapSingleClickEvent): void {
+  // Inherited helper: MapController.setClickCoordinates() + this.queryAtLonLat()
+  this.performMapClickAction(event).catch((error: unknown) => {
+    logger.logPromiseFailed('performMapClickAction in handleMapClicked', error);
   });
+}
+
+#handleMapPointerStopped(sender: MapViewer, event: MapPointerMoveEvent): void {
+  // Plugin-conditional sibling: may be undefined
+  const { swiperController } = this.getControllersRegistry();
+  const mapSize = this.getMapViewer().map.getSize();
+  if (swiperController && mapSize && swiperController.isPointerOverSwiper(event.pixel, mapSize)) {
+    this.hoverFeatureInfoLayerSet.clearResults();
+    return;
+  }
+  // ... query hoverable layers at event.pixel ...
 }
 ```
 
@@ -634,6 +723,8 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
    // In onUnhook()
    this.#domain.offEvent(this.#boundedHandler);
    ```
+
+   Alternatively, keep the delegate returned by `on*()` and pass it to `off*()`, as `DrawerController` does. Never pass a new `.bind(this)` to `off*()`: it is a different function and does not unsubscribe.
 
 2. **Keep domains private — expose only what components need**
 
@@ -705,6 +796,8 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
    }
    ```
 
+   See [Components go through controllers](programming/best-practices.md#no-mapviewer-in-components).
+
 ### DON'T ❌
 
 1. **Don't expose the domain directly**
@@ -715,27 +808,7 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
 
 2. **Don't pass the `MapViewer` into a React component**
 
-   React components — including plugin components — must never receive a `MapViewer` prop or touch `mapViewer.map` (the raw OpenLayers map). They receive a `mapId` (or a `ControllerRegistry` for plugin components rendered outside the `MapViewer` React context) and go through controllers.
-
-   ```tsx
-   // ❌ Bad: the component reaches into the MapViewer and OpenLayers
-   <Swiper
-     viewer={this.mapViewer}
-     controllerRegistry={this.controllerRegistry}
-   />;
-   // ...inside the component:
-   const size = viewer.map.getSize();
-   viewer.map.render();
-
-   // ✅ Good: the component only knows controllers
-   <Swiper controllerRegistry={this.controllerRegistry} />;
-   // ...inside the component:
-   const { mapController } = controllerRegistry;
-   const size = mapController.getMapSize();
-   mapController.forceMapToRender();
-   ```
-
-   If the controller has no method for what you need, **add one** — don't bypass it. `this.mapViewer` stays available in the plugin class itself (for `this.mapViewer.mapId` and lifecycle wiring), but it must not leak into the rendered component.
+   React components — including plugin components — must never receive a `MapViewer` prop or touch `mapViewer.map` (the raw OpenLayers map). They receive a `mapId` (or a `ControllerRegistry` for plugin components rendered outside the `MapViewer` React context) and go through controllers. If the controller has no method for what you need, **add one** (DO #7). The rule, a before/after example, and the plugin-class exception are in [Components go through controllers](programming/best-practices.md#no-mapviewer-in-components).
 
 3. **Don't import store setters in React components**
 
@@ -745,8 +818,10 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
    setStoreMapZoom(mapId, 10);
 
    // ✅ Good: component uses controller
-   const { uiController } = useControllers();
-   uiController.setActiveFooterBarTab('time-slider');
+   const mapController = useMapController();
+   mapController.zoomMap(10).catch((error: unknown) => {
+     logger.logPromiseFailed('zoomMap in component', error);
+   });
    ```
 
 4. **Don't create circular dependencies between controllers**
@@ -784,25 +859,28 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
 
 ## Existing Controllers
 
-The following table summarizes all controllers, their purpose, dependencies, and whether they subscribe to domain events:
+The following table summarizes all controllers, their purpose, dependencies, and their `onHook()` subscriptions:
 
-| Controller               | Purpose                                                                                         | Domain/Dependencies       | Subscribes in `onHook()`                         | Plugin-Conditional |
-| ------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------ | ------------------ |
-| `UIController`           | Language, theme, panels, focus traps, notifications                                             | `UIDomain`                | Yes (language changed)                           | No                 |
-| `MapController`          | Zoom, projection, click markers, basemap, coordinate info                                       | `FeatureHighlight`        | No                                               | No                 |
-| `LayerController`        | Layer lifecycle, config/GV layer access, layer property changes, layer highlighting, layer zoom | `LayerDomain`             | Yes (15+ events)                                 | No                 |
-| `LayerCreatorController` | Layer creation, removal, reload, GeoCore UUID resolution                                        | `LayerDomain`             | No (subscribes to GeoViewLayer events per-layer) | No                 |
-| `LayerSetController`     | Feature info queries, legends, layer sets                                                       | `LayerDomain`             | Yes (map click/pointer)                          | No                 |
-| `PluginController`       | Plugin loading, adding, removing                                                                | —                         | No                                               | No                 |
-| `DetailsController`      | Details panel feature info state and selection                                                  | —                         | No                                               | No                 |
-| `DataTableController`    | Data table filter operations                                                                    | —                         | No                                               | No                 |
-| `DrawerController`       | Drawing tools, transforms, undo/redo, styles                                                    | `UIDomain`, `GeometryApi` | Yes (language, projection)                       | Yes (drawer)       |
-| `TimeSliderController`   | Temporal filtering, time slider values                                                          | —                         | No                                               | Yes (time-slider)  |
-| `GeoChartController`     | Geochart panel state and chart-related actions                                                  | —                         | No                                               | Yes (geochart)     |
+| Controller               | Purpose                                                                                         | Domain/Dependencies                          | Subscribes in `onHook()`                                     | Plugin-Conditional |
+| ------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------ | ------------------ |
+| `UIController`           | Language, theme, date display, panels, focus traps, notifications                               | `UIDomain`                                   | Yes (language, theme, date mode, date timezone changed)      | No                 |
+| `MapController`          | Zoom, projection, click markers, basemap, feature highlight, coordinate info                    | `MapViewer` only                             | Yes (13 `MapViewer` events)                                  | No                 |
+| `LayerController`        | Layer lifecycle, config/GV layer access, layer property changes, layer highlighting, layer zoom | `LayerDomain`, `UIDomain`                    | Yes (22 `LayerDomain` events, 2 `MapViewer` events)          | No                 |
+| `LayerCreatorController` | Layer creation, removal, reload, GeoCore UUID resolution                                        | `UIDomain`, `LayerDomain`                    | No (subscribes to GeoViewLayer events per-layer)             | No                 |
+| `LayerSetController`     | Feature info queries, legends, layer sets                                                       | `LayerDomain`                                | Yes (map click, pointer move, pointer stop)                  | No                 |
+| `PluginController`       | Plugin loading, adding, removing                                                                | —                                            | No                                                           | No                 |
+| `DetailsController`      | Details panel feature info state and selection                                                  | —                                            | No                                                           | No                 |
+| `DataTableController`    | Data table filters, records, and selected feature                                               | —                                            | No                                                           | No                 |
+| `SwiperController`       | Swiper layer sides, position, orientation, divider hit test                                     | —                                            | No                                                           | Yes (swiper)       |
+| `DrawerController`       | Drawing tools, transforms, undo/redo, styles                                                    | `UIDomain` (geometry via `getGeometryApi()`) | Yes (language changed, map projection changed, map keyboard) | Yes (drawer)       |
+| `TimeSliderController`   | Temporal filtering, time slider values                                                          | —                                            | No                                                           | Yes (time-slider)  |
+| `GeoChartController`     | Geochart panel state and chart-related actions                                                  | —                                            | No                                                           | Yes (geochart)     |
+| `FilterPanelController`  | Filter panel state, layer field filters, filtered-extent zoom                                   | —                                            | No                                                           | Yes (filter-panel) |
+| `StacBrowserController`  | STAC footprints, preview overlays, map-extent capture and zoom                                  | —                                            | No (`onUnhook()` removes preview overlays)                   | Yes (stac-browser) |
 
 ### UIController
 
-Subscribes to `UIDomain.onLanguageChanged()`. Provides a large public API for managing UI state: panels, footer/app bar tabs, focus traps, language, theme, notifications, crosshairs, fullscreen, etc.
+Subscribes to the `UIDomain` events `onLanguageChanged()`, `onThemeChanged()`, `onDisplayDateModeChanged()` and `onDisplayDateTimezoneChanged()`. Provides a large public API for managing UI state: panels, footer/app bar tabs (`showTabButton()`, `setActiveFooterBarTab()`), focus traps, language, theme, notifications, crosshairs, fullscreen, etc.
 
 #### Fullscreen view preservation
 
@@ -827,7 +905,7 @@ Shell measures that chrome and `useMapResize` subtracts it; only expanded footer
 the configured height. Viewer/shell/map containers require `box-sizing: border-box`.
 The map info bar is separate from the footer and always shows attribution/scale; rotation is dynamic-only.
 
-No domain subscriptions. Provides zoom operations (`zoomToExtent`, `zoomToInitialExtent`, `zoomToMyLocation`, `zoomToGeoLocatorLocation`, etc.), feature highlighting (`addHighlightedFeature`, `highlightBBox`, `removeHighlightedFeature`, etc.), projection switching (`setProjection`), basemap management (`setBasemap`, `resetBasemap`), click markers, and coordinate info.
+Subscribes to 13 `MapViewer` events in `onHook()` (no domain events): map ready, resolution changed, rotation, move end, pointer move, single click, mouse enter/leave, interaction changed, projection change started/changed, size changed, and marker icon showed. Its handlers save the map state in the store (for example `setStoreMapPointerPosition()` on pointer move). Provides zoom operations (`zoomMap`, `zoomToExtent`, `zoomToInitialExtent`, `zoomToMyLocation`, `zoomToGeoLocatorLocation`, etc.), feature highlighting (`addHighlightedFeature`, `highlightBBox`, `removeHighlightedFeature`, etc.), projection switching (`setProjection`), basemap management (`setBasemap`, `resetBasemap`), click markers (`setClickCoordinates`), map operations for components (`getMapSize`, `forceMapToRender`, `setMapPointerInteractive`), and coordinate info.
 
 ### SwiperController
 
@@ -837,6 +915,8 @@ provides generic map operations rather than owning Swiper-specific behavior.
 See [Swiper implementation notes](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/packages.md#swiper-runtime)
 for cross-controller responsibilities and runtime safeguards.
 
+No `onHook()` subscriptions. Its public API includes `setLayerSide()`, `setSwiperPosition()`, `setOrientation()`, `setInteractive()`, `addLayerPath()` / `removeLayerPath()`, `shouldQueryAtPixel()` and `isPointerOverSwiper()`.
+
 ### LayerController
 
 `setLayerVisibleIncludingParents` re-enables hidden ancestors without changing sibling own flags.
@@ -844,15 +924,15 @@ A group becoming visible inherently reveals other individually-visible children.
 synchronizes visibility and range state for UI consumers; panel grouping, selection, and focus belong
 to those consumers. See [Hidden-layer panel presentation](programming/best-practices.md#hidden-layer-panel-presentation).
 
-The most heavily-connected controller. Subscribes to 15+ `LayerDomain` events in `onHook()`:
+The most heavily-connected controller. In `onHook()`, it subscribes to 2 `MapViewer` events (`onMapMoveEnd`, `onMapLayersProcessed`) and 22 `LayerDomain` events:
 
-- `onLayerEntryConfigRegistered` / `onLayerEntryConfigUnregistered`
-- `onLayerStatusChanged`, `onLayerNameChanged`, `onLayerVisibleChanged`, `onLayerOpacityChanged`
-- `onLayerLoading`, `onLayerFirstLoaded`, `onLayerLoaded`
-- `onLayerError`, `onLayerMessage`
+- `onLayerEntryConfigRegistered` / `onLayerEntryConfigUnregistered`, `onLayerRegistered` / `onLayerUnregistered`
+- `onLayerNameChanged`, `onLayerVisibleChanged`, `onLayerOpacityChanged`, `onLayerItemVisibilityChanged`
+- `onLayerLoading`, `onLayerFirstLoaded`, `onLayerLoaded`, `onLayerAllLoaded`
+- `onLayerMessage`, `onLayerFilterApplied`
 - `onLayerHoverableChanged`, `onLayerQueryableChanged`
 - `onLayerGroupLayerAdded`, `onLayerGroupLayerRemoved`
-- `onLayerWMSImageLoadRescue`
+- `onLayerImageLoadRescue`, `onLayerWmsStyleChanged`, `onLayerRasterFunctionChanged`, `onLayerMosaicRuleChanged`
 
 Exposes domain getters (config access, GV layer access) and orchestration methods (layer deletion, querying, filtering, layer highlighting via `highlightLayer`/`removeHighlightLayer`, and layer zoom via `zoomToLayerExtent`/`zoomToLayerVisibleScale`).
 
@@ -860,7 +940,7 @@ For scale-limited visibility, `LayerController` now uses a resolution-first mode
 
 - Computes effective scale limits via `MapViewer.computeEffectiveLayerScales(...)` (merging config scale limits and initialSettings zoom-derived limits)
 - Applies OpenLayers resolution thresholds on non-group layers (`setMinResolution` / `setMaxResolution`)
-- Computes and stores `inVisibleRange` using `isInVisibleRange(currentResolution, currentScale, effectiveScales)`
+- Computes and stores `inVisibleRange` using the layer's `isInVisibleRange(currentResolution)`
 - `zoomToLayerVisibleScale` targets effective visible boundaries (`maxScaleZoomAt` / `minScaleZoomAt`) and animates by resolution to avoid zoom discretization artifacts
 
 #### Feature and result-group zoom
@@ -907,7 +987,7 @@ Also provides `propagateLegendToStore()` to push legend results into the Zustand
 
 ### PluginController
 
-No domain subscriptions. Manages plugin lifecycle: `loadAndAddPlugin()`, `addPlugin()`, `removePlugin()`, `removePlugins()`. Also exposes a static `loadScript()` for dynamically loading plugin modules.
+No domain subscriptions. Manages plugin lifecycle: `loadConfiguredPlugins()` (loads the plugins listed in the map configuration), `loadAndAddPlugin()`, `addPlugin()`, `removePlugin()`, `removePlugins()`, and plugin lookup with `getMapViewerPlugins()` / `getMapViewerPluginIfExists()`. Also exposes a static `loadScript()` for dynamically loading plugin modules.
 
 ### DrawerController
 
@@ -917,11 +997,19 @@ the newly active tool.
 Map clicks while drawing or editing operate on geometries rather than querying layer Details.
 Normal Details queries resume when the tool is stopped.
 
-Subscribes to `UIDomain.onLanguageChanged()` and subscribes to store projection changes in `onHook()`. Also sets up keyboard event listeners for undo/redo. Provides a comprehensive drawing API (start/stop drawing, editing, style management, transforms, etc.).
+In `onHook()`, subscribes to `UIDomain.onLanguageChanged()` and to the `MapViewer` events `onMapProjectionChanged()` and `onMapKeyboardEvent()`; undo/redo shortcuts come through the map keyboard event. Uses the geometry API through `getGeometryApi()`. Provides a comprehensive drawing API (start/stop drawing, editing, style management, transforms, etc.).
 
 ### TimeSliderController
 
-No domain subscriptions. Called directly by other controllers or components. Provides `checkInitTimeSliderLayerAndApplyFilters()`, `updateTimeSliderValues()`, and `updateTimeSliderFiltering()`.
+No subscriptions (its `OVERRIDES` region is empty). Called directly by other controllers or components. Provides `checkInitTimeSliderLayerAndApplyFilters()`, `updateTimeSliderValues()`, and `updateTimeSliderFiltering()`.
+
+### FilterPanelController
+
+No subscriptions. Called by the filter-panel package UI. Provides filter state and application methods (`setFilterState()`, `updateLayerFieldFilter()`, `applyLayerFilter()`, `applyAllFilters()`, `clearLayerFilters()`, `clearAllFilters()`, `hasActiveFilters()`) and `zoomToFilteredExtent()`.
+
+### StacBrowserController
+
+No `onHook()` subscriptions; `onUnhook()` removes all preview overlays. Called by the stac-browser package UI. Draws footprints (`setFootprints()`, `clearFootprints()`), manages raw OpenLayers preview overlays that are not GeoView layers (`addGeoTiffOverlay()`, `removeOverlay()`, `removeAllOverlays()`), and captures or zooms to map extents (`captureMapExtent()`, `zoomToMapExtent()`, `zoomToLonLatBbox()`).
 
 ## Domains
 
@@ -929,11 +1017,11 @@ Domains own business logic and emit events. They have no knowledge of controller
 
 ### UIDomain
 
-Manages internationalization (i18n) and display language.
+Manages internationalization (i18n), display language, display theme, and date display settings.
 
-- **State**: i18n instance, current display language
-- **Events**: `onLanguageChanged` / `offLanguageChanged`
-- **Methods**: `getLanguage()`, `setLanguage()`, `addLocalizeRessourceBundle()`
+- **State**: i18n instance, display language, display theme, display date mode, display date timezone
+- **Events**: `onLanguageChanged`, `onThemeChanged`, `onDisplayDateModeChanged`, `onDisplayDateTimezoneChanged` (each with its `off*` counterpart)
+- **Methods**: `geti18n()`, `getLanguage()` / `setLanguage()`, `addLocalizeResourceBundle()`, `getDisplayTheme()` / `setDisplayTheme()`, `getDisplayDateMode()` / `setDisplayDateMode()`, `getDisplayDateTimezone()` / `setDisplayDateTimezone()`
 
 ### LayerDomain
 
@@ -958,7 +1046,7 @@ LayerDomain.#handleLayerVisibleChanged receives it
   ↓
 LayerDomain.#emitLayerVisibleChanged re-emits as domain event
   ↓
-LayerController.#handleLayerVisibleChanged receives it
+LayerController.#handleDomainLayerVisibleChanged receives it
   ↓
 LayerController updates the store via setStoreLayerVisibility()
   ↓
@@ -978,34 +1066,40 @@ packages/geoview-core/src/
 │   │   │   └── controller-manager.ts           # React context & useControllers() hook
 │   │   ├── map-controller.ts                   # Zoom, projection, click markers, basemap
 │   │   ├── ui-controller.ts                    # UI domain → store (language, panels, etc.)
-│   │   ├── layer-controller.ts                 # Layer domain → store (15+ events, highlighting, zoom)
+│   │   ├── layer-controller.ts                 # Layer domain → store (22 domain events, highlighting, zoom)
 │   │   ├── layer-creator-controller.ts         # Layer creation, removal, reload, GeoCore
 │   │   ├── layer-set-controller.ts             # Map events → feature info queries & legends
 │   │   ├── plugin-controller.ts                # Plugin loading & lifecycle
+│   │   ├── details-controller.ts               # Details panel selection & feature info
 │   │   ├── data-table-controller.ts            # Data table filter operations
+│   │   ├── swiper-controller.ts                # Swiper layers & clipping (conditional — swiper)
 │   │   ├── drawer-controller.ts                # Drawing tools (conditional — drawer plugin)
 │   │   ├── time-slider-controller.ts           # Temporal filtering (conditional — time-slider plugin)
-│   │   └── use-controllers.ts                  # Individual React hooks (useMapController, etc.)
+│   │   ├── geochart-controller.ts              # Geochart panel (conditional — geochart plugin)
+│   │   ├── filter-panel-controller.ts          # Layer filters (conditional — filter-panel plugin)
+│   │   ├── stac-browser-controller.ts          # STAC footprints & previews (conditional — stac-browser plugin)
+│   │   └── use-controllers.ts                  # React hooks (useMapController, use*ControllerIfExists, etc.)
 │   ├── domains/
-│   │   ├── ui-domain.ts                        # Language/i18n management & events
+│   │   ├── ui-domain.ts                        # Language/i18n, theme, date display & events
 │   │   └── layer-domain.ts                     # Layer lifecycle, registries & events
 │   └── stores/
 │       ├── geoview-store.ts                    # Store types, IGeoviewState, useStoreGeoView* hooks
 │       ├── geoview-store-definition.ts         # Store composition (all slice initializers)
-│       ├── stores-managers.ts                  # Store registry (getGeoViewStore, useGeoViewStore)
+│       ├── stores-managers.ts                  # Store registry (getGeoViewStore, useGeoViewStore, has*Plugin)
 │       ├── store-lifecycle.ts                  # addGeoViewStore / removeGeoviewStore
 │       ├── store-context.ts                    # StoreContext (React context with the map id)
 │       └── states/                             # State slices
-│           ├── map-state.ts                    # useStoreMapZoom(), getStoreMapZoom(), etc.
+│           ├── app-state.ts
+│           ├── map-state.ts                    # useStoreMapRotation(), getStoreMapRotation(), etc.
 │           ├── layer-state.ts                  # useStoreLayerSelectedLayerPath(), etc.
-│           ├── ui-state.ts                     # useUIActiveFooterBarTab(), etc.
+│           ├── ui-state.ts                     # useStoreUIActiveFooterBarTab(), etc.
 │           ├── feature-info-state.ts
 │           ├── data-table-state.ts
-│           ├── time-slider-state.ts            # Plugin state
+│           ├── time-slider-state.ts            # Plugin states: drawer, filter-panel, geochart, swiper, time-slider
 │           └── ...
 └── geo/
     └── map/
-        └── map-viewer.ts                       # Creates ControllerRegistry, calls hookControllers()
+        └── map-viewer.ts                       # Creates the domains and the ControllerRegistry (which hooks itself)
 ```
 
 ## See Also

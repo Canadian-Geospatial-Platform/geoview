@@ -30,10 +30,10 @@ The abstraction does not make all capabilities universal. Filters must use actua
 
 GeoView uses a **two-tier** layer architecture. Both tiers are created for every layer:
 
-| Tier             | Name          | Base Class                   | Purpose                                                                                             |
-| ---------------- | ------------- | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Config tier**  | GeoView Layer | `AbstractGeoviewLayerConfig` | Handles configuration, metadata fetching, and validation. Created from the JSON config you provide. |
-| **Runtime tier** | GV Layer      | `AbstractBaseGVLayer`        | Wraps the actual OpenLayers layer for rendering and interaction on the map.                         |
+| Tier             | Name          | Base Class             | Purpose                                                                                             |
+| ---------------- | ------------- | ---------------------- | --------------------------------------------------------------------------------------------------- |
+| **Config tier**  | GeoView Layer | `AbstractGeoViewLayer` | Handles configuration, metadata fetching, and validation. Created from the JSON config you provide. |
+| **Runtime tier** | GV Layer      | `AbstractBaseGVLayer`  | Wraps the actual OpenLayers layer for rendering and interaction on the map.                         |
 
 **How to access each tier:**
 
@@ -57,7 +57,7 @@ console.log(
 
 ## Layer Categories
 
-GeoView layers are divided into two main categories:
+GeoView layers are divided into three main categories:
 
 ### Raster Layers
 
@@ -297,10 +297,7 @@ Why both are needed:
 
 If a surgical child reload fails again (e.g. the id still does not exist), it reports the error and leaves the reload button — it does **not** fall back to a full rebuild, so healthy siblings are preserved.
 
-```typescript
-// Reload is triggered from the Layers panel, or programmatically via the controller:
-controllerRegistry.layerCreatorController.reloadLayer(layerPath);
-```
+Reload is triggered from the reload button in the Layers panel. The public `mapViewer.layer` API (`LayerApi`) does not currently expose a reload method; use `mapViewer.layer.refreshLayers()` only to refresh the sources of layers that are already loaded.
 
 ## Layer Events
 
@@ -400,7 +397,7 @@ result.results.forEach((feature) => {
 });
 ```
 
-See [Layer API Reference](app/api/layer-api.md) for more query methods.
+See [Layer API Reference](app/api/layer-api.md) for more query methods, and [Layer Sets](app/layers/layersets.md#_3-allfeatureinfolayerset) for the `waitForLayer` option and the result store.
 
 ## Layer Styling
 

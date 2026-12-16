@@ -417,7 +417,7 @@
         // listen to map move event
         mapViewer.onMapMoveEnd((sender, payload) => {
           mapViewer.notifications.addNotificationSuccess(
-            `MapViewer: Map moved to center latitude ${payload.lonlat[1]} and longitude ${payload.lonlat[0]}`
+            `MapViewer: Map moved to center x ${payload.lonlat[0]} and y ${payload.lonlat[1]} (map projection)`
           );
         });
 

@@ -8,22 +8,11 @@ GeoView provides the types used in the project for developers to use in their ow
 https://github.com/Canadian-Geospatial-Platform/geoview/tree/types
 ```
 
-### If types are out of synch
+### How the types branch is updated
 
-The types needs to be rebuild from time to time. To do this, follow this procedure
+The types are hosted in the `types` branch, separate from the viewer code. A scheduled GitHub workflow (`type-build.yml`, every Friday and on manual dispatch) regenerates the declarations from the default branch and opens or updates a `new-types` → `types` pull request; the `types` branch changes when that pull request is merged. Running `rush build` locally only writes the declarations to the git-ignored `packages/geoview-core/types/` folder; it does not publish them.
 
-```bash
-rush build
-```
-
-This will create a branch called `types` in your origin remote
-
-**NOTE: the current workflow is not able to push to upstream so manual procedure is needed**
-Create a Pull Request to merge your origin types branch into upstream types.
-
-### How does it work
-
-The types are hosted in a different branch than the main viewer. When the code of the viewer is updated and the build command is executed, if there are any changes to the types in the viewer the types branch will get automatically updated with the latest build.
+If the published types are out of sync, a maintainer can run the workflow manually. See [Type publication](programming/ci-workflows.md#type-publication) for the details.
 
 ### Using the types in your own typescript project
 

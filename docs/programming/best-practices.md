@@ -86,6 +86,19 @@ is thus cleared up.
 
 ## 4- Use inheritance whenever possible.
 
+### Inheritance and narrowing
+
+Inheritance eliminates the repetitive code needed to create disjoint classes that have basically the same characteristics. A base
+class, whether abstract or not, can be used as a parent at the root of the inheritance tree to provide a starting template for child
+classes. Inheritance also allows to exploit polymorphism. To do this, you just need to define a variable with a base class as type,
+whether it is abstract or not. This variable can then be assigned any object of a derived class without having to negotiate the type.
+Polymorphism allows to expose the common characteristics of the different classes of the inheritance tree. When we want to use child
+specific fields, typescript allows us to downcast to the child type allowing us to refer to the child properties. Before downcasting,
+it is recommended to verify the actual object type by either using the [_instanceof_](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#instanceof-narrowing)
+keyword or a [_type guard function_](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates).
+
+The same reuse principle applies to shared code that is not inherited: check the existing helpers below before writing another one.
+
 ### Shared helpers and error boundaries
 
 Before adding a helper or importing another library, check the existing utilities below. This is a
@@ -122,7 +135,7 @@ Core imports use `@/core/utils/...` or `@/geo/utils/...`; plugins use `geoview-c
 core's `@/` alias. Not every utility is a class: some export functions, types, or hooks.
 
 Use `Fetch` from `@/core/utils/fetch-helper`, never raw `fetch()`. It handles timeouts, aborts,
-signal merging and typed errors. Choose `fetchJson`, `fetchEsriJson` (embedded ESRI errors),
+signal merging and typed errors. Choose `fetchJson`, `fetchJsonAsArray` (rejects a non-array response), `fetchEsriJson` (embedded ESRI errors),
 `fetchText`, `fetchTextPermissive` (non-2xx probing), `fetchBlobImage`, `fetchBlob`,
 `fetchArrayBuffer`, `fetchXMLToJson`, `fetchHeadWithTimeout`, or `fetchProbeUrl` as appropriate.
 `fetchWithTimeout` is a legacy JSON alias. Workers instead use `fetchWithTimeout` from
@@ -187,17 +200,6 @@ Maintainers can consult the repository's
 [hidden-layer implementation reference](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/ui-style-a11y-i18n.md#hidden-layer-panel-implementation)
 for internal state, selection, and focus details (#3635).
 
-### Inheritance and narrowing
-
-Inheritance eliminates the repetitive code needed to create disjoint classes that have basically the same characteristics. A base
-class, whether abstract or not, can be used as a parent at the root of the inheritance tree to provide a starting template for child
-classes. Inheritance also allows to exploit polymorphism. To do this, you just need to define a variable with a base class as type,
-whether it is abstract or not. This variable can then be assigned any object of a derived class without having to negotiate the type.
-Polymorphism allows to expose the common characteristics of the different classes of the inheritance tree. When we want to use child
-specific fields, typescript allows us to downcast to the child type allowing us to refer to the child properties. Before downcasting,
-it is recommended to verify the actual object type by either using the [_instanceof_](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#instanceof-narrowing)
-keyword or a [_type guard function_](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates).
-
 ## 5- Use the spreading operator only when necessary
 
 When you spread two objects in the same object, sooner or later you run the risk of a collision. It is better to assign each
@@ -207,14 +209,14 @@ object to an attribute in order to partition their contents rather than cramming
 const object1 = { a: 'a', collision: 1 };
 const object2 = { b: 'b', collision: 2 };
 
-// Here, we have a collision and loose value of object1.collision
-const spredingCollision = { ...object1, ...object2 };
+// Here, we have a collision and lose the value of object1.collision
+const spreadingCollision = { ...object1, ...object2 };
 
 // Here, value of attribute collision is preserved for both object
 const noCollision = { object1, object2 };
 ```
 
-In some cases, the spreading operator is used to create a duplicate that will not leak into the original property when modified. If the structure of the original object is deep, the spreading operator is not sufficient to avoid leakage. In such cases, use lodash's cloneDeep function.
+In some cases, the spreading operator is used to create a duplicate that will not leak into the original property when modified. If the structure of the original object is deep, the spreading operator is not sufficient to avoid leakage. In such cases, use `deepClone` from `@/core/utils/utilities` (it keeps functions and other non-cloneable values by reference), or `structuredClone` for plain serializable data. Lodash is not a GeoView dependency.
 
 ## 6- Do not leave dead code in the source code
 
@@ -226,12 +228,12 @@ We do the import statement in the following order
 
 - react
 - react-dom
-- react-i18n
+- react-i18next
 - MUI (hooks/utilities only — UI components come from their `@/ui/...` module)
 - OpenLayers
-- other project dependecies (@/core, @/geo and @/api)
+- other project dependencies (@/core, @/geo and @/api)
 
-We add an empty line between each group of import from different category
+We add an empty line between each group of import from different category. Type-only imports use a separate `import type` statement (ESLint `consistent-type-imports`).
 
 ```ts
 import { useRef, useEffect } from 'react';
@@ -241,7 +243,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@mui/material/styles';
 
-import View, { ViewOptions } from 'ol/View';
+import type { ViewOptions } from 'ol/View';
+import View from 'ol/View';
 
 import { Box } from '@/ui/layout';
 import { Divider } from '@/ui/divider/divider';
@@ -256,7 +259,7 @@ import { Plugin } from '@/api/plugin/plugin';
 
 **Note:** Inside `geoview-core`, import from the module that defines the symbol, never from an aggregate index ("barrel"): `@/ui`, `@/app`, `@/api`, `@/geo`, `@/core/components` or `@/core/stores`. Do not add new folder `index.ts` files that re-export GeoView modules. Barrels re-export modules that import back into them, creating runtime import cycles where a value can be `undefined` depending on load order. Leaf indexes that only re-export third-party code (`@/ui/icons`, `@/ui/layout`, `@/ui/grid`, `@/ui/form-group`, `@/ui/svg/svg-icon`) are allowed. MUI components without a GeoView wrapper (`FocusTrap`, `ButtonBase`, `Table*`, `Radio*`, `FormControl*`, ...) come from `@/ui/mui-reexports/mui-reexports`. The barrels remain the public surface (`app.tsx`, `core/types/external-types.ts`, `geoview-core/ui` for plugins). Plugins follow the same rule: besides the public `geoview-core` and `geoview-core/ui` entries, import from the defining module and do not add folder `index.ts` barrels. ESLint enforces this with `no-restricted-imports` and `import/no-cycle`. Known remaining cycles are listed as narrow exceptions in `packages/eslint.config.js`; when you break one, remove its files from that list, and never add a file to it to silence a new cycle.
 
-**Note:** For import from a packacge outside of core use
+**Note:** For import from a package outside of core use
 
 ```ts
 import { logger } from 'geoview-core/core/utils/logger';
@@ -480,7 +483,7 @@ In classes, functions should be ordered in the following way:
 
 Aim to keep functions and methods within 30–50 lines. When a class method grows beyond that range, split distinct subtasks into clearly named private methods on the same class. Keep the public method focused on coordinating the workflow; do not split code solely to meet a line count.
 
-Use **cyclomatic complexity alongside length** when reviewing functions and callbacks. An ESLint `complexity` score above 15 warrants review; above 25 is a higher-priority refactoring candidate. A 60-line function with many branches may be harder to maintain than a straightforward 100-line function. Extract coherent decision-making or subtasks, reduce nesting where possible, and preserve behavior with tests. These numbers flag candidates, not automatic violations; consider readability, responsibility, and whether the code is mostly JSX, declarative configuration, or a necessary switch.
+Use **cyclomatic complexity alongside length** when reviewing functions and callbacks. The ESLint `complexity` rule is not enabled in `packages/eslint.config.js`, so treat its score as a review metric: above 15 warrants review; above 25 is a higher-priority refactoring candidate. A 60-line function with many branches may be harder to maintain than a straightforward 100-line function. Extract coherent decision-making or subtasks, reduce nesting where possible, and preserve behavior with tests. These numbers flag candidates, not automatic violations; consider readability, responsibility, and whether the code is mostly JSX, declarative configuration, or a necessary switch.
 
 Do not split source files based on line count alone. Even files over 1,000 lines can be appropriate when a class or module has one cohesive responsibility. Review whether distinct responsibilities, difficult navigation, or poor testability justify extraction; split only when the new boundary is clear and improves maintainability without adding unnecessary coupling. Keep cohesive files together and use clear method names and regions to navigate them. Test fixtures, type declarations, styles, and configuration data can also be large without needing to be split.
 
@@ -526,13 +529,13 @@ export class MyController extends AbstractMapViewerController {
   #emitMyEvent(event: MyEvent): void {
     /* … */
   }
-  onceMyEvent(): Promise<MyEvent> {
+  onceMyEvent(filter?: (event: MyEvent) => boolean): Promise<MyEvent> {
     /* … */
   }
-  onMyEvent(callback: MyDelegate): void {
+  onMyEvent(callback: MyDelegate): MyDelegate {
     /* … */
   }
-  offMyEvent(callback: MyDelegate): void {
+  offMyEvent(callback: MyDelegate | undefined): void {
     /* … */
   }
   // #endregion EVENTS
@@ -546,24 +549,27 @@ export class MyController extends AbstractMapViewerController {
 
 // #region EVENT TYPES
 type MyDelegate = EventDelegateBase<MyController, MyEvent, void>;
-export type MyEvent = {
+export interface MyEvent {
   /* … */
-};
+}
 // #endregion EVENT TYPES
 ```
 
 **Common region labels used in the codebase:**
 
-| Region label                          | Contents                                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `OVERRIDES`                           | Abstract / override methods                                                                  |
-| `PUBLIC METHODS`                      | Public instance methods (may have sub-regions like `PUBLIC METHODS - DOMAIN SIMPLE GETTERS`) |
-| `PROTECTED METHODS`                   | Protected instance methods                                                                   |
-| `PRIVATE METHODS`                     | Private instance methods                                                                     |
-| `DOMAIN HANDLERS`                     | Private handlers subscribed to domain events                                                 |
-| `EVENTS`                              | Event emit/once/on/off methods (order: `#emit`, `once`, `on`, `off` per event)               |
-| `STATIC METHODS`                      | Static public and private methods                                                            |
-| `EVENT TYPES` or `EVENTS & DELEGATES` | Delegate types and event interfaces (outside the class body)                                 |
+| Region label                                                           | Contents                                                                                                    |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `OVERRIDES`                                                            | Abstract / override methods                                                                                 |
+| `PUBLIC METHODS` or `METHODS`                                          | Public instance methods (may have sub-regions like `PUBLIC METHODS - DOMAIN SIMPLE GETTERS`)                |
+| `PROTECTED METHODS`                                                    | Protected instance methods                                                                                  |
+| `PRIVATE METHODS`                                                      | Private instance methods                                                                                    |
+| `DOMAIN HANDLERS`                                                      | Private handlers subscribed to domain or `MapViewer` events in controllers                                  |
+| `HANDLERS`                                                             | Private handlers for OpenLayers interaction events (for example in `geo/interaction/transform/`)            |
+| `EVENTS`                                                               | Event emit/once/on/off methods (order: `#emit`, `once`, `on`, `off` per event)                              |
+| `STATIC METHODS` or `STATIC PUBLIC METHODS` / `STATIC PRIVATE METHODS` | Static public and private methods                                                                           |
+| `EVENT TYPES` or `EVENTS & DELEGATES`                                  | Delegate types and event interfaces (outside the class body)                                                |
+| `STATE INITIALIZATION`, `STATE GETTERS & HOOKS`, `STATE ADAPTORS`      | Store state files ([store function types](programming/using-store.md#three-function-types-per-store-slice)) |
+| `INTERFACE DEFINITION`                                                 | Store state interfaces at the top of each store state file                                                  |
 
 **Rules:**
 
@@ -574,7 +580,7 @@ export type MyEvent = {
 
 ## 12- EventHelper handler parameter naming
 
-When subscribing to events emitted through our `EventHelper` delegates, handler methods should use the parameter names `sender` and `event`.
+When subscribing to events emitted through our `EventHelper` delegates, handler methods should use the parameter names `sender` and `event`. The [Event Helper guide](programming/event-helper.md) describes the delegate event system these handlers subscribe to.
 
 This naming is required for consistency and readability across the codebase. These names are also treated as exceptions in our no-unused-parameter ESLint rule, so they should be used even when one of the arguments is not consumed in the implementation.
 
@@ -620,7 +626,7 @@ export type LayerApiLayerVisibleChangedEvent = { ... };
 // #endregion EVENT TYPES
 ```
 
-**Rationale:** Delegates are type aliases by nature (they alias a function signature via `EventDelegateBase<Sender, Event, Return>`). Event payloads are plain data shapes — `interface` gives them declaration merging capability, inheritance capabilities and clearer intent.
+**Rationale:** Delegates are type aliases by nature (they alias a function signature via `EventDelegateBase<Sender, Event, Return>`). Event payloads are plain data shapes — `interface` gives them declaration merging capability, inheritance capabilities and clearer intent. Events without data use an empty base interface (for example `MapBaseEvent`), as shown in the [Event Helper guide](programming/event-helper.md#step-2-define-event-payload-types).
 
 ## 14- React Performance Patterns
 
@@ -691,17 +697,22 @@ waitForMapReady(): Promise<MapBaseEvent> {
 
 **Existing examples:**
 
-| Method                           | Class                 | Resolves when...                                                        |
-| -------------------------------- | --------------------- | ----------------------------------------------------------------------- |
-| `waitForMapReady()`              | `MapViewer`           | The map is fully initialized                                            |
-| `waitForMoveEnd()`               | `MapViewer`           | The current animation/interaction completes                             |
-| `waitForRender()`                | `MapViewer`           | The next `rendercomplete` event fires                                   |
-| `waitForBounds()`                | `AbstractBaseGVLayer` | The layer's bounds become available                                     |
-| `waitForLoadedOnce()`            | `AbstractGVLayer`     | The layer reaches its first `loaded` state                              |
-| `waitForLayerToGetRegistered()`  | `AbstractLayerSet`    | Config must reach `processed`; rejects if it errors before registration |
-| `waitForAllLayersStatus()`       | `LayerController`     | All layers reach a given status                                         |
-| `waitForLayersLoaded()`          | `LayerController`     | Map is ready + all layers are loaded                                    |
-| `waitForOverviewMapVisibility()` | `MapController`       | Overview map reaches expected visibility                                |
+| Method                           | Class                    | Resolves when...                                                                    |
+| -------------------------------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| `waitForMapReady()`              | `MapViewer`              | The map is fully initialized                                                        |
+| `waitForMoveEnd()`               | `MapViewer`              | The current animation/interaction completes                                         |
+| `waitForRender()`                | `MapViewer`              | The next `rendercomplete` event fires                                               |
+| `waitForBounds()`                | `AbstractBaseGVLayer`    | The layer's bounds become available                                                 |
+| `waitForLoadedOnce()`            | `AbstractBaseGVLayer`    | The layer (or every leaf layer of a group) has loaded at least once                 |
+| `waitForLayerToGetRegistered()`  | `AbstractLayerSet`       | Config must reach `processed`; rejects if it errors before registration             |
+| `waitForLayerConfigRegistered()` | `LayerController`        | The layer entry config is registered (optional `timeout`)                           |
+| `waitForLayerRegistered()`       | `LayerController`        | The GV layer is registered; rejects if its config errors first (optional `timeout`) |
+| `waitForLayerQueryToFinish()`    | `AllFeatureInfoLayerSet` | The layer's query status is `processed` (optional `timeout`)                        |
+| `waitForAllLayersStatus()`       | `LayerController`        | All layers reach a given status                                                     |
+| `waitForLayersLoaded()`          | `LayerController`        | Map is ready + all layers are loaded                                                |
+| `waitForOverviewMapVisibility()` | `MapController`          | Overview map reaches expected visibility                                            |
+
+When a `waitFor*` method accepts a `timeout`, pass it to the `once*` method; the promise rejects when the deadline expires. `EventHelper.waitForEvent` combines a synchronous fast-path, a payload filter, and an optional error event that rejects the promise (see the [Event Helper guide](programming/event-helper.md#eventhelper-static-methods)).
 
 **Why prefer `waitFor*` over `whenThisThen` polling:**
 
@@ -714,13 +725,13 @@ Use `whenThisThen()` only as a last resort when no event exists for the conditio
 
 ## 16- `once*` methods must always accept an optional `filter` parameter
 
-Every `once*` method that wraps `EventHelper.onceEventPromise` must expose the optional `filter` parameter and pass it through. This allows callers to wait for a **specific** event occurrence rather than just the next one.
+Every `once*` method that wraps `EventHelper.onceEventPromise` must expose the optional `filter` parameter and pass it through. This allows callers to wait for a **specific** event occurrence rather than just the next one. A `once*` method may also accept an optional `timeout` (milliseconds) and pass it as the third argument; the promise then rejects when the timeout expires.
 
 **Signature pattern:**
 
 ```ts
-onceLayerQueried(filter?: (event: LayerQueriedEvent) => boolean): Promise<LayerQueriedEvent> {
-  return EventHelper.onceEventPromise(this.#onLayerQueriedHandlers, filter);
+onceLayerQueried(filter?: (event: LayerQueriedEvent) => boolean, timeout?: number): Promise<LayerQueriedEvent> {
+  return EventHelper.onceEventPromise(this.#onLayerQueriedHandlers, filter, timeout);
 }
 ```
 
@@ -733,9 +744,12 @@ onceLayerQueried(filter?: (event: LayerQueriedEvent) => boolean): Promise<LayerQ
  * Returns a promise that resolves the next time the [event name] event fires.
  *
  * @param filter - Optional filter predicate. When provided, only events passing the filter resolve the promise
+ * @param timeout - Optional maximum duration in milliseconds to wait before rejecting
  * @returns A promise that resolves with the event payload when [event name] fires (and passes the filter)
  */
 ```
+
+Omit the `@param timeout` line when the method has no `timeout` parameter.
 
 **Checklist when adding a new event:** After writing the `#emit*`, `once*`, `on*`, `off*` group, verify that `once*` has `filter?: (event: EventType) => boolean` in its signature and passes it to `onceEventPromise`.
 
@@ -851,28 +865,9 @@ A few lookups are genuinely **not** a single map's descendant. Keep the raw `doc
 
 Business-flow logging (`logger.logInfo` / `logWarning` / `logError`) belongs at the **application level** — in controllers, domains, layer classes, or APIs. It does **not** belong inside a store state slice (`core/stores/states/*.ts`).
 
-Store state adaptors (`setStore*`, `addStore*`, `removeStore*`) are thin setters. They know _what_ changed but not _why_ — the intent lives in the controller that called them. Logging in both places duplicates noise and makes the log stream harder to read.
+Store state adaptors (`setStore*`, `addStore*`, `removeStore*`) are thin setters. They know _what_ changed but not _why_ — the intent lives in the controller that called them, so the controller logs (for example, `SwiperController.setLayerSide()` calls `setStoreSwiperLayerSide()` and then logs). React components keep their own `logTraceRender` / `logTraceUseEffect` / `logTraceUseMemo` calls — those trace rendering, not business flow, and are unaffected by this rule.
 
-```ts
-// ❌ Bad: logging inside the store state adaptor
-export const setStoreSwiperLayerSide = (mapId: string, layerPath: string, side: SwipeSide): void => {
-  getStoreSwiperState(mapId).actions.setLayerSides({ ...sides, [layerPath]: side });
-  logger.logInfo('Set Swiper visible side for layer path:', layerPath, side);
-};
-
-// ✅ Good: the controller owns the intent, so it owns the log
-setStoreLayerSide(layerPath: string, side: SwipeSide): void {
-  // Save in the store
-  setStoreSwiperLayerSide(this.getMapId(), layerPath, side);
-
-  // Log
-  logger.logInfo('Set Swiper visible side for layer path:', layerPath, side);
-}
-```
-
-React components keep their own `logTraceRender` / `logTraceUseEffect` / `logTraceUseMemo` calls — those trace rendering, not business flow, and are unaffected by this rule.
-
-See **[Logging — Where to log](programming/logging.md#where-to-log-controllers-not-store-state-files)** and **[Using the Store](programming/using-store.md)**.
+See **[Logging — Where to log](programming/logging.md#where-to-log-controllers-not-store-state-files)** for the rule and its example, and **[Using the Store](programming/using-store.md)**.
 
 ## <a id="no-mapviewer-in-components"></a>20- Components go through controllers, never the `MapViewer`
 
@@ -906,6 +901,6 @@ getMapSize(): number[] | undefined {
 
 See **[Controller Architecture — Best Practices](programming/controller-architecture.md#best-practices)**.
 
-## 19- Styling and CSS conventions
+## 21- Styling and CSS conventions
 
 Styling, spacing, and theming conventions are collected in a dedicated document since this area is expected to keep growing: [styling-best-practices.md](programming/styling-best-practices.md).

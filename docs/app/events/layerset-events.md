@@ -4,7 +4,7 @@
 >
 > TypeDoc is auto-generated from source code and always reflects the current method signatures, event delegates, and result set types.
 
-Layer sets are reactive collections that track layers and synchronize query results with the Zustand store. Each layer set maintains a `resultSet` object keyed by layer path and exposes events when the set is updated.
+Layer sets are reactive collections that track the layers registered for one kind of query and synchronize query results with the Zustand store. They expose events when a layer is registered and when a query ends. A layer set does not keep a `resultSet` property: results come from the query return values, the event payloads and the store.
 
 ## Accessing Layer Sets
 
@@ -21,26 +21,36 @@ cgpv.onMapInit((mapViewer) => {
 });
 ```
 
-## Common Event — `onLayerSetUpdated`
+## Common Events — Registration
 
-All layer sets inherit `onLayerSetUpdated` from `AbstractLayerSet`. It fires whenever a layer is registered, unregistered, or its result set entry changes.
+All layer sets inherit these events from `AbstractLayerSet`:
+
+- `onLayerRegistered` / `offLayerRegistered` fire when a layer is registered in the set (once it reaches the `loaded` status).
+- `onLayerConfigRegistered` / `offLayerConfigRegistered` fire when a layer config is registered. Only the `LegendsLayerSet` registers configs.
+
+Both `on*` methods return the callback, so you can keep it to unregister later:
 
 ```typescript
 cgpv.onMapInit((mapViewer) => {
-  const { legendsLayerSet } = mapViewer.controllers.layerSetController;
+  const { featureInfoLayerSet } = mapViewer.controllers.layerSetController;
 
-  legendsLayerSet.onLayerSetUpdated((sender, event) => {
-    console.log('Layer set updated for:', event.layerPath);
-    console.log('Current result set:', event.resultSet);
+  const handleRegistered = featureInfoLayerSet.onLayerRegistered((sender, event) => {
+    console.log('Layer registered:', event.layer.getLayerPath());
+    console.log('Registered layers:', sender.getRegisteredLayerPaths());
   });
+
+  // Later, unregister
+  featureInfoLayerSet.offLayerRegistered(handleRegistered);
 });
 ```
 
-**Payload:** `{ layerPath: string; resultSet: TypeResultSet }`
+**Payloads:** `{ layer: AbstractBaseGVLayer }` for `onLayerRegistered`, `{ layerConfig: ConfigBaseClass }` for `onLayerConfigRegistered`
+
+To wait for one layer instead, use `waitForLayerToGetRegistered(layerPath)` or `onceLayerRegistered(filter?)`, which return a promise.
 
 ## FeatureInfoLayerSet Events
 
-Handles querying features at a specific location (map click). In addition to `onLayerSetUpdated`, it exposes:
+Handles querying features at a specific location (map click). In addition to the registration events, it exposes:
 
 ### `onQueryEnded` / `offQueryEnded`
 
@@ -57,25 +67,74 @@ cgpv.onMapInit((mapViewer) => {
 });
 ```
 
-**Payload:** `{ coordinate: Coordinate; resultSet: TypeResultSet }`
+**Payload:** `{ coordinate: Coordinate; resultSet: TypeFeatureInfoResultSet }`
+
+The payload `resultSet` holds the results of the query that just ended, keyed by layer path. `onceQueryEnded(filter?, timeout?)` returns a promise for the next query instead.
+
+## AllFeatureInfoLayerSet Events
+
+Handles querying all the features of one layer (data table).
+
+### `onLayerQueried` / `offLayerQueried`
+
+Fires each time `queryLayer(layerPath)` finishes for a layer.
+
+```typescript
+cgpv.onMapInit((mapViewer) => {
+  const { allFeatureInfoLayerSet } = mapViewer.controllers.layerSetController;
+
+  allFeatureInfoLayerSet.onLayerQueried((sender, event) => {
+    console.log(`${event.result.results.length} features for ${event.layerPath}`);
+  });
+});
+```
+
+**Payload:** `{ layerPath: string; result: TypeFeatureInfoResult }`
+
+`onceLayerQueried(filter?, timeout?)` and `waitForLayerQueryToFinish(layerPath, timeout?)` return a promise instead.
+
+## LegendsLayerSet Events
+
+Handles legend/symbology data.
+
+### `onLegendQueried` / `offLegendQueried`
+
+Fires when the legend of a layer has been queried. It fires again when the layer style changes.
+
+```typescript
+cgpv.onMapInit((mapViewer) => {
+  const { legendsLayerSet } = mapViewer.controllers.layerSetController;
+
+  legendsLayerSet.onLegendQueried((sender, event) => {
+    console.log('Legend queried for:', event.layerPath);
+    console.log('Icons:', event.icons);
+  });
+});
+```
+
+**Payload:** `{ layerPath: string; legendSchemaTag?: TypeGeoviewLayerType; styleConfig?: TypeLayerStyleConfig; icons?: TypeLegendLayerItem[]; items?: TypeLegendItem[] }`
+
+A group layer gets this event, with only its `layerPath`, once the legends of all its child layers are queried. `onceLegendQueried(filter?)` and `waitForLegendQueried(layerPath)` return a promise instead.
+
+> **Note:** `onQueryEnded`, `onLayerQueried` and `onLegendQueried` do not return the callback. Keep your own reference to the function to pass it to the matching `off*` method.
 
 ## Layer Set Summary
 
-| Layer Set                  | Purpose                              | Query Method              | Custom Events  |
-| -------------------------- | ------------------------------------ | ------------------------- | -------------- |
-| `FeatureInfoLayerSet`      | Features at a clicked location       | `queryLayers(coordinate)` | `onQueryEnded` |
-| `AllFeatureInfoLayerSet`   | All features in a layer (data table) | `queryLayer(layerPath)`   | —              |
-| `HoverFeatureInfoLayerSet` | Feature under the cursor             | `queryLayers(coordinate)` | —              |
-| `LegendsLayerSet`          | Legend/symbology data                | `queryLegend(layer)`      | —              |
+| Layer Set                  | Purpose                              | Query Method              | Custom Events     |
+| -------------------------- | ------------------------------------ | ------------------------- | ----------------- |
+| `FeatureInfoLayerSet`      | Features at a clicked location       | `queryLayers(coordinate)` | `onQueryEnded`    |
+| `AllFeatureInfoLayerSet`   | All features in a layer (data table) | `queryLayer(layerPath)`   | `onLayerQueried`  |
+| `HoverFeatureInfoLayerSet` | Feature under the cursor             | `queryLayers(coordinate)` | —                 |
+| `LegendsLayerSet`          | Legend/symbology data                | `queryLegend(layer)`      | `onLegendQueried` |
 
-All four layer sets also inherit `onLayerSetUpdated` from `AbstractLayerSet`.
+All four layer sets also inherit `onLayerRegistered` and `onLayerConfigRegistered` from `AbstractLayerSet`.
 
 ## Query Status Values
 
-Each result set entry includes a `queryStatus` field tracking the query lifecycle:
+The query status of each layer is kept in the store slice that the layer set updates (Details, Data Table or Legend). The entries returned by `FeatureInfoLayerSet.queryLayers()` and `HoverFeatureInfoLayerSet.queryLayers()` also include a `queryStatus` field:
 
 - **Feature info layer sets:** `'init'` → `'processing'` → `'processed'` | `'error'`
-- **Legends layer set:** `'init'` → `'querying'` → `'queried'` | `'error'` (via `legendQueryStatus`)
+- **Legends layer set:** `'init'` → `'querying'` → `'queried'` (via `legendQueryStatus`). The type also has `'error'`, but a failed legend query is only logged: the status stays `'querying'`.
 
 ## Related Documentation
 

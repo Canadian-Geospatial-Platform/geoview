@@ -10,7 +10,7 @@
 
 - **[Map Events](app/events/map-events.md)** — Map lifecycle, view, state, and component events
 - **[Layer Events](app/events/layer-events.md)** — Layer API and individual GV layer events
-- **[Layer Set Events](app/events/layerset-events.md)** — Layer set updates and query completion
+- **[Layer Set Events](app/events/layerset-events.md)** — Layer registration, legend and feature query events
 
 ## Related Documentation
 

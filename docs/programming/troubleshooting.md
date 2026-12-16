@@ -46,6 +46,8 @@ Only the leading scheme changes; query parameters, relative links, and other sch
 HTTP on a secure page; existing request errors and proxy handling still apply.
 See the [implementation reference](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/layers.md#metadata-url-schemes).
 
+---
+
 ## GeoPackage
 
 ### SQL.js WebAssembly Import Mismatch
@@ -87,13 +89,13 @@ asset alongside the viewer build. Deploy that emitted WASM asset with the JavaSc
 
 **Fix:**
 
-1. Extract color map before layer creation — `extractGeotiffColorMap()` in `onProcessLayerMetadata()`, stored on `layerConfig.embeddedColorMap`.
-2. `normalize: false` on the source so `['band', 1]` returns raw integers.
-3. `interpolate: false` (nearest-neighbor) to prevent blending between class indices.
+1. Extract color map before layer creation — `extractGeotiffColorMap()` in `onProcessLayerMetadata()`, stored through `layerConfig.setEmbeddedColorMap()` (private `#embeddedColorMap`, read with `getEmbeddedColorMap()` / `hasEmbeddedColorMap()`).
+2. When a color map exists, `normalize: false` on the source so `['band', 1]` returns raw integers (`normalize: !hasColorMap`).
+3. When a color map exists, `interpolate: false` (nearest-neighbor) to prevent blending between class indices (`interpolate: !hasColorMap`).
 4. Palette index `0` → `rgba(0,0,0,0)` for transparent nodata.
 5. Convert tuples to CSS `rgba()` strings — OL palette expressions expect color strings, not number arrays.
 
-Files: `geotiff.ts` (`createGeoTIFFSource`, `onProcessLayerMetadata`), `gv-geotiff.ts` (`#applyColorMapStyle`), `geotiff-layer-entry-config.ts` (`embeddedColorMap`), `utilities.ts` (`extractGeotiffColorMap`).
+Files: `geotiff.ts` (`createGeoTIFFSource`, `onProcessLayerMetadata`), `gv-geotiff.ts` (constructor applies `olLayer.setStyle(getGeotiffPaletteStyle(...))`), `geotiff-layer-entry-config.ts` (`#embeddedColorMap` and its accessors), `core/utils/utilities.ts` (`extractGeotiffColorMap`, `getGeotiffPaletteStyle`). The STAC helper (`geo/utils/stac-layer-helper.ts`) reuses both utilities for STAC GeoTIFF assets.
 
 **Takeaways:**
 
@@ -119,19 +121,21 @@ The final added configuration uses only entries selected from the current discov
 For implementation maintenance, see the
 [OGC discovery notes](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/layers.md#ogc-discovery-restrictions).
 
+---
+
 ## WMS
 
 ### Duplicate names in nested groups
 
-> Issue #3521
+> [GitHub Issue #3521](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3521)
 
 WMS allows a parent and child to share `<Name>` (`canimage → canimage → canimage-030`).
 Bare-ID first-match lookup can re-resolve the outer group and expand indefinitely.
 Walk full paths segment-by-segment (`UtilAddLayer.findLayerByPath`), use the same lookup for
 name/config builders, and guard recursive UI walkers with `visited: Set<string>` keyed by full path.
-`generateOrderedLayerPaths` must append every segment, not collapse `endsWith('/' + layerId)`.
+`AbstractMapViewerController.generateOrderedLayerPaths` must append every segment, not collapse `endsWith('/' + layerId)`.
 In WMS validation use `#findLayerMetadataForConfig` → `#buildLayerIdPath` →
-`#findLayerMetadataInCapabilityByPath` **only when an ancestor name is duplicated**.
+`#findLayerMetadataInCapabilityByPath` **only when the entry's own `layerId` repeats in its ancestor chain**.
 Keep lenient whole-tree lookup for ordinary services.
 
 ### Inherited TIME Dimension Breaks GetFeatureInfo
@@ -144,7 +148,7 @@ Keep lenient whole-tree lookup for ordinary services.
 
 **Fix:** Fixed at the **service level** — time dimensions were removed from layers that don't support them.
 
-Recommended client-side approach for robustness:
+Recommended client-side approach for robustness (not currently implemented in GeoView; `GVWMS` does not retry `GetFeatureInfo` without `TIME`):
 
 - Treat a layer as time-enabled only if it has its **own** `<Extent>` or discrete time values (not just an inherited `<Dimension>`).
 - **Fallback**: if `GetFeatureInfo` fails with `TIME`, retry without it. If retry succeeds, mark the layer as non-time-enabled.

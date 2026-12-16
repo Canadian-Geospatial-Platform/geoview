@@ -33,19 +33,25 @@ Add `test-suite` to your map configuration:
 
 ## Available Suites
 
-| Suite ID           | Description                                          |
-| ------------------ | ---------------------------------------------------- |
-| `suite-core`       | Date/utility function tests                          |
-| `suite-config`     | Layer configuration validation                       |
-| `suite-map`        | Map interactions and map-scoped UI tests             |
-| `suite-layer`      | Layer add/remove, legend, queries                    |
-| `suite-map-config` | Map config creation/destruction                      |
-| `suite-geochart`   | Geochart plugin (requires geochart)                  |
-| `suite-details`    | Details panel (requires details)                     |
-| `suite-utilities`  | Utility function tests (core, date, geo, projection) |
-| `suite-swiper`     | Swiper plugin tests (requires swiper)                |
-| `suite-time-slider` | Time Slider plugin tests (requires time-slider)       |
-| `suite-a11y-ux`    | Keyboard accessibility and cross-panel UX (requires Details in the app bar) |
+This table is the canonical list of suite IDs registered by the `test-suite` plugin. Other pages link here instead of repeating it. For every test in each suite, see the [Test Catalog](app/testing/test-catalog.md).
+
+| Suite ID                | Description                                                                         | Requirement (otherwise the suite cannot run)                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `suite-core`            | URL reachability, service metadata, legend/style regressions, layer registration    | —                                                                                                    |
+| `suite-config`          | Layer configuration initialization, metadata processing and validation              | —                                                                                                    |
+| `suite-map`             | Map navigation, projection, basemap and map-scoped UI controller operations         | —                                                                                                    |
+| `suite-layer`           | Layer addition, rendered Legend and Layers entries, load failures, config overrides | —                                                                                                    |
+| `suite-layer-functions` | Runtime layer API/controller operations, legend-store sync and feature queries      | —                                                                                                    |
+| `suite-map-config`      | Isolated map configuration overrides, viewport calculations, feature-info display   | —                                                                                                    |
+| `suite-geochart`        | Geochart configuration and selection in the footer panel                            | `geochart` in `footerBar.tabs.core`                                                                  |
+| `suite-details`         | Details panel highlighting, selection, zoom and feature navigation                  | `details` in `appBar.tabs.core`                                                                      |
+| `suite-data-table`      | Data Table population, store settings and filtering in the footer panel             | `data-table` in `footerBar.tabs.core`                                                                |
+| `suite-utilities`       | Core, date, geographic and projection utility functions                             | —                                                                                                    |
+| `suite-swiper`          | Swiper layer selection, rendering isolation and settings                            | `swiper` in `corePackages`                                                                           |
+| `suite-time-slider`     | Time Slider controller values and WMS group-dimension registration                  | `time-slider` in `footerBar.tabs.core`                                                               |
+| `suite-a11y-ux`         | Keyboard accessibility, focus ownership and cross-panel UX                          | `details` in `appBar.tabs.core`, and the companion map `map14` on the same page has finished loading |
+
+An unknown suite ID throws an error when the plugin is added to the map.
 
 ## Architecture Overview
 
@@ -60,7 +66,7 @@ TestSuitePlugin (AbstractPlugin)
 - **Plugin** — Manages multiple test suites, aggregates events
 - **Suite** — Groups related testers, orchestrates execution order
 - **Tester** — Contains test methods and shared helper methods
-- **Test** — Single test with lifecycle: `new` → `running` → `verifying` → `success`/`failed`
+- **Test** — Single test with lifecycle: `new` → `running` → `verifying` → `success`/`failed`/`skipped`
 - **Step** — Granular progress indicator within a test
 
 ## Test Types
@@ -75,14 +81,13 @@ Suites control whether their tests run in parallel or sequentially:
 - **Parallel**: Independent tests grouped in `Promise.all()` (e.g., config validation, layer add)
 - **Sequential**: Tests that modify shared map state (zoom, projection) run with `await`
 - **Mixed**: Parallel first, then sequential for state-dependent tests
-- Error validation
 
 ## Test Lifecycle
 
 1. **Configuration**: Define which suites to run in config
 2. **Initialization**: Plugin creates and registers test suites
 3. **Launch**: User triggers test execution
-4. **Execution**: Each suite runs its testers sequentially
+4. **Execution**: Suites run one after another because they share the map viewer; each suite decides whether its own tests run in parallel or sequentially
 5. **Reporting**: Results displayed in viewer with visual feedback
 6. **Cleanup**: Tests clean up resources (remove layers, reset state)
 

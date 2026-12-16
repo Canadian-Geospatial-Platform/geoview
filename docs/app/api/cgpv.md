@@ -15,13 +15,13 @@ The `cgpv` object is assigned to `window.cgpv` when the GeoView script (`cgpv-ma
 | Property         | Type                                                    | Description                                          |
 | ---------------- | ------------------------------------------------------- | ---------------------------------------------------- |
 | `init`           | `() => void`                                            | Initializes all maps found in the DOM                |
-| `onMapInit`      | `(callback: MapViewerDelegate) => void`                 | Registers a callback for the map init event          |
-| `onMapReady`     | `(callback: MapViewerDelegate) => void`                 | Registers a callback for the map ready event         |
+| `onMapInit`      | `(callback: MapViewerDelegate) => void`                 | Sets the single callback for the map init event      |
+| `onMapReady`     | `(callback: MapViewerDelegate) => void`                 | Sets the single callback for the map ready event     |
 | `api`            | `API`                                                   | Main API class — manage map viewers, layers, plugins |
 | `reactUtilities` | `{ react, createRoot, createElement }`                  | Shared React library (ensures single React instance) |
 | `translate`      | `typeof translate`                                      | Shared react-i18next translation module              |
 | `ui`             | `{ useTheme, useMediaQuery, useWhatChanged, elements }` | Shared MUI hooks and UI component library            |
-| `logger`         | `typeof logger`                                         | Logging system (logTrace, logDebug, logInfo, etc.)   |
+| `logger`         | `typeof logger`                                         | Logging system (logInfo, logWarning, logError, etc.) |
 
 ```typescript
 type MapViewerDelegate = (mapViewer: MapViewer) => void;
@@ -44,17 +44,24 @@ type MapViewerDelegate = (mapViewer: MapViewer) => void;
   // Register handlers BEFORE init
   cgpv.onMapInit((mapViewer) => {
     console.log("Map init:", mapViewer.mapId);
+
+    // Add more listeners on the MapViewer itself
+    mapViewer.onMapLayersLoaded((sender) => {
+      console.log("All layers loaded:", sender.mapId);
+    });
   });
 
   cgpv.onMapReady((mapViewer) => {
-    console.log("Map ready:", mapViewer.mapId);
+    console.log("Map ready (layers may still be loading):", mapViewer.mapId);
   });
 
   // Initialize all maps
   cgpv.init();
 
-  // Later: access a map via the API
-  const mapViewer = cgpv.api.getMapViewer("map1");
+  // Later: access a map via the API (maps are registered asynchronously after init)
+  cgpv.api.getMapViewerAsync("map1").then((mapViewer) => {
+    console.log("Map registered:", mapViewer.mapId);
+  });
 </script>
 ```
 
@@ -64,13 +71,15 @@ Scans the DOM for all elements with the `geoview-map` class and renders a map in
 
 > **Note:** Always register `onMapInit` and `onMapReady` callbacks **before** calling `init()`.
 
+`cgpv.onMapInit` and `cgpv.onMapReady` each keep **one** callback: calling either again replaces the previous callback. The callbacks set when `cgpv.init()` runs apply to every map that call renders; maps created with `cgpv.api.createMapFromConfig()` do not use them. To register several listeners, use the `MapViewer` events (`mapViewer.onMapInit()`, `mapViewer.onMapReady()`, `mapViewer.onMapLayersLoaded()`), as in the example above. See [Map Events](app/events/map-events.md#lifecycle-events) for the full lifecycle.
+
 ### `cgpv.onMapInit(callback)`
 
 Fires when a map is initialized (but before layers are processed).
 
 ### `cgpv.onMapReady(callback)`
 
-Fires when the map and UI are fully loaded and ready for interaction.
+Fires when the map is ready for interaction. Its configured layers are registered but may still be processing or loading. When your code needs every layer loaded, use `mapViewer.onMapLayersLoaded()` or `await mapViewer.layer.waitForAllLayersStatus('loaded')`.
 
 ---
 
@@ -103,6 +112,8 @@ GeoView logging system. Use instead of `console.log`:
 ```typescript
 cgpv.logger.logInfo('My plugin loaded');
 ```
+
+See [Using Logging](programming/logging.md) for the available methods and log levels.
 
 ---
 

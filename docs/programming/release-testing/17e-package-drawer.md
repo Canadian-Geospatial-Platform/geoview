@@ -2,11 +2,13 @@
 
 > **Progress tracking**: Use the [Release Testing Issue Template](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ISSUE_TEMPLATE/release-testing.md) to track pass/fail status per release.
 >
-> **Test page**: [rt-17e-drawer.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-17e-drawer.html) — Map 1 (drawer plugin in navbar, drawing tools).
+> **Test page**: [rt-17e-drawer.html](https://canadian-geospatial-platform.github.io/geoview/public/rt-17e-drawer.html) — Map 1 (drawer plugin in navbar, drawing tools). Map 1 has no drawer configuration, so its geometry picker shows only Point, LineString, Polygon and Circle (see the package README Known issues). Use the navigator config for the Text, Rectangle, Star and style rows.
 >
-> **Navigator config:** `demos/15-package-drawer.json`
+> **Navigator config:** `demos/15-package-drawer.json` (all geometry types, `activeGeom: "Star"`, custom style, measurements hidden)
+>
+> **Other fixtures:** [inter-drawer.html](https://canadian-geospatial-platform.github.io/geoview/public/inter-drawer.html) (two maps, `hideMeasurements: false`), [demo-cannor-resources.html](https://canadian-geospatial-platform.github.io/geoview/public/demo-cannor-resources.html) (`geomTypes` without Rectangle and Star)
 
-Drawing tools plugin for creating and editing geometries on the map.
+Drawing tools plugin for creating and editing geometries on the map. Options, shortcuts and crosshair behaviour are described in the [package README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-drawer/README.md).
 
 Config: `configs/navigator/demos/15-package-drawer.json`
 
@@ -46,6 +48,8 @@ Config: `configs/navigator/demos/15-package-drawer.json`
 | Fill color   | New geometries use updated fill color   | 1. Change fill color via the Style panel<br>2. Draw a geometry | New geometries use the updated fill   | M    |
 | Stroke color | New geometries use updated stroke color | 1. Change stroke color<br>2. Draw a geometry                   | New geometries use the updated stroke | M    |
 | Stroke width | Line thickness updates                  | 1. Change stroke width<br>2. Draw a geometry                   | Line thickness updates                | M    |
+| Icon size    | Point icon size updates                 | 1. Select Point<br>2. Change Icon Size in the Style panel<br>3. Draw a point | The point uses the new icon size (8 to 100 px) | M    |
+| Text style   | Text style settings apply               | 1. Select Text<br>2. In the Style panel, change Font, Text Colour, Font Size, Halo Colour and Halo Width, and turn on Bold and Italic<br>3. Place a text | The text uses the selected font, colours, sizes, halo, bold and italic | M    |
 
 ## Export / Import
 
@@ -58,9 +62,10 @@ Config: `configs/navigator/demos/15-package-drawer.json`
 
 | Test             | Description                              | Steps                                                                    | Expected Result                                      | Auto |
 | ---------------- | ---------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------- | ---- |
-| Custom geomTypes | Only configured geometry types available | 1. Load a config with a subset of `geomTypes`                            | Only the configured geometry types are in the picker | C    |
-| hideMeasurements | Measurements hidden by default           | 1. Load a config with `hideMeasurements: true`                           | Measurements are hidden by default                   | C    |
-| Custom style     | Drawings use configured style            | 1. Load a config with custom `style` (fill/stroke)<br>2. Draw a geometry | Drawings use the configured style                    | C    |
+| Custom geomTypes | Only configured geometry types available | 1. Open demo-cannor-resources.html<br>2. Open the drawer geometry picker | Only Point, Text, Line, Polygon and Circle are listed (no Rectangle or Star) | C    |
+| activeGeom       | Configured geometry type selected on load | 1. Load `15-package-drawer.json` (`activeGeom: "Star"`)<br>2. Click Draw | Star is the selected geometry type and the first drawing is a star | M    |
+| hideMeasurements | Measurements shown when `false`          | 1. Open inter-drawer.html (Map 1, `hideMeasurements: false`)<br>2. Draw a line | The length label shows without turning on Measurements | C    |
+| Custom style     | Drawings use configured style            | 1. Load `15-package-drawer.json` (fill `rgba(0, 255, 255, 0.3)`, stroke `#0000ff`, width 3)<br>2. Draw a polygon | The polygon uses the configured fill, stroke colour and width | C    |
 
 ## Keyboard Shortcuts
 
@@ -68,7 +73,7 @@ Shortcuts are toggled on/off with the `` ` `` (backtick) key or the Shortcuts to
 
 | Test                | Description                           | Steps                                                                 | Expected Result                              | Auto |
 | ------------------- | ------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------- | ---- |
-| Toggle shortcuts    | Shortcuts help activates              | 1. Press `` ` `` to enable optional shortcuts                         | Shortcuts help dialog or indicator activates | M    |
+| Toggle shortcuts    | Single-key shortcuts turn on and off  | 1. Press `` ` `` to enable optional shortcuts<br>2. Press `D`<br>3. Press `` ` `` again and press `D` | The Toggle keyboard shortcuts button is highlighted and `D` toggles drawing; after the second backtick the highlight is removed and `D` does nothing | M    |
 | Ctrl+M — Focus map  | Viewer shortcut focuses the map       | 1. Focus a drawer control and press `Ctrl+M`<br>2. Return focus to the control and press `Ctrl+Alt+M` (or AltGr+M)<br>3. Check Firefox and macOS where available | Ctrl+M focuses the map and shows the crosshair; Alt-modified input does not trigger map focus | M |
 | Text placement — mouse and keyboard | Input-specific completion instructions are visible and announced | 1. Enable keyboard navigation and select Text<br>2. Use `Ctrl+M`, then `Enter` or `Space` to place text<br>3. Type text, press `Shift+Enter`, type a second line, press `Enter`, then `Escape`<br>4. Place another text without `Ctrl+M`, type, then press `Escape` without `Enter`<br>5. Press `Escape` with nothing selected<br>6. Disable keyboard navigation, click to place text, type two lines with `Shift+Enter`, then click on the map outside the text without pressing `Enter` or `Escape`<br>7. Edit existing text with the mouse, then click outside it without pressing `Enter`<br>8. Repeat in French with a screen reader | The keyboard hint explains Enter to apply text, then Escape to finish; Escape before Enter keeps the default text; after Enter both lines remain and the handles surround them; after Escape the crosshair stays active and another text can be placed; Escape with nothing selected returns focus to Toggle Drawing. The mouse hint explains clicking outside the text to apply changes and finish without Enter; that click retains both lines for new text and the changes to existing text. Both hints explain Shift+Enter for a new line, and the screen reader announces the input-specific instructions | M |
 | D — Toggle Draw     | Draw mode toggles on/off              | 1. Press `D`                                                          | Draw mode toggles on/off                     | M    |
@@ -77,12 +82,17 @@ Shortcuts are toggled on/off with the `` ` `` (backtick) key or the Shortcuts to
 | S — Style Menu      | Style menu opens                      | 1. Press `S`                                                          | Style menu opens                             | M    |
 | M — Measurements    | Measurements toggle on/off            | 1. Press `M`                                                          | Measurements toggle on/off                   | M    |
 | N — Snapping        | Snapping toggles on/off               | 1. Press `N`                                                          | Snapping toggles on/off                      | M    |
-| Ctrl+Z — Undo       | Last action is undone                 | 1. Add sketch points and press `Ctrl+Z`, then Backspace<br>2. Finish a drawing and undo it<br>3. Repeat with focus in text, number, and editable text controls | Sketch points are removed before completed drawing history; editable controls retain native undo and Backspace behavior | M    |
+| Ctrl+Z — Undo       | Last action is undone                 | 1. Add sketch points and press `Ctrl+Z`<br>2. Finish a drawing and undo it<br>3. Repeat with focus in text, number, and editable text controls | Sketch points are removed before completed drawing history; editable controls retain native undo and Backspace behavior | M    |
 | Ctrl+Shift+Z — Redo | Undone action is restored             | 1. Press `Ctrl+Shift+Z`                                               | Undone action is restored                    | M    |
+| Ctrl+Y — Redo       | Undone action is restored             | 1. Draw a geometry and press `Ctrl+Z`<br>2. Press `Ctrl+Y`            | The drawing is restored                      | M    |
+| Backspace — Remove vertex | Last sketch vertex is removed   | 1. With single-key shortcuts off, start a line and add three vertices<br>2. Press `Backspace`<br>3. Finish the line and press `Backspace` | Each press while drawing removes the last vertex and drawing continues; Backspace does not undo the finished line | M    |
 | Shift+S — Download  | Drawings are downloaded               | 1. Press `Shift+S`                                                    | Drawings are downloaded                      | M    |
 | Shift+O — Upload    | Upload dialog opens                   | 1. Press `Shift+O`                                                    | Upload dialog opens                          | M    |
 | Shift+C — Clear all | All drawings are cleared              | 1. Press `Shift+C`                                                    | All drawings are cleared                     | M    |
 | Escape — Exit mode  | Exits current mode                    | 1. Press `Escape` while editing/transforming<br>2. Place the first coordinate of Circle, Rectangle, or Star and press Escape<br>3. Start another shape<br>4. Repeat while measuring<br>5. While drawing a Line or Circle with the crosshair, press Escape to cancel, then Escape again<br>6. While editing with the crosshair, select a geometry, then press Escape twice | Editing selection or pending coordinate is cleared; two-step guidance resets and the next shape starts normally; drawer does not intercept measurement cancellation; the first Escape keeps focus on the map and the second returns focus to the Toggle Drawing (or Toggle editing) button | M    |
+| Crosshair drawing   | Draw with the keyboard crosshair      | 1. Enable keyboard navigation and press `Ctrl+M`<br>2. Draw a line: press `Enter` or `Space` to add vertices, then `Shift+Enter` to finish<br>3. Draw a Circle, a Rectangle and a Star: press `Enter` twice<br>4. Draw a Point: press `Enter` | Vertices are added at the crosshair; a marker shows the pending first coordinate of two-step shapes; each geometry finishes as described | M    |
+| Crosshair editing   | Edit with the keyboard crosshair      | 1. Toggle Edit and press `Ctrl+M`<br>2. Place the crosshair on a drawing and press `Enter`<br>3. Place it on a handle, press `Enter`, move it with the arrow keys and press `Enter`<br>4. Grab a handle again and press `Escape` | The drawing is selected; the handle moves with the arrow keys and is released; Escape cancels the move | M    |
+| Ctrl+Up/Down — Zoom | Crosshair zoom                        | 1. With the crosshair active, press `Ctrl+Up Arrow`<br>2. Press `Ctrl+Down Arrow` | The map zooms in, then out, by one level     | M    |
 
 ## Projection Switch
 
