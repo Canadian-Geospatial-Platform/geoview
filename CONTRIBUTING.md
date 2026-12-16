@@ -215,6 +215,8 @@ The root `scripts/` folder holds Node.js maintenance scripts for documentation a
 
 Only `docs:format` changes files. The check commands print each problem with its file and line, exit nonzero when they find one, and leave the fix to you. They need no extra install beyond `rush install` (`docs:check` needs only Node.js). The `Check documentation` pull request workflow runs the script tests, `docs:check` and `docs:format:check`; see [CI Workflows](docs/programming/ci-workflows.md#workflow-files).
 
+Document script functions with JSDoc summaries and relevant parameter, return, or yield descriptions. Keep inline comments for implementation steps and non-obvious constraints; avoid duplicating the JSDoc summary in a line comment.
+
 `check-doc-links.test.cjs` and `format-markdown-examples.test.cjs` test the scripts themselves. After changing a script, run them from `packages/`:
 
 ```bash

@@ -3,6 +3,7 @@ const { test } = require('node:test');
 const { formatExamples } = require('./format-markdown-examples.cjs');
 
 test('only normalizes eligible string tokens and keeps Markdown, JSON, HTML, and JSX intact', async () => {
+  // Ensure quote edits stay within eligible code tokens and preserve Markdown layout and string values.
   const original = [
     '\uFEFF# A "heading"',
     '',
@@ -59,6 +60,7 @@ test('only normalizes eligible string tokens and keeps Markdown, JSON, HTML, and
 });
 
 test('reports unlabelled, invalid, and unclosed fences without changing them', async () => {
+  // Unsafe or incomplete examples must be reported or skipped rather than partially rewritten.
   const markdown = [
     '```',
     'const unknown = "a";',

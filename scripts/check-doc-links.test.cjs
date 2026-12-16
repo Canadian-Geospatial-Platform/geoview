@@ -5,6 +5,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const { inspect } = require('./check-doc-links.cjs');
 
+// Build a small temporary repository tree so each test can exercise link resolution in isolation.
 function check(t, files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'geoview-doc-links-'));
   t.after(() => fs.rmSync(root, { recursive: true }));
@@ -17,6 +18,7 @@ function check(t, files) {
 }
 
 test('uses Docsify routes and rendered slugs in published docs, and GitHub slugs elsewhere', (t) => {
+  // Mix valid and invalid links to distinguish Docsify rendering rules from GitHub Markdown rules.
   const { failures } = check(t, {
     'docs/README.md': '# Docs',
     'docs/app/README.md': [
@@ -45,6 +47,7 @@ test('uses Docsify routes and rendered slugs in published docs, and GitHub slugs
 });
 
 test('checks template URLs and references but skips Markdown examples and external sites', (t) => {
+  // Issue templates require absolute links; examples, comments, and external sites are outside the checker scope.
   const github = 'https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/';
   const { checked, failures } = check(t, {
     'docs/README.md': '# Docs\n<a id="manual-anchor"></a>',
