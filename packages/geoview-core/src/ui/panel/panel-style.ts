@@ -66,7 +66,8 @@ export const getSxClasses = (theme: Theme, open: boolean, panelWidth: string | n
       gap: theme.spacing(0.5),
     },
     '& .MuiCardHeader-title': {
-      lineHeight: 1.25,
+      // The title uses GeoView's compact heading line height to sit centred in the 48px header.
+      lineHeight: theme.typography.subtitle1.lineHeight,
       paddingTop: theme.spacing(0),
       textTransform: 'uppercase',
       opacity: 0,
