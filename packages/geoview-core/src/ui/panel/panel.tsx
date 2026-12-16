@@ -197,6 +197,8 @@ function PanelUI(props: TypePanelAppProps): JSX.Element {
       role={open && activeTrapGeoView ? 'dialog' : undefined}
       aria-label={t('general.panelLabel', { title: t(panel.title) })}
       aria-hidden={!open}
+      // Keeps the closing panel out of the tab order and pointer events while it animates out.
+      inert={!open}
       sx={{
         ...memoSxClasses.panelContainer,
         ...(panelStyles?.panelContainer && { ...panelStyles.panelContainer }),

@@ -29,15 +29,33 @@ export const getSxClasses = (theme: Theme, open: boolean, panelWidth: string | n
     }),
     position: 'absolute',
     left: `${appBarWidth}px`,
+    '@media (prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
   },
   panelCard: {
     backgroundColor: theme.palette.surface?.high ?? theme.palette.background.paper,
     height: '100%',
     borderRadius: GEOVIEW_SHAPE.borderRadiusNone,
     flexDirection: 'column',
+    // Keeps the card visible (via `display`) through the same timing as the container's width transition, instead
+    // of switching to `none` instantly; `allow-discrete` lets the browser defer that discrete step until the
+    // transition completes, so closing the panel is visible instead of vanishing.
+    transition: `${theme.transitions.create('display', {
+      duration: theme.transitions.duration.standard,
+      easing: theme.transitions.easing.easeInOut,
+    })} allow-discrete`,
     [theme.breakpoints.down('sm')]: {
       width: '100%',
       minWidth: '100%',
+    },
+    '@media (prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+    // Hides the header/content immediately on close (not transitioned) so the text doesn't visibly squeeze
+    // while the card's width shrinks; `display` on the card itself still defers to allow-discrete above.
+    '& .MuiCardHeader-root, & .MuiCardContent-root': {
+      visibility: open ? 'visible' : 'hidden',
     },
     '& .MuiCardHeader-root': {
       backgroundColor: theme.palette.surface?.low ?? theme.palette.background.default,
