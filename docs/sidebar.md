@@ -39,24 +39,24 @@
   - [JavaScript Packages](app/packages/javascript-packages.md)
 
 - **Testing**
-  - [Test Suite Guide](app/testing/README.md)
-  - [Available Suites](app/testing/README.md#available-suites)
-  - [Using Tests](app/testing/using-test-suite.md)
-  - [Understanding Results](app/testing/using-test-suite.md#understanding-results)
-  - [Test Catalog](app/testing/test-catalog.md)
-  - [Test Architecture](app/testing/test-architecture.md)
-  - [Creating Tests](app/testing/creating-tests.md)
-  - [Test Templates](app/testing/test-templates.md)
-  - [API Reference](app/testing/api-reference.md)
+  - [Test Suite Guide](testing/automated/README.md)
+  - [Available Suites](testing/automated/README.md#available-suites)
+  - [Using Tests](testing/automated/using-test-suite.md)
+  - [Understanding Results](testing/automated/using-test-suite.md#understanding-results)
+  - [Test Catalog](testing/automated/test-catalog.md)
+  - [Test Architecture](testing/automated/test-architecture.md)
+  - [Creating Tests](testing/automated/creating-tests.md)
+  - [Test Templates](testing/automated/test-templates.md)
+  - [API Reference](testing/automated/api-reference.md)
 
 - **UI & Theming**
   - [Theming](app/ui/theming.md)
   - [Accessibility](app/accessibility.md)
-  - [A11Y Review Notes](app/wcag-review-explanations.md)
+  - [A11Y Review Notes](testing/accessibility-review.md)
   - [Accessing Types](app/accessing-types.md)
 
 - **Release Testing**
-  - [Test Plan Overview](programming/release-testing/README.md)
+  - [Test Plan Overview](testing/release/README.md)
 
 - **Developer Documentation**
   - [Best Practices](programming/best-practices.md)
@@ -73,9 +73,9 @@
   - [Notifications](programming/notifications.md)
   - [Object Oriented](programming/object-oriented.md)
   - [Developer Troubleshooting](programming/troubleshooting.md)
-  - [Dependency Management](programming/dependency-management.md)
-  - [CI Workflows](programming/ci-workflows.md)
-  - [Release Workflow](programming/release-workflow.md)
+  - [Dependency Management](maintainers/dependency-management.md)
+  - [CI Workflows](maintainers/ci-workflows.md)
+  - [Release Workflow](maintainers/release-workflow.md)
   - [Using AI Assistants](programming/using-ai.md)
 
 - **TypeDoc API**

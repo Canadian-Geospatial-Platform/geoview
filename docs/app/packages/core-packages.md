@@ -304,7 +304,7 @@ Run these commands from the repository root:
 - `rush install` to restore dependencies from the committed lockfile, for example after cloning or pulling changes.
 - `rush update` after you add the package to `rush.json` or change a dependency in its `package.json`.
 
-To add a dependency to one package, run `rush add -p <dependency>` from that package's folder. Rush updates its manifest and the shared lockfile. Do not use `npm install` for repository dependencies. See [Dependency Management](programming/dependency-management.md) for dependency audits and upgrades.
+To add a dependency to one package, run `rush add -p <dependency>` from that package's folder. Rush updates its manifest and the shared lockfile. Do not use `npm install` for repository dependencies. See [Dependency Management](maintainers/dependency-management.md) for dependency audits and upgrades.
 
 ### Building and testing the package
 
@@ -323,7 +323,7 @@ To type-check only your package, run `npm run build` (`tsc --build`) in its fold
 4. **Internationalization:** provide every string in English and French.
 5. **Error handling:** handle errors and tell the user when an action fails.
 6. **Documentation:** document the configuration and public API in the package README.
-7. **Testing:** add tests to the [test suite](app/testing/README.md) for the package behavior.
+7. **Testing:** add tests to the [test suite](testing/automated/README.md) for the package behavior.
 
 ## Package README template
 

@@ -171,4 +171,4 @@ An open panel with a custom title, headers, descriptions and nested groups:
 - The count under a group title is the number of direct children, including headers and nested groups.
 - `title` is a single string and is displayed as written in both languages. The tooltip of the button that opens the panel always uses the translated "Legend" title.
 - The package has no package-specific API or events.
-- Try the package with the [Custom Legend demo configuration](../geoview-core/public/configs/navigator/demos/17-package-custom-legend.json). Known accessibility review findings are listed under "018 - Custom Legend Panel" in the [WCAG review explanations](../../docs/app/wcag-review-explanations.md).
+- Try the package with the [Custom Legend demo configuration](../geoview-core/public/configs/navigator/demos/17-package-custom-legend.json). Known accessibility review findings are listed under "018 - Custom Legend Panel" in the [WCAG review explanations](../../docs/testing/accessibility-review.md).

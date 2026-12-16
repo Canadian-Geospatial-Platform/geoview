@@ -65,13 +65,13 @@ Package system and development:
 
 ### Testing
 
-- **[Test Suite Guide](app/testing/README.md)** — Overview, available suites, architecture
-- **[Using the Test Suite](app/testing/using-test-suite.md)** — Configuration, running tests, interpreting results
-- **[Test Catalog](app/testing/test-catalog.md)** — Every test by group, suite, and tester
-- **[Test Architecture](app/testing/test-architecture.md)** — Framework design and execution model
-- **[Creating Custom Tests](app/testing/creating-tests.md)** — Adding new suites and testers
-- **[Test Templates](app/testing/test-templates.md)** — Copy-paste templates for every test category
-- **[API Reference](app/testing/api-reference.md)** — Assertion methods and helpers
+- **[Test Suite Guide](testing/automated/README.md)** — Overview, available suites, architecture
+- **[Using the Test Suite](testing/automated/using-test-suite.md)** — Configuration, running tests, interpreting results
+- **[Test Catalog](testing/automated/test-catalog.md)** — Every test by group, suite, and tester
+- **[Test Architecture](testing/automated/test-architecture.md)** — Framework design and execution model
+- **[Creating Custom Tests](testing/automated/creating-tests.md)** — Adding new suites and testers
+- **[Test Templates](testing/automated/test-templates.md)** — Copy-paste templates for every test category
+- **[API Reference](testing/automated/api-reference.md)** — Assertion methods and helpers
 
 ### TypeScript API Reference (TypeDoc)
 
@@ -113,10 +113,10 @@ Best practices and patterns for contributing to GeoView core:
 - **[Notifications](programming/notifications.md)** - Snackbar messages and the notifications panel
 - **[Object-Oriented Patterns](programming/object-oriented.md)** - OOP patterns in GeoView
 - **[Developer Troubleshooting](programming/troubleshooting.md)** - Service-specific fixes and known issues
-- **[Dependency Management](programming/dependency-management.md)** - Toolchain, dependency updates and security audits
-- **[CI Workflows](programming/ci-workflows.md)** - GitHub Actions builds, deployment and type publication
-- **[Release Workflow](programming/release-workflow.md)** - Preparing, testing, publishing, and syncing a release
-- **[Release Testing Plan](programming/release-testing/README.md)** - Manual release-testing checklist and release candidate tracker
+- **[Dependency Management](maintainers/dependency-management.md)** - Toolchain, dependency updates and security audits
+- **[CI Workflows](maintainers/ci-workflows.md)** - GitHub Actions builds, deployment and type publication
+- **[Release Workflow](maintainers/release-workflow.md)** - Preparing, testing, publishing, and syncing a release
+- **[Release Testing Plan](testing/release/README.md)** - Manual release-testing checklist and release candidate tracker
 - **[Using AI Assistants](programming/using-ai.md)** - Copilot agents, skills, instructions and CLI for this repo
 
 ## 🔌 For Packages & Extension Developers
@@ -143,7 +143,7 @@ Guides for extending GeoView functionality:
 ### UI & Theming
 
 - **[Accessibility](app/accessibility.md)** - Accessibility features, interaction patterns, and documented limitations
-- **[A11Y Review Notes](app/wcag-review-explanations.md)** - Notes from the GeoView accessibility review
+- **[A11Y Review Notes](testing/accessibility-review.md)** - Notes from the GeoView accessibility review
 - **[Theming](app/ui/theming.md)** - UI themes and styling
 - **[Troubleshooting](app/ui/troubleshooting.md)** - Error messages, notifications, and what to do when something goes wrong
 
@@ -165,7 +165,7 @@ Guides for extending GeoView functionality:
 | Handle events    | [Event System](app/events/event-system.md)                      |
 | Use utilities    | [API Utilities](app/api/utilities.md)                           |
 | Draw geometry    | [Geometry API](app/api/geometry-api.md)                         |
-| Run tests        | [Test Suite Guide](app/testing/using-test-suite.md)             |
+| Run tests        | [Test Suite Guide](testing/automated/using-test-suite.md)       |
 | Troubleshooting  | [Troubleshooting](app/ui/troubleshooting.md)                    |
 | Contribute code  | [Best Practices](programming/best-practices.md)                 |
 

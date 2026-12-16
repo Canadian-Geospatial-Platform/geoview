@@ -14,7 +14,7 @@ Read only the linked section of each doc: search for its heading and read to the
 | Explicit return types                                     | [Type safety](../../docs/programming/best-practices.md#1--clearly-identify-the-types-of-data-you-are-using) |
 | Class regions                                             | [Class organization](../../docs/programming/best-practices.md#11--how-we-order-functions-in-classes)        |
 | memo naming and justification                             | [React performance](../../docs/programming/best-practices.md#14--react-performance-patterns)                |
-| Accurate test totals                                      | [Suite creation/count rules](../../docs/app/testing/creating-tests.md#step-2-create-a-test-suite)           |
+| Accurate test totals                                      | [Suite creation/count rules](../../docs/testing/automated/creating-tests.md#step-2-create-a-test-suite)           |
 | Component boundary                                        | [No MapViewer in components](../../docs/programming/best-practices.md#no-mapviewer-in-components)           |
 
 ## Comments, JSDoc & Logging Standards

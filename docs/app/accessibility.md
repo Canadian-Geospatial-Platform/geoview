@@ -73,7 +73,7 @@ varies by control so the indicator fits its shape and available space. Form inpu
 outline without the halo in keyboard navigation mode.
 
 Some app-bar/nav-bar controls still suppress the standard ring; this remains an accessibility/design
-review item. See the [contrast and visual-indicator release tests](programming/release-testing/21-wcag-accessibility.md#contrast-amp-visual-indicators)
+review item. See the [contrast and visual-indicator release tests](testing/release/21-wcag-accessibility.md#contrast-amp-visual-indicators)
 for verification, and [styling best practices](programming/styling-best-practices.md#_8-keyboard-focus-indicators)
 for developer guidance.
 
@@ -574,7 +574,7 @@ GeoView uses stable labels with `aria-pressed` for button toggles. A changing ac
 
 ## 005. Quick Testing Tips and Notes
 
-These are quick checks for human testers. The [accessibility release tests](programming/release-testing/21-wcag-accessibility.md)
+These are quick checks for human testers. The [accessibility release tests](testing/release/21-wcag-accessibility.md)
 cover keyboard navigation, focus traps, screen-reader behavior, and visual indicators.
 
 ### SC 1.4.4 - Resize text

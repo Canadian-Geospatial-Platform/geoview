@@ -100,7 +100,7 @@ Node 24, Rush 5.181.0, and pnpm 11.1.1):
    `rush purge`, then `rush install` again.
 
 Changing the Node, Rush, or pnpm pins is a maintainer task; see
-[Dependency Management](docs/programming/dependency-management.md#upgrading-the-toolchain-maintainers).
+[Dependency Management](docs/maintainers/dependency-management.md#upgrading-the-toolchain-maintainers).
 
 If you need to re-download the modules you can run
 
@@ -168,7 +168,7 @@ Load an official release from the GeoView CDN or host a release zip file on your
 
 The bundle at `https://canadian-geospatial-platform.github.io/geoview/public/cgpv-main.js` is a development preview built from the `develop` branch. It changes with every merge, so do not use it in production.
 
-_Development builds (local `rush serve` / `rush build-dev` and the hosted gh-pages preview) display their version with a `-dev.<shortHash>` suffix in the app bar **Version** popover (e.g. `v.2.3.0-dev.a1b2c3d`), so you can tell them apart from an official release (clean `v.2.3.0`). See [docs/programming/release-workflow.md](docs/programming/release-workflow.md#build-version-suffix-dev-vs-release) for details._
+_Development builds (local `rush serve` / `rush build-dev` and the hosted gh-pages preview) display their version with a `-dev.<shortHash>` suffix in the app bar **Version** popover (e.g. `v.2.3.0-dev.a1b2c3d`), so you can tell them apart from an official release (clean `v.2.3.0`). See [docs/maintainers/release-workflow.md](docs/maintainers/release-workflow.md#build-version-suffix-dev-vs-release) for details._
 
 There are multiple ways to load maps. Below is a basic example; to see all supported ways, read [Creating Maps in GeoView](docs/app/config/create-map.md#creating-maps-in-geoview).
 

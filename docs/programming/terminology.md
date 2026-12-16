@@ -108,7 +108,7 @@ for the repository's AI setup.
 ## 6- Review and release terminology
 
 See the [issue-to-PR workflow](programming/using-ai.md#recommended-issue-to-pr-workflow) and
-[release-testing guide](programming/release-testing/README.md).
+[release-testing guide](testing/release/README.md).
 
 | Term                                         | Meaning                                                                                                                                                         |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |

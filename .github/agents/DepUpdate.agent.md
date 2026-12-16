@@ -66,7 +66,7 @@ For each dependency, classify into risk tiers:
 
 #### Phase 3 — Analyze Key Dependencies
 
-For these critical GeoView dependencies (canonical list: [Step 3 — Analyze Key Dependencies](../../docs/programming/dependency-management.md#step-3--analyze-key-dependencies)), provide specific analysis:
+For these critical GeoView dependencies (canonical list: [Step 3 — Analyze Key Dependencies](../../docs/maintainers/dependency-management.md#step-3--analyze-key-dependencies)), provide specific analysis:
 
 | Category             | Dependencies                                                                                                               |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -94,7 +94,7 @@ For each key dependency:
 
 #### Phase 5 — Security Vulnerability Audit
 
-1. Run `pnpm audit` with Rush's managed pnpm as shown in [pnpm vs npm audit](../../docs/programming/dependency-management.md#pnpm-vs-npm-audit) (requires advisory DB access); use `npm audit` from `packages/geoview-core` only as an approximation
+1. Run `pnpm audit` with Rush's managed pnpm as shown in [pnpm vs npm audit](../../docs/maintainers/dependency-management.md#pnpm-vs-npm-audit) (requires advisory DB access); use `npm audit` from `packages/geoview-core` only as an approximation
 2. **Cross-reference every finding** against the committed lockfile `common/config/rush/pnpm-lock.yaml` — `npm audit` produces false positives in pnpm workspaces because it doesn't understand symlinked `node_modules/`
 3. Classify each vulnerability:
 
@@ -156,7 +156,7 @@ Based on the audit, suggest a prioritized update plan:
 
 #### Phase 8 — Save Report
 
-Save the full report as a markdown file in `docs/programming/dependency-reports/`:
+Save the full report as a markdown file in `docs/maintainers/dependency-reports/`:
 
 - **File name:** `audit-YYYY-MM-DD.md` (use the current date)
 - **Content:** The complete structured report from Phase 6 + security findings from Phase 5 + the prioritized plan from Phase 7
@@ -234,7 +234,7 @@ Present your recommendation:
 
 #### Step 5 — Save Report
 
-Save the migration assessment as a markdown file in `docs/programming/dependency-reports/`:
+Save the migration assessment as a markdown file in `docs/maintainers/dependency-reports/`:
 
 - **File name:** `[package-name]-YYYY-MM-DD.md` (e.g., `openlayers-2026-04-30.md`, `mui-2026-04-30.md`)
 - **Content:** The complete migration assessment from Step 4

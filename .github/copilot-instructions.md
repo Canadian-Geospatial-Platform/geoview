@@ -20,7 +20,7 @@ Use Rush, not npm/pnpm directly: `rush install` (committed lockfile), `rush upda
 - Formatting and lint rules live in `packages/.prettierrc` (140-char width, single quotes, ES5 trailing commas, LF) and `packages/eslint.config.js`.
 - `packages/tsconfig.base.json` enables `strict` plus `noUnusedLocals`, `noImplicitReturns`, `noImplicitOverride` and `isolatedModules`: unused imports, missing returns and a missing `override` are compile errors.
 
-Details: [Local Setup](../CONTRIBUTING.md#local-setup) and [Style Guide](../CONTRIBUTING.md#style-guide); for dependency work, [Update Commands](../docs/programming/dependency-management.md#update-commands) and [pnpm vs npm audit](../docs/programming/dependency-management.md#pnpm-vs-npm-audit).
+Details: [Local Setup](../CONTRIBUTING.md#local-setup) and [Style Guide](../CONTRIBUTING.md#style-guide); for dependency work, [Update Commands](../docs/maintainers/dependency-management.md#update-commands) and [pnpm vs npm audit](../docs/maintainers/dependency-management.md#pnpm-vs-npm-audit).
 
 ## Specialist Reference (read on demand, not always loaded)
 

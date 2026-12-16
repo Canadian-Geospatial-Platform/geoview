@@ -7,21 +7,21 @@ Read only the linked section of each doc: search for its heading and read to the
 
 | Task                                                   | Canonical section                                                                                                                                                                                                  |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Hierarchy, file roles, lifecycle                       | [Class hierarchy](../../docs/app/testing/test-architecture.md#class-hierarchy), [Lifecycle](../../docs/app/testing/test-architecture.md#test-lifecycle)                                                            |
-| Configure/run/interpret suites                         | [Configuration](../../docs/app/testing/using-test-suite.md#configuration), [Results](../../docs/app/testing/using-test-suite.md#understanding-results)                                                             |
-| Tester creation and strict execution/assertion/cleanup | [Create a tester](../../docs/app/testing/creating-tests.md#step-1-create-a-tester)                                                                                                                                 |
-| Helpers and constants                                  | [Helpers](../../docs/app/testing/creating-tests.md#helper-methods), [Constants](../../docs/app/testing/creating-tests.md#shared-constants)                                                                         |
-| Suite creation, counts, conditional guards, sequencing | [Create a suite](../../docs/app/testing/creating-tests.md#step-2-create-a-test-suite)                                                                                                                              |
-| Register suite + HTML map                              | [Registration](../../docs/app/testing/creating-tests.md#step-3-register-the-suite), [HTML](../../docs/app/testing/creating-tests.md#step-4-add-to-html-test-page)                                                  |
-| Utility test                                           | [Template A](../../docs/app/testing/test-templates.md#template-a--utility--pure-function-test)                                                                                                                     |
-| Config validation test                                 | [Template B](../../docs/app/testing/test-templates.md#template-b--config-validation-test)                                                                                                                          |
-| Layer lifecycle and true-negative bad URL              | [Template C](../../docs/app/testing/test-templates.md#template-c--layer-lifecycle-test-happy-path), [Template D](../../docs/app/testing/test-templates.md#template-d--layer-lifecycle-test-bad-url--true-negative) |
-| Layer query                                            | [Template E](../../docs/app/testing/test-templates.md#template-e--layer-query-test)                                                                                                                                |
-| Map interaction                                        | [Template F](../../docs/app/testing/test-templates.md#template-f--map-interaction-test)                                                                                                                            |
-| Map config recreation and cascading helpers            | [Test isolation](../../docs/app/testing/creating-tests.md#test-isolation)                                                                                                                                          |
-| UI panels and guarded plugins                          | [Template G](../../docs/app/testing/test-templates.md#template-g--component-panel-test), [Template H](../../docs/app/testing/test-templates.md#template-h--guarded-plugin-test)                                    |
-| Assertions                                             | [Assertion API](../../docs/app/testing/test-templates.md#assertion-api-quick-reference)                                                                                                                            |
-| Manual plan synchronization                            | [Maintaining the plan](../../docs/programming/release-testing/README.md#maintaining-the-plan)                                                                                                                      |
+| Hierarchy, file roles, lifecycle                       | [Class hierarchy](../../docs/testing/automated/test-architecture.md#class-hierarchy), [Lifecycle](../../docs/testing/automated/test-architecture.md#test-lifecycle)                                                            |
+| Configure/run/interpret suites                         | [Configuration](../../docs/testing/automated/using-test-suite.md#configuration), [Results](../../docs/testing/automated/using-test-suite.md#understanding-results)                                                             |
+| Tester creation and strict execution/assertion/cleanup | [Create a tester](../../docs/testing/automated/creating-tests.md#step-1-create-a-tester)                                                                                                                                 |
+| Helpers and constants                                  | [Helpers](../../docs/testing/automated/creating-tests.md#helper-methods), [Constants](../../docs/testing/automated/creating-tests.md#shared-constants)                                                                         |
+| Suite creation, counts, conditional guards, sequencing | [Create a suite](../../docs/testing/automated/creating-tests.md#step-2-create-a-test-suite)                                                                                                                              |
+| Register suite + HTML map                              | [Registration](../../docs/testing/automated/creating-tests.md#step-3-register-the-suite), [HTML](../../docs/testing/automated/creating-tests.md#step-4-add-to-html-test-page)                                                  |
+| Utility test                                           | [Template A](../../docs/testing/automated/test-templates.md#template-a--utility--pure-function-test)                                                                                                                     |
+| Config validation test                                 | [Template B](../../docs/testing/automated/test-templates.md#template-b--config-validation-test)                                                                                                                          |
+| Layer lifecycle and true-negative bad URL              | [Template C](../../docs/testing/automated/test-templates.md#template-c--layer-lifecycle-test-happy-path), [Template D](../../docs/testing/automated/test-templates.md#template-d--layer-lifecycle-test-bad-url--true-negative) |
+| Layer query                                            | [Template E](../../docs/testing/automated/test-templates.md#template-e--layer-query-test)                                                                                                                                |
+| Map interaction                                        | [Template F](../../docs/testing/automated/test-templates.md#template-f--map-interaction-test)                                                                                                                            |
+| Map config recreation and cascading helpers            | [Test isolation](../../docs/testing/automated/creating-tests.md#test-isolation)                                                                                                                                          |
+| UI panels and guarded plugins                          | [Template G](../../docs/testing/automated/test-templates.md#template-g--component-panel-test), [Template H](../../docs/testing/automated/test-templates.md#template-h--guarded-plugin-test)                                    |
+| Assertions                                             | [Assertion API](../../docs/testing/automated/test-templates.md#assertion-api-quick-reference)                                                                                                                            |
+| Manual plan synchronization                            | [Maintaining the plan](../../docs/testing/release/README.md#maintaining-the-plan)                                                                                                                      |
 
 ## Enforcement reminders
 
@@ -34,10 +34,10 @@ Read only the linked section of each doc: search for its heading and read to the
   parallel work in that suite. The FIFO shared/exclusive coordinator gates every suite's launch hooks,
   relinquishes shared admission during upgrades, and unlocks only after finalization (including failures).
   Never replace this ownership with a point-in-time active-suite count. Direct tester calls bypass admission.
-  See the [suite execution contract](../../docs/app/testing/creating-tests.md#step-2-create-a-test-suite).
+  See the [suite execution contract](../../docs/testing/automated/creating-tests.md#step-2-create-a-test-suite).
 - When reconciling suite counts, include heavy-gated tests and exclude debug/commented calls.
 - Successful fixture setup lives in specific `GVAbstractTester.addLayer...` helpers
-  ([helper contract](../../docs/app/testing/creating-tests.md#helper-methods)). Preserve source options,
+  ([helper contract](../../docs/testing/automated/creating-tests.md#helper-methods)). Preserve source options,
   legend acceptance flags, sibling waits, and metadata-derived paths when extracting setup. Keep
   subsequent queries/reloads/visibility changes in the test; a readiness wait after a reload is not fixture addition.
 - Fixture helpers return a single layer promise. Capture the assigned root and selected config paths in
@@ -66,29 +66,29 @@ Read only the linked section of each doc: search for its heading and read to the
   moving its root; resize through `UIController.resizeMapHeight` and restore layout/panels/view/page scroll.
   Constrain host min/max height during setup too: host resize synchronization otherwise measures the test
   page's fixed CSS height and overwrites the requested controller height. Keep the page lock and verify
-  actual section bounds for fitting/oversized cases. See [scroll coverage](../../docs/programming/release-testing/01-global.md#map-section-scrolling).
+  actual section bounds for fitting/oversized cases. See [scroll coverage](../../docs/testing/release/01-global.md#map-section-scrolling).
 - Projection rendering tests use the real selector on the assigned viewer and subscribe to GeoJSON loaded
   events before clicking; the store EPSG value updates before asynchronous reinjection finishes.
   Transform geographic fixture extents into map units before `zoomToExtent`. Verify a completed frame with
   layer-filtered feature hit detection at the independently projected pixel, not only canvas presence or
   loaded status. Restore the current View after switching back (projection changes replace the View object).
-  See the [projection coverage and limits](../../docs/programming/release-testing/02-map.md#projections).
+  See the [projection coverage and limits](../../docs/testing/release/02-map.md#projections).
 - North indicator tests must distinguish the pole marker's CSS visibility from clipping by the map viewport:
   the LCC overlay can be CSS-visible but off-screen. Compare the rendered arrow transform with the projected
   pole direction in screen pixels, and restore the current View after projection changes.
-  See [north indicator coverage](../../docs/programming/release-testing/02-map.md#north-pole--north-arrow)
+  See [north indicator coverage](../../docs/testing/release/02-map.md#north-pole--north-arrow)
   and `MapTester.testNorthPoleAndArrow`.
 - Rotation tests compare LCC's rendered arrow and Fix North correction against the projected pole in
   screen pixels. Fix North uses a geographic bearing, so the BC case allows six degrees rather than
   requiring exact screen alignment. Reset focuses its slider; keep these control tests under the page lock
-  and restore the incoming panel and focus. See [rotation coverage](../../docs/programming/release-testing/02-map.md#map-rotation).
+  and restore the incoming panel and focus. See [rotation coverage](../../docs/testing/release/02-map.md#map-rotation).
 - Notification tests must stay on the assigned viewer. The badge sums repetition counts, not just errors,
   and opening the panel acknowledges that displayed count. Check the badge before opening when testing delivery.
   Panel rows use `li`, severity SVGs and repetition spans; the popover is in the viewer shell.
   Preserve copied history entries, incoming focus/panel state and unrelated
   new warnings. Let the real snackbar queue drain instead of truncating it or mocking timers; notification-only
   absence checks use the existing snackbar event plus queue and DOM observations.
-  See the [Notifications Panel scenarios](../../docs/programming/release-testing/01-global.md#notifications-panel).
+  See the [Notifications Panel scenarios](../../docs/testing/release/01-global.md#notifications-panel).
   Duplicate delivery must replace the updated notification object, not mutate it: `NotificationItem` is memoized
   and otherwise keeps a stale repetition badge while the bell and store counts update. The stacking scenario
   exercises repeats with the panel already open to catch that identity regression.
@@ -117,11 +117,11 @@ Read only the linked section of each doc: search for its heading and read to the
   Preserve the fixture's empty-legend option and any preceding sibling waits. The panel wait does not expand
   groups or switch tabs; a child hidden beneath a collapsed group cannot have a rendered legend box.
   Use the path-based `DomHelper` getters, not names that can repeat across fixtures
-  ([coverage contract](../../docs/app/testing/test-catalog.md#21-layers-epsg-3978--3857)).
+  ([coverage contract](../../docs/testing/automated/test-catalog.md#21-layers-epsg-3978--3857)).
 - For raster initial-visibility tests, wait for the first load before reading OpenLayers visibility:
   `AbstractGVLayer` applies the configured value on that transition. Inspect the store directly when
   testing initial collapsed state, without expanding groups or requiring hidden child boxes to render.
-- The [annotation fixture](../../docs/app/testing/test-catalog.md#211-esri-dynamic--lifecycle) resolves service
+- The [annotation fixture](../../docs/testing/automated/test-catalog.md#211-esri-dynamic--lifecycle) resolves service
   layer `1` as a `GVGroupLayer` containing annotation sublayers, not a `GVEsriDynamic` leaf; toggle the group
   when testing visibility of the configured entry. Its registration callback receives an
   `EsriDynamicLayerEntryConfig` before the loaded entry is replaced by a group.
@@ -130,7 +130,7 @@ Read only the linked section of each doc: search for its heading and read to the
   from the store and subsequently writes local changes back, but does not consume later programmatic store changes.
   Target `.data-table-filter-map input` for the map-filter switch rather than any disabled switch in the map.
 
-Read the canonical [gotchas](../../docs/app/testing/test-templates.md#gotchas--pitfalls).
+Read the canonical [gotchas](../../docs/testing/automated/test-templates.md#gotchas--pitfalls).
 Source boundaries most likely to produce misleading tests:
 
 - `setMapZoomLevel` returns void; await controller zoom when completion matters.
@@ -143,7 +143,7 @@ Source boundaries most likely to produce misleading tests:
   Share dialogs are body portals with a
   shared title ID, so modal tests run after page exclusivity and retain their dialog for Cancel/exit cleanup.
   The multiline URL field has an aria-hidden sizing textarea; exclude it when reading the URL.
-  Clipboard copying and new-tab restoration remain manual in the [Share URL checklist](../../docs/programming/release-testing/01-global.md#share-url).
+  Clipboard copying and new-tab restoration remain manual in the [Share URL checklist](../../docs/testing/release/01-global.md#share-url).
 - Before testing focus/blur behavior, verify `document.hasFocus()`; if false, bring the browser document to the foreground.
   A background document can update `activeElement` without firing the focus/blur events being tested.
 - Keep the real pointer off the test maps during multi-viewer focus runs: when a viewer is not in keyboard mode,
@@ -162,7 +162,7 @@ Source boundaries most likely to produce misleading tests:
 - Cross-panel visibility tests must distinguish cached feature data from rendered content: hidden Data Table
   and Details entries are non-interactive, selection/content clears, and showing restores availability rather
   than automatically selecting the layer. Use `DomHelper.getPanelLayerListButton` with a scoped container,
-  and a positive rendered-map hit baseline. See [the release scenarios](../../docs/programming/release-testing/01-global.md#cross-panel-layer-visibility).
+  and a positive rendered-map hit baseline. See [the release scenarios](../../docs/testing/release/01-global.md#cross-panel-layer-visibility).
   A direct Details query does not guarantee selection: wait for an available row without requiring
   `selected: true`, click it, then wait for selection. Compact app-bar Details suppresses hidden rows
   while its right pane is open; assert row absence there rather than waiting for the footer's
@@ -172,7 +172,7 @@ Source boundaries most likely to produce misleading tests:
 - Prefer `waitForLayerToGetRegistered`; polling is fallback only when no event exists.
 - Geolocator live tests must finish the hook's mount/language-driven request before starting a debounced
   input request; a loading indicator by itself does not identify which request completed. Clear and restore
-  the incoming input, filters, language and panel state. See [the release scenarios](../../docs/programming/release-testing/01-global.md#geolocator--search).
+  the incoming input, filters, language and panel state. See [the release scenarios](../../docs/testing/release/01-global.md#geolocator--search).
   For language refreshes, wait for changed result labels: a cached response can finish its progress-bar
   transition before `setLanguage()` returns. Restore language while results remain displayed, then restore input.
   Result Tab-order tests must enable keyboard mode first, then restore it: the initial viewer entry guard
@@ -187,14 +187,14 @@ Source boundaries most likely to produce misleading tests:
 - Map recreation must reassign both viewer and controllers. GeoView suites bind the API's current map to themselves
   and their testers at launch, before eligibility checks. `replaceMap()` emits a replacement event that synchronizes
   the owning suite and its testers immediately. Do not retain controller locals across replacement.
-  See [test isolation](../../docs/app/testing/creating-tests.md#test-isolation). Overrides use `null` to remove keys.
+  See [test isolation](../../docs/testing/automated/creating-tests.md#test-isolation). Overrides use `null` to remove keys.
 - Guard async result-set handlers when removal can delete the entry before settlement.
 - Instance cleanup/helpers differ from LayerTester static assertions requiring mapId.
 
 ### Coverage Review — Mapping Changed Code to Tests
 
 AI-specific workflow for TestCreator Mode 2. Classifications/templates are canonical in
-[Test Classification](../../docs/app/testing/test-templates.md#test-classification).
+[Test Classification](../../docs/testing/automated/test-templates.md#test-classification).
 
 | Changed source                                       | Review destination                                                                  |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------- |

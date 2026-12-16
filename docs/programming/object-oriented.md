@@ -148,7 +148,7 @@ Implementation: Conduct code reviews and engage in pair programming sessions to 
 
 Definition: Write tests to verify that your code works as expected.
 
-Implementation: GeoView does not use a unit-testing framework such as Jest or Vitest. Behavior is verified with the in-browser test suite in `packages/geoview-test-suite`; see [GeoView Test Suite](app/testing/README.md) for how to add and run tests.
+Implementation: GeoView does not use a unit-testing framework such as Jest or Vitest. Behavior is verified with the in-browser test suite in `packages/geoview-test-suite`; see [GeoView Test Suite](testing/automated/README.md) for how to add and run tests.
 
 Following these best practices in object-oriented programming will help you write code that is clean, maintainable, and scalable.
 

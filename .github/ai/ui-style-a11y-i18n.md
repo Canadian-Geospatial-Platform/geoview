@@ -152,15 +152,15 @@ Implementation notes:
 - `DomHelper.lockPageScroll` counts active locks and saves the original page state only on the first
   acquisition. Each release is idempotent; only the last release restores the snapshot, regardless of
   release order. TODO: restore the overlapping-lock regression `MapTester.testPageScrollLock`, which is
-  pending the testing refactor (see the [test catalog](../../docs/app/testing/test-catalog.md#31-map-functions), #3742).
+  pending the testing refactor (see the [test catalog](../../docs/testing/automated/test-catalog.md#31-map-functions), #3742).
 - `UITester.testMapSectionScroll` mutates page scroll, so the UI suite waits for page exclusivity
-  (see [Sequential vs Parallel Execution](../../docs/app/testing/test-templates.md#sequential-vs-parallel-execution))
+  (see [Sequential vs Parallel Execution](../../docs/testing/automated/test-templates.md#sequential-vs-parallel-execution))
   and runs its scenarios sequentially.
   Footer assertions must start from bounds that trigger `scrollIfNotVisible`. Close app-bar panels only
   while the toggle is visible: focus restoration otherwise re-centres the off-screen toggle. Map-info
   scroll tests click the `{mapId}-mapInfo` bar, not its buttons.
 - Real Enter/Space, focus, reduced-motion and fullscreen checks stay in the
-  [global release plan](../../docs/programming/release-testing/01-global.md#map-section-scrolling).
+  [global release plan](../../docs/testing/release/01-global.md#map-section-scrolling).
 
 ## Theme and scrollbar maintenance
 
@@ -376,7 +376,7 @@ Start at [themeOptionsGenerator.ts](../../packages/geoview-core/src/ui/style/the
   overrides scoped there and retain specificity over YARL focus rules rather than restoring global vendor overrides.
 - Keep a real outline for forced-colors mode. Browser emulation is not Windows High Contrast sign-off;
   SVG Checkbox/Radio indicators need platform verification. Use the
-  [visual-indicator release tests](../../docs/programming/release-testing/21-wcag-accessibility.md#contrast--visual-indicators)
+  [visual-indicator release tests](../../docs/testing/release/21-wcag-accessibility.md#contrast--visual-indicators)
   plus the contexts above before removing exceptions.
 
 ### Wrapper naming and diagnostics

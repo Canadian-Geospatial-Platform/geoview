@@ -12,7 +12,7 @@ https://github.com/Canadian-Geospatial-Platform/geoview/tree/types
 
 The types are hosted in the `types` branch, separate from the viewer code. A scheduled GitHub workflow (`type-build.yml`, every Friday and on manual dispatch) regenerates the declarations from the default branch and opens or updates a `new-types` → `types` pull request; the `types` branch changes when that pull request is merged. Running `rush build` locally only writes the declarations to the git-ignored `packages/geoview-core/types/` folder; it does not publish them.
 
-If the published types are out of sync, a maintainer can run the workflow manually. See [Type publication](programming/ci-workflows.md#type-publication) for the details.
+If the published types are out of sync, a maintainer can run the workflow manually. See [Type publication](maintainers/ci-workflows.md#type-publication) for the details.
 
 ### Using the types in your own typescript project
 

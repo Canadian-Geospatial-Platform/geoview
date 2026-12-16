@@ -4,7 +4,7 @@
 
 ### gh-pages Deployment & Build Version Suffix
 
-Public contract (version table and behavior): [Build Version Suffix](../../docs/programming/release-workflow.md#build-version-suffix-dev-vs-release). The notes below are implementation details.
+Public contract (version table and behavior): [Build Version Suffix](../../docs/maintainers/release-workflow.md#build-version-suffix-dev-vs-release). The notes below are implementation details.
 
 - **The gh-pages develop preview is built with the PRODUCTION webpack config, not `webpack.dev-build.js`.** The `.github/workflows/build.yml` job runs `rush build`, which maps to each package's `build` script; for `geoview-core` that is `webpack --config webpack.prod.js`. So the public preview at `canadian-geospatial-platform.github.io/geoview/public/` is a minified/brotli **prod** bundle deployed from the `develop` branch. Official releases use the same prod build, just deployed to the CDN (`viewer-visualiseur.services.geo.ca/apps/GeoView/{VERSION}/`). "dev vs release" is therefore a **deployment** distinction, not a webpack-config one.
 - **Version suffix mechanism** (`v.2.3.0-dev.<shortHash>` on dev/preview, clean `v.2.3.0` on release): a `GEOVIEW_BUILD_IS_DEV` env flag drives it.
@@ -16,7 +16,7 @@ Public contract (version table and behavior): [Build Version Suffix](../../docs/
 
 ### Package Manager & Security Auditing
 
-Public procedure (owner): [Security Auditing](../../docs/programming/dependency-management.md#security-auditing). Summary:
+Public procedure (owner): [Security Auditing](../../docs/maintainers/dependency-management.md#security-auditing). Summary:
 
 - **Package manager:** Rush uses pnpm; read the pinned version from `pnpmVersion` in `rush.json`.
 - **Lockfile**: `common/config/rush/pnpm-lock.yaml` is the committed source of truth; `common/temp/pnpm-lock.yaml` is Rush's generated installation copy.
@@ -29,7 +29,7 @@ Public procedure (owner): [Security Auditing](../../docs/programming/dependency-
 ### CI Workflow Maintenance
 
 Public workflow behavior, administrator prerequisites, and known limits:
-[CI workflows](../../docs/programming/ci-workflows.md).
+[CI workflows](../../docs/maintainers/ci-workflows.md).
 
 - Keep `main.yml` caller permissions aligned with reusable build/deploy jobs.
   Pass the exact SHA and immutable artifact ID; never restore `dist` from a cache
@@ -136,7 +136,7 @@ This is not a clean-install or live CI result. Actionlint was unavailable.
 Administrator prerequisites (Actions policy for these pins, runner version, workflow
 permission to create PRs, branch rules for `new-types` and `gh-pages`, fork approval,
 Pages, advanced CodeQL, Dependabot configuration, and bot-created PR checks) are owned by
-[CI workflows → Repository settings](../../docs/programming/ci-workflows.md#repository-settings).
+[CI workflows → Repository settings](../../docs/maintainers/ci-workflows.md#repository-settings).
 
 Live validation remains pending. Record run URLs for locked internal/fork PRs,
 CodeQL PR/push/schedule, develop push/manual publication, other-ref build-only runs,

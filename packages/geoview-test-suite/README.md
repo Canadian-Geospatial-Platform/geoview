@@ -21,9 +21,9 @@ The package has no `schema.json` and no default configuration file: its schema a
 
 ## Properties
 
-| Property              | Type     | Default | Description                                                                                                                                                                                                                                                                               |
-| --------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `suites` **required** | string[] | —       | Ids of the test suites to run, in order. At least one id is required; an unknown id throws an error. The suite ids are listed in [Available Suites](../../docs/app/testing/README.md#available-suites) and in the [Test Catalog summary](../../docs/app/testing/test-catalog.md#summary). |
+| Property              | Type     | Default | Description                                                                                                                                                                                                                                                                                           |
+| --------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `suites` **required** | string[] | —       | Ids of the test suites to run, in order. At least one id is required; an unknown id throws an error. The suite ids are listed in [Available Suites](../../docs/testing/automated/README.md#available-suites) and in the [Test Catalog summary](../../docs/testing/automated/test-catalog.md#summary). |
 
 ## Examples
 
@@ -69,13 +69,13 @@ Get the plugin from the map viewer with `cgpv.api.getMapViewer('<mapId>').plugin
 - `setIsRunningOnVPN()` and `setIsRunningHeavyTests()`: adjust the tests that depend on network (VPN) access or that are slow to run.
 - Events: `onSuiteUpdated`, `onTestStarted`, `onTestUpdated`, `onSuccess`, `onFailure`, `onSkipped` and `onTestSuitesCompleted`, each with a matching `off` method.
 
-See [Plugin Event Methods](../../docs/app/testing/api-reference.md#plugin-event-methods) for event details.
+See [Plugin Event Methods](../../docs/testing/automated/api-reference.md#plugin-event-methods) for event details.
 
 ## Notes
 
-The test suite documentation is maintained in [docs/app/testing](../../docs/app/testing/README.md):
+The test suite documentation is maintained in [docs/testing/automated](../../docs/testing/automated/README.md):
 
-- [Using the Test Suite](../../docs/app/testing/using-test-suite.md): configure maps, run tests and read the results
-- [Creating Custom Tests](../../docs/app/testing/creating-tests.md): add testers and suites
-- [API Reference](../../docs/app/testing/api-reference.md): assertions, helpers and configuration types
-- [Test Catalog](../../docs/app/testing/test-catalog.md): every test, by group, suite and tester
+- [Using the Test Suite](../../docs/testing/automated/using-test-suite.md): configure maps, run tests and read the results
+- [Creating Custom Tests](../../docs/testing/automated/creating-tests.md): add testers and suites
+- [API Reference](../../docs/testing/automated/api-reference.md): assertions, helpers and configuration types
+- [Test Catalog](../../docs/testing/automated/test-catalog.md): every test, by group, suite and tester
