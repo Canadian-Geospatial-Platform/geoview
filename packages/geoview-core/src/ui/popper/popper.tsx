@@ -4,16 +4,10 @@ import { useEffect, useRef, useCallback } from 'react';
 import type { PopperProps } from '@mui/material';
 import { Popper as MaterialPopper, useTheme } from '@mui/material';
 
-import { animated } from '@react-spring/web';
-
-import { useFadeIn } from '@/core/utils/useSpringAnimations';
 import { logger } from '@/core/utils/logger';
 import { FocusTrap } from '@/ui/mui-reexports/mui-reexports';
 import { doTimeout } from '@/core/utils/utilities';
 import { DomHelper } from '@/core/utils/dom-helper';
-
-/** Stable animated wrapper so popper rerenders do not remount its focus trap. */
-const AnimatedPopper = animated(MaterialPopper);
 
 /**
  * Properties for the Popper component extending Material-UI's PopperProps.
@@ -38,15 +32,15 @@ interface PopperPropsExtend extends PopperProps {
 }
 
 /**
- * Material-UI Popper component with fade animation and keyboard management.
+ * Material-UI Popper component with keyboard management.
  *
  * Wraps Material-UI's Popper to provide floating layer positioned relative to an
- * anchor element. Includes React Spring fade-in animation, keyboard event handling,
- * focus trap support, and automatic focus management. Useful for dropdown menus,
+ * anchor element. Includes keyboard event handling, focus trap support, and
+ * automatic focus management. Useful for dropdown menus,
  * select options, and floating UI panels.
  *
  * @param props - Popper configuration (see PopperPropsExtend interface)
- * @returns Popper component with fade animation and focus management
+ * @returns Popper component with focus management
  *
  * @example
  * ```tsx
@@ -94,7 +88,6 @@ function PopperUI({ open, onClose, handleKeyDown, focusSelector, focusTrap = fal
   logger.logTraceRenderDetailed('ui/popper/popper');
 
   // Hooks
-  const fadeInAnimation = useFadeIn();
   const theme = useTheme();
 
   // Ref
@@ -115,7 +108,7 @@ function PopperUI({ open, onClose, handleKeyDown, focusSelector, focusTrap = fal
    * Registers keyboard event handlers for the popper.
    */
   useEffect(() => {
-    logger.logTraceUseEffect('UI.POPPER - handleKeyDown/onClose');
+    logger.logTraceUseEffect('UI.POPPER - handleKeyDown/onClose', open, onClose, handleKeyDown);
     if (!open) return;
 
     /**
@@ -142,7 +135,7 @@ function PopperUI({ open, onClose, handleKeyDown, focusSelector, focusTrap = fal
    */
   useEffect(() => {
     // Log
-    logger.logTraceUseEffect('UI.POPPER - handle focus management', open, focusSelector);
+    logger.logTraceUseEffect('UI.POPPER - handle focus management', open, focusSelector, theme.transitions.duration.shortest);
 
     // Focus management when popper opens
     if (open && focusSelector) {
@@ -175,12 +168,12 @@ function PopperUI({ open, onClose, handleKeyDown, focusSelector, focusTrap = fal
 
   // TODO: style - manage z-index in theme
   return (
-    <AnimatedPopper sx={{ zIndex: '2000' }} style={fadeInAnimation} {...props} open={open} ref={setPopperRef}>
+    <MaterialPopper sx={{ zIndex: '2000' }} {...props} open={open} ref={setPopperRef}>
       {/* Keep the wrapper mounted so ownership changes do not remount the content. */}
       <FocusTrap open={open && focusTrap} disableEnforceFocus disableAutoFocus disableRestoreFocus>
         {children}
       </FocusTrap>
-    </AnimatedPopper>
+    </MaterialPopper>
   );
 }
 

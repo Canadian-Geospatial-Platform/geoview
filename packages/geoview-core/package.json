@@ -33,7 +33,6 @@
     "@mui/x-tree-view": "^9.7.0",
     "@nieuwlandgeo/sldreader": "^0.4.3",
     "@react-pdf/renderer": "^4.5.1",
-    "@react-spring/web": "^10.0.3",
     "ajv": "^8.20.0",
     "ajv-errors": "^3.0.0",
     "buffer": "^6.0.3",

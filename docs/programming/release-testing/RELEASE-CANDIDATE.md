@@ -286,6 +286,7 @@ _(Dependency updates, build config changes)_
 - Tightened `@typescript-eslint/no-floating-promises` with `ignoreVoid: false`, so `void` no longer suppresses unhandled promise rejections; added contributor guidance on handling terminal promise rejections (`6141b0b89f`, `783ce06291`)
 - New `docs-links.yml` (`Check documentation`) pull request workflow tests the documentation scripts, runs `npm run docs:check`, and runs `npm run docs:format:check` after installing only the `eslint-and-prettier-config` Rush project; listed in `docs/programming/ci-workflows.md` ([Canadian-Geospatial-Platform/geoview#3817](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3817))
 - Added a shared ESLint warning for zero-length CSS values with units, normalized affected CSS and component styles, documented the unitless-zero convention, and removed obsolete vendor-prefixed `.panel` shadows (#3719)
+- Removed `@react-spring/web` from `geoview-core`; AppBar and ButtonGroup use the GeoView MUI Fade wrapper, notifications use reduced-motion-aware CSS keyframes, and Modal, Popper, and Snackbar no longer have spring-based fade animations (#3740)
 
 ## Architecture & Performance
 
