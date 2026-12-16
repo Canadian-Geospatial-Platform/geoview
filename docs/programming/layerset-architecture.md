@@ -45,8 +45,8 @@ type TypeResultSet = {
 interface TypeResultSetEntry {
   layerPath: string;
   layerName: string;
-  layerStatus: "processing" | "processed" | "error";
-  queryStatus?: "init" | "processed" | "error";
+  layerStatus: 'processing' | 'processed' | 'error';
+  queryStatus?: 'init' | 'processed' | 'error';
   featureInfo?: TypeFeatureInfo;
   items?: TypeLegendItem[];
   children?: string[];
@@ -491,7 +491,7 @@ function LegendPanel() {
 
 ### Feature Info Query Flow
 
-```
+```text
 User Click
   ?
 MapViewer.onMapSingleClick event
@@ -571,7 +571,7 @@ export class MyCustomLayerSet extends AbstractLayerSet {
   // Registration condition
   protected onRegisterLayerConfigCheck(layerConfig: ConfigBaseClass): boolean {
     // Return true to register this layer type
-    return layerConfig.geoviewLayerType === "myCustomType";
+    return layerConfig.geoviewLayerType === 'myCustomType';
   }
 
   // Store propagation
@@ -651,18 +651,18 @@ export class MyCustomLayerSet extends AbstractLayerSet {
 
 ```typescript
 // In browser console
-const mapViewer = cgpv.api.getMapViewer("mapId");
+const mapViewer = cgpv.api.getMapViewer('mapId');
 const legendsLayerSet = mapViewer.layer.legendsLayerSet;
 
 // Inspect result set
 logger.logDebug(legendsLayerSet.resultSet);
 
 // Check specific layer
-logger.logDebug(legendsLayerSet.resultSet["myLayer"]);
+logger.logDebug(legendsLayerSet.resultSet['myLayer']);
 
 // Listen to updates
 legendsLayerSet.onLayerSetUpdated((sender, payload) => {
-  logger.logDebug("Updated:", payload);
+  logger.logDebug('Updated:', payload);
 });
 ```
 

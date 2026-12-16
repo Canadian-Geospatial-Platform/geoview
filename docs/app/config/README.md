@@ -40,7 +40,7 @@ This section contains comprehensive documentation for configuring GeoView maps.
 ```javascript
 const mapConfig = JSON.stringify({
   map: {
-    interaction: "dynamic",
+    interaction: 'dynamic',
     viewSettings: {
       projection: 3978,
       initialView: {
@@ -48,7 +48,7 @@ const mapConfig = JSON.stringify({
       },
     },
     basemapOptions: {
-      basemapId: "transport",
+      basemapId: 'transport',
       shaded: false,
       labeled: true,
     },
@@ -58,7 +58,7 @@ const mapConfig = JSON.stringify({
   },
 });
 
-await cgpv.api.createMapFromConfig("mapId", mapConfig);
+await cgpv.api.createMapFromConfig('mapId', mapConfig);
 ```
 
 ## 🔍 Common Configuration Tasks
@@ -76,7 +76,7 @@ await cgpv.api.createMapFromConfig("mapId", mapConfig);
 
 The configuration follows a hierarchical structure. Properties are listed in **canonical order** as defined in [`schema-default-config.json`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/schema-default-config.json). This order should be followed in all config files for consistency.
 
-```
+```text
 Config
 ├── configMeta
 ├── map

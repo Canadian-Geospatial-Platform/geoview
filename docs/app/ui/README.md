@@ -4,7 +4,7 @@ Documentation for GeoView's UI system, theming, and styling.
 
 ## Documentation
 
-- **[Theming](./theming.md)** - How to use GeoView colors, themes, and the `getSxClasses` pattern
+- **[Theming](app/ui/theming.md)** - How to use GeoView colors, themes, and the `getSxClasses` pattern
 
 ## Related Documentation
 

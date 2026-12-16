@@ -6,7 +6,7 @@
 
 GeoView uses four independent filter sources that are combined with AND logic to control which features are visible on the map, shown in the data table, and returned from feature queries. Each filter source is a SQL-like string fragment managed by the `LayerFilters` class.
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │                              FOUR FILTER SOURCES                                        │
 ├──────────────────┬──────────────────┬──────────────────────┬───────────────────────────┤
@@ -67,10 +67,10 @@ Each `AbstractGVLayer` instance owns a `LayerFilters` object that aggregates the
 `LayerFilters.joinWithAnd()` is a static method that combines filter fragments:
 
 ```typescript
-LayerFilters.joinWithAnd([undefined, "", 'status = "active"']);
+LayerFilters.joinWithAnd([undefined, '', 'status = "active"']);
 // → 'status = "active"'   (single valid → returned as-is)
 
-LayerFilters.joinWithAnd(['status = "active"', "population > 100000"]);
+LayerFilters.joinWithAnd(['status = "active"', 'population > 100000']);
 // → '(status = "active") AND (population > 100000)'
 
 LayerFilters.joinWithAnd([undefined, undefined]);
@@ -93,7 +93,7 @@ The class filter is generated from the **visibility state of legend style items*
 
 ### How It Works
 
-```
+```text
 User clicks legend item checkbox
 → LayerController.setItemVisibility(layerPath, item, visible)
   → AbstractGVLayer.setStyleItemVisibility(item, visible)
@@ -151,7 +151,7 @@ The time filter is generated when the user interacts with the time slider compon
 
 ### How It Works
 
-```
+```text
 User moves time slider thumb(s)
 → TimeSliderController.updateTimeSliderValues(layerPath, values)
   → #generateFilterString(layer, timeSliderValues, field, filtering, values)
@@ -177,7 +177,7 @@ The time slider UI has a filtering toggle. When filtering is disabled:
 - The time slider still displays the current range but no filter is applied
 - `hasTimeFilter()` returns `false`
 
-See [time-dimension.md](time-dimension.md) for the full time slider architecture.
+See [programming/time-dimension.md](programming/time-dimension.md) for the full time slider architecture.
 
 ---
 
@@ -233,7 +233,7 @@ The data filter is generated when the user applies column filters in the data ta
 
 ### How It Works
 
-```
+```text
 User types in data table column filter
 → MRT onChange event fires with column filter state
 → buildFilterList() converts each column filter to a SQL-like string
@@ -292,7 +292,7 @@ dataTableController.setMapFilteredRecord(layerPath, true); // Enable
 dataTableController.setMapFilteredRecord(layerPath, false); // Disable (clears filter)
 
 // Clear: pass empty string
-layer.setLayerFiltersData("");
+layer.setLayerFiltersData('');
 ```
 
 ### How the Data Filter Is Consumed on the Map
@@ -417,7 +417,7 @@ Filters are applied differently per query type:
 ### For React Components (Selector Hooks — Re-Render on Change)
 
 ```typescript
-import { useStoreLayerFilterClass } from "@/core/stores/states/layer-state";
+import { useStoreLayerFilterClass } from '@/core/stores/states/layer-state';
 
 const classFilter = useStoreLayerFilterClass(layerPath);
 // → string | undefined — re-renders when class filter changes
@@ -426,7 +426,7 @@ const classFilter = useStoreLayerFilterClass(layerPath);
 ### For Controllers (Getters — Point-in-Time Snapshot)
 
 ```typescript
-import { getStoreLayerFilterClass } from "@/core/stores/states/layer-state";
+import { getStoreLayerFilterClass } from '@/core/stores/states/layer-state';
 
 const classFilter = getStoreLayerFilterClass(mapId, layerPath);
 // → string | undefined — no re-render
@@ -435,7 +435,7 @@ const classFilter = getStoreLayerFilterClass(mapId, layerPath);
 ### For Controllers (Setters — Mutations)
 
 ```typescript
-import { setStoreLayerItemVisibility } from "@/core/stores/states/layer-state";
+import { setStoreLayerItemVisibility } from '@/core/stores/states/layer-state';
 
 // Updates item visibility AND class filter in one call
 setStoreLayerItemVisibility(mapId, layerPath, item, visible, classFilter);
@@ -466,7 +466,7 @@ layer.setLayerFiltersPanel(filterString);
 layer.setLayerFiltersTime(undefined);
 ```
 
-Mutating the `LayerFilters` object directly updates its fragments and cached expression, but does not itself run the GV layer's adapter hook, request a re-render, or emit the filter-applied event. Use the layer setters above for runtime time/data/panel changes. See [Filtering Layers](../app/layers/layers.md#filtering-layers) for integration guidance and source limitations.
+Mutating the `LayerFilters` object directly updates its fragments and cached expression, but does not itself run the GV layer's adapter hook, request a re-render, or emit the filter-applied event. Use the layer setters above for runtime time/data/panel changes. See [Filtering Layers](app/layers/layers.md#filtering-layers) for integration guidance and source limitations.
 
 ---
 

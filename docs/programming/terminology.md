@@ -5,17 +5,17 @@ are grouped by topic; follow the linked guides for implementation details.
 
 ## Contents
 
-- [1- Packages and configuration](#1--packages-and-configuration)
-- [2- Layers and visibility](#2--layers-and-visibility)
-- [3- Viewer and geographic concepts](#3--viewer-and-geographic-concepts)
-- [4- Controllers, domains, events, and state](#4--controllers-domains-events-and-state)
-- [5- AI assistance and documentation](#5--ai-assistance-and-documentation)
-- [6- Review and release terminology](#6--review-and-release-terminology)
+- [1- Packages and configuration](#_1-packages-and-configuration)
+- [2- Layers and visibility](#_2-layers-and-visibility)
+- [3- Viewer and geographic concepts](#_3-viewer-and-geographic-concepts)
+- [4- Controllers, domains, events, and state](#_4-controllers-domains-events-and-state)
+- [5- AI assistance and documentation](#_5-ai-assistance-and-documentation)
+- [6- Review and release terminology](#_6-review-and-release-terminology)
 
 ## 1- Packages and configuration
 
-See the [packages overview](../app/packages/README.md) and
-[configuration reference](../app/config/configuration-reference.md).
+See the [packages overview](app/packages/README.md) and
+[configuration reference](app/config/configuration-reference.md).
 
 | Term                  | Meaning                                                                                                                                                                                              |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -28,9 +28,9 @@ See the [packages overview](../app/packages/README.md) and
 
 ## 2- Layers and visibility
 
-See the [layers guide](../app/layers/layers.md),
-[runtime invariants](./adding-layer-types.md#runtime-invariants), and
-[layer-set architecture](./layerset-architecture.md).
+See the [layers guide](app/layers/layers.md),
+[runtime invariants](programming/adding-layer-types.md#runtime-invariants), and
+[layer-set architecture](programming/layerset-architecture.md).
 
 | Term                                | Meaning                                                                                                                                                                                                                                             |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,12 +44,12 @@ See the [layers guide](../app/layers/layers.md),
 | **Own visibility**                  | A layer's individual visibility setting, independent of whether a parent group hides it.                                                                                                                                                            |
 | **Effective visibility**            | Visibility after accounting for the layer and its ancestors. Scale/range constraints also affect whether it actually renders.                                                                                                                       |
 | **Visible range**                   | The resolution/scale range in which a layer can display. Being out of range differs from being switched off.                                                                                                                                        |
-| **Hidden-layer panel presentation** | UI grouping of visibility-hidden entries in panels such as details and data table. This is a panel/controller/store concern, not behavior owned by the layer domain. See [panel presentation](./best-practices.md#hidden-layer-panel-presentation). |
+| **Hidden-layer panel presentation** | UI grouping of visibility-hidden entries in panels such as details and data table. This is a panel/controller/store concern, not behavior owned by the layer domain. See [panel presentation](programming/best-practices.md#hidden-layer-panel-presentation). |
 
 ## 3- Viewer and geographic concepts
 
-See [controller architecture](./controller-architecture.md) and the
-[accessibility guide](../app/accessibility.md).
+See [controller architecture](programming/controller-architecture.md) and the
+[accessibility guide](app/accessibility.md).
 
 | Term                                               | Meaning                                                                                                                                                                             |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -62,8 +62,8 @@ See [controller architecture](./controller-architecture.md) and the
 
 ## 4- Controllers, domains, events, and state
 
-See [controller responsibilities](./controller-architecture.md#design-principles),
-[event delegates](./event-helper.md), and [store access](./using-store.md).
+See [controller responsibilities](programming/controller-architecture.md#design-principles),
+[event delegates](programming/event-helper.md), and [store access](programming/using-store.md).
 
 | Term                          | Meaning                                                                                                                                                                          |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -81,7 +81,7 @@ See [controller responsibilities](./controller-architecture.md#design-principles
 
 ## 5- AI assistance and documentation
 
-These are definitions, not agent execution instructions. See [Using AI Assistants](./using-ai.md)
+These are definitions, not agent execution instructions. See [Using AI Assistants](programming/using-ai.md)
 for the repository's AI setup.
 
 | Term                           | Meaning                                                                                                                                                         |
@@ -99,8 +99,8 @@ for the repository's AI setup.
 
 ## 6- Review and release terminology
 
-See the [issue-to-PR workflow](./using-ai.md#recommended-issue-to-pr-workflow) and
-[release-testing guide](./release-testing/README.md).
+See the [issue-to-PR workflow](programming/using-ai.md#recommended-issue-to-pr-workflow) and
+[release-testing guide](programming/release-testing/README.md).
 
 | Term                                         | Meaning                                                                                                                                                         |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |

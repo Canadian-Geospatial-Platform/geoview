@@ -12,15 +12,15 @@ Map events are available on the `mapViewer` instance. Register them inside `cgpv
 cgpv.onMapInit((mapViewer) => {
   // View events
   mapViewer.onMapMoveEnd((sender, event) => {
-    console.log("Map moved to:", event.lonlat);
+    console.log('Map moved to:', event.lonlat);
   });
 
   mapViewer.onMapZoomEnd((sender, event) => {
-    console.log("Zoom level:", event.zoom);
+    console.log('Zoom level:', event.zoom);
   });
 
   mapViewer.onMapSingleClick((sender, event) => {
-    console.log("Clicked at:", event.lonlat);
+    console.log('Clicked at:', event.lonlat);
   });
 });
 
@@ -71,11 +71,11 @@ Some events live on sub-objects of `mapViewer`, not on `mapViewer` directly:
 ```typescript
 // Basemap events — on mapViewer.basemap
 mapViewer.basemap.onBasemapChanged((sender, event) => {
-  console.log("Basemap changed:", event.basemap);
+  console.log('Basemap changed:', event.basemap);
 });
 
 mapViewer.basemap.onBasemapError((sender, event) => {
-  console.log("Basemap error:", event);
+  console.log('Basemap error:', event);
 });
 ```
 
@@ -84,7 +84,7 @@ mapViewer.basemap.onBasemapError((sender, event) => {
 | `mapViewer.basemap` | `onBasemapChanged` | Basemap is changed    |
 | `mapViewer.basemap` | `onBasemapError`   | Basemap fails to load |
 
-> **Note:** Layer events (`onLayerCreated`, `onLayerStatusChanged`, etc.) are on `mapViewer.layer` — see [Layer Events](./layer-events.md).
+> **Note:** Layer events (`onLayerCreated`, `onLayerStatusChanged`, etc.) are on `mapViewer.layer` — see [Layer Events](app/events/layer-events.md).
 
 ## Best Practices
 
@@ -95,6 +95,6 @@ mapViewer.basemap.onBasemapError((sender, event) => {
 
 ## See Also
 
-- **[Layer Events](./layer-events.md)** — Layer lifecycle and property change events
-- **[Event System Overview](./event-system.md)** — How the delegate event pattern works
-- **[Creating Events](./event-creation.md)** — How to add new events
+- **[Layer Events](app/events/layer-events.md)** — Layer lifecycle and property change events
+- **[Event System Overview](app/events/event-system.md)** — How the delegate event pattern works
+- **[Creating Events](app/events/event-creation.md)** — How to add new events

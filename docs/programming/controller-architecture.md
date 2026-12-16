@@ -28,7 +28,7 @@ The subscription arrow describes wiring performed by the controller, not a call 
 
 ### Three-Layer System
 
-```
+```text
 ┌─────────────────────────────────┐
 │         UI Components           │  React — reads store via hooks, calls controllers for actions
 ├─────────────────────────────────┤
@@ -270,7 +270,7 @@ export function useControllers(): ControllerRegistry {
   const ctx = useContext(ControllerContext);
   if (!ctx)
     throw new Error(
-      "useControllers must be used inside ControllerContext.Provider",
+      'useControllers must be used inside ControllerContext.Provider',
     );
   return ctx;
 }
@@ -278,7 +278,7 @@ export function useControllers(): ControllerRegistry {
 
 ```typescript
 // In use-controllers.ts — individual hooks for each controller
-import { useControllers } from "@/core/controllers/base/controller-manager";
+import { useControllers } from '@/core/controllers/base/controller-manager';
 
 export function useMapController(): MapController {
   return useControllers().mapController;
@@ -293,12 +293,12 @@ export function useLayerController(): LayerController {
 import {
   useLayerController,
   useUIController,
-} from "@/core/controllers/use-controllers";
+} from '@/core/controllers/use-controllers';
 
 // In a React component — prefer individual hooks
 const layerController = useLayerController();
 const uiController = useUIController();
-uiController.setActiveFooterBarTab("layers");
+uiController.setActiveFooterBarTab('layers');
 ```
 
 ## Creating Custom Controllers
@@ -308,12 +308,12 @@ uiController.setActiveFooterBarTab("layers");
 For controllers that react to domain events and propagate changes to the store.
 
 ```typescript
-import { AbstractMapViewerController } from "@/core/controllers/base/abstract-map-viewer-controller";
-import type { MapViewer } from "@/geo/map/map-viewer";
+import { AbstractMapViewerController } from '@/core/controllers/base/abstract-map-viewer-controller';
+import type { MapViewer } from '@/geo/map/map-viewer';
 import type {
   CustomDomain,
   DomainValueChangedDelegate,
-} from "@/domain/custom-domain";
+} from '@/domain/custom-domain';
 
 export class CustomController extends AbstractMapViewerController {
   /** The custom domain instance associated with this controller */
@@ -442,7 +442,7 @@ export class TimeSliderController extends AbstractMapViewerController {
     );
     if (values) {
       addStoreTimeSliderLayer(this.getMapId(), layer.getLayerPath(), values);
-      this.getControllersRegistry().uiController.showTabButton("time-slider");
+      this.getControllersRegistry().uiController.showTabButton('time-slider');
     }
   }
 
@@ -565,7 +565,7 @@ export const addStoreCustomItem = (mapId: string, item: CustomItem): void => {
 
 ### Data Flow Summary
 
-```
+```text
 Controller performs an action on the domain
   ↓
 Domain fires event (e.g., layer registered)
@@ -581,7 +581,7 @@ React hook (e.g., useStoreLayerSelectedLayerPath()) re-renders component
 
 For UI-initiated actions:
 
-```
+```text
 User clicks button in React component
   ↓
 Component calls controller method (e.g., uiController.setActiveFooterBarTab('layers'))
@@ -654,7 +654,7 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
 4. **Access sibling controllers through the registry**
 
    ```typescript
-   this.getControllersRegistry().uiController.showTabButton("time-slider"); // ✅
+   this.getControllersRegistry().uiController.showTabButton('time-slider'); // ✅
    ```
 
 5. **Unsubscribe in reverse order of subscription**
@@ -684,7 +684,7 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
    }
    ```
 
-   `setStore*` / `addStore*` / `removeStore*` adaptors are thin setters with no knowledge of why the change happened. See [Logging — Where to log](logging.md#where-to-log--controllers-not-store-state-files).
+   `setStore*` / `addStore*` / `removeStore*` adaptors are thin setters with no knowledge of why the change happened. See [Logging — Where to log](programming/logging.md#where-to-log-controllers-not-store-state-files).
 
 7. **Expose a controller method instead of letting components reach into the `MapViewer`**
 
@@ -741,12 +741,12 @@ checkInitTimeSliderLayerAndApplyFilters(layer: AbstractGVLayer): void {
 
    ```typescript
    // ❌ Bad: component directly calls store setter
-   import { setStoreMapZoom } from "@/core/stores/...";
+   import { setStoreMapZoom } from '@/core/stores/...';
    setStoreMapZoom(mapId, 10);
 
    // ✅ Good: component uses controller
    const { uiController } = useControllers();
-   uiController.setActiveFooterBarTab("time-slider");
+   uiController.setActiveFooterBarTab('time-slider');
    ```
 
 4. **Don't create circular dependencies between controllers**
@@ -809,7 +809,7 @@ Subscribes to `UIDomain.onLanguageChanged()`. Provides a large public API for ma
 - `setFullScreen(true, element)` saves the view center, resolution and rotation. Native fullscreen exits through one controller-owned `fullscreenchange` handler, scoped to the map's own shell element; fallback exits directly. UI components must not register their own exit listeners.
 - On exit, if the view was not changed in fullscreen, the controller restores the saved view exactly (`setCenter`/`setResolution`, no `fit`). Otherwise it keeps the current center and resolution. Never refit the fullscreen extent: fitting a wide extent into a smaller or squarer viewer zooms out (#3674).
 - With crosshair navigation and drawing or measurement active, exiting fullscreen restores focus to the map so keyboard input can continue without tabbing back.
-- When native fullscreen is unavailable or rejected, the controller sets `isFullscreenFallback`; the shell owns viewport sizing and page scroll locking. The controller ignores native `fullscreenchange` events during fallback and applies the same view-restoration rules on exit. See [fullscreen controls and limitations](../app/accessibility.md#fullscreen-api-and-esc-key-priority) for exit behavior, and [scroll-lock maintenance](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/ui-style-a11y-i18n.md#shell-scrolling) for implementation notes (#3742).
+- When native fullscreen is unavailable or rejected, the controller sets `isFullscreenFallback`; the shell owns viewport sizing and page scroll locking. The controller ignores native `fullscreenchange` events during fallback and applies the same view-restoration rules on exit. See [fullscreen controls and limitations](app/accessibility.md#fullscreen-api-and-esc-key-priority) for exit behavior, and [scroll-lock maintenance](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/.github/ai/ui-style-a11y-i18n.md#shell-scrolling) for implementation notes (#3742).
 - The restore can run before the viewer shrinks. Views use a `maxExtent` with OpenLayers' default size-dependent constraints, and OpenLayers re-applies those constraints on every map `change:size` before user listeners run. So a resize can change the view without any user interaction. The controller records the view after each `change:size`, and sets a sticky "changed" flag on `moveend` when the view differs from that record. `moveend` fires only after the next render, so a resize alone never sets the flag, and an earlier interaction stays recorded even if a later in-fullscreen resize (for example a footer resize) happens.
 
 ### MapController
@@ -842,7 +842,7 @@ for cross-controller responsibilities and runtime safeguards.
 `setLayerVisibleIncludingParents` re-enables hidden ancestors without changing sibling own flags.
 A group becoming visible inherently reveals other individually-visible children. The controller
 synchronizes visibility and range state for UI consumers; panel grouping, selection, and focus belong
-to those consumers. See [Hidden-layer panel presentation](best-practices.md#hidden-layer-panel-presentation).
+to those consumers. See [Hidden-layer panel presentation](programming/best-practices.md#hidden-layer-panel-presentation).
 
 The most heavily-connected controller. Subscribes to 15+ `LayerDomain` events in `onHook()`:
 
@@ -951,7 +951,7 @@ one failed layer does not need to prevent other layers from registering.
 
 **Event flow example:**
 
-```
+```text
 GVLayer emits onLayerVisibleChanged
   ↓
 LayerDomain.#handleLayerVisibleChanged receives it
@@ -967,7 +967,7 @@ React component re-renders via useStoreLayerVisible() hook
 
 ## File Structure
 
-```
+```text
 packages/geoview-core/src/
 ├── core/
 │   ├── controllers/
@@ -1010,7 +1010,7 @@ packages/geoview-core/src/
 
 ## See Also
 
-- **[Using Zustand Store](using-store.md)** — Store patterns and practices
-- **[Layer Set Architecture](layerset-architecture.md)** — Layer data synchronization via layer sets
-- **[Best Practices](best-practices.md)** — General coding standards
-- **[Event Helper](event-helper.md)** — Delegate event system
+- **[Using Zustand Store](programming/using-store.md)** — Store patterns and practices
+- **[Layer Set Architecture](programming/layerset-architecture.md)** — Layer data synchronization via layer sets
+- **[Best Practices](programming/best-practices.md)** — General coding standards
+- **[Event Helper](programming/event-helper.md)** — Delegate event system

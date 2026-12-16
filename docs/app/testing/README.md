@@ -4,11 +4,11 @@ GeoView uses its own custom test framework (NOT Jest/Vitest/Mocha). The `geoview
 
 ## Documentation
 
-- **[Using the Test Suite](./using-test-suite.md)** — How to configure, run tests, and interpret results
-- **[Test Architecture](./test-architecture.md)** — Framework design and execution model
-- **[Creating Custom Tests](./creating-tests.md)** — Developer guide for adding new test suites and testers
-- **[Test Templates](./test-templates.md)** — Copy-paste templates for every test category (A–H)
-- **[API Reference](./api-reference.md)** — Assertion methods and helper utilities
+- **[Using the Test Suite](app/testing/using-test-suite.md)** — How to configure, run tests, and interpret results
+- **[Test Architecture](app/testing/test-architecture.md)** — Framework design and execution model
+- **[Creating Custom Tests](app/testing/creating-tests.md)** — Developer guide for adding new test suites and testers
+- **[Test Templates](app/testing/test-templates.md)** — Copy-paste templates for every test category (A–H)
+- **[API Reference](app/testing/api-reference.md)** — Assertion methods and helper utilities
 
 ## Quick Start
 
@@ -49,7 +49,7 @@ Add `test-suite` to your map configuration:
 
 ## Architecture Overview
 
-```
+```text
 TestSuitePlugin (AbstractPlugin)
   └── GVAbstractTestSuite (extends AbstractTestSuite)
         └── *Tester (extends GVAbstractTester → AbstractTester)

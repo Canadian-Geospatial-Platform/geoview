@@ -6,7 +6,7 @@
 
 GeoView Layers are the primary way to display spatial data on your map. This guide explains layer concepts, types, configuration, and usage.
 
-For connecting WMS map layers with WFS or OGC API Features records and styles, see [OGC Raster and Vector Interoperability](ogc-raster-vector-interoperability.md).
+For connecting WMS map layers with WFS or OGC API Features records and styles, see [OGC Raster and Vector Interoperability](app/layers/ogc-raster-vector-interoperability.md).
 
 ## What is a GeoView Layer?
 
@@ -24,7 +24,7 @@ GeoView exposes common operations for visibility, opacity, feature queries, and 
 
 Filtering illustrates the boundary: Esri map-service adapters produce `layerDefs`, WMS adapters construct supported filter/time parameters, and feature-vector layers can evaluate filters locally against loaded features. Standalone WFS, OGC API Features, and Esri Feature layers use that client-side runtime filtering path; it is not a promise that each filter becomes a server-side query. This encapsulation lets application controls and packages reuse GeoView operations rather than duplicate the source-specific plumbing.
 
-The abstraction does not make all capabilities universal. Filters must use actual field names and expressions supported by the relevant adapter/service. Static images, XYZ/WMTS tiles, GeoTIFF, and vector tiles do not expose this common attribute-filtering path; Esri Image supports temporal filtering through it, not general attribute filtering. Query results and rendered-feature filtering are also separate concerns. See [Filtering Layers](#filtering-layers) and the [Layer API](../api/layer-api.md).
+The abstraction does not make all capabilities universal. Filters must use actual field names and expressions supported by the relevant adapter/service. Static images, XYZ/WMTS tiles, GeoTIFF, and vector tiles do not expose this common attribute-filtering path; Esri Image supports temporal filtering through it, not general attribute filtering. Query results and rendered-feature filtering are also separate concerns. See [Filtering Layers](#filtering-layers) and the [Layer API](app/api/layer-api.md).
 
 ## Two-Tier Layer System
 
@@ -38,7 +38,7 @@ GeoView uses a **two-tier** layer architecture. Both tiers are created for every
 **How to access each tier:**
 
 ```typescript
-const layerPath = "myLayer/sublayer1";
+const layerPath = 'myLayer/sublayer1';
 
 // Runtime tier — GV layer (OpenLayers wrapper)
 const gvLayer = mapViewer.layer.getGeoviewLayer(layerPath);
@@ -125,7 +125,7 @@ Vector layers display geometry-based data rendered on the client.
 
 GeoView layers support hierarchical structures:
 
-```
+```text
 GeoView Layer (geoviewLayerId: "myLayer")
 +-- Layer Entry (layerPath: "myLayer/sublayer1")
     +-- Layer Entry (layerPath: "myLayer/sublayer1/feature1")
@@ -146,29 +146,29 @@ The layer path uniquely identifies each node in the hierarchy and is used for:
 ### Method 1: Add with Configuration
 
 ```typescript
-const mapViewer = cgpv.api.getMapViewer("mapId");
+const mapViewer = cgpv.api.getMapViewer('mapId');
 
 const result = mapViewer.layer.addGeoviewLayer({
-  geoviewLayerId: "myWmsLayer",
-  geoviewLayerName: "My WMS Layer",
-  geoviewLayerType: "ogcWms",
-  metadataAccessPath: "https://example.com/wms",
+  geoviewLayerId: 'myWmsLayer',
+  geoviewLayerName: 'My WMS Layer',
+  geoviewLayerType: 'ogcWms',
+  metadataAccessPath: 'https://example.com/wms',
   listOfLayerEntryConfig: [
     {
-      layerId: "layer1",
-      layerName: "Layer 1",
+      layerId: 'layer1',
+      layerName: 'Layer 1',
     },
   ],
 });
 
-console.log("Layer added:", result.layer.getLayerPath());
+console.log('Layer added:', result.layer.getLayerPath());
 ```
 
 ### Method 2: Add from GeoCore UUID
 
 ```typescript
 // Load layer from GeoCore catalog
-await mapViewer.layer.addGeoviewLayerByGeoCoreUUID("uuid-from-geocore");
+await mapViewer.layer.addGeoviewLayerByGeoCoreUUID('uuid-from-geocore');
 ```
 
 ## Layer Configuration
@@ -232,7 +232,7 @@ const layerIds = mapViewer.layer.getGeoviewLayerIds();
 const layerPaths = mapViewer.layer.getGeoviewLayerPaths();
 
 // Get GV layer by path (runtime layer wrapping OpenLayers)
-const layerPath = "myLayer/sublayer1";
+const layerPath = 'myLayer/sublayer1';
 const gvLayer = mapViewer.layer.getGeoviewLayer(layerPath);
 
 // Get layer entry configuration
@@ -310,29 +310,29 @@ Listen to layer lifecycle events:
 cgpv.onMapInit((mapViewer) => {
   // Layer configuration added
   mapViewer.layer.onLayerConfigAdded((sender, payload) => {
-    console.log("Layer config added:", payload.layer.geoviewLayerId);
+    console.log('Layer config added:', payload.layer.geoviewLayerId);
   });
 
   // Layer created (ready to use)
   mapViewer.layer.onLayerCreated((sender, payload) => {
     const layer = payload.layer;
-    console.log("Layer created:", layer.getLayerPath());
+    console.log('Layer created:', layer.getLayerPath());
   });
 
   // Layer first loaded
   mapViewer.layer.onLayerFirstLoaded((sender, payload) => {
-    console.log("Layer loaded:", payload.layer.getLayerPath());
+    console.log('Layer loaded:', payload.layer.getLayerPath());
   });
 
   // Layer status changed
   mapViewer.layer.onLayerStatusChanged((sender, payload) => {
-    console.log("Layer status:", payload.status);
+    console.log('Layer status:', payload.status);
   });
 
   // Layer visibility toggled
   mapViewer.layer.onLayerVisibilityToggled((sender, payload) => {
     console.log(
-      "Layer visibility changed:",
+      'Layer visibility changed:',
       payload.layer.getLayerPath(),
       payload.visible,
     );
@@ -350,9 +350,9 @@ Set date-related options on the root GeoView layer configuration:
 - `serviceDateFormat`, `serviceDateFormatIdentify`, `serviceDateTimezone` and `serviceDateTemporalMode` describe the service's dates.
 - `displayDateFormat` and `displayDateFormatShort` set localized display formats.
 
-See [Temporal Configuration](../config/configuration-reference.md#temporal-configuration) for the layer properties and an example. A fixed date constraint belongs in the layer entry's `layerFilter`, as described in [Filtering Layers](#filtering-layers).
+See [Temporal Configuration](app/config/configuration-reference.md#temporal-configuration) for the layer properties and an example. A fixed date constraint belongs in the layer entry's `layerFilter`, as described in [Filtering Layers](#filtering-layers).
 
-For range types, handle selection, playback and runtime temporal filtering, use [Time Dimension Architecture](../../programming/time-dimension.md). For interactive slider settings and examples, use the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration).
+For range types, handle selection, playback and runtime temporal filtering, use [Time Dimension Architecture](programming/time-dimension.md). For interactive slider settings and examples, use the [Time Slider README](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-time-slider/README.md#configuration).
 
 ## Filtering Layers
 
@@ -396,7 +396,7 @@ const result =
   );
 
 result.results.forEach((feature) => {
-  console.log("Feature properties:", feature.fieldInfo);
+  console.log('Feature properties:', feature.fieldInfo);
 });
 ```
 
@@ -460,13 +460,13 @@ The Layer Info panel displays normalized temporal metadata when available, inclu
 1. **Use unique layer IDs**
 
    ```typescript
-   geoviewLayerId: "unique-layer-id-123";
+   geoviewLayerId: 'unique-layer-id-123';
    ```
 
 2. **Provide localized names**
 
    ```typescript
-   geoviewLayerName: "English Name";
+   geoviewLayerName: 'English Name';
    ```
 
 3. **Set initial visibility and opacity**
@@ -479,14 +479,14 @@ The Layer Info panel displays normalized temporal metadata when available, inclu
 
    ```typescript
    mapViewer.layer.onLayerError((sender, payload) => {
-     console.error("Failed to load layer:", payload.error);
+     console.error('Failed to load layer:', payload.error);
    });
    ```
 
 5. **Use layer paths for operations**
    ```typescript
    const layerController = mapViewer.controllers.layerController;
-   layerController.setOrToggleLayerVisibility("myLayer/sublayer1", true);
+   layerController.setOrToggleLayerVisibility('myLayer/sublayer1', true);
    ```
 
 ### ❌ DON'T
@@ -516,7 +516,7 @@ The Layer Info panel displays normalized temporal metadata when available, inclu
    try {
      mapViewer.layer.addGeoviewLayer(config);
    } catch (error) {
-     console.error("Failed to add layer:", error);
+     console.error('Failed to add layer:', error);
    }
    ```
 
@@ -800,9 +800,9 @@ async function loadLayersByCategory(category: string) {
 ```typescript
 // Keep two layers in sync
 mapViewer.layer.onLayerVisibilityToggled((sender, payload) => {
-  if (payload.layer.getLayerPath() === "layer1") {
+  if (payload.layer.getLayerPath() === 'layer1') {
     const layerController = mapViewer.controllers.layerController;
-    layerController.setOrToggleLayerVisibility("layer2", payload.visible);
+    layerController.setOrToggleLayerVisibility('layer2', payload.visible);
   }
 });
 ```

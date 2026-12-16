@@ -180,7 +180,7 @@ The specified GeoCore layers are appended to any layers already defined in `data
 
 When set, the map will load configuration from URL parameters if they are present. This is especially useful for sharing specific map views or configurations via links.
 
-> **Demo:** [demo-share.html](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/templates/demos/demo-share.html)
+> **Demo:** [demo-share.html](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/public/templates/demos-specific/demo-share.html)
 
 When `data-shared` is used together with `data-config` or `data-config-url`, the base configuration from those attributes is preserved, and URL parameters selectively override specific properties:
 
@@ -203,7 +203,7 @@ With this setup, you can share a link with URL parameters to load a specific map
 
 Example URL with parameters:
 
-```
+```text
 https://example.com/geoview/default-config.html?p=3857&z=4&c=-100,40&b=id:transport,s:off,l:on&i=dynamic&keys=12acd145-626a-49eb-b850-0a59c9bc7506,ccc75c12-5acc-4a6a-959f-ef6f621147b9
 ```
 
@@ -244,8 +244,8 @@ You can also create maps programmatically using the `createMapFromConfig` method
 
 ```typescript
 // Create a div element
-const mapDiv = document.createElement("div");
-mapDiv.id = "dynamicMap";
+const mapDiv = document.createElement('div');
+mapDiv.id = 'dynamicMap';
 document.body.appendChild(mapDiv);
 
 // Configuration can be a JSON string or a URL to a config file
@@ -255,15 +255,15 @@ const mapConfig = JSON.stringify({
 
 // Create the map (awaits map ready by default)
 const mapViewer = await cgpv.api.createMapFromConfig(
-  "dynamicMap",
+  'dynamicMap',
   mapConfig,
   500,
 );
-console.log("Map created successfully:", mapViewer.mapId);
+console.log('Map created successfully:', mapViewer.mapId);
 
 // Or without waiting for map ready
 const mapViewer2 = await cgpv.api.createMapFromConfig(
-  "dynamicMap2",
+  'dynamicMap2',
   mapConfig,
   500,
   false,
@@ -284,7 +284,7 @@ cgpv.onMapInit((mapViewer) => {
   // This callback is executed when map is init. The layers have NOT been registered yet at this time.
   // If you want to track ALL status changes for ANY particular layer, use:
   // `mapViewer.layer.onLayerStatusChanged()`
-  console.log("Map initialized:", mapViewer.mapId);
+  console.log('Map initialized:', mapViewer.mapId);
 
   // Listen to ANY/ALL layer status at ANY time (generic event catcher)
   mapViewer.layer.onLayerStatusChanged((sender, payload) => {
@@ -298,7 +298,7 @@ cgpv.onMapInit((mapViewer) => {
 cgpv.onMapReady((mapViewer) => {
   // This callback is executed when map is ready / ALL layers have at least been registered.
   // NOTE: some layers can be further along in their individual status at the time this event is triggered(!)
-  console.log("Map ready for interaction:", mapViewer.mapId);
+  console.log('Map ready for interaction:', mapViewer.mapId);
 });
 ```
 
@@ -320,16 +320,16 @@ The `cgpv.api.maps` property is private. Use the following methods to access and
 const mapIds = cgpv.api.getMapViewerIds(); // string[]
 
 // Check if a map exists
-const exists = cgpv.api.hasMapViewer("Map1"); // boolean
+const exists = cgpv.api.hasMapViewer('Map1'); // boolean
 
 // Get a map viewer by ID (throws MapViewerNotFoundError if not found)
-const mapViewer = cgpv.api.getMapViewer("Map1");
+const mapViewer = cgpv.api.getMapViewer('Map1');
 mapViewer.layer.addGeoviewLayerByGeoCoreUUID(layer);
 
 // Get a map viewer asynchronously (waits until available)
-const mapViewer = await cgpv.api.getMapViewerAsync("Map1");
+const mapViewer = await cgpv.api.getMapViewerAsync('Map1');
 
 // Delete a map instance
 // deleteContainer: true removes the div from the DOM, false keeps it for reuse
-await cgpv.api.deleteMapViewer("Map1", false);
+await cgpv.api.deleteMapViewer('Map1', false);
 ```

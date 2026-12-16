@@ -2,11 +2,11 @@
 
 This document provides copy-paste templates for every test category in the GeoView test framework. Each template follows the exact patterns used in the existing codebase.
 
-For the general guide on creating tests (tester class, suite class, registration, HTML config), see [Creating Custom Tests](./creating-tests.md).
+For the general guide on creating tests (tester class, suite class, registration, HTML config), see [Creating Custom Tests](app/testing/creating-tests.md).
 
 > **Comments are required.** The templates show structure only and keep comments minimal. A real test must add
 > `//` comments that explain each setup block and each group of assertions. `test.addStep()` messages do not
-> count as comments. See [Comment the Test Logic](./creating-tests.md#comment-the-test-logic).
+> count as comments. See [Comment the Test Logic](app/testing/creating-tests.md#comment-the-test-logic).
 
 ## Test Classification
 
@@ -453,7 +453,7 @@ testMyPanelBehavior(): Promise<Test<ResultType>> {
 - Use `this.getControllersRegistry().uiController.setActiveFooterBarTab()` to activate tabs
 - Use `delay()` after tab switches to allow UI to update (minimum 500ms, some panels need 2000ms)
 - Access store state via `getStore*` getters for assertions (e.g., `getStoreUIActiveFooterBarTab`, `getStoreDetailsFeatures`)
-- Access DOM in a **map-scoped** way: for the map root use `DomHelper.getGVRootElement(mapId)`; for a specific descendant prefer `DomHelper.getGVElementById(mapId, suffix)` / `DomHelper.queryGVSelector(mapId, selector)` from `geoview-core/core/utils/dom-helper`. Never use `document.getElementById` / `document.querySelector` directly (see [Best Practices §18 — Map-scoped DOM access](../../programming/best-practices.md#dom-access))
+- Access DOM in a **map-scoped** way: for the map root use `DomHelper.getGVRootElement(mapId)`; for a specific descendant prefer `DomHelper.getGVElementById(mapId, suffix)` / `DomHelper.queryGVSelector(mapId, selector)` from `geoview-core/core/utils/dom-helper`. Never use `document.getElementById` / `document.querySelector` directly (see [Best Practices §18 — Map-scoped DOM access](programming/best-practices.md#dom-access))
 
 ### Suite Guard Pattern
 
@@ -558,7 +558,7 @@ wait rejects if the config enters an error state first. Use `whenThisThen` only 
 below remains a fallback, not the default registration pattern.
 
 ```typescript
-import { whenThisThen } from "geoview-core/core/utils/utilities";
+import { whenThisThen } from 'geoview-core/core/utils/utilities';
 
 // Wait for a layer to be registered before querying
 // prettier-ignore

@@ -14,19 +14,19 @@ Register on `mapViewer.layer` to watch all layers:
 cgpv.onMapInit((mapViewer) => {
   // Layer lifecycle
   mapViewer.layer.onLayerConfigAdded((sender, event) => {
-    console.log("Config added:", event.layer.geoviewLayerId);
+    console.log('Config added:', event.layer.geoviewLayerId);
   });
 
   mapViewer.layer.onLayerCreated((sender, event) => {
-    console.log("Layer created:", event.layer.getLayerPath());
+    console.log('Layer created:', event.layer.getLayerPath());
   });
 
   mapViewer.layer.onLayerConfigRemoved((sender, event) => {
-    console.log("Layer removed:", event.layerPath);
+    console.log('Layer removed:', event.layerPath);
   });
 
   mapViewer.layer.onLayerConfigError((sender, event) => {
-    console.error("Config error:", event.layerPath, event.error);
+    console.error('Config error:', event.layerPath, event.error);
   });
 
   // Layer loading status
@@ -35,24 +35,24 @@ cgpv.onMapInit((mapViewer) => {
   });
 
   mapViewer.layer.onLayerFirstLoaded((sender, event) => {
-    console.log("First load:", event.layer.getLayerPath());
+    console.log('First load:', event.layer.getLayerPath());
   });
 
   mapViewer.layer.onLayerLoaded((sender, event) => {
-    console.log("Loaded:", event.layer.getLayerPath());
+    console.log('Loaded:', event.layer.getLayerPath());
   });
 
   mapViewer.layer.onLayerLoading((sender, event) => {
-    console.log("Loading:", event.layer.getLayerPath());
+    console.log('Loading:', event.layer.getLayerPath());
   });
 
   mapViewer.layer.onLayerError((sender, event) => {
-    console.error("Layer error:", event.layer.getLayerPath(), event.error);
+    console.error('Layer error:', event.layer.getLayerPath(), event.error);
   });
 
   // All layers finished loading
   mapViewer.layer.onLayerAllLoaded((sender, event) => {
-    console.log("All layers loaded");
+    console.log('All layers loaded');
   });
 });
 ```
@@ -93,6 +93,6 @@ mapViewer.layer.onLayerCreated((sender, event) => {
 
 ## See Also
 
-- **[Map Events](./map-events.md)** — Map viewer events (zoom, move, click, etc.)
-- **[Event System Overview](./event-system.md)** — How the delegate event pattern works
-- **[Creating Events](./event-creation.md)** — How to add new events
+- **[Map Events](app/events/map-events.md)** — Map viewer events (zoom, move, click, etc.)
+- **[Event System Overview](app/events/event-system.md)** — How the delegate event pattern works
+- **[Creating Events](app/events/event-creation.md)** — How to add new events

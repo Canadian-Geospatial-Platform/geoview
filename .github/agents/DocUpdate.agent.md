@@ -94,7 +94,7 @@ Include README findings in the Phase 5 report under a dedicated `### README File
 
 Present a structured summary organized by doc file:
 
-```
+```markdown
 ## Audit Summary
 
 **Mode**: targeted (docs/programming/controller-architecture.md)

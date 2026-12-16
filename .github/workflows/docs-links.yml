@@ -1,0 +1,49 @@
+name: Check documentation
+
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'packages/*/README*.md'
+      - '.github/**/*.md'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/workflows/docs-links.yml'
+      - '*.md'
+      - 'scripts/**'
+      - 'packages/package.json'
+      - 'packages/.prettierrc'
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24.22.1"
+
+jobs:
+  docs-links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      # The link checker uses only Node.js built-ins.
+      - name: Test the link checker
+        run: node --test scripts/check-doc-links.test.cjs
+      - name: Check documentation links
+        run: npm run docs:check
+        working-directory: packages
+
+      # The Markdown formatter loads Prettier from packages/node_modules; install only that Rush project.
+      - name: Install locked dependencies for eslint-and-prettier-config
+        run: node common/scripts/install-run-rush.js install --to eslint-and-prettier-config
+      - name: Test the Markdown formatter
+        run: node --test scripts/format-markdown-examples.test.cjs
+      - name: Check Markdown code example quotes
+        run: npm run docs:format:check
+        working-directory: packages

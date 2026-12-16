@@ -15,10 +15,9 @@ Welcome to the GeoView documentation! This documentation is organized by audienc
 
 **Location:** [`app/api/`](./app/api/)
 
-Complete API reference for interacting with GeoView:
+Start with the [CGPV Global Object](app/api/cgpv.md) to learn how GeoView initializes maps, then use [`cgpv.api`](app/api/api.md) to interact with them.
 
-- **[API Entry Points](app/api/api.md)** - Main API functions (createMapFromConfig, getMapViewer, etc.)
-- **[CGPV Global Object](app/api/cgpv.md)** - Global cgpv object and initialization
+- **[Accessing a Map Viewer](app/api/api.md#accessing-a-map-viewer)** - Find a map by ID, wait for it to be registered, or list available map IDs
 - **[MapViewer API](app/api/map-viewer-api.md)** - MapViewer instance methods
 - **[Layer API](app/api/layer-api.md)** - Layer management (add, remove, configure)
 - **[Geometry API](app/api/geometry-api.md)** - Drawing and managing geometries
@@ -93,7 +92,7 @@ Package system and development:
 
 ## 🔧 For GeoView Developers (Internal Development)
 
-**Location:** [`programming/`](./programming/)
+**Location:** `programming/`
 
 Best practices and patterns for contributing to GeoView core:
 
@@ -106,11 +105,12 @@ Best practices and patterns for contributing to GeoView core:
 - **[Object-Oriented Patterns](programming/object-oriented.md)** - OOP patterns in GeoView
 - **[Dependency Management](programming/dependency-management.md)** - Toolchain, dependency updates and security audits
 - **[CI Workflows](programming/ci-workflows.md)** - GitHub Actions builds, deployment and type publication
+- **[Release Workflow](programming/release-workflow.md)** - Preparing, testing, publishing, and syncing a release
 - **[Using AI Assistants](programming/using-ai.md)** - Copilot agents, skills, instructions and CLI for this repo
 
 ## 🔌 For Packages & Extension Developers
 
-**Location:** [`app/`](./app/)
+**Location:** `app/`
 
 Guides for extending GeoView functionality:
 
@@ -125,7 +125,7 @@ Guides for extending GeoView functionality:
 > **📂 Documentation Structure:**
 >
 > - **For API Users:** See [API Reference](app/api/), [Layers](app/layers/), and [Events](app/events/)
-> - **For Core Developers:** See [Programming Guides](programming/)
+> - **For Core Developers:** See [Best Practices](programming/best-practices.md)
 
 ## 📋 Additional Resources
 
@@ -144,21 +144,22 @@ Guides for extending GeoView functionality:
 
 ### Common Tasks
 
-| Task             | Documentation                                             |
-| ---------------- | --------------------------------------------------------- |
-| Create a map     | [Creating Maps](app/config/create-map.md)                 |
-| Add a layer      | [Layer API](app/api/layer-api.md#adding-a-layer)          |
-| Create a package | [Core Package Development](app/packages/core-packages.md) |
-| Handle events    | [Event System](app/events/event-system.md)                |
-| Use utilities    | [API Utilities](app/api/utilities.md)                     |
-| Draw geometry    | [Geometry API](app/api/geometry-api.md)                   |
-| Run tests        | [Test Suite Guide](app/testing/using-test-suite.md)       |
-| Troubleshooting  | [Troubleshooting](app/ui/troubleshooting.md)              |
-| Contribute code  | [Best Practices](programming/best-practices.md)           |
+| Task             | Documentation                                                   |
+| ---------------- | --------------------------------------------------------------- |
+| Create a map     | [Creating Maps](app/config/create-map.md)                       |
+| Access a map     | [Accessing a Map Viewer](app/api/api.md#accessing-a-map-viewer) |
+| Add a layer      | [Layer API](app/api/layer-api.md#adding-a-layer)                |
+| Create a package | [Core Package Development](app/packages/core-packages.md)       |
+| Handle events    | [Event System](app/events/event-system.md)                      |
+| Use utilities    | [API Utilities](app/api/utilities.md)                           |
+| Draw geometry    | [Geometry API](app/api/geometry-api.md)                         |
+| Run tests        | [Test Suite Guide](app/testing/using-test-suite.md)             |
+| Troubleshooting  | [Troubleshooting](app/ui/troubleshooting.md)                    |
+| Contribute code  | [Best Practices](programming/best-practices.md)                 |
 
 ## 📁 Documentation Structure
 
-```
+```text
 docs/
 +-- README.md (this file)
 +-- app/
@@ -237,76 +238,4 @@ Each topic has one owner. Write the content in its owner and link to it from oth
 - **From a package README to `docs/`**, use a relative link such as `../../docs/app/packages/README.md#loading-packages`. Package READMEs are read on GitHub.
 - When you move content, keep any information that exists only in the old location, remove the old copy, and update the links that pointed to it.
 - When you add a document, add it to [`sidebar.md`](sidebar.md) and to this README, and cross-reference related documents.
-- To find links that break on the site in a page inside a `docs/` sub-folder, search it for the regular expression `\]\((\./|\.\./|[A-Za-z0-9_-]+\.md)`. It catches most of them, but not folder-relative forms such as `packages/README.md`, and it does not check heading IDs, so compare each anchor with the Docsify ID rule above.
-
-## API ACCESS TO MAP DEPRECATED
-
-The api.maps array is now private and only accessible from the api. The `cgpv.api.maps` is not available anymore. To access and interact with the maps, new functions have been added.
-
-- How to get a list of maps available
-
-```ts
-/**
- * Gets the list of all map IDs currently in the collection.
- *
- * @returns {string[]} Array of map IDs
- */
-getMapViewerIds(): string[]
-```
-
-- How to know if a map exist
-
-```ts
-/**
- * Return true if a map id is already registered.
- *
- * @param {string} mapId - The unique identifier of the map to retrieve
- * @returns {boolean} True if map exist
- */
-hasMapViewer(mapId: string): boolean
-```
-
-- How to access a map by id
-
-```ts
-/**
- * Gets a map viewer instance by its ID.
- *
- * @param {string} mapId - The unique identifier of the map to retrieve
- * @returns {MapViewer} The map viewer instance if found
- * @throws {Error} If the map with the specified ID is not found
- */
-getMapViewer(mapId: string): MapViewer
-```
-
-_Implementation_
-
-```ts
-const myMap = cgpv.api.getMapViewer("Map1");
-myMap.layer.addGeoviewLayerByGeoCoreUUID(layer);
-```
-
-- How to delete a map instance
-
-```ts
-/**
- * Delete a map viewer instance by its ID.
- *
- * @param {string} mapId - The unique identifier of the map to delete
- * @param {boolean} deleteContainer - True if we want to delete div from the page
- * @returns {Promise<HTMLElement} The Promise containing the HTML element
- */
-deleteMapViewer(mapId: string, deleteContainer: boolean): Promise<HTMLElement | void> {
-```
-
-_Implementation_
-
-```ts
-if (cgpv.api.hasMapViewer(map)) {
-  cgpv.api.deleteMapViewer(map, false).then(() => {
-    resolve();
-  });
-} else {
-  resolve();
-}
-```
+- From `packages/`, run `npm run docs:check` to validate local links, heading IDs, issue template URLs, and links to repository files on `develop`. The same check runs on pull requests. It does not fetch external sites.

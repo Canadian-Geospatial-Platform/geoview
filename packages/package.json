@@ -17,6 +17,9 @@
   "scripts": {
     "format": "prettier --write \"geoview-**/src/**/*.{ts,tsx,js}\"",
     "format:check": "prettier --check \"geoview-**/src/**/*.{ts,tsx,js}\"",
+    "docs:format": "node ../scripts/format-markdown-examples.cjs --write",
+    "docs:format:check": "node ../scripts/format-markdown-examples.cjs --check",
+    "docs:check": "node ../scripts/check-doc-links.cjs",
     "check": "npm run format:check && npm run lint",
     "lint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js \"geoview-**/src/**/*.{ts,tsx,js}\"",
     "ai:check": "node ../scripts/ai-health-check.cjs",

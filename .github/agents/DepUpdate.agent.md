@@ -113,7 +113,7 @@ For each key dependency:
 
 Present a structured report:
 
-```
+```markdown
 ## Dependency Audit Report
 
 ### Summary
@@ -202,7 +202,7 @@ For the specific dependency, analyze:
 
 Present your recommendation:
 
-```
+```markdown
 ## Migration Assessment: [package] v[current] → v[target]
 
 ### Recommendation: ✅ Migrate / ⚠️ Migrate with caution / ❌ Do not migrate yet

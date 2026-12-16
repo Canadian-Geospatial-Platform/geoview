@@ -16,15 +16,15 @@ Swiper is activated/deactivated via the console API:
 
 ```js
 cgpv.api
-  .getMapViewer("mapId")
-  .plugins["swiper"].activateForLayer("layerPath", "right");
+  .getMapViewer('mapId')
+  .plugins['swiper'].activateForLayer('layerPath', 'right');
 cgpv.api
-  .getMapViewer("mapId")
-  .plugins["swiper"].deActivateForLayer("layerPath");
+  .getMapViewer('mapId')
+  .plugins['swiper'].deActivateForLayer('layerPath');
 cgpv.api
-  .getMapViewer("mapId")
-  .plugins["swiper"].setLayerSide("layerPath", "left");
-cgpv.api.getMapViewer("mapId").plugins["swiper"].deActivateAll();
+  .getMapViewer('mapId')
+  .plugins['swiper'].setLayerSide('layerPath', 'left');
+cgpv.api.getMapViewer('mapId').plugins['swiper'].deActivateAll();
 ```
 
 | Test              | Description               | Steps                                                  | Expected Result                                      | Auto |
@@ -49,8 +49,8 @@ Demo: `templates/demos/package-swiper.html`
 Demo: `templates/demos/package-swiper.html`
 
 ```js
-cgpv.api.getMapViewer("mapId").plugins["swiper"].setOrientation("vertical");
-cgpv.api.getMapViewer("mapId").plugins["swiper"].setOrientation("horizontal");
+cgpv.api.getMapViewer('mapId').plugins['swiper'].setOrientation('vertical');
+cgpv.api.getMapViewer('mapId').plugins['swiper'].setOrientation('horizontal');
 ```
 
 | Test               | Description         | Steps                                                                          | Expected Result                          | Auto |

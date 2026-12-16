@@ -1,20 +1,20 @@
 # Styling & CSS Best Practices
 
-This document collects GeoView-specific conventions for styling, CSS, and theming. See [best-practices.md](./best-practices.md) for general coding conventions.
+This document collects GeoView-specific conventions for styling, CSS, and theming. See [best-practices.md](programming/best-practices.md) for general coding conventions.
 
 ## Contents
 
-- [1- Organizing component styles](#1--organizing-component-styles)
-- [2- Theme tokens and external-theme safety](#2--theme-tokens-and-external-theme-safety)
+- [1- Organizing component styles](#_1-organizing-component-styles)
+- [2- Theme tokens and external-theme safety](#_2-theme-tokens-and-external-theme-safety)
   - [Colour roles and state styling](#colour-roles-and-state-styling)
   - [Palette extension getters](#palette-extension-getters)
   - [Intentional colour exceptions](#intentional-colour-exceptions)
   - [Typography](#typography)
-- [3- UI wrappers and translated labels](#3--ui-wrappers-and-translated-labels)
-- [4- Registering display themes](#4--registering-display-themes)
-- [5- Spacing in style modules](#5--spacing-themespacing-in-style-modules-no-sx-shorthand)
-- [6- Converting legacy spacing](#6--handling-legacy-values-that-dont-land-on-the-8px-grid)
-- [7- Border-radius tokens](#7--border-radius-named-tokens-on-themeshape)
+- [3- UI wrappers and translated labels](#_3-ui-wrappers-and-translated-labels)
+- [4- Registering display themes](#_4-registering-display-themes)
+- [5- Spacing in style modules](#_5-spacing-themespacing-in-style-modules-no-sx-shorthand)
+- [6- Converting legacy spacing](#_6-handling-legacy-values-that-don39t-land-on-the-8px-grid)
+- [7- Border-radius tokens](#_7-border-radius-named-tokens-on-themeshape)
 
 ## 1- Organizing component styles
 
@@ -71,7 +71,7 @@ The theme's `MuiSvgIcon` override already applies these graphic colours to
 `<ErrorIcon color="error" />`, `<WarningIcon color="warning" />`, `<InfoIcon color="info" />`, and
 `<CheckIcon color="success" />`. Do not add a per-component colour override for those icons.
 
-See [the severity and status palette](../app/ui/theming.md#semantic-severity-colours) for layer-status colour roles and behavior.
+See [the severity and status palette](app/ui/theming.md#semantic-severity-colours) for layer-status colour roles and behavior.
 
 Do not add one-off UI or component colour literals to `themeOptionsGenerator.ts`; compose styling
 from palette roles and tokens. The canonical MUI `common.black` and `common.white` values are the
@@ -81,7 +81,7 @@ avoid suppressing the hover background or replacing it with a custom colour.
 
 ### Palette extension getters
 
-[`palette-extensions.ts`](../../packages/geoview-core/src/ui/style/palette-extensions.ts) is the
+[`palette-extensions.ts`](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-core/src/ui/style/palette-extensions.ts) is the
 shared home for palette-extension getters and their external plain-MUI-theme fallbacks. Use
 `getSeverityGraphic(theme)`, `getTableRowColors(theme)`, `getMapArtwork(theme)`, and
 `getSearchHighlight(theme)` rather than reading the corresponding custom palette properties
@@ -153,15 +153,15 @@ See the [lint maintenance notes](https://github.com/Canadian-Geospatial-Platform
 
 The first four deprecated APIs are retained for compatibility and **removed in the next breaking release**.
 The static `geoViewFontSizes` and `cgpvTheme` exports are retained for compatibility and removed in a future breaking release.
-Numeric legend sizes remain exact during this transition. See [theme typography](../app/ui/theming.md#typography)
-and [host-page font-size timing](../app/config/create-map.md#host-page-font-size).
+Numeric legend sizes remain exact during this transition. See [theme typography](app/ui/theming.md#typography)
+and [host-page font-size timing](app/config/create-map.md#host-page-font-size).
 
 ## 3- UI wrappers and translated labels
 
 Inside `geoview-core`, import UI components and icons from their defining `@/ui/...` module (for example
 `@/ui/button/button`, `@/ui/layout`, `@/ui/icons`, `@/ui/mui-reexports/mui-reexports`), never from the `@/ui`
 barrel or directly from MUI. Only MUI hooks, utilities, and types are imported directly from MUI. Plugins keep
-using the public `geoview-core/ui` entry. See [Best Practices §7](best-practices.md#7--how-we-order-the-import-statements)
+using the public `geoview-core/ui` entry. See [Best Practices §7](programming/best-practices.md#_7-how-we-order-the-import-statements)
 for the direct-import rule. GeoView wrappers provide additional behavior: for example, IconButton
 requires `aria-label`, uses it as the fallback tooltip, and exposes additional tooltip, ref, and
 visibility props. Inspect the wrapper rather than assuming it has the same interface as MUI.
@@ -169,7 +169,7 @@ visibility props. Inspect the wrapper rather than assuming it has the same inter
 All user-visible text and labels use `t('domain.key')`; add each key to both en/fr translation files.
 Namespaces are case-sensitive (for example `appbar`, `mapctrl`, `dataTable`) and interpolation uses
 i18next `{{name}}`. Reuse existing keys before adding new ones, and verify meaningful French text.
-For interaction semantics and focus behavior, see the [accessibility guide](../app/accessibility.md).
+For interaction semantics and focus behavior, see the [accessibility guide](app/accessibility.md).
 
 ## 4- Registering display themes
 
@@ -186,7 +186,7 @@ must all recognize the same theme name. When adding or renaming a theme:
 
 ## 5- Spacing: `theme.spacing()` in style modules, no `sx` shorthand
 
-GeoView uses MUI's default 8px spacing scale: `theme.spacing(n) = n × 8px`. There is no custom spacing scale override today; if this ever changes, update the conversion guidance in [Section 6](#6--handling-legacy-values-that-dont-land-on-the-8px-grid) accordingly, since its tie-break rules are derived from the 8px assumption.
+GeoView uses MUI's default 8px spacing scale: `theme.spacing(n) = n × 8px`. There is no custom spacing scale override today; if this ever changes, update the conversion guidance in [Section 6](#_6-handling-legacy-values-that-don39t-land-on-the-8px-grid) accordingly, since its tie-break rules are derived from the 8px assumption.
 
 **In-scope properties:** `padding`/`margin` and all directional variants (`paddingTop`, `mx`, etc.), `gap`, `rowGap`, `columnGap`.
 
@@ -230,14 +230,14 @@ margin: '0px',
 
 **Unitless zero for other CSS lengths.** For CSS length values outside the spacing properties covered above, prefer `0` over a zero with a unit (such as `'0px'`) when CSS permits it. This convention does not replace `theme.spacing(0)` for in-scope spacing declarations. Preserve units where they affect meaning or are required, such as `%` in `0%`.
 
-- **Exception — inline `sx` props in JSX:** shorthand is acceptable there, but per [best-practices.md](./best-practices.md) inline styles should generally be minimized — prefer moving styles into a `*-style.ts` module using explicit `theme.spacing()` instead of reaching for inline `sx`.
+- **Exception — inline `sx` props in JSX:** shorthand is acceptable there, but per [best-practices.md](programming/best-practices.md) inline styles should generally be minimized — prefer moving styles into a `*-style.ts` module using explicit `theme.spacing()` instead of reaching for inline `sx`.
 
 **Why:**
 
 - **Searchability:** `theme.spacing(` is a single, unambiguous grep target for every spacing value in the codebase. Shorthand aliases require matching against a fixed list of MUI spacing-aware keys (`p`, `m`, `px`, `py`, `pt`, `pr`, `pb`, `pl`, `mx`, `my`, `mt`, `mr`, `mb`, `ml`, `gap`, `rowGap`, `columnGap`), which is easy to get wrong and harder to mass find/replace later.
 - **Multi-value declarations:** the `sx` shorthand has no way to express a single declaration with distinct top/right/bottom/left values (CSS's 2/3/4-value shorthand). Only the full property name with `theme.spacing(t, r, b, l)` supports this — e.g. `padding: theme.spacing(0.5, 1, 0.25, 0.75)`.
 
-**Out of scope for spacing-scale conversion:** `border-radius` (follow [§7](#7--border-radius-named-tokens-on-themeshape) for radius values), `border-width`, fixed control `width`/`height`, icon/graphic sizing, focus-indicator metrics, map-canvas/OpenLayers overlay position offsets (`top`/`left`/`right`/`bottom` used for absolute positioning).
+**Out of scope for spacing-scale conversion:** `border-radius` (follow [§7](#_7-border-radius-named-tokens-on-themeshape) for radius values), `border-width`, fixed control `width`/`height`, icon/graphic sizing, focus-indicator metrics, map-canvas/OpenLayers overlay position offsets (`top`/`left`/`right`/`bottom` used for absolute positioning).
 
 **`rem`/`em`-based spacing should be converted too.** Treat an existing `rem`/`em` value on an in-scope property (`padding`, `margin`, `gap`, etc.) as a legacy inconsistency, not an intentional exception — convert it to `theme.spacing()` like any other value, using the px-equivalent at the default root font size (16px) to pick the nearest factor. Only keep a value in `rem`/`em` when it's deliberately coupled to font-size (e.g. spacing meant to scale with adjacent text for WCAG text-resize behavior), and mark that case with a one-line comment explaining why it's exempt.
 
@@ -307,4 +307,4 @@ Let the theme provide the standard indicator for MUI controls. For custom contro
 
 When an inset offset equals the outline width, use the existing `FOCUS_OUTLINE_WIDTH` constant (for example, ``outlineOffset: `-${FOCUS_OUTLINE_WIDTH}` ``) rather than repeating its pixel value. Keep distinct one-off offsets literal; do not add tokens for them. Use `boxShadow: 'none'` directly when the halo must be suppressed.
 
-Form controls show their focus outline in keyboard navigation mode. Keep indicators visible when controls are clipped or inset, and preserve fallback indicators for external themes. See the [accessibility guide](../app/accessibility.md#keyboard-focus-indicators) for user-facing focus behavior.
+Form controls show their focus outline in keyboard navigation mode. Keep indicators visible when controls are clipped or inset, and preserve fallback indicators for external themes. See the [accessibility guide](app/accessibility.md#keyboard-focus-indicators) for user-facing focus behavior.

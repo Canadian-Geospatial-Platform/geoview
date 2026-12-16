@@ -88,7 +88,7 @@ async (test) => {
 (test) => {
   // The "act" is happening in the wrong section
   const resolved = this.getMapViewer().layer.getGeoviewLayerByRootId(gvLayerId);
-  Test.assertIsDefined("resolved", resolved);
+  Test.assertIsDefined('resolved', resolved);
 },
 
 // ✅ Good: the function under test runs in EXECUTION and flows through `result`
@@ -96,12 +96,12 @@ async (test) => {
   await this.helperStepAddLayerOnMap(test, gvConfig);
   await this.helperStepCheckLayerAtLayerPath(test, layerPath);
 
-  test.addStep("Resolving the first layer under the root id...");
+  test.addStep('Resolving the first layer under the root id...');
   return this.getMapViewer().layer.getGeoviewLayerByRootId(gvLayerId); // the "act"
 },
 (test, result) => {
   // Assertion only — verify the passed result
-  Test.assertIsDefined("resolved", result);
+  Test.assertIsDefined('resolved', result);
   Test.assertIsEqual(result.getLayerPath(), layerPath);
 },
 ```
@@ -286,7 +286,7 @@ and Run All tables. They are cleared when the suite is reset and do not count as
 
 ```typescript
 await this.lockPageExclusivityForSuiteExecution();
-this.addStep("Exclusive page access acquired");
+this.addStep('Exclusive page access acquired');
 ```
 
 For page-level changes such as scroll or body-portal dialogs, await this lock after settling the suite's
@@ -502,7 +502,7 @@ expected value is correct. Add `//` comments for that:
 A comment is still needed when an `addStep()` sits directly above a block. The step tells the tester what is
 running; the comment tells the reader why the code proves the behavior. Skip comments that only restate the
 code, and put a blank line before each `//` comment
-([Line comments](../../programming/best-practices.md#line-comments)).
+([Line comments](programming/best-practices.md#line-comments)).
 
 ✅ **Good**:
 
@@ -566,7 +566,7 @@ if (!layer) {
 
 ## Next Steps
 
-- Review [Test Architecture](test-architecture.md#class-hierarchy) for deeper understanding
-- See [API Reference](api-reference.md) for complete API documentation
+- Review [Test Architecture](app/testing/test-architecture.md#class-hierarchy) for deeper understanding
+- See [API Reference](app/testing/api-reference.md) for complete API documentation
 - Study existing testers in `src/tests/testers/` for more examples
-- Read about [Available Test Suites](available-suites.md) for real-world examples
+- Read about [Available Test Suites](app/testing/available-suites.md) for real-world examples

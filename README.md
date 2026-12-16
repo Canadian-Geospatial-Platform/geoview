@@ -35,20 +35,21 @@ Available tools depend on the map configuration, enabled extensions, and data so
 
 ## Related Resources
 
-- **GitHub Repository**: Canadian-Geospatial-Platform/geoview
+- **GitHub Repository**: [Canadian-Geospatial-Platform/geoview](https://github.com/Canadian-Geospatial-Platform/geoview)
 - **GEO.ca**: [geo.ca](https://app.geo.ca)
 - **Installing GeoView**: [Add GeoView to a web page](docs/app/config/create-map.md#installing-geoview) (CDN or self-hosted release)
-- **Developement**: [Code](README-DEV.md)
+- **Development**: [Developer guide](README-DEV.md) and [contributing guide](CONTRIBUTING.md)
 
 ---
 
 ## Support & Contributions
 
-- Report bugs or request features via **GitHub Issues**
+- Report bugs or request features via [GitHub Issues](https://github.com/Canadian-Geospatial-Platform/geoview/issues)
+- Report security vulnerabilities privately, as described in the [security policy](SECURITY.md)
 - Contributions are welcome following Government of Canada open-source guidelines
 
 **Contact**:
-`geo@nrcan-rncan.gc.ca`
+`geoinfo@nrcan-rncan.gc.ca`
 
 ---
 
@@ -95,20 +96,21 @@ Les outils disponibles dépendent de la configuration de la carte, des plugiciel
 
 ## Ressources connexes
 
-- **Dépôt GitHub** : Canadian-Geospatial-Platform/geoview
+- **Dépôt GitHub** : [Canadian-Geospatial-Platform/geoview](https://github.com/Canadian-Geospatial-Platform/geoview)
 - **GEO.ca** : [geo.ca](https://app.geo.ca)
-- **Installer GeoView** : [Ajouter GeoView à une page web](docs/app/config/create-map.md#installing-geoview) (CDN ou version hébergée) (En anglais seulement)
-- **Documentation** : [Code](README-DEV.md) (En anglais seulement)
+- **Installer GeoView** : [Ajouter GeoView à une page web](docs/app/config/create-map.md#installing-geoview) (CDN ou version hébergée) (en anglais seulement)
+- **Développement** : [Guide du développeur](README-DEV.md) et [guide de contribution](CONTRIBUTING.md) (en anglais seulement)
 
 ---
 
 ## Soutien et contributions
 
-- Signalez des bogues ou proposez des fonctionnalités via les **issues GitHub**
+- Signalez des bogues ou proposez des fonctionnalités via les [issues GitHub](https://github.com/Canadian-Geospatial-Platform/geoview/issues)
+- Signalez les vulnérabilités de sécurité de façon confidentielle, comme le décrit la [politique de sécurité](SECURITY.md) (en anglais seulement)
 - Les contributions sont les bienvenues conformément aux lignes directrices open source du gouvernement du Canada
 
 **Contact**:
-`geo@nrcan-rncan.gc.ca`
+`geoinfo@nrcan-rncan.gc.ca`
 
 ---
 

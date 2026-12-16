@@ -17,6 +17,7 @@ must review Node patch updates separately.
 - **`deploy.yml`** — publishes verified output to `gh-pages/public`.
 - **`codeql-analysis.yml`** — scans JavaScript/TypeScript on configured pushes, PRs, and the weekly schedule; no build required.
 - **`type-build.yml`** — generates declarations on Fridays or manually; default-branch runs update `new-types` → `types`.
+- **`docs-links.yml`** (`Check documentation`) — on PRs that change Markdown, `scripts/`, `packages/package.json` or `packages/.prettierrc`, tests the [repository scripts](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/CONTRIBUTING.md#repository-scripts) and runs `docs:check`, then installs only the `eslint-and-prettier-config` Rush project for `docs:format:check`. Read-only; no build.
 
 ## Publishing
 
@@ -29,7 +30,7 @@ must review Node patch updates separately.
 - Type publication reuses the existing PR. Unchanged declarations are a successful
   no-op; obsolete declarations are removed and commits use bot attribution.
 - The preview uses the production webpack config with a development version suffix;
-  see [build versioning](release-workflow.md#build-version-suffix-dev-vs-release).
+  see [build versioning](programming/release-workflow.md#build-version-suffix-dev-vs-release).
 
 ## Repository settings
 

@@ -8,7 +8,7 @@ Applications should use GeoView's public APIs to perform actions. Per-map contro
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Read or change map state                | [MapViewer API](app/api/map-viewer-api.md) and [MapViewer TypeDoc](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/MapViewer.html) |
 | Add, query, or change layers            | [Layer API](app/api/layer-api.md) and [LayerApi TypeDoc](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/LayerApi.html)            |
-| Respond to map, layer, or query changes | [Event System](./event-system.md) and its [event catalogs](./README.md)                                                                                               |
+| Respond to map, layer, or query changes | [Event System](app/events/event-system.md) and its [event catalogs](app/events/README.md)                                                                                               |
 | Use package-specific operations         | The relevant package README and its linked TypeDoc reference                                                                                                          |
 
 Use the `MapViewer` and `LayerApi` facades from application code. Core and package developers who need controller hooks or internal coordination patterns should follow [Controller Architecture](programming/controller-architecture.md).

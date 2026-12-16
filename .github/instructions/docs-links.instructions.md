@@ -8,4 +8,5 @@ Canonical section (search the named heading and read only that section):
 
 Before writing or moving a link, apply the rule for the file you edit: pages in `docs/` use docs-root paths and Docsify heading IDs,
 package READMEs use relative GitHub links and GitHub heading IDs, and issue templates use absolute URLs.
+Run `npm run docs:check` from `packages/` after editing links.
 Maintenance notes: [documentation.md](../ai/documentation.md) → **Linking behavior and implementation**.

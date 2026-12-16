@@ -6,7 +6,7 @@
 
 Testing specialized service types: CDTK (Cloud Data Toolkit / QGIS), RCS (Remote Config Service), and Geocore with inline/VCS custom overrides.
 
-> Layer type configs (Esri Dynamic groups, Vector Tiles, WKB, Shapefile, GeoJSON Multi) moved to [08 — Layers](08-layers.md#layer-type-configs).
+> Layer type configs (Esri Dynamic groups, Vector Tiles, WKB, Shapefile, GeoJSON Multi) moved to [08 — Layers](programming/release-testing/08-layers.md#layer-type-configs).
 
 ## CDTK WMS Services
 
@@ -26,7 +26,7 @@ Config: `configs/navigator/layers/wms-cdtk.json`
 | Custom featureInfo config | nameField respected     | 1. Click on a feature in a layer with `nameField` config (e.g., "project_name_en")<br>2. Check details panel header | Feature name uses the configured `nameField` value     | M    |
 | Out fields                | Limits displayed fields | 1. Click on a feature in a layer with `outfields` config<br>2. Check details panel / data table                     | Only the specified fields are displayed                | M    |
 
-> Core nameField/outfields behavior tested in [10 — Details](10-details.md#summary--out-fields). This section verifies the same feature works with CDTK service configs.
+> Core nameField/outfields behavior tested in [10 — Details](programming/release-testing/10-details.md#summary-amp-out-fields). This section verifies the same feature works with CDTK service configs.
 
 ## CDTK WFS Services
 

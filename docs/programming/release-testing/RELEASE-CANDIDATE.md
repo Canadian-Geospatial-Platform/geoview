@@ -7,7 +7,7 @@
 > - Use verified entries to prepare PR notes and final release notes. At release time, archive the completed file before creating a fresh tracker for the next version; never discard the completed cycle.
 > - This file is the source of truth for "what changed since the last release" — the git log is too noisy.
 > - Use `/update-release-candidate` after branch/PR reviews or completed testing changes.
-> - Follow the [canonical maintenance and archive procedure](./README.md#release-candidate-maintenance).
+> - Follow the [canonical maintenance and archive procedure](programming/release-testing/README.md#release-candidate-maintenance).
 
 ---
 
@@ -284,6 +284,7 @@ _(Dependency updates, build config changes)_
 - **GitHub Actions modernization**: all actions SHA-pinned to Node 24 releases; explicit least-privilege permissions per job; develop preview builds the exact commit and deploys a digest-verified run artifact (no cache handoff; superseded commits skipped); type publication split into read-only generation plus an idempotent bot-attributed `new-types` PR; CodeQL v4 with `build-mode: none`; weekly Dependabot for `github-actions` only; removed `main-deprecated`. The `pull_request: locked` PR build trigger is unchanged. See `docs/programming/ci-workflows.md` (issue #3702)
 - Removed the stale tracked `package-lock.json` files (repo root and `packages/geoview-core`) that Dependabot security updates were scanning; Rush uses `common/config/rush/pnpm-lock.yaml`, and `**/package-lock.json` is now git-ignored. The webpack dev-server overlay no longer covers the viewer for the benign `ResizeObserver loop` browser notice (issue #3711)
 - Tightened `@typescript-eslint/no-floating-promises` with `ignoreVoid: false`, so `void` no longer suppresses unhandled promise rejections; added contributor guidance on handling terminal promise rejections (`6141b0b89f`, `783ce06291`)
+- New `docs-links.yml` (`Check documentation`) pull request workflow tests the documentation scripts, runs `npm run docs:check`, and runs `npm run docs:format:check` after installing only the `eslint-and-prettier-config` Rush project; listed in `docs/programming/ci-workflows.md` ([Canadian-Geospatial-Platform/geoview#3817](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3817))
 - Added a shared ESLint warning for zero-length CSS values with units, normalized affected CSS and component styles, documented the unitless-zero convention, and removed obsolete vendor-prefixed `.panel` shadows (#3719)
 
 ## Architecture & Performance
@@ -406,6 +407,8 @@ _(Doc updates, demo cleanup, code organization)_
   - Merged `geoview-core-packages.md` into the package index (`docs/app/packages/README.md`) and `core-packages.md`, then deleted it. The guide's Drawer note (en/fr) now links to the Drawer README (#3670, #3671).
   - Consolidated time-dimension content in `docs/programming/time-dimension.md`; the Configuration Reference, `layers.md` and the Time Slider README link to it (#3672).
   - Removed copies from the Configuration Reference (layer-type and complete examples, now in `layers.md`), the API pages (event lists; the event pages own them), `controllers.md` (controller details, now in `controller-architecture.md`) and `copilot-instructions.md`. Release-testing pages link to files outside `docs/` with GitHub URLs, and the sidebar points to the renamed pages and the published TypeDoc (#3673).
+- Markdown code examples: every maintained code fence now declares its language (`text` for output and diagrams), and JS/TS examples in `docs/`, package and root READMEs and `CONTRIBUTING.md` use single quotes. New `npm run docs:format` / `docs:format:check` (`scripts/format-markdown-examples.cjs`) fix or report quote issues; the rules are in the CONTRIBUTING **Markdown code examples** section ([Canadian-Geospatial-Platform/geoview#3815](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3815))
+- Fixed broken links and heading IDs across `docs/`, package and root READMEs, AI files and the release-testing issue template. New `npm run docs:check` (`scripts/check-doc-links.cjs`) validates local links, renderer-specific heading IDs and issue-template URLs; `npm run ai:check` now reuses it, and CONTRIBUTING gains a **Repository scripts** table. Also moved the deprecated map-access notes from `docs/README.md` into `api.md` **Accessing a Map Viewer**, rewrote `SECURITY.md` (only the latest release is supported; report vulnerabilities privately to `geoinfo@nrcan-rncan.gc.ca`, now also the README contact), refreshed the `README-DEV.md` package list and added Release Workflow to the sidebar. Test-suite console samples in `api-reference.md` and `test-architecture.md` now use `cgpv.api.getMapViewer(mapId).plugins['test-suite']` instead of the private `cgpv.api.maps` and a nonexistent `corePackages` property; `release-navigator.html` uses `hasMapViewer`/`deleteMapViewer` and keeps the `api.maps` fallback only for the legacy 1.0.0 build ([Canadian-Geospatial-Platform/geoview#3817](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3817))
 
 ## Test Plan Changes
 

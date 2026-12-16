@@ -33,7 +33,7 @@ tracker without recording test totals.
 
 ### Release candidate maintenance
 
-[RELEASE-CANDIDATE.md](./RELEASE-CANDIDATE.md) is the cumulative record of completed changes for the
+[RELEASE-CANDIDATE.md](programming/release-testing/RELEASE-CANDIDATE.md) is the cumulative record of completed changes for the
 current release cycle. It provides the material for release notes and relevant PR descriptions.
 
 Add concise, evidence-backed entries under the tracker's existing categories. Describe the impact
@@ -44,7 +44,7 @@ known migration steps.
 Before adding an entry, check whether the same change is already recorded and update that entry
 instead of duplicating it. Preserve unrelated entries and the current release version.
 
-For AI-assisted updates, see [Using AI Assistants](../using-ai.md#skills-workflows). The agent-specific
+For AI-assisted updates, see [Using AI Assistants](programming/using-ai.md#skills-workflows). The agent-specific
 review, approval, and reporting procedure lives in the repository's AI reference, not in this guide.
 
 #### Using the tracker for PR notes
@@ -140,39 +140,39 @@ Each release gets its own issue. Previous release test results are preserved as 
 
 | #   | File                                                           | Area                                                                  | Est. Time    | Tests (A/C/M)        |
 | --- | -------------------------------------------------------------- | --------------------------------------------------------------------- | ------------ | -------------------- |
-| 0   | [00-automated-suite.md](00-automated-suite.md)                 | Automated test suite pass status                                      | 5 min        | See checklist        |
-| 1   | [01-global.md](01-global.md)                                   | Full screen, shortcuts, search, share, notifications                  | 25 min       | 60 (36/8/16)         |
-| 2   | [02-map.md](02-map.md)                                         | Projections, north pole, north arrow, rotation                        | 15 min       | 21 (20/0/1)          |
-| 3   | [03-config.md](03-config.md)                                   | Config validation, duplicate UUIDs, error layers                      | 15 min       | 26 (23/2/1)          |
-| 4   | [04-basemap.md](04-basemap.md)                                 | Basemap selector, labels, shaded relief                               | 5 min        | 10 (0/6/4)           |
-| 5   | [05-navbar.md](05-navbar.md)                                   | Navigation bar, zoom, measurement, drawer                             | 15 min       | 32 (0/9/23)          |
-| 6   | [06-overview-map.md](06-overview-map.md)                       | Overview map, hide on zoom, projection switch                         | 5 min        | 8 (5/0/3)            |
-| 7   | [07-legend.md](07-legend.md)                                   | Legend panel, show/hide all, full screen                              | 15 min       | 31 (0/12/19)         |
-| 8   | [08-layers.md](08-layers.md)                                   | Layer panel, add, settings, Available/Hidden lists                    | 55 min       | 134 (1/23/110)       |
-| 9   | [09-styles.md](09-styles.md)                                   | Style rendering, visual variables, feature labels                     | 10 min       | 15 (0/0/15)          |
-| 10  | [10-details.md](10-details.md)                                 | Details panel, highlighting, navigation, summary                      | 15 min       | 28 (8/0/20)          |
-| 11  | [11-data-table.md](11-data-table.md)                           | Data table, filtering, columns, density, export                       | 20 min       | 47 (2/8/37)          |
-| 12  | [12-view-settings.md](12-view-settings.md)                     | Zoom constraints, extent override, rotation disabled                  | 10 min       | 16 (4/2/10)          |
-| 13  | [13-projection.md](13-projection.md)                           | Geometry, table, north pole on projection switch                      | 10 min       | 11 (1/0/10)          |
-| 14  | [14-map-info.md](14-map-info.md)                               | Map info bar, attribution, tooltips                                   | 5 min        | 9 (0/0/9)            |
-| 15  | [15-export.md](15-export.md)                                   | Export modal, options, edge cases, formats                            | 15 min       | 27 (0/0/27)          |
-| 16  | [16-initial-settings.md](16-initial-settings.md)               | Initial controls, states, cascading, filters, combos                  | 20 min       | 52 (29/16/7)         |
-| 17a | [17a-package-time-slider.md](17a-package-time-slider.md)       | Time slider, all layer types, custom slider                           | 15 min       | 20 (0/1/19)          |
-| 17b | [17b-package-geochart.md](17b-package-geochart.md)             | Geochart, all chart types, slider/stepper                             | 10 min       | 11 (0/0/11)          |
-| 17c | [17c-package-swiper.md](17c-package-swiper.md)                 | Swiper, add/remove layers, orientation, rotation, resize, interactive | 15 min       | 20 (3/7/10)          |
-| 17d | [17d-package-panels.md](17d-package-panels.md)                 | About, AOI, Custom Legend, STAC Browser panels                        | 15 min       | 31 (0/4/27)          |
-| 17e | [17e-package-drawer.md](17e-package-drawer.md)                 | Drawing tools, edit, snap, export/import                              | 25 min       | 45 (0/3/42)          |
-| 18  | [18-global-settings.md](18-global-settings.md)                 | Coord info, theme, highlight color, date mode, URLs                   | 15 min       | 22 (0/8/14)          |
-| 19  | [19-integration-flows.md](19-integration-flows.md)             | Multi-step workflows and cross-panel interactions                     | 25 min       | 18 (0/7/11)          |
-| 19b | [19b-store-verification.md](19b-store-verification.md)         | Zustand store state assertions (automation candidates)                | 10 min       | 13 (0/13/0)          |
-| 20  | [20-edge-cases.md](20-edge-cases.md)                           | Edge cases, outliers, overlays, sandbox, mobile                       | 25 min       | 28 (0/0/28)          |
-| 21  | [21-wcag-accessibility.md](21-wcag-accessibility.md)           | WCAG, keyboard nav, focus trap, screen reader                         | 30 min       | 98 (12/0/86)         |
-| 22  | [22-api-programmatic.md](22-api-programmatic.md)               | API functions, events, controllers, geometry, panels                  | 25 min       | 54 (0/13/41)         |
-| 23  | [23-config-loading-methods.md](23-config-loading-methods.md)   | Config loading (URL params, div attrs, function call)                 | 15 min       | 21 (0/0/21)          |
-| 24  | [24-cdtk-rcs-geocore-custom.md](24-cdtk-rcs-geocore-custom.md) | CDTK, RCS, Geocore custom/VCS configs                                 | 20 min       | 27 (0/0/27)          |
-| 25  | [25-developer-tools.md](25-developer-tools.md)                 | ESRI/WFS renderer tools                                               | 10 min       | 16 (0/0/16)          |
-| 26  | [26-production-configs.md](26-production-configs.md)           | OSDP, Open Maps, Arctic SDI, GSC, CGDI smoke tests                    | 20 min       | 34 (0/0/34)          |
-| 27  | [27-automation-candidates.md](27-automation-candidates.md)     | Tests recommended for automation via TestCreator                      | —            | 76 open candidates   |
+| 0   | [programming/release-testing/00-automated-suite.md](programming/release-testing/00-automated-suite.md)                 | Automated test suite pass status                                      | 5 min        | See checklist        |
+| 1   | [programming/release-testing/01-global.md](programming/release-testing/01-global.md)                                   | Full screen, shortcuts, search, share, notifications                  | 25 min       | 60 (36/8/16)         |
+| 2   | [programming/release-testing/02-map.md](programming/release-testing/02-map.md)                                         | Projections, north pole, north arrow, rotation                        | 15 min       | 21 (20/0/1)          |
+| 3   | [programming/release-testing/03-config.md](programming/release-testing/03-config.md)                                   | Config validation, duplicate UUIDs, error layers                      | 15 min       | 26 (23/2/1)          |
+| 4   | [programming/release-testing/04-basemap.md](programming/release-testing/04-basemap.md)                                 | Basemap selector, labels, shaded relief                               | 5 min        | 10 (0/6/4)           |
+| 5   | [programming/release-testing/05-navbar.md](programming/release-testing/05-navbar.md)                                   | Navigation bar, zoom, measurement, drawer                             | 15 min       | 32 (0/9/23)          |
+| 6   | [programming/release-testing/06-overview-map.md](programming/release-testing/06-overview-map.md)                       | Overview map, hide on zoom, projection switch                         | 5 min        | 8 (5/0/3)            |
+| 7   | [programming/release-testing/07-legend.md](programming/release-testing/07-legend.md)                                   | Legend panel, show/hide all, full screen                              | 15 min       | 31 (0/12/19)         |
+| 8   | [programming/release-testing/08-layers.md](programming/release-testing/08-layers.md)                                   | Layer panel, add, settings, Available/Hidden lists                    | 55 min       | 134 (1/23/110)       |
+| 9   | [programming/release-testing/09-styles.md](programming/release-testing/09-styles.md)                                   | Style rendering, visual variables, feature labels                     | 10 min       | 15 (0/0/15)          |
+| 10  | [programming/release-testing/10-details.md](programming/release-testing/10-details.md)                                 | Details panel, highlighting, navigation, summary                      | 15 min       | 28 (8/0/20)          |
+| 11  | [programming/release-testing/11-data-table.md](programming/release-testing/11-data-table.md)                           | Data table, filtering, columns, density, export                       | 20 min       | 47 (2/8/37)          |
+| 12  | [programming/release-testing/12-view-settings.md](programming/release-testing/12-view-settings.md)                     | Zoom constraints, extent override, rotation disabled                  | 10 min       | 16 (4/2/10)          |
+| 13  | [programming/release-testing/13-projection.md](programming/release-testing/13-projection.md)                           | Geometry, table, north pole on projection switch                      | 10 min       | 11 (1/0/10)          |
+| 14  | [programming/release-testing/14-map-info.md](programming/release-testing/14-map-info.md)                               | Map info bar, attribution, tooltips                                   | 5 min        | 9 (0/0/9)            |
+| 15  | [programming/release-testing/15-export.md](programming/release-testing/15-export.md)                                   | Export modal, options, edge cases, formats                            | 15 min       | 27 (0/0/27)          |
+| 16  | [programming/release-testing/16-initial-settings.md](programming/release-testing/16-initial-settings.md)               | Initial controls, states, cascading, filters, combos                  | 20 min       | 52 (29/16/7)         |
+| 17a | [programming/release-testing/17a-package-time-slider.md](programming/release-testing/17a-package-time-slider.md)       | Time slider, all layer types, custom slider                           | 15 min       | 20 (0/1/19)          |
+| 17b | [programming/release-testing/17b-package-geochart.md](programming/release-testing/17b-package-geochart.md)             | Geochart, all chart types, slider/stepper                             | 10 min       | 11 (0/0/11)          |
+| 17c | [programming/release-testing/17c-package-swiper.md](programming/release-testing/17c-package-swiper.md)                 | Swiper, add/remove layers, orientation, rotation, resize, interactive | 15 min       | 20 (3/7/10)          |
+| 17d | [programming/release-testing/17d-package-panels.md](programming/release-testing/17d-package-panels.md)                 | About, AOI, Custom Legend, STAC Browser panels                        | 15 min       | 31 (0/4/27)          |
+| 17e | [programming/release-testing/17e-package-drawer.md](programming/release-testing/17e-package-drawer.md)                 | Drawing tools, edit, snap, export/import                              | 25 min       | 45 (0/3/42)          |
+| 18  | [programming/release-testing/18-global-settings.md](programming/release-testing/18-global-settings.md)                 | Coord info, theme, highlight color, date mode, URLs                   | 15 min       | 22 (0/8/14)          |
+| 19  | [programming/release-testing/19-integration-flows.md](programming/release-testing/19-integration-flows.md)             | Multi-step workflows and cross-panel interactions                     | 25 min       | 18 (0/7/11)          |
+| 19b | [programming/release-testing/19b-store-verification.md](programming/release-testing/19b-store-verification.md)         | Zustand store state assertions (automation candidates)                | 10 min       | 13 (0/13/0)          |
+| 20  | [programming/release-testing/20-edge-cases.md](programming/release-testing/20-edge-cases.md)                           | Edge cases, outliers, overlays, sandbox, mobile                       | 25 min       | 28 (0/0/28)          |
+| 21  | [programming/release-testing/21-wcag-accessibility.md](programming/release-testing/21-wcag-accessibility.md)           | WCAG, keyboard nav, focus trap, screen reader                         | 30 min       | 98 (12/0/86)         |
+| 22  | [programming/release-testing/22-api-programmatic.md](programming/release-testing/22-api-programmatic.md)               | API functions, events, controllers, geometry, panels                  | 25 min       | 54 (0/13/41)         |
+| 23  | [programming/release-testing/23-config-loading-methods.md](programming/release-testing/23-config-loading-methods.md)   | Config loading (URL params, div attrs, function call)                 | 15 min       | 21 (0/0/21)          |
+| 24  | [programming/release-testing/24-cdtk-rcs-geocore-custom.md](programming/release-testing/24-cdtk-rcs-geocore-custom.md) | CDTK, RCS, Geocore custom/VCS configs                                 | 20 min       | 27 (0/0/27)          |
+| 25  | [programming/release-testing/25-developer-tools.md](programming/release-testing/25-developer-tools.md)                 | ESRI/WFS renderer tools                                               | 10 min       | 16 (0/0/16)          |
+| 26  | [programming/release-testing/26-production-configs.md](programming/release-testing/26-production-configs.md)           | OSDP, Open Maps, Arctic SDI, GSC, CGDI smoke tests                    | 20 min       | 34 (0/0/34)          |
+| 27  | [programming/release-testing/27-automation-candidates.md](programming/release-testing/27-automation-candidates.md)     | Tests recommended for automation via TestCreator                      | —            | 76 open candidates   |
 |     | **TOTAL**                                                      |                                                                       | **~445 min** | **980 (144/142/694)** |
 
 **Test breakdown:**
@@ -198,7 +198,7 @@ Before testing, ensure the following setup:
 
 Before starting manual testing, run the automated test suite.
 
-See the [automated checklist](00-automated-suite.md) for the registered suite executions and their pass status.
+See the [automated checklist](programming/release-testing/00-automated-suite.md) for the registered suite executions and their pass status.
 
 ## Config Files Reference
 

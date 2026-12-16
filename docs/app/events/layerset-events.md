@@ -30,8 +30,8 @@ cgpv.onMapInit((mapViewer) => {
   const { legendsLayerSet } = mapViewer.controllers.layerSetController;
 
   legendsLayerSet.onLayerSetUpdated((sender, event) => {
-    console.log("Layer set updated for:", event.layerPath);
-    console.log("Current result set:", event.resultSet);
+    console.log('Layer set updated for:', event.layerPath);
+    console.log('Current result set:', event.resultSet);
   });
 });
 ```
@@ -51,8 +51,8 @@ cgpv.onMapInit((mapViewer) => {
   const { featureInfoLayerSet } = mapViewer.controllers.layerSetController;
 
   featureInfoLayerSet.onQueryEnded((sender, event) => {
-    console.log("Query completed at:", event.coordinate);
-    console.log("Results:", event.resultSet);
+    console.log('Query completed at:', event.coordinate);
+    console.log('Results:', event.resultSet);
   });
 });
 ```
@@ -80,5 +80,5 @@ Each result set entry includes a `queryStatus` field tracking the query lifecycl
 ## Related Documentation
 
 - [Layer Set Architecture](programming/layerset-architecture.md) — internal design and data flow
-- [Event System](event-system.md) — delegate pattern overview
-- [Layer Events](layer-events.md) — events on individual layers
+- [Event System](app/events/event-system.md) — delegate pattern overview
+- [Layer Events](app/events/layer-events.md) — events on individual layers

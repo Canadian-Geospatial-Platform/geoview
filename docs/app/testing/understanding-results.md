@@ -1,12 +1,12 @@
 # Understanding Test Results
 
-This content has been consolidated into [Using the Test Suite — Understanding Results](./using-test-suite.md#understanding-results).
+This content has been consolidated into [Using the Test Suite — Understanding Results](app/testing/using-test-suite.md#understanding-results).
 
 ## Interpreting Results
 
 ### All Tests Passed ✓
 
-```
+```text
 ✓✓✓✓✓ All tests passed! (100%)
 ```
 
@@ -15,7 +15,7 @@ This content has been consolidated into [Using the Test Suite — Understanding 
 
 ### Some Tests Failed ✗
 
-```
+```text
 ✓✓✓✗✓✗ 4/6 tests passed (66.7%)
 ```
 
@@ -24,7 +24,7 @@ This content has been consolidated into [Using the Test Suite — Understanding 
 
 ### Tests Skipped ⊘
 
-```
+```text
 ✓✓⊘✓✓ 4/5 tests passed, 1 skipped (80% + 20% skipped)
 ```
 
@@ -35,7 +35,7 @@ This content has been consolidated into [Using the Test Suite — Understanding 
 
 ### Service Unavailable
 
-```
+```text
 ✗ Multiple tests failed with "Failed to fetch"
 ```
 
@@ -44,7 +44,7 @@ This content has been consolidated into [Using the Test Suite — Understanding 
 
 ### Configuration Change
 
-```
+```text
 ✗ Tests failing with "Property not found: xyz"
 ```
 
@@ -53,7 +53,7 @@ This content has been consolidated into [Using the Test Suite — Understanding 
 
 ### API Change
 
-```
+```text
 ✗ Tests failing with "Method not found" or "Wrong parameter count"
 ```
 
@@ -62,7 +62,7 @@ This content has been consolidated into [Using the Test Suite — Understanding 
 
 ### Timing Issue
 
-```
+```text
 ✗ Test fails intermittently with "Timeout waiting for event"
 ```
 
@@ -75,7 +75,7 @@ This content has been consolidated into [Using the Test Suite — Understanding 
 
 Look at which step failed:
 
-```
+```text
 Test Adding Layer
   ✗ Result: Red X
   Steps:
@@ -88,7 +88,7 @@ Test Adding Layer
 
 ### Step 2: Check Error Details
 
-```
+```text
   Error Details:
     LayerStatusErrorError: Layer status changed to 'error'
       Details: Metadata fetch failed (404 Not Found)
@@ -159,7 +159,7 @@ Known issues, work in progress
 
 ### Scenario 1: Single Layer Test Fails
 
-```
+```text
 Suite: Layer Test Suite
 Test Esri Dynamic layer: ✓
 Test Esri Feature layer: ✓
@@ -172,7 +172,7 @@ Test GeoJSON layer: ✓
 
 ### Scenario 2: All Config Tests Fail
 
-```
+```text
 Suite: Config Test Suite
 Test Esri Dynamic config: ✗
 Test WMS config: ✗
@@ -184,7 +184,7 @@ Test GeoJSON config: ✗
 
 ### Scenario 3: Intermittent Failures
 
-```
+```text
 Run 1: Test: ✓
 Run 2: Test: ✗ (timeout)
 Run 3: Test: ✓
