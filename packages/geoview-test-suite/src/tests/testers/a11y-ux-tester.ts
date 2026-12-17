@@ -1033,7 +1033,11 @@ export class A11yUxTester extends GVAbstractTester {
           }
           await DomHelper.waitForReactIdle();
           const detailsClosed = !getStoreUIActiveAppBarTab(mapId).isOpen;
-          const subPanelHiddenWithDetails = subPanel.getClientRects().length === 0;
+          // The closing card may retain layout rectangles while its content is already hidden.
+          const subPanelHiddenWithDetails =
+            detailsPanel.getAttribute('aria-hidden') === 'true' &&
+            detailsPanel.hasAttribute('inert') &&
+            (window.getComputedStyle(subPanel).visibility === 'hidden' || subPanel.getClientRects().length === 0);
 
           test.addStep(`Reopening Details from its app-bar button after ${dismissal} without a new query...`);
           detailsButton.focus();
