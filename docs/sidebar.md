@@ -8,26 +8,22 @@
   - [GeoView Terminology](overview/terminology.md)
 
 - **Guide**
-  - [Installing GeoView](guide/config/create-map.md#installing-geoview)
-  - [Creating Maps](guide/config/create-map.md)
+  - [Installing and Creating Maps](guide/config/create-map.md)
   - [Configuration Reference](guide/config/configuration-reference.md)
-  - [Layers Guide](guide/layers/layers.md)
+  - [Layers Overview](guide/layers/layers.md)
   - [OGC Raster and Vector Interoperability](guide/layers/ogc-raster-vector-interoperability.md)
   - [Layer Sets](guide/layers/layersets.md)
   - [Packages Overview](guide/packages/README.md)
-  - [Loading Packages](guide/packages/README.md#loading-packages)
   - [Troubleshooting](guide/troubleshooting.md)
 
 - **Reference**
   - [API Reference Index](reference/api/README.md)
-  - [Choose a Public API](reference/api/README.md#choose-a-public-api)
   - [API Entry Points (`cgpv.api`)](reference/api/api.md)
-  - [Accessing a Map Viewer](reference/api/api.md#accessing-a-map-viewer)
   - [CGPV Global Object](reference/api/cgpv.md)
   - [MapViewer API](reference/api/map-viewer-api.md)
   - [Layer API](reference/api/layer-api.md)
   - [Geometry API](reference/api/geometry-api.md)
-  - [Utilities](reference/api/utilities.md)
+  - [API Utilities](reference/api/utilities.md)
   - [Accessing Types](reference/api/accessing-types.md)
   - [Events Index](reference/events/README.md)
   - [Event System](reference/events/event-system.md)
@@ -43,8 +39,8 @@
   - [Development Index](development/README.md)
   - Architecture
     - [Controller Architecture](development/architecture/controller-architecture.md)
-    - [Using Store](development/architecture/using-store.md)
-    - [LayerSet Architecture](development/architecture/layerset-architecture.md)
+    - [Using Zustand Store](development/architecture/using-store.md)
+    - [Layer Set Architecture](development/architecture/layerset-architecture.md)
     - [Layer Filters](development/architecture/layer-filters.md)
     - [Time Dimension](development/architecture/time-dimension.md)
     - [Event Helper](development/architecture/event-helper.md)
@@ -55,7 +51,7 @@
     - [Styling Best Practices](development/conventions/styling-best-practices.md)
     - [Theming](development/conventions/theming.md)
     - [Accessibility Conventions](development/conventions/accessibility.md)
-    - [Object Oriented](development/conventions/object-oriented.md)
+    - [Object-Oriented Patterns](development/conventions/object-oriented.md)
   - How-To
     - [Adding Layer Types](development/how-to/adding-layer-types.md)
     - [Event Creation](development/how-to/event-creation.md)
@@ -66,16 +62,13 @@
   - [Testing Index](testing/README.md)
   - Automated Test Suite
     - [Test Suite Guide](testing/automated/README.md)
-    - [Available Suites](testing/automated/README.md#available-suites)
-    - [Using Tests](testing/automated/using-test-suite.md)
-    - [Understanding Results](testing/automated/using-test-suite.md#understanding-results)
+    - [Using the Test Suite](testing/automated/using-test-suite.md)
     - [Test Catalog](testing/automated/test-catalog.md)
     - [Test Architecture](testing/automated/test-architecture.md)
-    - [Creating Tests](testing/automated/creating-tests.md)
+    - [Creating Custom Tests](testing/automated/creating-tests.md)
     - [Test Templates](testing/automated/test-templates.md)
     - [API Reference](testing/automated/api-reference.md)
-  - Release Testing
-    - [Release Test Plan Overview](testing/release/README.md)
+  - [Release Testing Plan](testing/release/README.md)
   - [A11Y Review Notes](testing/accessibility-review.md)
 
 - **Maintainers**
