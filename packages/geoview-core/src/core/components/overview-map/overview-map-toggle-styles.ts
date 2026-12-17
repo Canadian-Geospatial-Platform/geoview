@@ -11,7 +11,7 @@ type SxClasses = Record<string, object>;
  */
 export const getSxClasses = (theme: Theme): SxClasses => ({
   toggleBtnContainer: {
-    zIndex: 150,
+    zIndex: theme.zIndex.mapNavigation,
     position: 'absolute',
     top: 0,
     right: 0,
@@ -22,7 +22,7 @@ export const getSxClasses = (theme: Theme): SxClasses => ({
     height: 'initial',
     minWidth: 'initial',
     color: theme.palette.common.black,
-    zIndex: 150,
+    zIndex: theme.zIndex.mapNavigation,
     transform: 'rotate(45deg)',
     transition: theme.transitions.create('transform', {
       duration: theme.transitions.duration.standard,

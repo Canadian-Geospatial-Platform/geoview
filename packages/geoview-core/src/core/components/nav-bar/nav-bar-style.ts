@@ -30,7 +30,7 @@ export const getSxClasses = (theme: Theme, panelWidth?: string | number): SxStyl
       width: 'auto',
       maxWidth: '90vw',
       minHeight: '100px',
-      zIndex: 150,
+      zIndex: theme.zIndex.mapNavigation,
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'safe flex-end',

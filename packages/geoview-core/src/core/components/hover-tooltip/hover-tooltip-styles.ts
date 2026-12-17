@@ -25,7 +25,7 @@ export const getSxClasses = (theme: Theme): SxClasses => ({
     display: 'flex',
     top: '-5px',
     left: '3px',
-    zIndex: 250,
+    zIndex: theme.zIndex.mapTooltip,
     '& .MuiSvgIcon-root': {
       color: theme.palette.text.primary,
     },

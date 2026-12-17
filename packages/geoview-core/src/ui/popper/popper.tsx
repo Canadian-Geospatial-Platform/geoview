@@ -166,9 +166,9 @@ function PopperUI({ open, onClose, handleKeyDown, focusSelector, focusTrap = fal
     return undefined;
   }, [open, focusSelector, theme.transitions.duration.shortest]);
 
-  // TODO: style - manage z-index in theme
+  // Keep default poppers above the shell snackbar tier and aligned with the lightbox.
   return (
-    <MaterialPopper sx={{ zIndex: '2000' }} {...props} open={open} ref={setPopperRef}>
+    <MaterialPopper sx={{ zIndex: theme.zIndex.snackbar + 1 }} {...props} open={open} ref={setPopperRef}>
       {/* Keep the wrapper mounted so ownership changes do not remount the content. */}
       <FocusTrap open={open && focusTrap} disableEnforceFocus disableAutoFocus disableRestoreFocus>
         {children}

@@ -444,15 +444,13 @@ export const generateThemeOptions = ({
       },
     },
     zIndex: {
-      mobileStepper: 1000,
-      speedDial: 1050,
-      appBar: 1100,
-      drawer: 1200,
-      modal: 1300,
-      snackbar: 1400,
-      tooltip: 15000,
+      // MUI's default layers (appBar, drawer, modal, snackbar, tooltip, etc.) come from createTheme; don't restate them here.
+      // GeoView's own layers below stack inside the map's stacking context.
+      mapControls: 100,
+      mapNavigation: 150,
+      mapTooltip: 250,
       olControl: 500,
-      focusDialog: 1300,
+      mapInfo: 1200,
     },
     transitions: {
       duration: {
