@@ -18,7 +18,7 @@ The package is based on the following samples:
 
 ## Loading
 
-The package id is `swiper`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `swiper`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -28,18 +28,18 @@ The package uses the first configuration it finds:
 2. **File fallback:** Without a `swiper` entry, a map loaded with `data-config-url` checks for `<map-config-name>-swiper.json` beside the map configuration (for example, `my-map-swiper.json` beside `my-map.json`).
 3. The default configuration, [default-config-swiper.json](./default-config-swiper.json).
 
-The selected object replaces the default configuration; it is not merged with it, so always include the required `orientation` and `layers` properties. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
+The selected object replaces the default configuration; it is not merged with it, so always include the required `orientation` and `layers` properties. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for general details.
 
 ## Properties
 
-| Property                          | Type                                    | Default      | Description                                                                                                                                                                                                       |
-| --------------------------------- | --------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `orientation` **required**        | `"vertical"` or `"horizontal"`          | `"vertical"` | Orientation of the swiper bar.                                                                                                                                                                                    |
-| `layers` **required**             | array of objects                        | —            | Layers participating in the swiper. Use an empty array to start without any layer.                                                                                                                                |
-| `layers[].layerPath` **required** | string                                  | —            | [Layer path](../../docs/programming/terminology.md) of a layer or layer group. The swiper applies to every visible layer whose path contains this value, so a group path also applies to the layers in the group. |
-| `layers[].side` **required**      | `"left"`, `"right"`, `"up"` or `"down"` | `"left"`     | Side of the bar on which the layer is visible. Use `"left"` or `"right"` with a vertical bar and `"up"` or `"down"` with a horizontal bar.                                                                        |
-| `interactive`                     | boolean                                 | `false`      | When `true`, users can add or remove swiper layers and choose their visible side in the layer settings panel. When `false`, the swiper stays as configured.                                                       |
-| `version`                         | string                                  | —            | Version of the configuration schema. The only accepted value is `"1.1"`.                                                                                                                                          |
+| Property                          | Type                                    | Default      | Description                                                                                                                                                                                                    |
+| --------------------------------- | --------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `orientation` **required**        | `"vertical"` or `"horizontal"`          | `"vertical"` | Orientation of the swiper bar.                                                                                                                                                                                 |
+| `layers` **required**             | array of objects                        | —            | Layers participating in the swiper. Use an empty array to start without any layer.                                                                                                                             |
+| `layers[].layerPath` **required** | string                                  | —            | [Layer path](../../docs/overview/terminology.md) of a layer or layer group. The swiper applies to every visible layer whose path contains this value, so a group path also applies to the layers in the group. |
+| `layers[].side` **required**      | `"left"`, `"right"`, `"up"` or `"down"` | `"left"`     | Side of the bar on which the layer is visible. Use `"left"` or `"right"` with a vertical bar and `"up"` or `"down"` with a horizontal bar.                                                                     |
+| `interactive`                     | boolean                                 | `false`      | When `true`, users can add or remove swiper layers and choose their visible side in the layer settings panel. When `false`, the swiper stays as configured.                                                    |
+| `version`                         | string                                  | —            | Version of the configuration schema. The only accepted value is `"1.1"`.                                                                                                                                       |
 
 ## Examples
 
@@ -121,4 +121,4 @@ The package has no package-specific events.
 - Feature information queries (Details and hover) skip the hidden part of a swiped layer, and hover queries are not triggered when the pointer is on the bar.
 - When `interactive` is `true`, each layer's settings in the Layers panel include a **Swiper** section with a **Use with swiper bar** switch. When the switch is on, a **Visible side** select list appears; it shows Left and Right for a vertical bar and Up and Down for a horizontal bar.
 - When a map configuration is created from the current map state, the `swiper` entry of `corePackagesConfig` receives the current `orientation`, `interactive` and `layers` values.
-- When [keyboard navigation mode](../../docs/app/accessibility.md#keyboard-navigation-mode) is active and the bar has focus, each arrow key press moves the bar 10 pixels.
+- When [keyboard navigation mode](../../docs/overview/accessibility.md#keyboard-navigation-mode) is active and the bar has focus, each arrow key press moves the bar 10 pixels.

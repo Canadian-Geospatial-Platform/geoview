@@ -21,7 +21,7 @@ The panel displays one content option, chosen in this order:
 
 ## Loading
 
-The package id is `about-panel`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `about-panel`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -31,7 +31,7 @@ The package uses the first configuration it finds:
 2. **File fallback:** Without an `about-panel` entry, a map loaded with `data-config-url` checks for `<map-config-name>-about-panel.json` beside the map configuration (for example, `my-map-about-panel.json` beside `my-map.json`).
 3. The default configuration, [default-config-about-panel.json](./default-config-about-panel.json).
 
-The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
+The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for general details.
 
 The default configuration opens the panel when the map loads and only displays the placeholder text "A description about the page.", so always provide your own configuration.
 
@@ -143,6 +143,6 @@ Each string becomes a section. In JSON strings, use `\n` for line breaks:
 - Markdown content supports standard syntax, including headings (`# H1`, `## H2`), emphasis (`**bold**`, `*italic*`), links (`[text](url)`), images (`![alt](path)`), lists (`- item`, `1. item`), inline code and code blocks. Markdown links open in a new tab, and images are scaled down to the panel width.
 - The Markdown document is requested once, when the map creates the panel, not each time the panel opens. The panel shows "Loading..." until the document arrives, and "Failed to load content:" followed by the error when the request fails or the document is empty. A document on another domain must allow cross-origin requests (CORS).
 - The configured text and Markdown are displayed as written, whatever the map language. Only the default panel title and the package messages are translated.
-- The panel uses the standard app-bar panel, including its keyboard and focus handling. The accessibility of the configured content, such as alternative text for Markdown images, is the responsibility of the map author. Known accessibility review findings are listed under "016 - About Panel" in the [WCAG review explanations](../../docs/app/wcag-review-explanations.md).
+- The panel uses the standard app-bar panel, including its keyboard and focus handling. The accessibility of the configured content, such as alternative text for Markdown images, is the responsibility of the map author. Known accessibility review findings are listed under "016 - About Panel" in the [A11Y review notes](../../docs/testing/accessibility-review.md).
 - The package has no package-specific API or events. To remove the package from a map, use the core plugin API: `cgpv.api.plugin.removePlugin('about-panel', 'mapId')`.
 - Try the package in the demos navigator with the [simple content](https://canadian-geospatial-platform.github.io/geoview/public/demos-navigator.html?config=./configs/navigator/demos/18-package-about-panel.json), [Markdown document](https://canadian-geospatial-platform.github.io/geoview/public/demos-navigator.html?config=./configs/navigator/demos/18-package-about-panel-md.json) and [Markdown strings](https://canadian-geospatial-platform.github.io/geoview/public/demos-navigator.html?config=./configs/navigator/demos/18-package-about-panel-md-strings.json) configurations.

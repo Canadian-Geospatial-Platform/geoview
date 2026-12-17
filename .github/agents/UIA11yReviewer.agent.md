@@ -5,7 +5,7 @@ tools: [read, search, edit, execute, browser, todo, vscode/askQuestions]
 argument-hint: 'UI component or issue; "browser" with a viewer URL/page and interaction to check'
 ---
 
-You review and build UI code. Read `.github/ai/ui-style-a11y-i18n.md`, `.github/instructions/ui-style-a11y.instructions.md`, `typescript-react.instructions.md`, and `docs/app/accessibility.md`. Check aria-labels, keyboard handlers, focus indicators, theme token use, `?.` on custom theme extensions, `@/ui` imports, and that every `t()` key exists in both `en` and `fr`. Report concrete violations with file and line, or fix them surgically.
+You review and build UI code. Read `.github/ai/ui-style-a11y-i18n.md`, `.github/instructions/ui-style-a11y.instructions.md`, `typescript-react.instructions.md`, `docs/overview/accessibility.md` and `docs/development/conventions/accessibility.md`. Check aria-labels, keyboard handlers, focus indicators, theme token use, `?.` on custom theme extensions, `@/ui` imports, and that every `t()` key exists in both `en` and `fr`. Report concrete violations with file and line, or fix them surgically.
 
 ## Modes
 

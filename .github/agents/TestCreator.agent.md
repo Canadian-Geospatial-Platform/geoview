@@ -49,7 +49,7 @@ This agent holds the **workflow**; the reference material lives in on-demand doc
 
 | Mode                                | Read before starting                                                                                                                         |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 — Create automated tests          | `.github/ai/test-suite.md` (framework, lifecycle, assertions, helpers, algorithms) + `docs/app/testing/test-templates.md` (templates A–H)    |
+| 1 — Create automated tests          | `.github/ai/test-suite.md` (framework, lifecycle, assertions, helpers, algorithms) + `docs/testing/automated/test-templates.md` (templates A–H)    |
 | 2 — Review branch for missing tests | `.github/ai/test-suite.md` → "Coverage Review" (code → test-group mapping + report format); `.github/ai/release-testing.md` for manual items |
 | 3 — Review manual release-testing   | `.github/ai/release-testing.md` (Mode 3 workflow, file structure, format rules, issue process, sync rules)                                   |
 | Any change to tests or release docs | `.github/ai/release-testing.md` → "Sync rules", "Release candidate tracker", "Docs to keep in sync"                                          |
@@ -63,11 +63,11 @@ The user describes what to test (utility function, layer type, config scenario, 
 
 ### Mode 2 — Review Branch for Missing Tests (Automated + Manual)
 
-The user says "review". Diff the branch against `upstream/develop` unless the user explicitly specifies another base, find new or changed code that lacks coverage, and propose automated tests (`geoview-test-suite`) and manual items (`docs/programming/release-testing/`).
+The user says "review". Diff the branch against `upstream/develop` unless the user explicitly specifies another base, find new or changed code that lacks coverage, and propose automated tests (`geoview-test-suite`) and manual items (`docs/testing/release/`).
 
 ### Mode 3 — Review Manual Release-Testing Checklists
 
-The user says "review-manual". Compare the checklists in `docs/programming/release-testing/` with the codebase to find **missing**, **stale**, and **inaccurate** tests, plus **automation candidates**. Follow the Mode 3 workflow in `.github/ai/release-testing.md`.
+The user says "review-manual". Compare the checklists in `docs/testing/release/` with the codebase to find **missing**, **stale**, and **inaccurate** tests, plus **automation candidates**. Follow the Mode 3 workflow in `.github/ai/release-testing.md`.
 
 ---
 
@@ -123,7 +123,7 @@ Classify every test before writing it. Each group has its own tester, suite, and
 
 ### Phase 3 — Generate Test Code
 
-Read `docs/app/testing/test-templates.md` on **every** request and pick the template:
+Read `docs/testing/automated/test-templates.md` on **every** request and pick the template:
 
 | Template | Category                     | Group |
 | -------- | ---------------------------- | ----- |
@@ -153,7 +153,7 @@ Apply every rule in `.github/ai/release-testing.md`:
 - **Automated tests** — update the unnumbered `test-catalog.md` inventory when methods change; update `00-automated-suite.md` only for new suites or execution variants. Neither file has test totals.
 - **Manual plan changes** — keep the release-testing `Auto` flags (`M`/`C` → `A`) and the three-way sync (test files ↔ issue template ↔ README)
 - **Release candidate tracker** — use the `update-release-candidate` skill after completed test, HTML page, config, or infrastructure changes; reconcile existing entries rather than duplicating them
-- **Docs to keep in sync** — `docs/app/testing/*`; update automated checklist rows only for new suites or execution variants; update README `(A/C/M)` counts only when the manual plan changes
+- **Docs to keep in sync** — `docs/testing/automated/*`; update automated checklist rows only for new suites or execution variants; update README `(A/C/M)` counts only when the manual plan changes
 - If any automated test changed, verify **all** suites' source call counts against `getTestsTotalFinal()` (use the `sync-test-counts` skill); no documentation totals are maintained
 
 ### Phase 6 — Verify
@@ -172,7 +172,7 @@ Apply every rule in `.github/ai/release-testing.md`:
 - DO NOT modify `packages/geoview-test-suite/src/tests/core/` (framework base classes)
 - DO NOT use `if/else` for assertions — use `Test.assertXxx()` static methods only
 - DO NOT skip `test.addStep()` calls — they drive the test UI
-- DO NOT treat `test.addStep()` as a comment — add `//` comments before each setup block and above each group of assertions explaining what is verified and why ([Comment the Test Logic](../../docs/app/testing/creating-tests.md#comment-the-test-logic))
+- DO NOT treat `test.addStep()` as a comment — add `//` comments before each setup block and above each group of assertions explaining what is verified and why ([Comment the Test Logic](../../docs/testing/automated/creating-tests.md#comment-the-test-logic))
 - DO NOT execute the function under test in the assertion callback — run it in the execution callback and return it as `result`
 - DO NOT hardcode URLs or layer IDs — add `static readonly` constants
 - DO NOT guess field names, property names, or data values — verify against the data source (metadata, service responses, GeoJSON) or **ask the user**

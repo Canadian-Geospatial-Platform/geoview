@@ -2,6 +2,9 @@
 
 ## Choosing the owner
 
+- Place a new public page in the `docs/` folder that matches its reader goal (`overview/`, `guide/`,
+  `reference/`, `extending/`, `development/`, `testing/`, `maintainers/`); see
+  [Where a new page goes](../../docs/README.md#where-a-new-page-goes).
 - Public topic owners (package READMEs, Configuration Reference, packages overview, concept docs, TypeDoc)
   and the README linking rules are listed in
   [Where documentation lives](../../docs/README.md#where-documentation-lives). Put content in the listed
@@ -35,7 +38,7 @@ Keep one owner for each kind of information, not two complete copies of the topi
   Use a repository-hosted URL for `.github/` files, which are not published on the documentation site;
   use relative links from AI files back to public Markdown. Do not add internal maintenance links
   to the viewer guides unless users need them.
-- Within published `docs/`, use docs-root paths (for example, `app/config/create-map.md`) for
+- Within published `docs/`, use docs-root paths (for example, `guide/config/create-map.md`) for
   cross-page links and `#heading` for same-page anchors. Avoid `./`, `../` and bare sibling names for
   cross-page links: Docsify resolves every link from the docs root, so they become invalid routes.
   Use absolute URLs in `.github/ISSUE_TEMPLATE/` files. See the
@@ -65,9 +68,9 @@ Keep the summary in the owning `.github/ai/` reference and link to its canonical
 Use paired HTML comment markers with a relative source path and heading anchor:
 
 ```markdown
-<!-- AI-SUMMARY: source=../../docs/programming/example.md#specific-section -->
+<!-- AI-SUMMARY: source=../../docs/development/example.md#specific-section -->
 
-Canonical source: [Specific section](../../docs/programming/example.md#specific-section).
+Canonical source: [Specific section](../../docs/development/example.md#specific-section).
 
 Brief operational summary; detailed explanations and examples remain in the source.
 <!-- /AI-SUMMARY -->

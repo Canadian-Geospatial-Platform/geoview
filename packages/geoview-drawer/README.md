@@ -19,7 +19,7 @@ The drawer tools appear as a group of buttons: Draw, geometry picker, Style, Edi
 
 ## Loading
 
-The package id is `drawer`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `drawer`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -29,7 +29,7 @@ The package uses the first configuration it finds:
 2. **File fallback:** Without a `drawer` entry, a map loaded with `data-config-url` checks for `<map-config-name>-drawer.json` beside the map configuration (for example, `my-map-drawer.json` beside `my-map.json`).
 3. The default configuration, [default-config-drawer.json](./default-config-drawer.json).
 
-The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
+The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for general details.
 
 Use the `corePackagesConfig` entry to configure the drawer. The drawing tools read their initial geometry type, style and measurement visibility from that entry only; options 2 and 3 only set the list of geometries in the geometry picker (see [Notes](#notes)). The `style` object of the entry is merged with the built-in style, so you can set only the style values you want to change.
 
@@ -121,13 +121,13 @@ if (drawer) {
 | `downloadDrawings()`, `uploadDrawings(file)`, `triggerUploadDialog()`                                                   | Save the drawings to `drawings.geojson`, load drawings from a GeoJSON `File`, or open the file picker.                                                         |
 | `setShortcutsEnabled(enabled)`, `isKeyboardShortcutsEnabled()`                                                          | Turn the single-key shortcuts on or off, or read their state.                                                                                                  |
 
-`mapViewer.controllers` is a legacy accessor and the controller is `undefined` when the drawer package is not loaded. See [DrawerController](../../docs/programming/controller-architecture.md#drawercontroller) in the controller architecture guide. The package has no package-specific events.
+`mapViewer.controllers` is a legacy accessor and the controller is `undefined` when the drawer package is not loaded. See [DrawerController](../../docs/development/architecture/controller-architecture.md#drawercontroller) in the controller architecture guide. The package has no package-specific events.
 
 ## Notes
 
 ### Drawing behavior
 
-- Drawing or editing and the map's measurement tool are mutually exclusive: starting one stops the other, without removing completed drawings. While drawing or editing, map clicks act on the drawings instead of querying layer details. See [DrawerController](../../docs/programming/controller-architecture.md#drawercontroller).
+- Drawing or editing and the map's measurement tool are mutually exclusive: starting one stops the other, without removing completed drawings. While drawing or editing, map clicks act on the drawings instead of querying layer details. See [DrawerController](../../docs/development/architecture/controller-architecture.md#drawercontroller).
 - Measurements are geodesic lengths, perimeters and areas computed in the current map projection with [GeoUtilities](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/GeoUtilities.html). They are updated when the display language changes.
 - Drawings are reprojected when the map projection changes.
 - Undo and redo history keeps the last 50 actions (add, delete, modify and clear). Restored drawings keep their style and follow the current measurement visibility. While drawing, undo first removes the last vertex of the sketch.
@@ -161,7 +161,7 @@ Single-key shortcuts are ignored when **Alt** is held. Escape is ignored while t
 
 ### Drawing with the crosshair
 
-In [keyboard navigation mode](../../docs/app/accessibility.md#keyboard-navigation-mode), the crosshair can be used instead of the mouse.
+In [keyboard navigation mode](../../docs/overview/accessibility.md#keyboard-navigation-mode), the crosshair can be used instead of the mouse.
 
 Drawing:
 

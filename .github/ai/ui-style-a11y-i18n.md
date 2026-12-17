@@ -6,19 +6,19 @@ Read only the linked section of each doc: search for its heading and read to the
 
 | Topic                                                                  | Canonical section                                                                                                                                 |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| getSxClasses, memoSxClasses and combining sx                           | [Style modules](../../docs/programming/styling-best-practices.md#1--organizing-component-styles)                                                  |
-| Theme tokens and reusable UI under external themes                     | [Theme safety](../../docs/programming/styling-best-practices.md#2--theme-tokens-and-external-theme-safety)                                        |
-| Radius tokens and numeric sx multiplier pitfall                        | [Border radius](../../docs/programming/styling-best-practices.md#7--border-radius-named-tokens-on-themeshape)                                     |
-| Display theme registration and demo numbering                          | [Theme registration](../../docs/programming/styling-best-practices.md#4--registering-display-themes)                                              |
-| UI/icon imports                                                        | [Import order](../../docs/programming/best-practices.md#7--how-we-order-the-import-statements)                                                    |
-| Keyboard behavior and focus implementation                             | [Keyboard navigation](../../docs/app/accessibility.md#keyboard-navigation-mode), [Implementation](#keyboard-mode-and-panel-focus)                 |
-| Focus-indicator configuration and exceptions                           | [Focus behavior](../../docs/app/accessibility.md#keyboard-focus-indicators), [Implementation](#focus-indicator-maintenance)                       |
-| Hidden-layer panel grouping, eye toggles, selection, and focus (#3635) | [Panel behavior](../../docs/programming/best-practices.md#hidden-layer-panel-presentation), [Implementation](#hidden-layer-panel-implementation)  |
-| Shared HTML conversion and render-error boundaries                     | [HTML rendering](../../docs/programming/best-practices.md#shared-html-rendering-and-error-boundaries)                                             |
-| Semantic controls, labels, toggles, focus and tooltips                 | [Accessibility checklist](../../docs/app/accessibility.md#code-review-checklist), [ARIA](../../docs/app/accessibility.md#004-aria-best-practices) |
+| getSxClasses, memoSxClasses and combining sx                           | [Style modules](../../docs/development/conventions/styling-best-practices.md#1--organizing-component-styles)                                                  |
+| Theme tokens and reusable UI under external themes                     | [Theme safety](../../docs/development/conventions/styling-best-practices.md#2--theme-tokens-and-external-theme-safety)                                        |
+| Radius tokens and numeric sx multiplier pitfall                        | [Border radius](../../docs/development/conventions/styling-best-practices.md#7--border-radius-named-tokens-on-themeshape)                                     |
+| Display theme registration and demo numbering                          | [Theme registration](../../docs/development/conventions/styling-best-practices.md#4--registering-display-themes)                                              |
+| UI/icon imports                                                        | [Import order](../../docs/development/conventions/best-practices.md#7--how-we-order-the-import-statements)                                                    |
+| Keyboard behavior and focus implementation                             | [Keyboard navigation](../../docs/overview/accessibility.md#keyboard-navigation-mode), [Implementation](#keyboard-mode-and-panel-focus)                 |
+| Focus-indicator configuration and exceptions                           | [Focus behavior](../../docs/overview/accessibility.md#keyboard-focus-indicators), [Implementation](#focus-indicator-maintenance)                       |
+| Hidden-layer panel grouping, eye toggles, selection, and focus (#3635) | [Panel behavior](../../docs/development/conventions/best-practices.md#hidden-layer-panel-presentation), [Implementation](#hidden-layer-panel-implementation)  |
+| Shared HTML conversion and render-error boundaries                     | [HTML rendering](../../docs/development/conventions/best-practices.md#shared-html-rendering-and-error-boundaries)                                             |
+| Semantic controls, labels, toggles, focus and tooltips                 | [Accessibility checklist](../../docs/development/conventions/accessibility.md#code-review-checklist), [ARIA](../../docs/development/conventions/accessibility.md#aria-best-practices) |
 | Accessibility source searches and enforcement                          | [Review procedure](#accessibility-review-procedure), [Wrapper naming](#wrapper-naming-and-diagnostics)                                            |
-| Snackbar persistence and no interactive transient actions              | [Notifications](../../docs/programming/notifications.md#the-governing-wcag-rule)                                                                  |
-| Typed actionable errors, not error.generic                             | [Generic-error failover](../../docs/programming/notifications.md#the-generic-error-message-last-resort-failover)                                  |
+| Snackbar persistence and no interactive transient actions              | [Notifications](../../docs/development/architecture/notifications.md#the-governing-wcag-rule)                                                                  |
+| Typed actionable errors, not error.generic                             | [Generic-error failover](../../docs/development/architecture/notifications.md#the-generic-error-message-last-resort-failover)                                  |
 
 ## Enforcement reminders
 
@@ -29,7 +29,7 @@ Read only the linked section of each doc: search for its heading and read to the
 - Components take mapId/ControllerRegistry, never MapViewer.
 - Preserve WCAG notes and intentional interaction exceptions.
 - For repeated-action status messages, check consecutive updates rather than only the first one;
-  follow the [live-region content-change contract](../../docs/app/accessibility.md#aria-live).
+  follow the [live-region content-change contract](../../docs/development/conventions/accessibility.md#aria-live).
 - Measurement point counts exclude OpenLayers' cursor coordinate and polygon closing coordinate.
   Update the tracked count on decreases too, so adding a point after undo produces feedback.
 - On-map drawing hints (`DrawingHint`): mouse wording ("Click") by default; keyboard wording when keyboard navigation
@@ -53,7 +53,7 @@ The shell's dedicated snackbar subscription effect replays the queue head on con
 warnings are not stranded. Keep the delivery handler stable and invalidate delayed dismissals with its
 sequence ref on replacement, close and unmount. Each delivery also keys a fresh Snackbar instance to
 reset MUI's own timer for identical consecutive messages. See the public
-[queue contract](../../docs/programming/notifications.md#snackbar-queue-behavior).
+[queue contract](../../docs/development/architecture/notifications.md#snackbar-queue-behavior).
 
 Hidden-layer panels: follow panel list builders and selection effects into LayerList/LayerListItem
 for separate visible/hidden lists, eye controls, announcements, and focus restoration after remounts.
@@ -63,11 +63,11 @@ and the [controller/store reference](controllers-store.md#source-navigation) for
 Search `public/locales/{en,fr}/translation.json` before creating keys: namespaces are case-sensitive
 (`appbar`, `mapctrl`, `dataTable` differ). Use `t('domain.key')` and i18next `{{name}}` interpolation;
 keep key parity and meaningful French text. Do not copy hypothetical translation keys from examples.
-The public translation convention is in [UI wrappers and translated labels](../../docs/programming/styling-best-practices.md#3--ui-wrappers-and-translated-labels).
+The public translation convention is in [UI wrappers and translated labels](../../docs/development/conventions/styling-best-practices.md#3--ui-wrappers-and-translated-labels).
 
 ## Typography lint maintenance
 
-Public contract: [Typography](../../docs/programming/styling-best-practices.md#typography).
+Public contract: [Typography](../../docs/development/conventions/styling-best-practices.md#typography).
 The shared [ESLint config](../../packages/eslint.config.js) adds typography selectors to
 `no-restricted-syntax`, retaining existing restrictions and their warning severity.
 Run `npm run lint` from `packages/`; do not replace the rule array in package configs.
@@ -88,7 +88,7 @@ owns PDF/canvas artwork; the measurement button and map text-format toggle have 
 text exemptions.
 Drawer TS/TSX UI is checked too; picker headers use their owning StylePanel's paper ref.
 Measurement labels: keep Drawer `measurement-styles.css` and Measure `measurement-label-style.ts`
-aligned with the [public styling contract](../../docs/programming/styling-best-practices.md#typography).
+aligned with the [public styling contract](../../docs/development/conventions/styling-best-practices.md#typography).
 Maintenance safeguards:
 
 - Measure: draw the backing/pointer in one fill (`lineTo`/`arcTo`, not `roundRect`) to avoid opacity seams;
@@ -109,7 +109,7 @@ Do not exempt export modal UI, whole geo folders, or whole custom-legend files.
 
 ## Spacing lint maintenance
 
-Public contract: [Spacing](../../docs/programming/styling-best-practices.md#5--spacing-themespacing-in-style-modules-no-sx-shorthand).
+Public contract: [Spacing](../../docs/development/conventions/styling-best-practices.md#5--spacing-themespacing-in-style-modules-no-sx-shorthand).
 `SPACING_RESTRICTIONS` in the shared [ESLint config](../../packages/eslint.config.js) are
 `no-restricted-syntax` selectors merged into `BASE_SYNTAX_RESTRICTIONS`, beside the border-radius checks,
 so they apply wherever the base restrictions do. They flag spacing strings with or without units, bare
@@ -126,7 +126,7 @@ negative cases when changing these selectors.
 
 ## Zero-length lint maintenance
 
-Public contract: [Unitless zero for other CSS lengths](../../docs/programming/styling-best-practices.md#5--spacing-themespacing-in-style-modules-no-sx-shorthand).
+Public contract: [Unitless zero for other CSS lengths](../../docs/development/conventions/styling-best-practices.md#5--spacing-themespacing-in-style-modules-no-sx-shorthand).
 `ZERO_LENGTH_RESTRICTIONS` in the shared [ESLint config](../../packages/eslint.config.js) flags
 unit-bearing zeroes in literal-valued object properties. It excludes spacing keys, custom properties,
 `flex`/`flex-basis`, `line-height`, and values containing `calc()`, `min()`, `max()` or `clamp()`.
@@ -136,7 +136,7 @@ flagged values and these exclusions.
 ## Shell scrolling
 
 The behavioural contract (offset, oversized alignment, map-info buttons) lives in the
-[delegated-listener section](../../docs/app/accessibility.md#2-use-semantic-elements-for-interactions--high-priority).
+[delegated-listener section](../../docs/development/conventions/accessibility.md#2-use-semantic-elements-for-interactions--high-priority).
 Implementation notes:
 
 - `AppBar.handlePopoverClick` stops bubbling on the About/Version and Notifications list-item wrappers.
@@ -152,20 +152,20 @@ Implementation notes:
 - `DomHelper.lockPageScroll` counts active locks and saves the original page state only on the first
   acquisition. Each release is idempotent; only the last release restores the snapshot, regardless of
   release order. TODO: restore the overlapping-lock regression `MapTester.testPageScrollLock`, which is
-  pending the testing refactor (see the [test catalog](../../docs/app/testing/test-catalog.md#31-map-functions), #3742).
+  pending the testing refactor (see the [test catalog](../../docs/testing/automated/test-catalog.md#31-map-functions), #3742).
 - `UITester.testMapSectionScroll` mutates page scroll, so the UI suite waits for page exclusivity
-  (see [Sequential vs Parallel Execution](../../docs/app/testing/test-templates.md#sequential-vs-parallel-execution))
+  (see [Sequential vs Parallel Execution](../../docs/testing/automated/test-templates.md#sequential-vs-parallel-execution))
   and runs its scenarios sequentially.
   Footer assertions must start from bounds that trigger `scrollIfNotVisible`. Close app-bar panels only
   while the toggle is visible: focus restoration otherwise re-centres the off-screen toggle. Map-info
   scroll tests click the `{mapId}-mapInfo` bar, not its buttons.
 - Real Enter/Space, focus, reduced-motion and fullscreen checks stay in the
-  [global release plan](../../docs/programming/release-testing/01-global.md#map-section-scrolling).
+  [global release plan](../../docs/testing/release/01-global.md#map-section-scrolling).
 
 ## Theme and scrollbar maintenance
 
-Public contracts: [Theme tokens and external-theme safety](../../docs/programming/styling-best-practices.md#2--theme-tokens-and-external-theme-safety)
-and [Accessing GeoViewColors](../../docs/app/ui/theming.md#accessing-geoviewcolors-in-the-application).
+Public contracts: [Theme tokens and external-theme safety](../../docs/development/conventions/styling-best-practices.md#2--theme-tokens-and-external-theme-safety)
+and [Accessing GeoViewColors](../../docs/development/conventions/theming.md#accessing-geoviewcolors-in-the-application).
 
 - [theme.tsx](../../packages/geoview-core/src/ui/style/theme.tsx) passes an explicit MUI palette mode when generating each display theme; [themeOptionsGenerator.ts](../../packages/geoview-core/src/ui/style/themeOptionsGenerator.ts) defines the semantic roles and custom `surface`, `inverseContent`, `layerVisibility`, `severityGraphic`, `tableRows`, and `searchHighlight` palette entries.
 - [palette-extensions.ts](../../packages/geoview-core/src/ui/style/palette-extensions.ts) owns the `getSeverityGraphic`, `getTableRowColors`, `getMapArtwork`, and `getSearchHighlight` resolvers. Keep external-MUI-theme fallbacks in these helpers and use them instead of directly reading custom palette properties.
@@ -174,7 +174,7 @@ and [Accessing GeoViewColors](../../docs/app/ui/theming.md#accessing-geoviewcolo
 
 ## Accessibility implementation
 
-Panel zoom behavior is defined in [Feature and result-group zoom](../../docs/programming/controller-architecture.md#feature-and-result-group-zoom).
+Panel zoom behavior is defined in [Feature and result-group zoom](../../docs/development/architecture/controller-architecture.md#feature-and-result-group-zoom).
 Use the actual `containerType`, not the configured tab list, to close only app-bar Layers/Data Table instances.
 Do not measure the closing panel for a data-table feature fit: its DOM and the fit hook's captured state can
 still describe the open panel before React commits. AOI uses `DomHelper.Map.getAppBarPanelFitPadding` like STAC;
@@ -184,14 +184,14 @@ Legend zoom is intentionally unchanged.
 App-bar Panel's delayed Close-button focus uses `preventScroll` so it cannot undo the requested footer scroll
 after its opening transition; explicit shell scroll actions remain responsible for viewport alignment.
 
-Public behavior and shared developer guidance remain in the [accessibility guide](../../docs/app/accessibility.md).
+Public behavior is in the [accessibility overview](../../docs/overview/accessibility.md) and shared developer guidance in the [accessibility conventions](../../docs/development/conventions/accessibility.md).
 The following sections own source-specific maintenance details, not additional user instructions.
 When changing a behavior described there, update the public explanation and these notes together.
 
 ### Keyboard mode and panel focus
 
-Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-navigation-mode) and
-[intentional interaction patterns](../../docs/app/accessibility.md#002-intentional-interaction-patterns).
+Contracts: [Keyboard navigation](../../docs/overview/accessibility.md#keyboard-navigation-mode) and
+[intentional interaction patterns](../../docs/overview/accessibility.md#002-intentional-interaction-patterns).
 
 - The `.geoview-map` wrapper contains the shell and focusable controls; `#{mapId}-mapTargetElement`
   is the OpenLayers canvas container. [Map](../../packages/geoview-core/src/core/components/map/map.tsx)
@@ -342,8 +342,8 @@ Contracts: [Keyboard navigation](../../docs/app/accessibility.md#keyboard-naviga
 
 ### Focus-indicator maintenance
 
-Contracts: [Focus behavior](../../docs/app/accessibility.md#keyboard-focus-indicators) and
-[authoring conventions](../../docs/programming/styling-best-practices.md#8--keyboard-focus-indicators).
+Contracts: [Focus behavior](../../docs/overview/accessibility.md#keyboard-focus-indicators) and
+[authoring conventions](../../docs/development/conventions/styling-best-practices.md#8--keyboard-focus-indicators).
 Start at [themeOptionsGenerator.ts](../../packages/geoview-core/src/ui/style/themeOptionsGenerator.ts).
 
 - MUI's theme-level `focusVisible` owns native Material indicators. GeoView configures a 3px outline,
@@ -376,13 +376,13 @@ Start at [themeOptionsGenerator.ts](../../packages/geoview-core/src/ui/style/the
   overrides scoped there and retain specificity over YARL focus rules rather than restoring global vendor overrides.
 - Keep a real outline for forced-colors mode. Browser emulation is not Windows High Contrast sign-off;
   SVG Checkbox/Radio indicators need platform verification. Use the
-  [visual-indicator release tests](../../docs/programming/release-testing/21-wcag-accessibility.md#contrast--visual-indicators)
+  [visual-indicator release tests](../../docs/testing/release/21-wcag-accessibility.md#contrast--visual-indicators)
   plus the contexts above before removing exceptions.
 
 ### Wrapper naming and diagnostics
 
-Contract: [Select naming](../../docs/app/accessibility.md#select-naming) and
-[icon-button guidance](../../docs/app/accessibility.md#icon-buttons).
+Contract: [Select naming](../../docs/development/conventions/accessibility.md#select-naming) and
+[icon-button guidance](../../docs/development/conventions/accessibility.md#icon-buttons).
 
 - [IconButtonPropsExtend](../../packages/geoview-core/src/ui/icon-button/icon-button.tsx) uses
   `Omit<IconButtonProps, 'aria-label'>` plus required `'aria-label': string`.
@@ -405,12 +405,12 @@ Contract: [Select naming](../../docs/app/accessibility.md#select-naming) and
 When editing a disclosure, verify that the trigger's expanded state follows the Collapse and
 that its control reference resolves to a unique mounted element. For sliders, check the accessible
 name and value of each thumb independently. Follow the
-[component guidance](../../docs/app/accessibility.md#collapse-controls-and-slider-names) for naming
+[component guidance](../../docs/development/conventions/accessibility.md#collapse-controls-and-slider-names) for naming
 props, value formatting, and keyboard verification.
 
 ### Accessibility review procedure
 
-Use the public [review checklist](../../docs/app/accessibility.md#code-review-checklist) for expected
+Use the public [review checklist](../../docs/development/conventions/accessibility.md#code-review-checklist) for expected
 outcomes. Search only the changed scope; useful source-search candidates are:
 
 - `onClick`/`onMouseDown`/`onPointerDown` or `role="button"` on div/span/Box/Card/Typography/ListItem/img
@@ -432,7 +432,7 @@ Shared semantic and ARIA guidance stays public; do not duplicate its examples he
 
 ## Hidden-layer panel implementation
 
-Behavioral contract: [Hidden-layer panel presentation](../../docs/programming/best-practices.md#hidden-layer-panel-presentation).
+Behavioral contract: [Hidden-layer panel presentation](../../docs/development/conventions/best-practices.md#hidden-layer-panel-presentation).
 These maintenance notes describe the current implementation (#3635), not additional user instructions.
 Start at [layer-state.ts](../../packages/geoview-core/src/core/stores/states/layer-state.ts),
 [layer-controller.ts](../../packages/geoview-core/src/core/controllers/layer-controller.ts), and the panel list builders,
@@ -443,7 +443,7 @@ before applying a note; update this reference and the linked public contract tog
   Pair it with `useStoreLayerInVisibleRangeSet`; visibility-hidden means
   `layerHiddenSet[path] && inVisibleRangeSet[path] !== false`.
 - Use LayerController's `setLayerVisibleIncludingParents` to re-enable a layer masked by hidden
-  ancestors; see [controller responsibilities](../../docs/programming/controller-architecture.md#layercontroller).
+  ancestors; see [controller responsibilities](../../docs/development/architecture/controller-architecture.md#layercontroller).
 - Multi-layer entries use `relatedLayerPaths` for all backing layers and
   `every((p) => layerHiddenSet[p] !== false)` for hidden state (untracked entries count as hidden).
 - Clear selection when visibility-hidden, not when only out of range. Details/data-table need an effect
@@ -467,7 +467,7 @@ These rules do not apply to Legend/Layers, which remain visibility controls.
 ## Interactive browser UI checking
 
 Agent execution procedure for UIA11yReviewer browser mode. User invocation and capabilities are
-described in [using-ai.md](../../docs/programming/using-ai.md#interactive-browser-ui-checking).
+described in [using-ai.md](../../docs/development/using-ai.md#interactive-browser-ui-checking).
 
 1. **Choose a focused scenario.** Confirm the page/configuration and expected behavior from the request and relevant source. Ask only for missing details that prevent a reliable check. Respect static/dynamic mode, optional plugins, and intentional accessibility exceptions.
 2. **Reuse or start the viewer.** Prefer an existing reachable development viewer, normally `http://localhost:8080`, and reuse a suitable shared browser tab. Verify that the viewer serves the current source; do not claim a deployed preview validates local edits. If no suitable server is running, inspect VS Code tasks and run the appropriate dev-server task, or use `rush serve` from the repository root. Keep it attached, verify startup output and HTTP responsiveness, and open the actual requested page. Do not install dependencies, launch a production build, deploy, or kill a server to free a port; report startup failures and request guidance when needed.

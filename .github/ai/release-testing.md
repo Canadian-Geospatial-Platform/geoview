@@ -7,12 +7,12 @@ Read only the linked section of each doc: search for its heading and read to the
 
 | Topic                                                                                | Canonical section                                                                                                   |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Definition/template/index three-way synchronization, A/C/M count command, RC tracker | [Maintaining the plan](../../docs/programming/release-testing/README.md#maintaining-the-plan)                       |
-| Tables, progress links, test maps and snippet IDs                                    | [Definition and test-page format](../../docs/programming/release-testing/README.md#definition-and-test-page-format) |
-| Current files/time estimates/counts                                                  | [Document structure](../../docs/programming/release-testing/README.md#document-structure)                           |
-| Issue assignment/results/sign-off                                                    | [Release process](../../docs/programming/release-testing/README.md#release-testing-process)                         |
-| Automated suite method-count contract                                                | [Suite count rules](../../docs/app/testing/creating-tests.md#step-2-create-a-test-suite)                            |
-| Executing automated suites                                                           | [Automated checklist](../../docs/programming/release-testing/00-automated-suite.md)                                 |
+| Definition/template/index three-way synchronization, A/C/M count command, RC tracker | [Maintaining the plan](../../docs/testing/release/README.md#maintaining-the-plan)                       |
+| Tables, progress links, test maps and snippet IDs                                    | [Definition and test-page format](../../docs/testing/release/README.md#definition-and-test-page-format) |
+| Current files/time estimates/counts                                                  | [Document structure](../../docs/testing/release/README.md#document-structure)                           |
+| Issue assignment/results/sign-off                                                    | [Release process](../../docs/testing/release/README.md#release-testing-process)                         |
+| Automated suite method-count contract                                                | [Suite count rules](../../docs/testing/automated/creating-tests.md#step-2-create-a-test-suite)                            |
+| Executing automated suites                                                           | [Automated checklist](../../docs/testing/release/00-automated-suite.md)                                 |
 
 ## Sync rules after any test change
 
@@ -27,7 +27,7 @@ affected public test catalog/architecture/helper docs. Do not treat "increment b
 
 Agent procedure for the `update-release-candidate` skill and review agents. Contributor-facing
 entry requirements and release-cycle archival are canonical in the
-[release-testing guide](../../docs/programming/release-testing/README.md#release-candidate-maintenance).
+[release-testing guide](../../docs/testing/release/README.md#release-candidate-maintenance).
 
 1. **Establish scope.** Read the tracker version and reviewed branch/PR. Follow `AGENTS.md` → Branch
    and PR comparisons, including base refresh/reporting and separation of committed and working-tree
@@ -81,7 +81,7 @@ Never imply tests were executed when this was a source/coverage audit.
 
 ## Source navigation
 
-Definitions: `docs/programming/release-testing/`; template: `.github/ISSUE_TEMPLATE/release-testing.md`;
+Definitions: `docs/testing/release/`; template: `.github/ISSUE_TEMPLATE/release-testing.md`;
 pages: `packages/geoview-core/public/templates/release-testing/`; demo/layer configs:
 `packages/geoview-core/public/configs/navigator/`.
 Use the public index instead of keeping a second AI file inventory.

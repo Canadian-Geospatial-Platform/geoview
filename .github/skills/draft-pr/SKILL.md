@@ -6,7 +6,7 @@ argument-hint: 'summary or full (default); optional issue reference or compariso
 
 # Draft PR Description
 
-User invocation and output modes are described in [using-ai.md](../../../docs/programming/using-ai.md), section **Drafting PR Descriptions**. The agent execution procedure is maintained here.
+User invocation and output modes are described in [using-ai.md](../../../docs/development/using-ai.md), section **Drafting PR Descriptions**. The agent execution procedure is maintained here.
 
 ## Procedure
 

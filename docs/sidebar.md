@@ -1,82 +1,81 @@
 - [Home](/)
-- [Troubleshooting](app/ui/troubleshooting.md)
+- [Where did this page go?](overview/moved-pages.md)
 
-- **Getting Started**
-  - [Installing GeoView](app/config/create-map.md#installing-geoview)
-  - [Where GeoView Fits](app/geoview-comparison.md)
-  - [GeoView Capabilities](app/geoview-capabilities.md)
+- **Overview**
+  - [Where GeoView Fits](overview/geoview-comparison.md)
+  - [GeoView Capabilities](overview/geoview-capabilities.md)
+  - [Accessibility](overview/accessibility.md)
+  - [GeoView Terminology](overview/terminology.md)
 
-- **Configuration**
-  - [Creating Maps](app/config/create-map.md)
-  - [Configuration Reference](app/config/configuration-reference.md)
+- **Guide**
+  - [Installing and Creating Maps](guide/config/create-map.md)
+  - [Configuration Reference](guide/config/configuration-reference.md)
+  - [Layers Overview](guide/layers/layers.md)
+  - [OGC Raster and Vector Interoperability](guide/layers/ogc-raster-vector-interoperability.md)
+  - [Layer Sets](guide/layers/layersets.md)
+  - [Packages Overview](guide/packages/README.md)
+  - [Troubleshooting](guide/troubleshooting.md)
 
-- **API Reference**
-  - [API Entry Points (`cgpv.api`)](app/api/api.md)
-  - [Accessing a Map Viewer](app/api/api.md#accessing-a-map-viewer)
-  - [CGPV Global Object](app/api/cgpv.md)
-  - [MapViewer API](app/api/map-viewer-api.md)
-  - [Layer API](app/api/layer-api.md)
-  - [Geometry API](app/api/geometry-api.md)
-  - [Utilities](app/api/utilities.md)
+- **Reference**
+  - [API Reference Index](reference/api/README.md)
+  - [API Entry Points (`cgpv.api`)](reference/api/api.md)
+  - [CGPV Global Object](reference/api/cgpv.md)
+  - [MapViewer API](reference/api/map-viewer-api.md)
+  - [Layer API](reference/api/layer-api.md)
+  - [Geometry API](reference/api/geometry-api.md)
+  - [API Utilities](reference/api/utilities.md)
+  - [Accessing Types](reference/api/accessing-types.md)
+  - [Events Index](reference/events/README.md)
+  - [Event System](reference/events/event-system.md)
+  - [Map Events](reference/events/map-events.md)
+  - [Layer Events](reference/events/layer-events.md)
+  - [Layer Set Events](reference/events/layerset-events.md)
 
-- **Layers**
-  - [Layers Guide](app/layers/layers.md)
-  - [OGC Raster and Vector Interoperability](app/layers/ogc-raster-vector-interoperability.md)
-  - [Layer Sets](app/layers/layersets.md)
+- **Extending**
+  - [Core Package Development](extending/core-packages.md)
+  - [JavaScript Packages](extending/javascript-packages.md)
 
-- **Events**
-  - [Event System](app/events/event-system.md)
-  - [Map Events](app/events/map-events.md)
-  - [Layer Events](app/events/layer-events.md)
-  - [Layer Set Events](app/events/layerset-events.md)
-  - [Event Creation](app/events/event-creation.md)
-  - [Controllers API](app/events/controllers.md)
-
-- **Packages**
-  - [Packages Overview](app/packages/README.md)
-  - [Loading Packages](app/packages/README.md#loading-packages)
-  - [Core Package Development](app/packages/core-packages.md)
-  - [JavaScript Packages](app/packages/javascript-packages.md)
+- **Development**
+  - [Development Index](development/README.md)
+  - Architecture
+    - [Controller Architecture](development/architecture/controller-architecture.md)
+    - [Using Zustand Store](development/architecture/using-store.md)
+    - [Layer Set Architecture](development/architecture/layerset-architecture.md)
+    - [Layer Filters](development/architecture/layer-filters.md)
+    - [Time Dimension](development/architecture/time-dimension.md)
+    - [Event Helper](development/architecture/event-helper.md)
+    - [Logging](development/architecture/logging.md)
+    - [Notifications](development/architecture/notifications.md)
+  - Conventions
+    - [Best Practices](development/conventions/best-practices.md)
+    - [Styling Best Practices](development/conventions/styling-best-practices.md)
+    - [Theming](development/conventions/theming.md)
+    - [Accessibility Conventions](development/conventions/accessibility.md)
+    - [Object-Oriented Patterns](development/conventions/object-oriented.md)
+  - How-To
+    - [Adding Layer Types](development/how-to/adding-layer-types.md)
+    - [Event Creation](development/how-to/event-creation.md)
+  - [Developer Troubleshooting](development/troubleshooting.md)
+  - [Using AI Assistants](development/using-ai.md)
 
 - **Testing**
-  - [Test Suite Guide](app/testing/README.md)
-  - [Available Suites](app/testing/README.md#available-suites)
-  - [Using Tests](app/testing/using-test-suite.md)
-  - [Understanding Results](app/testing/using-test-suite.md#understanding-results)
-  - [Test Catalog](app/testing/test-catalog.md)
-  - [Test Architecture](app/testing/test-architecture.md)
-  - [Creating Tests](app/testing/creating-tests.md)
-  - [Test Templates](app/testing/test-templates.md)
-  - [API Reference](app/testing/api-reference.md)
+  - [Testing Index](testing/README.md)
+  - Automated Test Suite
+    - [Test Suite Guide](testing/automated/README.md)
+    - [Using the Test Suite](testing/automated/using-test-suite.md)
+    - [Test Catalog](testing/automated/test-catalog.md)
+    - [Test Architecture](testing/automated/test-architecture.md)
+    - [Creating Custom Tests](testing/automated/creating-tests.md)
+    - [Test Templates](testing/automated/test-templates.md)
+    - [API Reference](testing/automated/api-reference.md)
+  - [Release Testing Plan](testing/release/README.md)
+  - [A11Y Review Notes](testing/accessibility-review.md)
 
-- **UI & Theming**
-  - [Theming](app/ui/theming.md)
-  - [Accessibility](app/accessibility.md)
-  - [A11Y Review Notes](app/wcag-review-explanations.md)
-  - [Accessing Types](app/accessing-types.md)
-
-- **Release Testing**
-  - [Test Plan Overview](programming/release-testing/README.md)
-
-- **Developer Documentation**
-  - [Best Practices](programming/best-practices.md)
-  - [Styling Best Practices](programming/styling-best-practices.md)
-  - [GeoView Terminology](programming/terminology.md)
-  - [Controller Architecture](programming/controller-architecture.md)
-  - [Using Store](programming/using-store.md)
-  - [LayerSet Architecture](programming/layerset-architecture.md)
-  - [Layer Filters](programming/layer-filters.md)
-  - [Time Dimension](programming/time-dimension.md)
-  - [Adding Layer Types](programming/adding-layer-types.md)
-  - [Event Helper](programming/event-helper.md)
-  - [Logging](programming/logging.md)
-  - [Notifications](programming/notifications.md)
-  - [Object Oriented](programming/object-oriented.md)
-  - [Developer Troubleshooting](programming/troubleshooting.md)
-  - [Dependency Management](programming/dependency-management.md)
-  - [CI Workflows](programming/ci-workflows.md)
-  - [Release Workflow](programming/release-workflow.md)
-  - [Using AI Assistants](programming/using-ai.md)
+- **Maintainers**
+  - [Dependency Management](maintainers/dependency-management.md)
+  - [CI Workflows](maintainers/ci-workflows.md)
+  - [Release Workflow](maintainers/release-workflow.md)
+  - [Release Candidate Tracker](maintainers/RELEASE-CANDIDATE.md)
 
 - **TypeDoc API**
   - [TypeScript API Reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/ ':ignore')

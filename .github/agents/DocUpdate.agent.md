@@ -11,8 +11,9 @@ You are a documentation auditor for the GeoView monorepo. Your job is to compare
 
 These are the documentation areas you **can** audit; the selected mode decides which ones you **do** audit:
 
-- **`docs/programming/`** — Architecture guides, best practices, patterns (controllers, layer sets, store usage, logging, etc.)
-- **`docs/app/`** — User-facing guides: configuration, API reference, layers, events, UI, packages, accessibility
+- **`docs/development/`** — Architecture guides, conventions, how-to guides (controllers, layer sets, store usage, logging, etc.)
+- **`docs/guide/`, `docs/reference/`, `docs/extending/`, `docs/overview/`** — Integrator and package-author guides: configuration, layers, API reference, events, packages, accessibility
+- **`docs/testing/`, `docs/maintainers/`** — Automated test suite and release testing plan; release, CI and dependency operations
 - **Viewer guides** — `packages/geoview-core/public/locales/{en,fr}/guide.md`, checked together against user-facing functionality
 - **README & contributor files** — root `README.md`, `README-DEV.md`, `CONTRIBUTING.md`, `docs/README.md`, and per-package `packages/*/README.md`
 
@@ -33,7 +34,7 @@ Use `vscode/askQuestions` for clarifications and approval requests, asking one f
 
 ### Phase 1 — Discover
 
-1. List the documentation files in scope for the selected mode (in full mode, all of `docs/programming/` and `docs/app/` recursively; in guide mode, both viewer guides)
+1. List the documentation files in scope for the selected mode (in full mode, all of `docs/` recursively; in guide mode, both viewer guides)
 2. For each doc file, identify the code areas it describes (classes, patterns, APIs, config schemas, etc.)
 3. Search `packages/` source code to find the **current** implementation of those documented concepts
 
@@ -46,9 +47,9 @@ For each doc file, check for:
 - **Incorrect examples**: Code snippets in docs that no longer compile or reference renamed/removed symbols
 - **Structural drift**: File paths or directory references in docs that no longer match the actual project structure
 - **Audience/ownership drift**: Apply [documentation.md](../ai/documentation.md), sections **Choosing the owner**, **Linking behavior and implementation**, and **Optional AI summaries**. Keep viewer guides brief and task-oriented, public developer docs conceptual, and internal maintenance checklists in the owning AI reference. Flag misplaced procedures and duplicated explanations.
-- **Link validity**: Apply the [linking rules](../../docs/README.md#linking-rules). For published Docsify pages, use docs-root paths for cross-page links (such as `app/config/create-map.md`) and `#heading` for same-page anchors; do not use `./` or `../` between pages. Use GitHub URLs for repository files outside `docs/` and public URLs for deployed demos or generated TypeDoc. Verify links against the published Docsify route when browser validation is available; otherwise report that as pending. A local file's existence alone does not validate its route.
+- **Link validity**: Apply the [linking rules](../../docs/README.md#linking-rules). For published Docsify pages, use docs-root paths for cross-page links (such as `guide/config/create-map.md`) and `#heading` for same-page anchors; do not use `./` or `../` between pages. Use GitHub URLs for repository files outside `docs/` and public URLs for deployed demos or generated TypeDoc. Verify links against the published Docsify route when browser validation is available; otherwise report that as pending. A local file's existence alone does not validate its route.
 - **Implementation-reference synchronization**: Follow in-scope behavior/implementation links in both directions. Verify maintenance notes against current source and the public contract; update affected EN/FR guide text, links, and notes together. Report obsolete mechanics, orphaned references, and unchecked counterparts.
-- **Configuration-reference synchronization**: Whenever configuration docs or map configuration are in scope, compare the same properties across `packages/geoview-core/schema.json`, `docs/app/config/configuration-reference.md`, `packages/geoview-core/public/templates/sandbox.html`, and `packages/geoview-core/schema-default-config.json`, using runtime source under `packages/geoview-core/src/` as the authority. Flag differences in property names, required/optional status, types, enum values, constraints, descriptions, examples, and defaults. Check that sandbox examples validate against the schema and that schema defaults and the default-config template agree with runtime defaults. Report every discrepancy with the property path and all affected files; do not silently fix it during the audit.
+- **Configuration-reference synchronization**: Whenever configuration docs or map configuration are in scope, compare the same properties across `packages/geoview-core/schema.json`, `docs/guide/config/configuration-reference.md`, `packages/geoview-core/public/templates/sandbox.html`, and `packages/geoview-core/schema-default-config.json`, using runtime source under `packages/geoview-core/src/` as the authority. Flag differences in property names, required/optional status, types, enum values, constraints, descriptions, examples, and defaults. Check that sandbox examples validate against the schema and that schema defaults and the default-config template agree with runtime defaults. Report every discrepancy with the property path and all affected files; do not silently fix it during the audit.
 - **Summary synchronization**: For in-scope public changes, search AI references for source paths/headings and `AI-SUMMARY` markers; verify affected summaries and links. For an in-scope summary change, compare it with its canonical section, including conditions and exceptions. Report both locations and pending checks; markers alone do not prove synchronization.
 
 ### Phase 3 — Guide Files (EN/FR)
@@ -97,14 +98,14 @@ Present a structured summary organized by doc file:
 ```markdown
 ## Audit Summary
 
-**Mode**: targeted (docs/programming/controller-architecture.md)
+**Mode**: targeted (docs/development/architecture/controller-architecture.md)
 
-### docs/programming/controller-architecture.md
+### docs/development/architecture/controller-architecture.md
 - **STALE**: References deprecated `SomeProcessor.doSomething()` but that class was removed; use `mapViewer.doSomething()` instead
 - **MISSING**: New controller method `mapController.zoomToExtent()` not documented
 - **OK**: Store integration patterns are still accurate
 
-### docs/app/layers/...
+### docs/guide/layers/...
 - **OK**: No issues found
 
 ### README Files
@@ -147,7 +148,7 @@ Propose targeted updates to the public contract and its linked AI implementation
 
 **Favor linking to TypeDoc over repeating method signatures in markdown docs.**
 
-The TypeDoc reference at `https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/` is auto-generated from source code JSDoc and is always in sync. Markdown API docs (`docs/app/api/`) should:
+The TypeDoc reference at `https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/` is auto-generated from source code JSDoc and is always in sync. Markdown API docs (`docs/reference/api/`) should:
 
 1. **Link to TypeDoc** at the top of each file for the full method reference (e.g., `[LayerApi — TypeDoc](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/classes/LayerApi.html)`)
 2. **Focus on concepts, access patterns, and usage examples** — things TypeDoc does not convey well
@@ -155,7 +156,7 @@ The TypeDoc reference at `https://canadian-geospatial-platform.github.io/geoview
 4. **Show common code patterns** with inline examples that demonstrate real workflows
 5. **Document events and best practices** that require narrative explanation
 
-When auditing `docs/app/api/` files, flag any that exhaustively duplicate TypeDoc content as **STALE (TypeDoc duplication)** and propose rewriting them to follow this pattern.
+When auditing `docs/reference/api/` files, flag any that exhaustively duplicate TypeDoc content as **STALE (TypeDoc duplication)** and propose rewriting them to follow this pattern.
 
 ## Key Code Areas to Cross-Reference
 

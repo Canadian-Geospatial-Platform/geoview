@@ -4,16 +4,16 @@ applyTo: 'packages/geoview-test-suite/**'
 ---
 
 Canonical sections (search the named heading and read only that section):
-[creating-tests.md](../../docs/app/testing/creating-tests.md) → **Step 1: Create a Tester** and **Step 2: Create a Test Suite**;
-[test-templates.md](../../docs/app/testing/test-templates.md) → **Gotchas & Pitfalls**.
+[creating-tests.md](../../docs/testing/automated/creating-tests.md) → **Step 1: Create a Tester** and **Step 2: Create a Test Suite**;
+[test-templates.md](../../docs/testing/automated/test-templates.md) → **Gotchas & Pitfalls**.
 Task routing: [test-suite.md](../ai/test-suite.md) → **Enforcement reminders**.
 
 - Custom in-browser framework, not Jest; do not change tests/core for ordinary feature tests.
-- **Comment every test (required, often missed):** `test.addStep()` is a UI progress label, NOT a code comment. Add `//` comments before each setup/trigger block in `callback`, above each group of related assertions in `callbackAssert` (state the expected behavior and why), and for cleanup order in `callbackFinalize`. Explain non-obvious inputs and magic values. See [Comment the Test Logic](../../docs/app/testing/creating-tests.md#comment-the-test-logic).
+- **Comment every test (required, often missed):** `test.addStep()` is a UI progress label, NOT a code comment. Add `//` comments before each setup/trigger block in `callback`, above each group of related assertions in `callbackAssert` (state the expected behavior and why), and for cleanup order in `callbackFinalize`. Explain non-obvious inputs and magic values. See [Comment the Test Logic](../../docs/testing/automated/creating-tests.md#comment-the-test-logic).
 - Each Test Suite is associated with exactly one MapViewer. Tester functions must use their assigned
   `getMapViewer()`, `getMapId()` and controller registry; never use `getApi()` to jump to another viewer,
   or accept another map ID to inspect its state/UI. Put other-viewer coverage in that viewer's own suite
-  ([accessor contract](../../docs/app/testing/creating-tests.md#accessor-methods)).
+  ([accessor contract](../../docs/testing/automated/creating-tests.md#accessor-methods)).
 - Execute the subject in `callback` (return observations for `test()`, throw the expected error for `testError()`); put `Test.assert*` calls in `callbackAssert`, never in `callback`.
 - Use `callbackFinalize` for cleanup and use shared helpers/constants.
 - In tester-class test functions, include generous explanatory line comments throughout setup, execution, assertions and cleanup.
@@ -24,5 +24,5 @@ Task routing: [test-suite.md](../ai/test-suite.md) → **Enforcement reminders**
 - Shared map changes run sequentially after independent parallel tests; prefer event registration waits and await controller zoom.
 - Tester files keep every `type`/`interface` in a `// #region TYPES AND INTERFACES` at the bottom, after the class.
 - Any test change requires all-suite count reconciliation.
-- When `onLaunchTestSuite()` calls change, review and update `getDescriptionAsHtml()` to reflect coverage in source call order (including parallel launch order); group only adjacent related tests. Keep `getTestsTotalFinal()` aligned with the calls. See [suite authoring](../../docs/app/testing/creating-tests.md#step-2-create-a-test-suite).
+- When `onLaunchTestSuite()` calls change, review and update `getDescriptionAsHtml()` to reflect coverage in source call order (including parallel launch order); group only adjacent related tests. Keep `getTestsTotalFinal()` aligned with the calls. See [suite authoring](../../docs/testing/automated/creating-tests.md#step-2-create-a-test-suite).
 - Update the unnumbered catalog inventory when test methods change; the automated checklist has no test totals and only needs edits when suite execution rows change.

@@ -30,7 +30,7 @@ This project is a [Rush](https://rushjs.io/) monorepo. Its packages are under th
 - [geoview-test-suite](packages/geoview-test-suite/README.md) - in-browser automated tests (for testing only).
 - `eslint-and-prettier-config` (the `packages` folder itself) - shared ESLint, Prettier and TypeScript configuration, plus the `format`, `lint`, `fix` and `check` scripts.
 
-See [GeoView Packages](docs/app/packages/README.md) for how to load each package in a map configuration.
+See [GeoView Packages](docs/guide/packages/README.md) for how to load each package in a map configuration.
 
 ## Development
 
@@ -100,7 +100,7 @@ Node 24, Rush 5.181.0, and pnpm 11.1.1):
    `rush purge`, then `rush install` again.
 
 Changing the Node, Rush, or pnpm pins is a maintainer task; see
-[Dependency Management](docs/programming/dependency-management.md#upgrading-the-toolchain-maintainers).
+[Dependency Management](docs/maintainers/dependency-management.md#upgrading-the-toolchain-maintainers).
 
 If you need to re-download the modules you can run
 
@@ -164,13 +164,13 @@ We'll go through the simplest way to use the Canadian Geospatial Platform Viewer
 
 ### Using the viewer on your own project
 
-Load an official release from the GeoView CDN or host a release zip file on your own web server; see [Installing GeoView](docs/app/config/create-map.md#installing-geoview). The examples below use the CDN path for release 2.3.0; replace the version with the release you want.
+Load an official release from the GeoView CDN or host a release zip file on your own web server; see [Installing GeoView](docs/guide/config/create-map.md#installing-geoview). The examples below use the CDN path for release 2.3.0; replace the version with the release you want.
 
 The bundle at `https://canadian-geospatial-platform.github.io/geoview/public/cgpv-main.js` is a development preview built from the `develop` branch. It changes with every merge, so do not use it in production.
 
-_Development builds (local `rush serve` / `rush build-dev` and the hosted gh-pages preview) display their version with a `-dev.<shortHash>` suffix in the app bar **Version** popover (e.g. `v.2.3.0-dev.a1b2c3d`), so you can tell them apart from an official release (clean `v.2.3.0`). See [docs/programming/release-workflow.md](docs/programming/release-workflow.md#build-version-suffix-dev-vs-release) for details._
+_Development builds (local `rush serve` / `rush build-dev` and the hosted gh-pages preview) display their version with a `-dev.<shortHash>` suffix in the app bar **Version** popover (e.g. `v.2.3.0-dev.a1b2c3d`), so you can tell them apart from an official release (clean `v.2.3.0`). See [docs/maintainers/release-workflow.md](docs/maintainers/release-workflow.md#build-version-suffix-dev-vs-release) for details._
 
-There are multiple ways to load maps. Below is a basic example; to see all supported ways, read [Creating Maps in GeoView](docs/app/config/create-map.md#creating-maps-in-geoview).
+There are multiple ways to load maps. Below is a basic example; to see all supported ways, read [Creating Maps in GeoView](docs/guide/config/create-map.md#creating-maps-in-geoview).
 
 #### Loading a map using an inline configuration
 
@@ -216,7 +216,7 @@ Below is an example of a simple map with the id **mapOne**. This map uses the LC
 ></div>
 ```
 
-After adding the map element, load the script once and **call** `cgpv.init()` to render the maps. `cgpv.init()` takes no arguments. To run code once a map is ready, register `cgpv.onMapInit` or `cgpv.onMapReady` before calling `cgpv.init()`; see [Initialization Events](docs/app/config/create-map.md#initialization-events).
+After adding the map element, load the script once and **call** `cgpv.init()` to render the maps. `cgpv.init()` takes no arguments. To run code once a map is ready, register `cgpv.onMapInit` or `cgpv.onMapReady` before calling `cgpv.init()`; see [Initialization Events](docs/guide/config/create-map.md#initialization-events).
 
 Full example:
 

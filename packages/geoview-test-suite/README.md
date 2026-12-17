@@ -8,7 +8,7 @@ The test page is `public/templates/tests/tests.html` in `geoview-core`. With `ru
 
 ## Loading
 
-The package id is `test-suite`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration. Suites that test another package, such as `suite-swiper`, also need that package on the same map.
+The package id is `test-suite`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration. Suites that test another package, such as `suite-swiper`, also need that package on the same map.
 
 ## Configuration
 
@@ -17,13 +17,13 @@ The package uses the first configuration it finds:
 1. **Recommended:** Set `"corePackagesConfig": [{ "test-suite": { ... } }]` in the map configuration.
 2. **File fallback:** Without a `test-suite` entry, a map loaded with `data-config-url` checks for `<map-config-name>-test-suite.json` beside the map configuration.
 
-The package has no `schema.json` and no default configuration file: its schema and default configuration are empty objects, so validation accepts any object. When no configuration provides at least one suite, the package throws an error when it is added to the map. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
+The package has no `schema.json` and no default configuration file: its schema and default configuration are empty objects, so validation accepts any object. When no configuration provides at least one suite, the package throws an error when it is added to the map. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for general details.
 
 ## Properties
 
-| Property              | Type     | Default | Description                                                                                                                                                                                                                                                                               |
-| --------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `suites` **required** | string[] | —       | Ids of the test suites to run, in order. At least one id is required; an unknown id throws an error. The suite ids are listed in [Available Suites](../../docs/app/testing/README.md#available-suites) and in the [Test Catalog summary](../../docs/app/testing/test-catalog.md#summary). |
+| Property              | Type     | Default | Description                                                                                                                                                                                                                                                                                           |
+| --------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `suites` **required** | string[] | —       | Ids of the test suites to run, in order. At least one id is required; an unknown id throws an error. The suite ids are listed in [Available Suites](../../docs/testing/automated/README.md#available-suites) and in the [Test Catalog summary](../../docs/testing/automated/test-catalog.md#summary). |
 
 ## Examples
 
@@ -69,13 +69,13 @@ Get the plugin from the map viewer with `cgpv.api.getMapViewer('<mapId>').plugin
 - `setIsRunningOnVPN()` and `setIsRunningHeavyTests()`: adjust the tests that depend on network (VPN) access or that are slow to run.
 - Events: `onSuiteUpdated`, `onTestStarted`, `onTestUpdated`, `onSuccess`, `onFailure`, `onSkipped` and `onTestSuitesCompleted`, each with a matching `off` method.
 
-See [Plugin Event Methods](../../docs/app/testing/api-reference.md#plugin-event-methods) for event details.
+See [Plugin Event Methods](../../docs/testing/automated/api-reference.md#plugin-event-methods) for event details.
 
 ## Notes
 
-The test suite documentation is maintained in [docs/app/testing](../../docs/app/testing/README.md):
+The test suite documentation is maintained in [docs/testing/automated](../../docs/testing/automated/README.md):
 
-- [Using the Test Suite](../../docs/app/testing/using-test-suite.md): configure maps, run tests and read the results
-- [Creating Custom Tests](../../docs/app/testing/creating-tests.md): add testers and suites
-- [API Reference](../../docs/app/testing/api-reference.md): assertions, helpers and configuration types
-- [Test Catalog](../../docs/app/testing/test-catalog.md): every test, by group, suite and tester
+- [Using the Test Suite](../../docs/testing/automated/using-test-suite.md): configure maps, run tests and read the results
+- [Creating Custom Tests](../../docs/testing/automated/creating-tests.md): add testers and suites
+- [API Reference](../../docs/testing/automated/api-reference.md): assertions, helpers and configuration types
+- [Test Catalog](../../docs/testing/automated/test-catalog.md): every test, by group, suite and tester

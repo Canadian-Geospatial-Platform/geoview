@@ -6,11 +6,11 @@ The Time Slider package adds a **Time Slider** tab that filters time-aware layer
 
 Features:
 
-- Automatic sliders for layers whose service metadata has a valid time dimension (OGC WMS and ESRI Dynamic, Feature and Image layers). See [Service Standards](../../docs/programming/time-dimension.md#service-standards).
+- Automatic sliders for layers whose service metadata has a valid time dimension (OGC WMS and ESRI Dynamic, Feature and Image layers). See [Service Standards](../../docs/development/architecture/time-dimension.md#service-standards).
 - Configured sliders for any layer, including layers without time metadata, through `sliders[].timeDimension`.
-- Discrete and continuous selection. See [Nearest Values Modes](../../docs/programming/time-dimension.md#nearest-values-modes).
-- Single-handle (one date) or dual-handle (date range) selection. See [Slider Handle Modes](../../docs/programming/time-dimension.md#slider-handle-modes).
-- One slider can filter several layers (`layerPaths`). Direct sibling layers of a grouped WMS time dimension are linked automatically. See [Grouped WMS Dimensions](../../docs/programming/time-dimension.md#grouped-wms-dimensions).
+- Discrete and continuous selection. See [Nearest Values Modes](../../docs/development/architecture/time-dimension.md#nearest-values-modes).
+- Single-handle (one date) or dual-handle (date range) selection. See [Slider Handle Modes](../../docs/development/architecture/time-dimension.md#slider-handle-modes).
+- One slider can filter several layers (`layerPaths`). Direct sibling layers of a grouped WMS time dimension are linked automatically. See [Grouped WMS Dimensions](../../docs/development/architecture/time-dimension.md#grouped-wms-dimensions).
 - Panel controls: filter on/off switch, play/pause, step back/forward, reset to the initial values, lock (dual handle only), reverse direction, animation delay (0.5 to 5 seconds) and, for non-discrete sliders, a step unit (hour, day, week, month or year).
 - Per-slider date display format, time zone and temporal mode.
 
@@ -18,7 +18,7 @@ The panel lists one entry per slider, keyed by its first layer path. An entry is
 
 ## Loading
 
-The package id is `time-slider`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `time-slider`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -30,11 +30,11 @@ GeoView takes the package configuration from the first source found:
 
 The selected object replaces the default configuration; it is not merged with it. GeoView validates it against [`schema.json`](./schema.json) and only logs validation errors to the console. With the default configuration, layers with a time dimension in their metadata still get a slider; add a `sliders` entry only to override metadata values or to add a slider to a layer without time metadata.
 
-Time slider configurations from GeoCore records are appended to `corePackagesConfig` when the layer is added. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for the general package configuration rules.
+Time slider configurations from GeoCore records are appended to `corePackagesConfig` when the layer is added. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for the general package configuration rules.
 
 ## Properties
 
-The [schema](./schema.json) is authoritative. `sliders[].timeDimension` values override the time dimension read from the layer metadata; see [Plugin Config Override](../../docs/programming/time-dimension.md#plugin-config-override).
+The [schema](./schema.json) is authoritative. `sliders[].timeDimension` values override the time dimension read from the layer metadata; see [Plugin Config Override](../../docs/development/architecture/time-dimension.md#plugin-config-override).
 
 | Property                                          | Type                       | Default                    | Description                                                                                                                                                                                                                   |
 | ------------------------------------------------- | -------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,16 +49,16 @@ The [schema](./schema.json) is authoritative. `sliders[].timeDimension` values o
 | `sliders[].reversed`                              | boolean                    | `false`                    | Plays the animation backward.                                                                                                                                                                                                 |
 | `sliders[].timeDimension`                         | object                     | Layer metadata             | Time dimension override. Required for layers without time metadata. Only the properties below are allowed.                                                                                                                    |
 | `sliders[].timeDimension.field`                   | string                     | Metadata field             | Date field used in the filter of the main layer. For linked layers, it is used only when the layer has no metadata field or when the field exists in the layer's outfields.                                                   |
-| `sliders[].timeDimension.default`                 | string[]                   | Metadata default           | One or two initial ISO 8601 dates. Keep the array length consistent with `singleHandle`; see [Default Values and Handle Count](../../docs/programming/time-dimension.md#default-values-and-handle-count).                     |
+| `sliders[].timeDimension.default`                 | string[]                   | Metadata default           | One or two initial ISO 8601 dates. Keep the array length consistent with `singleHandle`; see [Default Values and Handle Count](../../docs/development/architecture/time-dimension.md#default-values-and-handle-count).        |
 | `sliders[].timeDimension.displayDateFormat`       | object (`en`, `fr`)        | Layer display format       | Date format, using Day.js tokens (for example `MMM D, YYYY`), for the selected value and panel labels.                                                                                                                        |
 | `sliders[].timeDimension.displayDateFormatShort`  | object (`en`, `fr`)        | `displayDateFormat`        | Date format for the marks under the slider. Falls back to the layer short format, then to `displayDateFormat`.                                                                                                                |
 | `sliders[].timeDimension.displayDateTimezone`     | string                     | Layer or map time zone     | IANA time zone (for example `America/Toronto` or `UTC`) or `local`. Falls back to the layer setting, then to the map display time zone (`local` by default). It only shifts dates in `instant` mode.                          |
 | `sliders[].timeDimension.serviceDateTemporalMode` | `calendar` \| `instant`    | Layer temporal mode        | `calendar` displays dates as calendar dates and ignores time zones; `instant` treats them as moments in time. The schema default is `calendar`, but when omitted the slider uses the layer temporal mode.                     |
-| `sliders[].timeDimension.rangeItems`              | object                     | Metadata range             | Available dates. Only `type` and `range` are allowed. See [Range Types](../../docs/programming/time-dimension.md#range-types).                                                                                                |
-| `sliders[].timeDimension.rangeItems.type`         | string                     | —                          | Range shape (`discrete`, `relative` or `none`). See [Range Types](../../docs/programming/time-dimension.md#range-types).                                                                                                      |
+| `sliders[].timeDimension.rangeItems`              | object                     | Metadata range             | Available dates. Only `type` and `range` are allowed. See [Range Types](../../docs/development/architecture/time-dimension.md#range-types).                                                                                   |
+| `sliders[].timeDimension.rangeItems.type`         | string                     | —                          | Range shape (`discrete`, `relative` or `none`). See [Range Types](../../docs/development/architecture/time-dimension.md#range-types).                                                                                         |
 | `sliders[].timeDimension.rangeItems.range`        | string[]                   | —                          | Non-empty array of ISO 8601 dates in ascending order. The first and last values are the slider limits.                                                                                                                        |
-| `sliders[].timeDimension.nearestValues`           | `discrete` \| `continuous` | Metadata value             | Selection mode. Set it for layers without time metadata; see [Nearest Values Modes](../../docs/programming/time-dimension.md#nearest-values-modes).                                                                           |
-| `sliders[].timeDimension.singleHandle`            | boolean                    | Metadata value, or `false` | Single handle (`true`) or dual handle (`false`). See [Handle Resolution Priority](../../docs/programming/time-dimension.md#handle-resolution-priority).                                                                       |
+| `sliders[].timeDimension.nearestValues`           | `discrete` \| `continuous` | Metadata value             | Selection mode. Set it for layers without time metadata; see [Nearest Values Modes](../../docs/development/architecture/time-dimension.md#nearest-values-modes).                                                              |
+| `sliders[].timeDimension.singleHandle`            | boolean                    | Metadata value, or `false` | Single handle (`true`) or dual handle (`false`). See [Handle Resolution Priority](../../docs/development/architecture/time-dimension.md#handle-resolution-priority).                                                          |
 | `sliders[].timeDimension.unitSymbol`              | string                     | —                          | Accepted for compatibility with the OGC time dimension. Not used by the slider.                                                                                                                                               |
 
 ## Examples
@@ -181,11 +181,11 @@ The package does not emit its own events.
 
 ## Notes
 
-- **Time dimension concepts.** Range types, handle count, handle priority and filter syntax are described in [Time Dimension Architecture](../../docs/programming/time-dimension.md), including [Filter Generation](../../docs/programming/time-dimension.md#filter-generation).
-- **Layer-level settings.** Use [Temporal Configuration](../../docs/app/config/configuration-reference.md#temporal-configuration) for metadata participation (`isTimeAware`) and layer-wide date formats. Registration and override behavior are described in [Plugin Config Override](../../docs/programming/time-dimension.md#plugin-config-override).
+- **Time dimension concepts.** Range types, handle count, handle priority and filter syntax are described in [Time Dimension Architecture](../../docs/development/architecture/time-dimension.md), including [Filter Generation](../../docs/development/architecture/time-dimension.md#filter-generation).
+- **Layer-level settings.** Use [Temporal Configuration](../../docs/guide/config/configuration-reference.md#temporal-configuration) for metadata participation (`isTimeAware`) and layer-wide date formats. Registration and override behavior are described in [Plugin Config Override](../../docs/development/architecture/time-dimension.md#plugin-config-override).
 - **Layers without time metadata.** Set `timeDimension.field`, `timeDimension.rangeItems.range` and `timeDimension.nearestValues`.
-- **Initial selection.** `footerBar.selectedTimeSliderLayerPath` selects the slider shown when the tab opens (see [footerBar](../../docs/app/config/configuration-reference.md#footerbar-optional)).
-- **Playback and labels.** See [Playback and Labels](../../docs/programming/time-dimension.md#playback-and-labels) for animation, reset and label behavior. Use `displayDateFormatShort` (for example `YYYY`) to keep labels compact.
+- **Initial selection.** `footerBar.selectedTimeSliderLayerPath` selects the slider shown when the tab opens (see [footerBar](../../docs/guide/config/configuration-reference.md#footerbar-optional)).
+- **Playback and labels.** See [Playback and Labels](../../docs/development/architecture/time-dimension.md#playback-and-labels) for animation, reset and label behavior. Use `displayDateFormatShort` (for example `YYYY`) to keep labels compact.
 
 ### Known issues
 

@@ -113,7 +113,7 @@ Open your browser then navigate to http://localhost:8080 to see the viewer in ac
 
 ## Meta Documentation
 
-We document the code with [JSDoc](https://jsdoc.app/) comments. See [JSDoc Best Practices](docs/programming/best-practices.md#documentation-conventions) for the project rules.
+We document the code with [JSDoc](https://jsdoc.app/) comments. See [JSDoc Best Practices](docs/development/conventions/best-practices.md#documentation-conventions) for the project rules.
 
 A documentation block starts with `/**`, has a summary sentence ending with a period, then `@param` and `@returns` tags without types (TypeScript already provides them) or trailing periods:
 
@@ -188,7 +188,7 @@ Naming conventions:
 - Do not use "I" as a prefix for interface names
 - Do not export types or functions unless they are shared across files
 
-See [Best Practices](docs/programming/best-practices.md) for the complete coding conventions.
+See [Best Practices](docs/development/conventions/best-practices.md) for the complete coding conventions.
 
 ### Markdown code examples
 
@@ -211,9 +211,9 @@ The root `scripts/` folder holds Node.js maintenance scripts for documentation a
 | `npm run docs:format`       | `format-markdown-examples.cjs` | Fixes quotes in Markdown JS/TS examples ([rules](#markdown-code-examples))                                    | After adding or editing code examples in docs     |
 | `npm run docs:format:check` | `format-markdown-examples.cjs` | Reports the same quote issues without changing files                                                          | Before a PR that changes code examples            |
 | `npm run docs:check`        | `check-doc-links.cjs`          | Reports broken links, heading anchors and issue template URLs ([rules](docs/README.md#linking-rules))         | After editing links or renaming headings or files |
-| `npm run ai:check`          | `ai-health-check.cjs`          | Checks AI instruction files and en/fr translation keys ([details](docs/programming/using-ai.md#health-check)) | After editing AI files or translations            |
+| `npm run ai:check`          | `ai-health-check.cjs`          | Checks AI instruction files and en/fr translation keys ([details](docs/development/using-ai.md#health-check)) | After editing AI files or translations            |
 
-Only `docs:format` changes files. The check commands print each problem with its file and line, exit nonzero when they find one, and leave the fix to you. They need no extra install beyond `rush install` (`docs:check` needs only Node.js). The `Check documentation` pull request workflow runs the script tests, `docs:check` and `docs:format:check`; see [CI Workflows](docs/programming/ci-workflows.md#workflow-files).
+Only `docs:format` changes files. The check commands print each problem with its file and line, exit nonzero when they find one, and leave the fix to you. They need no extra install beyond `rush install` (`docs:check` needs only Node.js). The `Check documentation` pull request workflow runs the script tests, `docs:check` and `docs:format:check`; see [CI Workflows](docs/maintainers/ci-workflows.md#workflow-files).
 
 Document script functions with JSDoc summaries and relevant parameter, return, or yield descriptions. Keep inline comments for implementation steps and non-obvious constraints; avoid duplicating the JSDoc summary in a line comment.
 

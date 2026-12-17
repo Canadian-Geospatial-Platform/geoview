@@ -18,7 +18,7 @@ Features:
 
 ## Loading
 
-The package id is `geochart`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `geochart`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -28,7 +28,7 @@ The package uses the first configuration it finds:
 2. **File fallback:** Without a `geochart` entry, a map loaded with `data-config-url` checks for `<map-config-name>-geochart.json` beside the map configuration (for example, `my-map-geochart.json` beside `my-map.json`).
 3. The default configuration, [default-config-geochart.json](./default-config-geochart.json), which has no charts.
 
-The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
+The selected object replaces the default configuration; it is not merged with it. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for general details.
 
 [schema.json](./schema.json) requires each chart to have a `layers` array, with a `layerId` for each layer. The GeoChart library validates chart inputs when a chart is drawn, against its [inputs schema](https://github.com/Canadian-Geospatial-Platform/geochart/blob/develop/schema-inputs.json); errors are shown as an error notification on the map.
 
@@ -48,7 +48,7 @@ GeoView uses `layers` to associate each `charts[]` item with map layers. For the
 | Property                                                                               | Type                                                                  | Default                                | Description                                                                                                                            |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `layers` **required**                                                                  | array of objects                                                      | —                                      | Layers that use this chart.                                                                                                            |
-| `layers[].layerId` **required**                                                        | string                                                                | —                                      | Complete [layer path](../../docs/programming/terminology.md) of the layer, for example `"myLayerId/0"`.                                |
+| `layers[].layerId` **required**                                                        | string                                                                | —                                      | Complete [layer path](../../docs/overview/terminology.md) of the layer, for example `"myLayerId/0"`.                                   |
 | `layers[].propertyValue`                                                               | string                                                                | —                                      | Feature attribute that identifies each clicked feature when `query` is set. Required with `query`.                                     |
 | `layers[].propertyDisplay`                                                             | string                                                                | —                                      | Feature attribute shown in the feature drop-down when `query` is set. Without it, features are named `Feature`.                        |
 | `chart` **required**                                                                   | `"line"`, `"bar"`, `"pie"` or `"doughnut"`                            | —                                      | Chart type.                                                                                                                            |
@@ -240,8 +240,8 @@ The chart data depends on the chart configuration:
 - The Chart tab is hidden until at least one chart configuration exists, from the package configuration or from a GeoCore layer.
 - The panel lists the layers that have a chart and are in their visible scale range. Layers hidden on the map are listed but disabled, and a selected layer is deselected when it is hidden.
 - After a map click with no selected layer, the first listed layer with features is selected.
-- In the Details panel, a chart button opens the chart of the feature's layer. It appears when the layer has a chart and the click returned features. It is hidden on small screens and in [keyboard navigation mode](../../docs/app/accessibility.md#keyboard-navigation-mode).
-- `footerBar.selectedGeochartLayerPath` selects a layer, not a feature. To populate its chart without a map click, also set `map.viewSettings.initialClickCoordinate` to a point on a queryable feature of that layer. See [footerBar](../../docs/app/config/configuration-reference.md#footerbar-optional).
+- In the Details panel, a chart button opens the chart of the feature's layer. It appears when the layer has a chart and the click returned features. It is hidden on small screens and in [keyboard navigation mode](../../docs/overview/accessibility.md#keyboard-navigation-mode).
+- `footerBar.selectedGeochartLayerPath` selects a layer, not a feature. To populate its chart without a map click, also set `map.viewSettings.initialClickCoordinate` to a point on a queryable feature of that layer. See [footerBar](../../docs/guide/config/configuration-reference.md#footerbar-optional).
 - A GeoCore layer whose metadata includes a chart configuration adds its chart when the layer is added, from the map configuration or from the Add Layer panel. Removing the layer removes its chart, and the Chart tab is hidden when no chart remains.
 - When a map configuration is created from the current map state, the `geochart` entry of `corePackagesConfig` is replaced with the current charts, and `footerBar.selectedGeochartLayerPath` receives the selected layer.
 

@@ -13,7 +13,7 @@ The Filter Panel package adds a panel where users filter map layers by attribute
 
 - Value lists and slider bounds come from the layer's features, so the layer must be queryable. The panel queries a layer's features once the layer is ready.
 - Filters apply as soon as a control changes; there is no Apply button. On raster layers (for example ESRI Dynamic or WMS), range and date sliders apply when the handle is released.
-- Within a layer, attribute filters are combined with `AND`. The result is stored as the layer's panel filter, which GeoView combines with the layer's other filters (see [Layer Filter Architecture](../../docs/programming/layer-filters.md)).
+- Within a layer, attribute filters are combined with `AND`. The result is stored as the layer's panel filter, which GeoView combines with the layer's other filters (see [Layer Filter Architecture](../../docs/development/architecture/layer-filters.md)).
 - Each layer section has two buttons, enabled once a filter value has been set for the layer:
   - **Clear** resets the layer's filter values and removes its panel filter.
   - **Zoom to filtered** zooms to the features that match the layer's active filters. When no feature matches, a warning notification is shown instead.
@@ -23,7 +23,7 @@ The Filter Panel package adds a panel where users filter map layers by attribute
 
 ## Loading
 
-The package id is `filter-panel`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `filter-panel`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -33,7 +33,7 @@ The core loader takes the package configuration from the first source found:
 2. **File fallback:** Without a `filter-panel` entry, a map loaded with `data-config-url` checks for `<map-config-name>-filter-panel.json` beside the map configuration (for example, `my-map-filter-panel.json` beside `my-map.json`).
 3. The [default configuration](./default-config-filter-panel.json), which has no layers.
 
-The selected object replaces the default configuration: properties are not merged and schema defaults are not filled in. The object is validated against [`schema.json`](./schema.json); validation errors are only logged to the console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for the general mechanism.
+The selected object replaces the default configuration: properties are not merged and schema defaults are not filled in. The object is validated against [`schema.json`](./schema.json); validation errors are only logged to the console. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for the general mechanism.
 
 Prefer `corePackagesConfig`. The core filter panel state reads `defaultValues`, `defaultCollapsed`, and the `filterMissingDomainValues` map filter directly from `corePackagesConfig`, so these settings are ignored when the configuration comes from a separate file.
 
@@ -264,7 +264,7 @@ Other useful entry points:
 
 - `mapViewer.getPlugin('filter-panel').getConfig()` returns the configuration the package loaded.
 - `mapViewer.controllers.uiController.setActiveAppBarTab('filter-panel', true, false)` opens the panel.
-- Applying a panel filter calls the layer's `setLayerFiltersPanel()` and emits the layer's `onLayerFilterApplied` event with `filterCategory` set to `'panel'`. Read the current expression with `layer.getLayerFilters().getPanelFilter()`, where `layer` comes from `mapViewer.layer.getGeoviewLayerRegular(layerPath)`. See [Layer Filter Architecture](../../docs/programming/layer-filters.md#layer-api).
+- Applying a panel filter calls the layer's `setLayerFiltersPanel()` and emits the layer's `onLayerFilterApplied` event with `filterCategory` set to `'panel'`. Read the current expression with `layer.getLayerFilters().getPanelFilter()`, where `layer` comes from `mapViewer.layer.getGeoviewLayerRegular(layerPath)`. See [Layer Filter Architecture](../../docs/development/architecture/layer-filters.md#layer-api).
 
 ## Notes
 
@@ -274,7 +274,7 @@ Other useful entry points:
 - **Zoom to filtered** works with vector and ESRI Dynamic layers. For other layer types, the error is only logged.
 - Date filter values have day precision (`YYYY-MM-DD`), so `dateStep` values shorter than `"day"` do not move the handles.
 - Keyboard: arrow keys move the slider handles by `rangeStep` or `dateStep`. Collapse toggles, **Clear**, **Zoom to filtered**, slider handles, and search boxes have accessible labels that include the layer or attribute name.
-- How the panel filter combines with the other filter sources and how each layer type applies it is described in [Layer Filter Architecture](../../docs/programming/layer-filters.md).
+- How the panel filter combines with the other filter sources and how each layer type applies it is described in [Layer Filter Architecture](../../docs/development/architecture/layer-filters.md).
 
 ### Disclaimer / Future Improvements
 

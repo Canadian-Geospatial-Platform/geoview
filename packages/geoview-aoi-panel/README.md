@@ -13,7 +13,7 @@ Features:
 
 ## Loading
 
-The package id is `aoi-panel`. See [Loading Packages](../../docs/app/packages/README.md#loading-packages) for where to add it in the map configuration.
+The package id is `aoi-panel`. See [Loading Packages](../../docs/guide/packages/README.md#loading-packages) for where to add it in the map configuration.
 
 ## Configuration
 
@@ -23,7 +23,7 @@ The package uses the first configuration it finds:
 2. **File fallback:** Without an `aoi-panel` entry, a map loaded with `data-config-url` checks for `<map-config-name>-aoi-panel.json` beside the map configuration (for example, `my-map-aoi-panel.json` beside `my-map.json`).
 3. The default configuration, [default-config-aoi-panel.json](./default-config-aoi-panel.json), which has an empty `aoiList`.
 
-The selected object replaces the default configuration; it is not merged with it, so always include `aoiList`. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/app/config/configuration-reference.md#package-configuration) for general details.
+The selected object replaces the default configuration; it is not merged with it, so always include `aoiList`. The object is validated against [schema.json](./schema.json) and validation errors are only logged in the browser console. See [Package Configuration](../../docs/guide/config/configuration-reference.md#package-configuration) for general details.
 
 ## Properties
 
@@ -92,5 +92,5 @@ An open panel with two areas and their thumbnails:
 
 - Areas are defined only in the configuration. Users cannot add, edit or remove areas, and the package has no package-specific API or events. To remove an area, delete its entry from the configuration. To remove the package from a map, use the core plugin API: `cgpv.api.plugin.removePlugin('aoi-panel', 'mapId')`.
 - The panel title is always the translated "Area of Interest" (English) or "Région d'intérêt" (French). Area titles are displayed as written in both languages.
-- Known accessibility review findings are listed under "017 - AOI Panel" in the [WCAG review explanations](../../docs/app/wcag-review-explanations.md).
+- Known accessibility review findings are listed under "017 - AOI Panel" in the [A11Y review notes](../../docs/testing/accessibility-review.md).
 - Try the package with the [AOI demo](https://canadian-geospatial-platform.github.io/geoview/public/demos-navigator.html?config=./configs/navigator/demos/16-package-area-of-interest.json) ([configuration](../geoview-core/public/configs/navigator/demos/16-package-area-of-interest.json)).

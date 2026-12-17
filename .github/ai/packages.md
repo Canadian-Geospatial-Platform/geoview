@@ -8,12 +8,12 @@ behavior implemented in core controllers/stores, rather than duplicating shared 
 
 | Topic                                                         | Canonical section                                                                                           |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Rush/webpack package registration                             | [Creating a core package](../../docs/app/packages/core-packages.md#creating-a-core-package)                 |
-| Plugin lifecycle and package development                      | [Creating the plugin entry point](../../docs/app/packages/core-packages.md#creating-the-plugin-entry-point) |
-| Package dependencies, building, and testing                   | [Package Management](../../docs/app/packages/core-packages.md#package-management)                           |
-| Package `schema.json` root and draft-07 rules                 | [Package folder files](../../docs/app/packages/core-packages.md#create-a-folder-for-your-package)           |
-| Loading through app bar, footer bar, nav bar, or corePackages | [Loading Packages](../../docs/app/packages/README.md#loading-packages)                                      |
-| Component/controller/store ownership                          | [Controller relationships](../../docs/programming/controller-architecture.md#the-controller-paradigm)       |
+| Rush/webpack package registration                             | [Creating a core package](../../docs/extending/core-packages.md#creating-a-core-package)                 |
+| Plugin lifecycle and package development                      | [Creating the plugin entry point](../../docs/extending/core-packages.md#creating-the-plugin-entry-point) |
+| Package dependencies, building, and testing                   | [Package Management](../../docs/extending/core-packages.md#package-management)                           |
+| Package `schema.json` root and draft-07 rules                 | [Package folder files](../../docs/extending/core-packages.md#create-a-folder-for-your-package)           |
+| Loading through app bar, footer bar, nav bar, or corePackages | [Loading Packages](../../docs/guide/packages/README.md#loading-packages)                                      |
+| Component/controller/store ownership                          | [Controller relationships](../../docs/development/architecture/controller-architecture.md#the-controller-paradigm)       |
 | UI wrappers, styles, and translation conventions              | [UI reference](ui-style-a11y-i18n.md#source-navigation-and-translation-workflow)                            |
 
 For a selected package, start with `packages/geoview-<name>/src/index.tsx`: inspect its plugin base,
@@ -27,7 +27,7 @@ for automated tests rather than treating the test engine as a normal viewer plug
 
 | Package       | Canonical section                                                                                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Time slider   | [Time slider README](../../packages/geoview-time-slider/README.md), [Time dimension overrides](../../docs/programming/time-dimension.md#plugin-config-override) |
+| Time slider   | [Time slider README](../../packages/geoview-time-slider/README.md), [Time dimension overrides](../../docs/development/architecture/time-dimension.md#plugin-config-override) |
 | Geochart      | [Geochart README](../../packages/geoview-geochart/README.md)                                                                                                    |
 | Swiper        | [Swiper README](../../packages/geoview-swiper/README.md)                                                                                                        |
 | Drawer        | [Drawer README](../../packages/geoview-drawer/README.md)                                                                                                        |
@@ -60,7 +60,7 @@ Public contract: [Drawing behavior](../../packages/geoview-drawer/README.md#draw
 ### Swiper runtime
 
 Public contract: [Swiper README](../../packages/geoview-swiper/README.md) and the
-[SwiperController overview](../../docs/programming/controller-architecture.md#swipercontroller).
+[SwiperController overview](../../docs/development/architecture/controller-architecture.md#swipercontroller).
 Swiper behavior spans the package UI and core controllers; it is not owned by MapController alone.
 
 - **SwiperController — render clipping:** Clip selected outputs through per-layer `prerender` /

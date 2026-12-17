@@ -1,6 +1,6 @@
 # GeoView – Agent Guide (tool-neutral)
 
-Rush monorepo (`packages/`): `geoview-core` (APIs, layers, UI, map) + plugins (`about-panel`, `aoi-panel`, `custom-legend`, `drawer`, `filter-panel`, `geochart`, `stac-browser`, `swiper`, `time-slider`; see [Loading Packages](docs/app/packages/README.md#loading-packages)) + `geoview-test-suite` (in-browser test engine, NOT Jest).
+Rush monorepo (`packages/`): `geoview-core` (APIs, layers, UI, map) + plugins (`about-panel`, `aoi-panel`, `custom-legend`, `drawer`, `filter-panel`, `geochart`, `stac-browser`, `swiper`, `time-slider`; see [Loading Packages](docs/guide/packages/README.md#loading-packages)) + `geoview-test-suite` (in-browser test engine, NOT Jest).
 
 ## Commands
 
@@ -47,7 +47,7 @@ Rush monorepo (`packages/`): `geoview-core` (APIs, layers, UI, map) + plugins (`
 - Specialist reference docs (read the one matching the task): `.github/ai/*.md` (code-map, controllers-store, map-architecture, packages, layers, config-schema, typescript-react, jsdoc-logging, ui-style-a11y-i18n, test-suite, release-testing, build-deploy, documentation)
 - Scoped rules: `.github/instructions/*.instructions.md` (auto-applied by file glob)
 - Repo memory (gotchas, architecture map): `.github/memories/repo/`
-- Deep docs: `docs/programming/*.md` (terminology, controller-architecture, layerset-architecture, best-practices, using-store, event-helper, time-dimension, layer-filters); human guide to this AI setup: `docs/programming/using-ai.md` (update it when agents/skills change)
+- Deep docs: `docs/development/` (architecture, conventions, how-to: controller-architecture, layerset-architecture, best-practices, using-store, event-helper, time-dimension, layer-filters) and `docs/overview/terminology.md`; human guide to this AI setup: `docs/development/using-ai.md` (update it when agents/skills change)
 - Workflows (skills, auto-picked or run with `/name`): `.github/skills/*/SKILL.md` (review-branch, sync-test-counts, new-layer, add-component, add-translation, update-defaults, add-geoview-test, add-display-theme, capture-lesson, optimize-prompt, update-release-candidate, draft-pr). Do not add `.prompt.md` files: the agent-host harness (Copilot CLI) ignores them.
 
 ## Delegation policy
@@ -67,7 +67,7 @@ When you learn something new and verified in your area (a root cause, pitfall, n
 - Shared concept/behavioral contract → public doc; internal maintenance details or AI routing/workflow → owning `.github/ai/*.md` reference. Cross-link related contract and implementation sections and keep them synchronized.
 - Short, stable gotcha → `.github/memories/repo/gotchas.md`.
 - Short rule that must apply to every edit of some files → the matching `.github/instructions/*.instructions.md`.
-- Public behavior/API that devs or users rely on → `docs/programming/` or `docs/app/` (published).
+- Public behavior/API that devs or users rely on → the matching `docs/` section (`overview/`, `guide/`, `reference/`, `extending/`, `development/`, `testing/`, `maintainers/`; published).
 - Keep it factual, concise and deduplicated (update an existing entry instead of adding a near-copy; cite the issue/PR). Never grow `copilot-instructions.md` beyond its index. Read-only agents propose the update in their answer instead of editing. List any doc you changed in your final report. Devs can trigger this on demand with `/capture-lesson`.
 
 ## Debugging AI customizations (VS Code)
