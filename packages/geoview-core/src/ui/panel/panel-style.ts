@@ -71,7 +71,7 @@ export const getSxClasses = (theme: Theme, open: boolean, panelWidth: string | n
       paddingTop: theme.spacing(0),
       textTransform: 'uppercase',
       opacity: 0,
-      animation: 'fadein 500ms ease-in-out forwards',
+      animation: open ? 'fadein 500ms ease-in-out forwards' : 'none',
       animationDelay: '300ms',
       '@keyframes fadein': {
         from: {
@@ -111,7 +111,7 @@ export const getSxClasses = (theme: Theme, open: boolean, panelWidth: string | n
     },
     height: 'calc(100% - 48px)',
     opacity: 0,
-    animation: 'fadein 500ms ease-in-out forwards',
+    animation: open ? 'fadein 500ms ease-in-out forwards' : 'none',
     animationDelay: '400ms',
     '@keyframes fadein': {
       from: {
