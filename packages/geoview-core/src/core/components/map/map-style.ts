@@ -73,7 +73,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
         border: 'none',
       },
       '& button': {
-        zIndex: 100,
+        zIndex: theme.zIndex.mapControls,
         position: 'absolute',
         top: 0,
         right: 0,
@@ -95,7 +95,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
         position: 'absolute',
         width: 0,
         height: 0,
-        zIndex: 100,
+        zIndex: theme.zIndex.mapControls,
         right: 0,
         top: 0,
       },
