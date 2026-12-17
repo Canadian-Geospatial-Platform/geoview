@@ -17,7 +17,7 @@ export const getFocusTrapSxClasses = (theme: Theme): SxStyles => {
       top: '0',
       left: '0',
       width: '100%',
-      zIndex: theme.zIndex.focusDialog,
+      zIndex: theme.zIndex.modal,
       overflow: 'hidden',
     },
     modalButton: {

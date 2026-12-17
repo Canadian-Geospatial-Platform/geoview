@@ -20,7 +20,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     width: 'auto',
     height: 'inherit !important',
     color: theme.palette.text.primary,
-    lineHeight: 1.5,
+    lineHeight: theme.typography.body1.lineHeight,
     minHeight: '33px',
     paddingBlock: theme.spacing(0.25),
     '&.Mui-focusVisible': {

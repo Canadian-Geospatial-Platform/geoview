@@ -238,14 +238,15 @@ export default function Measurement(): JSX.Element {
             feature,
             measurement.anchor,
             GeoUtilities.formatGeometryMeasurementLabel(measurement, true),
-            labelOffsetY
+            labelOffsetY,
+            Number.parseFloat(theme.shape.borderRadiusSm)
           )
         );
 
         return styles;
       };
     },
-    [displayLanguage, mapProjection]
+    [displayLanguage, mapProjection, theme]
   );
 
   /**

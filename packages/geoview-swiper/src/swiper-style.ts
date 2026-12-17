@@ -25,6 +25,8 @@ export const getSxClasses = (theme: Theme, mapHeight: number): SxStyles => ({
   bar: {
     position: 'absolute',
     backgroundColor: getMapArtwork(theme).swiper.control,
+
+    // Literal until map plugins receive the map's GeoView theme (#3835); must stay mapNavigation (150) + 1.
     zIndex: 151,
     boxSizing: 'content-box',
     margin: theme.spacing(0),

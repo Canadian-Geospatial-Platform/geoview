@@ -32,7 +32,7 @@ export const getSxClasses = (theme: Theme): SxStyles => {
       color: theme.palette.text.primary,
       backgroundColor: theme.palette.surface?.low ?? theme.palette.background.default,
       width: 'calc(100% - 48px)',
-      zIndex: theme.zIndex.appBar + 100, // Above app-bar panels
+      zIndex: theme.zIndex.mapInfo, // Above app-bar panels
       boxShadow: `0 0 5px ${theme.palette.geoViewColor?.bgColor.dark[200] ?? theme.palette.grey[300]}`,
     },
     staticContainer: {

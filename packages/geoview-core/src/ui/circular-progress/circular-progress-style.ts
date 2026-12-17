@@ -17,7 +17,9 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     bottom: 0,
     left: 0,
     right: 0,
-    zIndex: 10000,
+
+    // Keep active MUI tooltips visible above the loading overlay.
+    zIndex: theme.zIndex.tooltip - 1,
     backgroundColor: theme.palette.geoViewColor?.bgColor.dark[900],
     textAlign: 'center',
     opacity: 1,

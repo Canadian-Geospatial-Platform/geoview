@@ -49,7 +49,6 @@ export interface LightboxProps {
 const LIGHTBOX_CONSTANTS = {
   FADE_DURATION: 250,
   SWIPE_DURATION: 500,
-  Z_INDEX: 2000,
 } as const;
 
 /** Props for the LightboxNavButton component. */
@@ -122,6 +121,7 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
 
   // Hooks
   const { t } = useTranslation<string>();
+  const theme = useTheme();
 
   // State
   const [isOpen, setIsOpen] = useState<boolean>(open);
@@ -220,7 +220,7 @@ export const LightboxImg = memo(({ open, slides, index, exited, onSlideChange }:
     <ThemedLightbox
       styles={{
         // Keep the lightbox above all shell UI so it stays focus-trapped and unobstructed
-        root: { zIndex: LIGHTBOX_CONSTANTS.Z_INDEX },
+        root: { zIndex: theme.zIndex.snackbar + 1 },
         container: { backgroundColor: 'rgba(0, 0, 0, .9)' },
       }}
       portal={shellContainer ? { root: shellContainer } : undefined}

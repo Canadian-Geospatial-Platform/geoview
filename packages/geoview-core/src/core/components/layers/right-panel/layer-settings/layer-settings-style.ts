@@ -30,7 +30,7 @@ export const getSxClasses = (theme: Theme): SxStyles => ({
     borderColor: theme.palette.divider,
     borderRadius: theme.shape.borderRadiusMd,
     padding: theme.spacing(1.5),
-    transition: 'border-color 0.2s',
+    transition: theme.transitions.create('border-color', { duration: theme.transitions.duration.shorter }),
   },
 
   settingsSectionHeader: {

@@ -119,8 +119,11 @@ declare module '@mui/material/styles/components' {
 
 declare module '@mui/material/styles/zIndex' {
   interface ZIndex {
+    mapControls: number;
+    mapNavigation: number;
+    mapTooltip: number;
     olControl: number;
-    focusDialog: number;
+    mapInfo: number;
   }
 }
 
