@@ -15,7 +15,7 @@ Read only the linked section of each doc: search for its heading and read to the
 | Focus-indicator configuration and exceptions                           | [Focus behavior](../../docs/overview/accessibility.md#keyboard-focus-indicators), [Implementation](#focus-indicator-maintenance)                       |
 | Hidden-layer panel grouping, eye toggles, selection, and focus (#3635) | [Panel behavior](../../docs/development/conventions/best-practices.md#hidden-layer-panel-presentation), [Implementation](#hidden-layer-panel-implementation)  |
 | Shared HTML conversion and render-error boundaries                     | [HTML rendering](../../docs/development/conventions/best-practices.md#shared-html-rendering-and-error-boundaries)                                             |
-| Semantic controls, labels, toggles, focus and tooltips                 | [Accessibility checklist](../../docs/overview/accessibility.md#code-review-checklist), [ARIA](../../docs/overview/accessibility.md#004-aria-best-practices) |
+| Semantic controls, labels, toggles, focus and tooltips                 | [Accessibility checklist](../../docs/development/conventions/accessibility.md#code-review-checklist), [ARIA](../../docs/development/conventions/accessibility.md#aria-best-practices) |
 | Accessibility source searches and enforcement                          | [Review procedure](#accessibility-review-procedure), [Wrapper naming](#wrapper-naming-and-diagnostics)                                            |
 | Snackbar persistence and no interactive transient actions              | [Notifications](../../docs/development/architecture/notifications.md#the-governing-wcag-rule)                                                                  |
 | Typed actionable errors, not error.generic                             | [Generic-error failover](../../docs/development/architecture/notifications.md#the-generic-error-message-last-resort-failover)                                  |
@@ -29,7 +29,7 @@ Read only the linked section of each doc: search for its heading and read to the
 - Components take mapId/ControllerRegistry, never MapViewer.
 - Preserve WCAG notes and intentional interaction exceptions.
 - For repeated-action status messages, check consecutive updates rather than only the first one;
-  follow the [live-region content-change contract](../../docs/overview/accessibility.md#aria-live).
+  follow the [live-region content-change contract](../../docs/development/conventions/accessibility.md#aria-live).
 - Measurement point counts exclude OpenLayers' cursor coordinate and polygon closing coordinate.
   Update the tracked count on decreases too, so adding a point after undo produces feedback.
 - On-map drawing hints (`DrawingHint`): mouse wording ("Click") by default; keyboard wording when keyboard navigation
@@ -136,7 +136,7 @@ flagged values and these exclusions.
 ## Shell scrolling
 
 The behavioural contract (offset, oversized alignment, map-info buttons) lives in the
-[delegated-listener section](../../docs/overview/accessibility.md#2-use-semantic-elements-for-interactions--high-priority).
+[delegated-listener section](../../docs/development/conventions/accessibility.md#2-use-semantic-elements-for-interactions--high-priority).
 Implementation notes:
 
 - `AppBar.handlePopoverClick` stops bubbling on the About/Version and Notifications list-item wrappers.
@@ -184,7 +184,7 @@ Legend zoom is intentionally unchanged.
 App-bar Panel's delayed Close-button focus uses `preventScroll` so it cannot undo the requested footer scroll
 after its opening transition; explicit shell scroll actions remain responsible for viewport alignment.
 
-Public behavior and shared developer guidance remain in the [accessibility guide](../../docs/overview/accessibility.md).
+Public behavior is in the [accessibility overview](../../docs/overview/accessibility.md) and shared developer guidance in the [accessibility conventions](../../docs/development/conventions/accessibility.md).
 The following sections own source-specific maintenance details, not additional user instructions.
 When changing a behavior described there, update the public explanation and these notes together.
 
@@ -381,8 +381,8 @@ Start at [themeOptionsGenerator.ts](../../packages/geoview-core/src/ui/style/the
 
 ### Wrapper naming and diagnostics
 
-Contract: [Select naming](../../docs/overview/accessibility.md#select-naming) and
-[icon-button guidance](../../docs/overview/accessibility.md#icon-buttons).
+Contract: [Select naming](../../docs/development/conventions/accessibility.md#select-naming) and
+[icon-button guidance](../../docs/development/conventions/accessibility.md#icon-buttons).
 
 - [IconButtonPropsExtend](../../packages/geoview-core/src/ui/icon-button/icon-button.tsx) uses
   `Omit<IconButtonProps, 'aria-label'>` plus required `'aria-label': string`.
@@ -405,12 +405,12 @@ Contract: [Select naming](../../docs/overview/accessibility.md#select-naming) an
 When editing a disclosure, verify that the trigger's expanded state follows the Collapse and
 that its control reference resolves to a unique mounted element. For sliders, check the accessible
 name and value of each thumb independently. Follow the
-[component guidance](../../docs/overview/accessibility.md#collapse-controls-and-slider-names) for naming
+[component guidance](../../docs/development/conventions/accessibility.md#collapse-controls-and-slider-names) for naming
 props, value formatting, and keyboard verification.
 
 ### Accessibility review procedure
 
-Use the public [review checklist](../../docs/overview/accessibility.md#code-review-checklist) for expected
+Use the public [review checklist](../../docs/development/conventions/accessibility.md#code-review-checklist) for expected
 outcomes. Search only the changed scope; useful source-search candidates are:
 
 - `onClick`/`onMouseDown`/`onPointerDown` or `role="button"` on div/span/Box/Card/Typography/ListItem/img

@@ -49,21 +49,11 @@ Programmatic access for integrators. Start with the [CGPV Global Object](referen
 
 ### API Reference
 
-- **[API Reference Index](reference/api/README.md)** - Entry points and [how to choose a public API](reference/api/README.md#choose-a-public-api)
-- **[Accessing a Map Viewer](reference/api/api.md#accessing-a-map-viewer)** - Find a map by ID, wait for it to be registered, or list available map IDs
-- **[MapViewer API](reference/api/map-viewer-api.md)** - MapViewer instance methods
-- **[Layer API](reference/api/layer-api.md)** - Layer management (add, remove, configure)
-- **[Geometry API](reference/api/geometry-api.md)** - Drawing and managing geometries
-- **[API Utilities](reference/api/utilities.md)** - Utility functions (core, geo, projection, date)
-- **[Accessing Types](reference/api/accessing-types.md)** - TypeScript type definitions
+Concepts, access patterns and usage examples for `cgpv.api`, the `MapViewer`, layers, geometries, utilities and types. Start with the [API Reference Index](reference/api/README.md), which includes [how to choose a public API](reference/api/README.md#choose-a-public-api). To find or wait for a map, see [Accessing a Map Viewer](reference/api/api.md#accessing-a-map-viewer).
 
 ### Events
 
-- **[Events Index](reference/events/README.md)** - Event catalogs
-- **[Event System](reference/events/event-system.md)** - Core event concepts and architecture
-- **[Map Events](reference/events/map-events.md)** - Map-specific events
-- **[Layer Events](reference/events/layer-events.md)** - Layer-specific events
-- **[Layer Set Events](reference/events/layerset-events.md)** - Layer set events
+The event system and the map, layer and layer set event catalogs. Start with the [Events Index](reference/events/README.md).
 
 ### TypeScript API Reference (TypeDoc)
 
@@ -97,42 +87,15 @@ Guides for package authors:
 
 ## Development
 
-**Location:** [`development/`](development/)
+**Location:** `development/`
 
-How core works and how to change it. Start with the [Development index](development/README.md).
-
-- **[Best Practices](development/conventions/best-practices.md)** - Coding standards and conventions
-- **[Styling Best Practices](development/conventions/styling-best-practices.md)** - Styling, CSS, and theming conventions
-- **[Theming](development/conventions/theming.md)** - UI themes and colors
-- **[Object-Oriented Patterns](development/conventions/object-oriented.md)** - OOP patterns in GeoView
-- **[Controller Architecture](development/architecture/controller-architecture.md)** - Controller and domain design
-- **[Event Helper](development/architecture/event-helper.md)** - Delegate event system
-- **[Using Zustand Store](development/architecture/using-store.md)** - State management internals
-- **[Layer Set Architecture](development/architecture/layerset-architecture.md)** - Layer Set system internals
-- **[Layer Filters](development/architecture/layer-filters.md)** - How layer filter sources combine for the map, data table, and queries
-- **[Time Dimension](development/architecture/time-dimension.md)** - Temporal data from OGC and ESRI services and the time slider
-- **[Logging](development/architecture/logging.md)** - Logging standards and practices
-- **[Notifications](development/architecture/notifications.md)** - Snackbar messages and the notifications panel
-- **[Adding Layer Types](development/how-to/adding-layer-types.md)** - Implementing new layer types
-- **[Event Creation](development/how-to/event-creation.md)** - Adding `LayerApi` events
-- **[Developer Troubleshooting](development/troubleshooting.md)** - Service-specific fixes and known issues
-- **[Using AI Assistants](development/using-ai.md)** - Copilot agents, skills, instructions and CLI for this repo
+How core works and how to change it: architecture (controllers, store, events, layer sets, filters, time dimension, logging, notifications), conventions (best practices, styling, theming, accessibility, object-oriented patterns), step-by-step how-to guides, developer troubleshooting, and AI assistant setup. Start with the [Development index](development/README.md).
 
 ## Testing
 
-**Location:** [`testing/`](testing/)
+**Location:** `testing/`
 
-How GeoView is tested. Start with the [Testing index](testing/README.md) to choose between the automated suite and the manual release plan.
-
-- **[Test Suite Guide](testing/automated/README.md)** - Overview, available suites, architecture
-- **[Using the Test Suite](testing/automated/using-test-suite.md)** - Configuration, running tests, interpreting results
-- **[Test Catalog](testing/automated/test-catalog.md)** - Every test by group, suite, and tester
-- **[Test Architecture](testing/automated/test-architecture.md)** - Framework design and execution model
-- **[Creating Custom Tests](testing/automated/creating-tests.md)** - Adding new suites and testers
-- **[Test Templates](testing/automated/test-templates.md)** - Copy-paste templates for every test category
-- **[API Reference](testing/automated/api-reference.md)** - Assertion methods and helpers
-- **[Release Testing Plan](testing/release/README.md)** - Manual release-testing checklist
-- **[A11Y Review Notes](testing/accessibility-review.md)** - Notes from the GeoView accessibility review
+How GeoView is tested: the in-browser automated suite, the manual release testing plan, and notes from the accessibility review. Start with the [Testing index](testing/README.md) to choose between them.
 
 ## Maintainers
 
@@ -224,10 +187,10 @@ GeoView uses a clear separation between **listening to events** and **performing
 
 - **Events (Listening):** Use MapViewer/Layer event handlers
   - Example: `cgpv.api.getMapViewer('map1').onMapMoveEnd((payload) => { ... })`
-- **Actions (Modifying State):** Use controller methods
-  - Example: `mapController.zoomToExtent(extent)`
+- **Actions (Modifying State):** Use the `MapViewer` and `LayerApi` methods
+  - Example: `cgpv.api.getMapViewer('map1').zoomToExtent(extent)`
 
-See [Using Zustand Store](development/architecture/using-store.md) for details on the architecture.
+See [Choose a Public API](reference/api/README.md#choose-a-public-api) for which entry point to use. Core contributors can read [Controller Architecture](development/architecture/controller-architecture.md) for how actions are coordinated internally.
 
 ### Package Development
 
@@ -247,7 +210,8 @@ Each topic has one owner. Write the content in its owner and link to it from oth
 | Map configuration schema, including the generic `corePackagesConfig` mechanism | [Configuration Reference](guide/config/configuration-reference.md)                                                                                 | Package-specific properties stay in the package README                                                                                                                        |
 | Layer types and layer behaviour                                                | [Layers](guide/layers/)                                                                                                                            | Configuration docs give the settings and link to the concept                                                                                                                  |
 | Time dimension behaviour                                                       | [Time Dimension](development/architecture/time-dimension.md)                                                                                       | Layer and time-slider docs give their settings and link to it                                                                                                                 |
-| Events and controllers                                                         | [Events](reference/events/)                                                                                                                        | Link to the relevant event page                                                                                                                                               |
+| Events                                                                         | [Events](reference/events/)                                                                                                                        | Link to the relevant event page                                                                                                                                               |
+| Performing actions: choosing a public API versus controllers                   | [Choose a Public API](reference/api/README.md#choose-a-public-api)                                                                                 | Application-facing docs link to it; controller internals stay in [Controller Architecture](development/architecture/controller-architecture.md)                               |
 | API methods, parameters, and types                                             | [TypeDoc](#typescript-api-reference-typedoc)                                                                                                       | [API Reference](reference/api/) pages keep concepts, concise summary tables, and usage examples; link to TypeDoc instead of copying code definitions or exhaustive signatures |
 | Internal architecture and development practices                                | Guides in `development/`                                                                                                                           | Link to the guide section                                                                                                                                                     |
 | Project operations: releases, CI, and dependencies                             | Guides in `maintainers/`                                                                                                                           | Link to the guide section                                                                                                                                                     |
@@ -261,5 +225,5 @@ Each topic has one owner. Write the content in its owner and link to it from oth
 - **From `docs/` to repository files outside `docs/`**, use a GitHub URL on `develop`, for example `https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-swiper/README.md`. The documentation site publishes only the `docs/` folder, so relative links to `packages/` or `.github/` work on GitHub but break on the site. Use the public URL for deployed demos and generated TypeDoc.
 - **From a package README to `docs/`**, use a relative link such as `../../docs/guide/packages/README.md#loading-packages`. Package READMEs are read on GitHub.
 - When you move content, keep any information that exists only in the old location, remove the old copy, and update the links that pointed to it.
-- When you add a document, add it to [`sidebar.md`](sidebar.md) and to this README, and cross-reference related documents.
+- When you add a document, add it to [`sidebar.md`](sidebar.md) and to the index of its folder (for example `development/README.md`, `testing/README.md`, `reference/api/README.md`); this README lists pages only for folders without an index, and cross-reference related documents.
 - From `packages/`, run `npm run docs:check` to validate local links, heading IDs, issue template URLs, and links to repository files on `develop`. The same check runs on pull requests. It does not fetch external sites.

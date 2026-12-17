@@ -319,7 +319,7 @@ To type-check only your package, run `npm run build` (`tsc --build`) in its fold
 
 1. **Use controllers:** components get data and run actions through controllers and the store, not through `MapViewer`. See [Controller Architecture](development/architecture/controller-architecture.md).
 2. **Type safety:** type every interface and configuration object; do not use `any`.
-3. **Accessibility:** make the package UI usable with a keyboard and a screen reader (WCAG 2.1 AA). See the [Accessibility guide](overview/accessibility.md).
+3. **Accessibility:** make the package UI usable with a keyboard and a screen reader (WCAG 2.1 AA). See the [Accessibility Conventions](development/conventions/accessibility.md) and the [Accessibility overview](overview/accessibility.md).
 4. **Internationalization:** provide every string in English and French.
 5. **Error handling:** handle errors and tell the user when an action fails.
 6. **Documentation:** document the configuration and public API in the package README.

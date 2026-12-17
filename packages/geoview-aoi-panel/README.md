@@ -92,5 +92,5 @@ An open panel with two areas and their thumbnails:
 
 - Areas are defined only in the configuration. Users cannot add, edit or remove areas, and the package has no package-specific API or events. To remove an area, delete its entry from the configuration. To remove the package from a map, use the core plugin API: `cgpv.api.plugin.removePlugin('aoi-panel', 'mapId')`.
 - The panel title is always the translated "Area of Interest" (English) or "Région d'intérêt" (French). Area titles are displayed as written in both languages.
-- Known accessibility review findings are listed under "017 - AOI Panel" in the [WCAG review explanations](../../docs/testing/accessibility-review.md).
+- Known accessibility review findings are listed under "017 - AOI Panel" in the [A11Y review notes](../../docs/testing/accessibility-review.md).
 - Try the package with the [AOI demo](https://canadian-geospatial-platform.github.io/geoview/public/demos-navigator.html?config=./configs/navigator/demos/16-package-area-of-interest.json) ([configuration](../geoview-core/public/configs/navigator/demos/16-package-area-of-interest.json)).

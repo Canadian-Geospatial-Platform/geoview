@@ -198,7 +198,7 @@ not a passing result for the universal focus-indicator check.
 
 ## Resize, Reflow & Text Spacing
 
-Procedures are in [Accessibility — Quick Testing Tips](overview/accessibility.md#_005-quick-testing-tips-and-notes).
+Procedures are in [Accessibility — Quick Testing Tips](overview/accessibility.md#_003-quick-testing-tips-and-notes).
 
 | Test                  | Description                   | Steps                                                                                                                                | Expected Result                                                                                                                              | Auto |
 | --------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ---- |

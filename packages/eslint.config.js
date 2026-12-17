@@ -171,7 +171,7 @@ const NON_SPACING_SYNTAX_RESTRICTIONS = [
   {
     selector: "JSXAttribute[name.name='role'][value.value='button']",
     message:
-      'Do not hand-roll role="button". Use ButtonBase (cards/rows), ListItemButton (list rows), IconButton (icons) or Button from their @/ui/... module, which provide focus, Enter/Space and disabled semantics natively. See "Use Semantic Elements for Interactions" in docs/overview/accessibility.md.',
+      'Do not hand-roll role="button". Use ButtonBase (cards/rows), ListItemButton (list rows), IconButton (icons) or Button from their @/ui/... module, which provide focus, Enter/Space and disabled semantics natively. See "Use Semantic Elements for Interactions" in docs/development/conventions/accessibility.md.',
   },
   {
     selector: 'Property[key.name=/^border(Top|Bottom)?(Left|Right)?Radius$/] > Literal',

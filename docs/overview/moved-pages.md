@@ -6,16 +6,18 @@ See the [Documentation index](README.md) for the new structure.
 
 ## Testing and Maintainers
 
-| Old path                                           | New location                                                  |
-| -------------------------------------------------- | ------------------------------------------------------------- |
-| `app/testing/*`                                    | [Automated testing](testing/automated/README.md)              |
-| `app/wcag-review-explanations.md`                  | [A11Y Review Notes](testing/accessibility-review.md)          |
-| `programming/release-testing/*`                    | [Release testing plan](testing/release/README.md)             |
-| `programming/release-testing/RELEASE-CANDIDATE.md` | [Release Candidate](maintainers/RELEASE-CANDIDATE.md)         |
-| `programming/ci-workflows.md`                      | [CI Workflows](maintainers/ci-workflows.md)                   |
-| `programming/dependency-management.md`             | [Dependency Management](maintainers/dependency-management.md) |
-| `programming/release-workflow.md`                  | [Release Workflow](maintainers/release-workflow.md)           |
-| `programming/dependency-reports/*`                 | `maintainers/dependency-reports/*`                            |
+| Old path                                           | New location                                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `app/testing/*`                                    | [Automated testing](testing/automated/README.md)                                     |
+| `app/testing/available-suites.md`                  | [Available Suites](testing/automated/README.md#available-suites)                     |
+| `app/testing/understanding-results.md`             | [Understanding Results](testing/automated/using-test-suite.md#understanding-results) |
+| `app/wcag-review-explanations.md`                  | [A11Y Review Notes](testing/accessibility-review.md)                                 |
+| `programming/release-testing/*`                    | [Release testing plan](testing/release/README.md)                                    |
+| `programming/release-testing/RELEASE-CANDIDATE.md` | [Release Candidate](maintainers/RELEASE-CANDIDATE.md)                                |
+| `programming/ci-workflows.md`                      | [CI Workflows](maintainers/ci-workflows.md)                                          |
+| `programming/dependency-management.md`             | [Dependency Management](maintainers/dependency-management.md)                        |
+| `programming/release-workflow.md`                  | [Release Workflow](maintainers/release-workflow.md)                                  |
+| `programming/dependency-reports/*`                 | `maintainers/dependency-reports/*`                                                   |
 
 ## Development and Extending
 

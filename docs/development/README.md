@@ -24,6 +24,7 @@ How code and UI are written:
 - **[Best Practices](development/conventions/best-practices.md)** - Coding standards and conventions
 - **[Styling Best Practices](development/conventions/styling-best-practices.md)** - Styling, CSS and theming
 - **[Theming](development/conventions/theming.md)** - UI themes and colors
+- **[Accessibility Conventions](development/conventions/accessibility.md)** - Semantic controls, focus, ARIA and the code-review checklist
 - **[Object-Oriented Patterns](development/conventions/object-oriented.md)** - OOP patterns in GeoView
 
 ## How-To

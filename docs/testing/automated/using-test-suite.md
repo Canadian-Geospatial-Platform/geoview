@@ -155,6 +155,16 @@ testSuitePlugin.onSkipped((sender, event) => {
 - Consider running specific suites instead of all suites
 - Check network speed and service response times
 
+### Debugging a Failed Test
+
+1. Find the step that failed in the test output; the steps before it passed, so start there.
+2. Read the error details: an `Assertion...Error` names what did not match, and a layer status error carries the service response, such as a 404.
+3. Check the preconditions: the service URL is still valid, no credentials are required, and the service structure has not changed.
+4. Reproduce the steps manually in the viewer: load the same configuration, add the same layer, and observe.
+5. Check what changed recently: the code, the service, or the configuration schema.
+
+Typical causes: several tests failing with "Failed to fetch" point to an unreachable service; "Property not found" points to a schema change; "Method not found" points to an API signature change; an intermittent timeout points to a race condition or a slow service. When every test in one suite fails, suspect the code under test. When only the tests of one service fail, suspect the service.
+
 ## Example Configurations
 
 ### Minimal Configuration
@@ -214,5 +224,5 @@ Combine test suite with other core packages:
 ## Next Steps
 
 - Learn about [Available Suites](testing/automated/README.md#available-suites)
-- Understand [Test Results](testing/automated/understanding-results.md)
+- Understand [Test Results](#understanding-results)
 - Create [Custom Tests](testing/automated/creating-tests.md) for your use cases

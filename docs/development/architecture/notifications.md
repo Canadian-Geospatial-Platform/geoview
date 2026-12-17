@@ -9,7 +9,7 @@ GeoView communicates transient and persistent feedback to the user through a sin
 This file is the developer-facing architecture reference. Notifications are also covered from other angles:
 
 - [Troubleshooting (user-facing)](guide/troubleshooting.md#notifications-amp-snackbar-messages-for-you) — what a user sees and how to act on messages.
-- [WCAG Review Explanations — §001 Shell](testing/accessibility-review.md#_001-shell) — accessibility rationale for the snackbar auto-hide (2.1.1, 2.2.1, 2.2.2) and the panel as the accessible alternative; see also [§011 Notifications Panel](testing/accessibility-review.md#_011-notifications-panel) for the panel itself.
+- [A11Y Review Notes — §001 Shell](testing/accessibility-review.md#_001-shell) — accessibility rationale for the snackbar auto-hide (2.1.1, 2.2.1, 2.2.2) and the panel as the accessible alternative; see also [§011 Notifications Panel](testing/accessibility-review.md#_011-notifications-panel) for the panel itself.
 - [Release Testing — 01 Global › Notifications Panel](testing/release/01-global.md#notifications-panel) — manual test steps for message vs. notification behavior.
 - [Controller Architecture — UIController](development/architecture/controller-architecture.md) — the `UIController` owns the panel state that notifications write to.
 

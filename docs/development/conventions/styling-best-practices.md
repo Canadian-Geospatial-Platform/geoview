@@ -177,7 +177,7 @@ visibility props. Inspect the wrapper rather than assuming it has the same inter
 All user-visible text and labels use `t('domain.key')`; add each key to both en/fr translation files.
 Namespaces are case-sensitive (for example `appbar`, `mapctrl`, `dataTable`) and interpolation uses
 i18next `{{name}}`. Reuse existing keys before adding new ones, and verify meaningful French text.
-For interaction semantics and focus behavior, see the [accessibility guide](overview/accessibility.md).
+For interaction semantics and focus behavior, see the [accessibility conventions](development/conventions/accessibility.md) and the [accessibility overview](overview/accessibility.md).
 
 ## 4- Registering display themes
 
