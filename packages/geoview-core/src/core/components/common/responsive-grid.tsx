@@ -112,15 +112,18 @@ const usePanelSize = (isRightPanelVisible: boolean, isEnlarged: boolean, toggleM
  * @param ref - Forwarded ref for the Grid element
  * @returns The grid container element
  */
-const ResponsiveGridRoot = forwardRef(({ children, ...rest }: ResponsiveGridProps, ref) => {
-  const theme = useTheme();
+const ResponsiveGridRoot = forwardRef<HTMLDivElement, ResponsiveGridProps>(
+  ({ children, ...rest }: ResponsiveGridProps, ref): JSX.Element => {
+    logger.logTraceRender('components/common/responsive-grid > ResponsiveGridRoot');
+    const theme = useTheme();
 
-  return (
-    <Grid component="div" container {...rest} padding={theme.spacing(0, 0.75)} ref={ref}>
-      {children}
-    </Grid>
-  );
-});
+    return (
+      <Grid component="div" container {...rest} padding={theme.spacing(0, 0.75)} ref={ref}>
+        {children}
+      </Grid>
+    );
+  }
+);
 ResponsiveGridRoot.displayName = 'ResponsiveGridRoot';
 
 /**
