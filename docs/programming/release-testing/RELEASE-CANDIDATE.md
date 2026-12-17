@@ -157,6 +157,7 @@ _(User-facing features added or enabled)_
 
 _(Fixes discovered or applied during this cycle)_
 
+- App-bar panels now animate when closing instead of disappearing instantly; their content hides immediately, closed panels are removed from the tab order and pointer interaction, and the animation respects reduced-motion settings. Firefox and Safari before 18 keep the instant close (#3829).
 - Normalized UI colour roles across built-in display themes (#3720): semantic severity colours now meet AA contrast against white, while severity graphics, layer-status tints, search highlights, map artwork and table-row states use theme-owned colours with plain-MUI-theme fallbacks. Restored standard hover feedback for map-info controls.
 - Fixed map and view settings that were ignored or misleading ([Canadian-Geospatial-Platform/geoview#3788](https://github.com/Canadian-Geospatial-Platform/geoview/issues/3788)):
   - **Labels without geometry:** `basemapId: 'nogeom'` with `labeled: true` now shows labels without `shaded`. The label layer supplies the tile metadata and attribution.
@@ -310,6 +311,7 @@ _(Optimizations, refactors, structural changes)_
 - New `RUN_DEBUG_ONLY` flag in test-suite package for isolating individual test execution during development (#3562)
 - Enforced type safety in style files: replaced `theme: any` with `theme: Theme`, replaced return type `: any` with `: SxStyles`, removed `@typescript-eslint/no-explicit-any` suppressions across all packages (geoview-core, about-panel, aoi-panel, custom-legend, filter-panel, stac-browser, swiper, time-slider)
 - Normalized theme generation and component styles around semantic MUI palette roles, passed explicit light/dark modes into generated themes, and centralized theme-aware scrollbar colors across the GeoView shell (#3698)
+- Continued theme normalization: z-index uses named theme layers (map layers in `theme.zIndex`, overlays derived from MUI's defaults), and exact-match spacing, line heights, transitions and the measurement label radius use theme tokens. `theme.zIndex.focusDialog` is removed; use `theme.zIndex.modal` (#3582)
 - Added a document-calibrated design-pixel typography scale and theme variant/weight tokens, then migrated core and plugin UI typography to the owning map theme. Legacy `geoViewFontSize` and `control` variant APIs remain available but are deprecated pending the next breaking release (#2846, #3737)
 - Aligned Measure total labels with Drawer measurement styling while preserving Measure's label positions and canvas-based map exports; added manual checks for zoom, rotation, high-DPI rendering, and static-map imports (commit `58ba125efd`)
 - Added map-scoped DOM access helpers in `@/core/utils/dom-helper` (`buildGVElementId`, `getGVElementById`, `getGVElementByFullId`, `getGVRootElement`, `queryGVSelector`/`queryGVSelectorAll`) and migrated map-owned lookups to them. An ESLint `no-restricted-syntax` guard flags direct `document.getElementById`/`querySelector`/`querySelectorAll` calls, with justified exceptions for genuinely global lookups (#3221)
