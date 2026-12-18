@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>GeoView Documentation</title>
+    <meta
+      name="description"
+      content="GeoView guides for map configuration, integration, APIs, and development."
+    />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0"
+    />
+    <link
+      rel="stylesheet"
+      href="//cdn.jsdelivr.net/npm/docsify@4/lib/themes/vue.css"
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      window.$docsify = {
+        name: "GeoView",
+        repo: "https://github.com/Canadian-Geospatial-Platform/geoview",
+        loadSidebar: "sidebar.md",
+        alias: {
+          "/.*/sidebar.md": "/sidebar.md",
+        },
+        subMaxLevel: 3,
+        auto2top: true,
+        notFoundPage: "overview/moved-pages.md",
+        search: {
+          placeholder: "Search documentation...",
+          noData: "No results found.",
+          depth: 6,
+        },
+      };
+    </script>
+    <!-- Docsify v4 -->
+    <script src="//cdn.jsdelivr.net/npm/docsify@4"></script>
+    <!-- Search plugin -->
+    <script src="//cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js"></script>
+  </body>
+</html>

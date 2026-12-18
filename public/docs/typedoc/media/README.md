@@ -1,0 +1,229 @@
+# GeoView Documentation
+
+Welcome to the GeoView documentation! The pages are grouped by what you want to do: understand GeoView, embed and configure it, call its API, extend it, change its code, test it, or maintain the project.
+
+> **🔍 Something not working?** See the **[Troubleshooting Guide](guide/troubleshooting.md)** for how GeoView reports errors and what to do when things go wrong. Looking for a page that moved? See [Where did this page go?](overview/moved-pages.md)
+
+## Choose Your Path
+
+| I want to...                                   | Go to                       | Folder         |
+| ---------------------------------------------- | --------------------------- | -------------- |
+| Understand what GeoView is and what it can do  | [Overview](#overview)       | `overview/`    |
+| Embed, configure, or use GeoView on a web page | [Guide](#guide)             | `guide/`       |
+| Call the API or listen to events               | [Reference](#reference)     | `reference/`   |
+| Build a package that extends GeoView           | [Extending](#extending)     | `extending/`   |
+| Change GeoView itself                          | [Development](#development) | `development/` |
+| Run or understand the tests                    | [Testing](#testing)         | `testing/`     |
+| Release or maintain the project                | [Maintainers](#maintainers) | `maintainers/` |
+
+## Overview
+
+**Location:** `overview/`
+
+What GeoView is, for everyone:
+
+- **[Where GeoView fits](overview/geoview-comparison.md)** - Four geospatial product categories and their trade-offs, with links to representative examples, to help you choose a standalone viewer, portal integration, or another approach
+- **[GeoView Capabilities](overview/geoview-capabilities.md)** - Supported data, exploration tools, optional packages, HTML/API customization, accessibility support, and deployment considerations
+- **[Accessibility](overview/accessibility.md)** - Accessibility features, interaction patterns, and documented limitations
+- **[GeoView Terminology](overview/terminology.md)** - Glossary of terms used in the docs and source code
+
+## Guide
+
+**Location:** `guide/`
+
+How to embed, configure, and use GeoView:
+
+- **[Creating Maps](guide/config/create-map.md)** - Declarative (HTML) and programmatic approaches
+- **[Configuration Reference](guide/config/configuration-reference.md)** - Complete configuration schema and options
+- **[Layers Overview](guide/layers/layers.md)** - Layer types, configuration, and concepts
+- **[OGC Raster and Vector Interoperability](guide/layers/ogc-raster-vector-interoperability.md)** - Associate WMS layers with WFS or OGC API Features records and styles
+- **[Layer Sets](guide/layers/layersets.md)** - Layer set concepts and management
+- **[Packages Overview](guide/packages/README.md)** - Package list, loading, and links to each package README
+- **[Troubleshooting](guide/troubleshooting.md)** - Error messages, notifications, and what to do when something goes wrong
+
+## Reference
+
+**Location:** `reference/`
+
+Programmatic access for integrators. Start with the [CGPV Global Object](reference/api/cgpv.md) to learn how GeoView initializes maps, then use [`cgpv.api`](reference/api/api.md) to interact with them.
+
+### API Reference
+
+Concepts, access patterns and usage examples for `cgpv.api`, the `MapViewer`, layers, geometries, utilities and types. Start with the [API Reference Index](reference/api/README.md), which includes [how to choose a public API](reference/api/README.md#choose-a-public-api). To find or wait for a map, see [Accessing a Map Viewer](reference/api/api.md#accessing-a-map-viewer).
+
+### Events
+
+The event system and the map, layer and layer set event catalogs. Start with the [Events Index](reference/events/README.md).
+
+### TypeScript API Reference (TypeDoc)
+
+> **📚 Complete API Reference:** For detailed TypeScript interfaces, types, classes, and functions, see our auto-generated [TypeDoc API Documentation](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/)
+
+**What's in TypeDoc:**
+
+- ✓ All exported classes, interfaces, and types
+- ✓ Complete function signatures with parameter details
+- ✓ JSDoc comments and usage examples
+- ✓ Cross-referenced type definitions
+- ✓ Event payload types and validation functions
+
+**Use TypeDoc for:**
+
+- Looking up exact type definitions
+- Finding all available methods on a class
+- Understanding event payload structures
+- Exploring internal class hierarchies
+- TypeScript type checking in your IDE
+
+## Extending
+
+**Location:** `extending/`
+
+Guides for package authors:
+
+- **[Core Package Development](extending/core-packages.md)** - Creating TypeScript packages (Rush.js)
+- **[JavaScript Package Development](extending/javascript-packages.md)** - Creating vanilla JS packages (legacy)
+- **[Packages Overview](guide/packages/README.md)** - Package list, loading, and links to each package README
+
+## Development
+
+**Location:** `development/`
+
+How core works and how to change it: architecture (controllers, store, events, layer sets, filters, time dimension, logging, notifications), conventions (best practices, styling, theming, accessibility, object-oriented patterns), step-by-step how-to guides, developer troubleshooting, and AI assistant setup. Start with the [Development index](development/README.md).
+
+## Testing
+
+**Location:** `testing/`
+
+How GeoView is tested: the in-browser automated suite, the manual release testing plan, and notes from the accessibility review. Start with the [Testing index](testing/README.md) to choose between them.
+
+## Maintainers
+
+**Location:** `maintainers/`
+
+How the project is released and maintained:
+
+- **[Dependency Management](maintainers/dependency-management.md)** - Toolchain, dependency updates and security audits
+- **[CI Workflows](maintainers/ci-workflows.md)** - GitHub Actions builds, deployment and type publication
+- **[Release Workflow](maintainers/release-workflow.md)** - Preparing, testing, publishing, and syncing a release
+- **[Release Candidate Tracker](maintainers/RELEASE-CANDIDATE.md)** - Verified changes recorded for the next release notes
+
+## 🗺️ Documentation Quick Navigation
+
+### Common Tasks
+
+| Task             | Documentation                                                         |
+| ---------------- | --------------------------------------------------------------------- |
+| Create a map     | [Creating Maps](guide/config/create-map.md)                           |
+| Access a map     | [Accessing a Map Viewer](reference/api/api.md#accessing-a-map-viewer) |
+| Add a layer      | [Layer API](reference/api/layer-api.md#adding-a-layer)                |
+| Create a package | [Core Package Development](extending/core-packages.md)                |
+| Handle events    | [Event System](reference/events/event-system.md)                      |
+| Use utilities    | [API Utilities](reference/api/utilities.md)                           |
+| Draw geometry    | [Geometry API](reference/api/geometry-api.md)                         |
+| Run tests        | [Test Suite Guide](testing/automated/using-test-suite.md)             |
+| Troubleshooting  | [Troubleshooting](guide/troubleshooting.md)                           |
+| Contribute code  | [Best Practices](development/conventions/best-practices.md)           |
+
+## 📁 Documentation Structure
+
+```text
+docs/
++-- README.md (this file), sidebar.md, index.html
++-- overview/             # What GeoView is (everyone)
++-- guide/                # Embed and configure GeoView (integrators)
+    +-- config/           # Map configuration and creation
+    +-- layers/           # Layer types and configuration
+    +-- packages/         # Package list and loading
+    +-- troubleshooting.md
++-- reference/            # Programmatic access (integrators)
+    +-- api/              # API reference documentation
+    +-- events/           # Event system documentation
++-- extending/            # Write a package (package authors)
++-- development/          # Change GeoView itself (core contributors)
+    +-- architecture/     # How core works
+    +-- conventions/      # Coding, styling and theming conventions
+    +-- how-to/           # Step-by-step guides
++-- testing/              # Quality assurance
+    +-- automated/        # In-browser test suite
+    +-- release/          # Manual release testing plan
++-- maintainers/          # Project operations (release, CI, dependencies)
+
+TypeDoc (Auto-generated):
++-- docs/typedoc/         # Complete TypeScript API reference
+    +-- modules.html      # All exported modules
+    +-- classes/          # Class documentation
+    +-- interfaces/       # Interface definitions
+    +-- types/            # Type definitions
+    +-- functions/        # Function signatures
+```
+
+### Where a new page goes
+
+- Explains the product to anyone: `overview/`.
+- Shows how to embed, configure, or use GeoView: `guide/`.
+- Documents the public API or events: `reference/`.
+- Shows how to build a package: `extending/`.
+- Explains how core works or how to change it: `development/`.
+- Describes how GeoView is tested: `testing/`.
+- Describes how the project is released or maintained: `maintainers/`.
+
+### Documentation Types Explained
+
+| Type                  | Location                       | Purpose                              | When to Use                             |
+| --------------------- | ------------------------------ | ------------------------------------ | --------------------------------------- |
+| **API Reference**     | `docs/reference/api/`          | Complete API function reference      | Looking up API methods and parameters   |
+| **Configuration**     | `docs/guide/config/`           | Map creation and configuration       | Setting up maps and configuring GeoView |
+| **TypeDoc Reference** | `docs/typedoc/`                | Complete TypeScript API definitions  | Looking up exact types and signatures   |
+| **Developer Guides**  | `docs/development/`            | Internal architecture and patterns   | Contributing to GeoView core            |
+| **Extension Guides**  | `docs/extending/`              | Creating packages                    | Building GeoView extensions             |
+| **Package READMEs**   | `packages/<package>/README.md` | Configuration and API of one package | Configuring or using a specific package |
+
+## 💡 Key Concepts
+
+### Events vs Actions
+
+GeoView uses a clear separation between **listening to events** and **performing actions**:
+
+- **Events (Listening):** Use MapViewer/Layer event handlers
+  - Example: `cgpv.api.getMapViewer('map1').onMapMoveEnd((payload) => { ... })`
+- **Actions (Modifying State):** Use the `MapViewer` and `LayerApi` methods
+  - Example: `cgpv.api.getMapViewer('map1').zoomToExtent(extent)`
+
+See [Choose a Public API](reference/api/README.md#choose-a-public-api) for which entry point to use. Core contributors can read [Controller Architecture](development/architecture/controller-architecture.md) for how actions are coordinated internally.
+
+### Package Development
+
+Package development uses TypeScript and the monorepo structure. See the [Core Package Development Guide](extending/core-packages.md) for complete instructions.
+
+## ✍️ Contributing to Documentation
+
+### Where documentation lives
+
+Each topic has one owner. Write the content in its owner and link to it from other documents instead of copying it: copies drift, and every change then has to be repeated in several files.
+
+| Topic                                                                          | Owner                                                                                                                                              | Other documents                                                                                                                                                               |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One package: purpose, configuration, properties, examples, and API             | The package README, `packages/<package>/README.md`, written from the [package README template](extending/core-packages.md#package-readme-template) | Link to the README; do not repeat its properties or examples                                                                                                                  |
+| Package system: overview, package index, and how each package is loaded        | [Packages Overview](guide/packages/README.md), including [Loading Packages](guide/packages/README.md#loading-packages)                             | Notes on `appBar`, `footerBar`, `navBar`, and `corePackages` link to Loading Packages                                                                                         |
+| Creating a package                                                             | [Core Package Development](extending/core-packages.md)                                                                                             | Link to the guide instead of summarizing its steps                                                                                                                            |
+| Map configuration schema, including the generic `corePackagesConfig` mechanism | [Configuration Reference](guide/config/configuration-reference.md)                                                                                 | Package-specific properties stay in the package README                                                                                                                        |
+| Layer types and layer behaviour                                                | [Layers](guide/layers/)                                                                                                                            | Configuration docs give the settings and link to the concept                                                                                                                  |
+| Time dimension behaviour                                                       | [Time Dimension](development/architecture/time-dimension.md)                                                                                       | Layer and time-slider docs give their settings and link to it                                                                                                                 |
+| Events                                                                         | [Events](reference/events/)                                                                                                                        | Link to the relevant event page                                                                                                                                               |
+| Performing actions: choosing a public API versus controllers                   | [Choose a Public API](reference/api/README.md#choose-a-public-api)                                                                                 | Application-facing docs link to it; controller internals stay in [Controller Architecture](development/architecture/controller-architecture.md)                               |
+| API methods, parameters, and types                                             | [TypeDoc](#typescript-api-reference-typedoc)                                                                                                       | [API Reference](reference/api/) pages keep concepts, concise summary tables, and usage examples; link to TypeDoc instead of copying code definitions or exhaustive signatures |
+| Internal architecture and development practices                                | Guides in `development/`                                                                                                                           | Link to the guide section                                                                                                                                                     |
+| Project operations: releases, CI, and dependencies                             | Guides in `maintainers/`                                                                                                                           | Link to the guide section                                                                                                                                                     |
+
+### Linking Rules
+
+- **Within published docs (`docs/`)**, use docs-root paths for links to another page, such as `guide/config/create-map.md` or `README.md`; use `#heading` for a heading on the same page. Do not use `./`, `../` or a bare sibling file name such as `cgpv.md` (from a page in a sub-folder) for cross-page links. Docsify resolves every link from the docs root (`relativePath` is not set in `docs/index.html`), so these become invalid routes such as `#/./create-map` or `#/cgpv`, and `./README.md` in a sub-folder silently opens the documentation home page instead of the folder README. GitHub resolves the same links from the file, so they look correct in a GitHub preview and break only on the site.
+- **Heading anchors** must match the IDs of the site where the link is read. Docsify collapses repeated hyphens and adds `_` before a leading digit, so `## 13- Event delegate and payload type declarations` is `#_13-event-delegate-and-payload-type-declarations` in `docs/`, but `#13--event-delegate-and-payload-type-declarations` on GitHub, which package READMEs use. For the same reason, `Layers — Styles` is `#layers-styles` in `docs/` and `#layers--styles` on GitHub. Docsify also turns `&` into `amp` and `'` into `39`, as in `#layers-amp-styles`.
+- **When you write a heading that other pages link to**, prefer one whose GitHub and Docsify IDs are identical: letters, digits and single hyphens, no leading digit, and no `—`, `&` or `'`. A numbered heading such as `### 3.2.7 Initial Settings` has two different IDs, so every link to it is right on one site and broken on the other.
+- **In `.github/ISSUE_TEMPLATE/` files**, use absolute URLs (a GitHub URL on `develop` or the published docs site). The template is copied into an issue, so the relative paths of the template file no longer apply.
+- **From `docs/` to repository files outside `docs/`**, use a GitHub URL on `develop`, for example `https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/packages/geoview-swiper/README.md`. The documentation site publishes only the `docs/` folder, so relative links to `packages/` or `.github/` work on GitHub but break on the site. Use the public URL for deployed demos and generated TypeDoc.
+- **From a package README to `docs/`**, use a relative link such as `../../docs/guide/packages/README.md#loading-packages`. Package READMEs are read on GitHub.
+- When you move content, keep any information that exists only in the old location, remove the old copy, and update the links that pointed to it.
+- When you add a document, add it to [`sidebar.md`](sidebar.md) and to the index of its folder (for example `development/README.md`, `testing/README.md`, `reference/api/README.md`); this README lists pages only for folders without an index, and cross-reference related documents.
+- From `packages/`, run `npm run docs:check` to validate local links, heading IDs, issue template URLs, and links to repository files on `develop`. The same check runs on pull requests. It does not fetch external sites.

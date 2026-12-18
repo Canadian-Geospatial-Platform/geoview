@@ -1,0 +1,81 @@
+- [Home](/)
+- [Where did this page go?](overview/moved-pages.md)
+
+- **Overview**
+  - [Where GeoView Fits](overview/geoview-comparison.md)
+  - [GeoView Capabilities](overview/geoview-capabilities.md)
+  - [Accessibility](overview/accessibility.md)
+  - [GeoView Terminology](overview/terminology.md)
+
+- **Guide**
+  - [Installing and Creating Maps](guide/config/create-map.md)
+  - [Configuration Reference](guide/config/configuration-reference.md)
+  - [Layers Overview](guide/layers/layers.md)
+  - [OGC Raster and Vector Interoperability](guide/layers/ogc-raster-vector-interoperability.md)
+  - [Layer Sets](guide/layers/layersets.md)
+  - [Packages Overview](guide/packages/README.md)
+  - [Troubleshooting](guide/troubleshooting.md)
+
+- **Reference**
+  - [API Reference Index](reference/api/README.md)
+  - [API Entry Points (`cgpv.api`)](reference/api/api.md)
+  - [CGPV Global Object](reference/api/cgpv.md)
+  - [MapViewer API](reference/api/map-viewer-api.md)
+  - [Layer API](reference/api/layer-api.md)
+  - [Geometry API](reference/api/geometry-api.md)
+  - [API Utilities](reference/api/utilities.md)
+  - [Accessing Types](reference/api/accessing-types.md)
+  - [Events Index](reference/events/README.md)
+  - [Event System](reference/events/event-system.md)
+  - [Map Events](reference/events/map-events.md)
+  - [Layer Events](reference/events/layer-events.md)
+  - [Layer Set Events](reference/events/layerset-events.md)
+
+- **Extending**
+  - [Core Package Development](extending/core-packages.md)
+  - [JavaScript Packages](extending/javascript-packages.md)
+
+- **Development**
+  - [Development Index](development/README.md)
+  - Architecture
+    - [Controller Architecture](development/architecture/controller-architecture.md)
+    - [Using Zustand Store](development/architecture/using-store.md)
+    - [Layer Set Architecture](development/architecture/layerset-architecture.md)
+    - [Layer Filters](development/architecture/layer-filters.md)
+    - [Time Dimension](development/architecture/time-dimension.md)
+    - [Event Helper](development/architecture/event-helper.md)
+    - [Logging](development/architecture/logging.md)
+    - [Notifications](development/architecture/notifications.md)
+  - Conventions
+    - [Best Practices](development/conventions/best-practices.md)
+    - [Styling Best Practices](development/conventions/styling-best-practices.md)
+    - [Theming](development/conventions/theming.md)
+    - [Accessibility Conventions](development/conventions/accessibility.md)
+    - [Object-Oriented Patterns](development/conventions/object-oriented.md)
+  - How-To
+    - [Adding Layer Types](development/how-to/adding-layer-types.md)
+    - [Event Creation](development/how-to/event-creation.md)
+  - [Developer Troubleshooting](development/troubleshooting.md)
+  - [Using AI Assistants](development/using-ai.md)
+
+- **Testing**
+  - [Testing Index](testing/README.md)
+  - Automated Test Suite
+    - [Test Suite Guide](testing/automated/README.md)
+    - [Using the Test Suite](testing/automated/using-test-suite.md)
+    - [Test Catalog](testing/automated/test-catalog.md)
+    - [Test Architecture](testing/automated/test-architecture.md)
+    - [Creating Custom Tests](testing/automated/creating-tests.md)
+    - [Test Templates](testing/automated/test-templates.md)
+    - [API Reference](testing/automated/api-reference.md)
+  - [Release Testing Plan](testing/release/README.md)
+  - [A11Y Review Notes](testing/accessibility-review.md)
+
+- **Maintainers**
+  - [Dependency Management](maintainers/dependency-management.md)
+  - [CI Workflows](maintainers/ci-workflows.md)
+  - [Release Workflow](maintainers/release-workflow.md)
+  - [Release Candidate Tracker](maintainers/RELEASE-CANDIDATE.md)
+
+- **TypeDoc API**
+  - [TypeScript API Reference](https://canadian-geospatial-platform.github.io/geoview/public/docs/typedoc/ ':ignore')
