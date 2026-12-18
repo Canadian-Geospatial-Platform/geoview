@@ -1,6 +1,6 @@
 {
   "name": "geoview-custom-legend",
-  "version": "0.1.0",
+  "version": "2.4.0",
   "description": "A custom legend panel for the geoview project",
   "main": "src/index.tsx",
   "keywords": [

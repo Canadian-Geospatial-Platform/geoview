@@ -1,6 +1,6 @@
 {
   "name": "geoview-drawer",
-  "version": "1.0.0",
+  "version": "2.4.0",
   "description": "A tool for drawing shapes in a Geoview map",
   "main": "src/index.tsx",
   "keywords": [

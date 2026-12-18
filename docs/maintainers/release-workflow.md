@@ -41,7 +41,7 @@ The short version. Replace `vX.Y.Z` with the release version; each step links to
 
 8. **Host the build** (`packages/geoview-core/dist`) on the CDN, following the separate CDN instructions.
 
-9. **Publish the GitHub Release** from the tag: paste `RELEASE-NOTES-vX.Y.Z.md`, add **What's Changed** with **Generate release notes**, and attach both zips.
+9. **Publish the GitHub Release** from the tag: paste the release notes from `docs/maintainers/archived/`, add **What's Changed** with **Generate release notes**, and attach both zips.
 
 10. **Sync `main` into `develop`** with a PR from a sync branch, using **Squash and merge** ([Phase 5](#phase-5-post-release-sync)).
 
@@ -223,8 +223,8 @@ git checkout -b prepare/vX.Y.Z upstream/release/vX.Y.Z
 
 The skill always asks for the version, then:
 
-- archives the tracker as `RELEASE-CANDIDATE-vX.Y.Z.md` and creates a fresh `RELEASE-CANDIDATE.md` titled `vx.x.x`
-- drafts `RELEASE-NOTES-vX.Y.Z.md`
+- saves `RELEASE-CANDIDATE-vX.Y.Z.md` and drafts `RELEASE-NOTES-vX.Y.Z.md` in `docs/maintainers/archived/`, then links both in [Past releases](testing/release/README.md#past-releases)
+- creates a fresh `RELEASE-CANDIDATE.md` titled `vx.x.x` in `docs/maintainers/`
 - bumps the `geoview-*` package versions and the CDN version references
 - reports the last PR it included
 - never commits, tags, pushes, merges, deploys or publishes
@@ -310,7 +310,7 @@ Host the content of `packages/geoview-core/dist` on the CDN as version `X.Y.Z`, 
 
 Draft a new release from tag `vX.Y.Z`:
 
-1. Paste the content of `docs/maintainers/RELEASE-NOTES-vX.Y.Z.md`.
+1. Paste the content of `docs/maintainers/archived/RELEASE-NOTES-vX.Y.Z.md`.
 2. Add **What's Changed** with GitHub's **Generate release notes** button.
 3. Attach `Geoview-vX.Y.Z.zip` and `geoview-types-vX.Y.Z.zip` from step 5.
 4. Publish the release.
@@ -333,7 +333,7 @@ git push origin sync/vX.Y.Z
 
 Open a PR from `sync/vX.Y.Z` into `develop` and merge it with **Squash and merge**.
 
-**Tracker conflict.** `RELEASE-CANDIDATE.md` usually conflicts: `develop` kept receiving entries for PRs merged after the branch cut, while `main` has the fresh tracker. Keep the fresh tracker from `main`, then re-add every `develop` entry whose PR is not in `RELEASE-CANDIDATE-vX.Y.Z.md`.
+**Tracker conflict.** `RELEASE-CANDIDATE.md` usually conflicts: `develop` kept receiving entries for PRs merged after the branch cut, while `main` has the fresh tracker. Keep the fresh tracker from `main`, then re-add every `develop` entry whose PR is not in `docs/maintainers/archived/RELEASE-CANDIDATE-vX.Y.Z.md`.
 
 **Merge, do not rebase.** Merge `main` into the sync branch; never rebase `develop` onto `main`, which would rewrite history for every contributor's local clone. Feature branches are still rebased onto `upstream/develop` before a PR, as described in [Rebase and conflicts](https://github.com/Canadian-Geospatial-Platform/geoview/blob/develop/CONTRIBUTING.md#rebase-and-conflicts).
 

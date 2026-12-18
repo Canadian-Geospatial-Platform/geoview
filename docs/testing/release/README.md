@@ -69,8 +69,8 @@ Use the relevant verified entries to draft PR notes, not necessarily the entire 
 
 Run the `/prepare-release` skill once, at the end of the code freeze, on a branch created from `release/vX.Y.Z`. Merge its changes into the release branch with a squashed PR before an admin moves `main` to the release and it is tagged and built (see [Release Workflow](maintainers/release-workflow.md#phase-4-release)). Do not archive or reset the tracker during ordinary PR review. The skill always asks for the version, then:
 
-1. Archives the tracker as `docs/maintainers/RELEASE-CANDIDATE-vX.Y.Z.md` with the version in its title, without overwriting an existing archive.
-2. Drafts `docs/maintainers/RELEASE-NOTES-vX.Y.Z.md`, grouped by type in the structure of the [v2.3.0 release](https://github.com/Canadian-Geospatial-Platform/geoview/releases/tag/v2.3.0), for the maintainer to review before publishing.
+1. Archives the tracker as `docs/maintainers/archived/RELEASE-CANDIDATE-vX.Y.Z.md` with the version in its title, without overwriting an existing archive.
+2. Drafts `docs/maintainers/archived/RELEASE-NOTES-vX.Y.Z.md`, grouped by type in the structure of the [v2.3.0 release](https://github.com/Canadian-Geospatial-Platform/geoview/releases/tag/v2.3.0), and adds both files to **Past releases** below.
 3. Creates a fresh `RELEASE-CANDIDATE.md` titled `# Release Candidate — vx.x.x` with the same sections and no entries. The real version is set when the next release archives it.
 4. Bumps the `geoview-*` package versions and the CDN version references, then adds both files to the list below.
 
@@ -78,7 +78,7 @@ Run the `/prepare-release` skill once, at the end of the code freeze, on a branc
 
 Archived trackers and release notes, newest first:
 
-- None yet. The first archive is created when v2.4.0 is prepared.
+- v2.4.0: [Archived tracker](maintainers/archived/RELEASE-CANDIDATE-v2.4.0.md) · [Release notes](maintainers/archived/RELEASE-NOTES-v2.4.0.md)
 
 ### Maintaining automated coverage and counts
 

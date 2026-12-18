@@ -7,7 +7,7 @@ GeoView is a single script, `cgpv-main.js`, that loads its other files (packages
 Official releases are hosted at `https://viewer-visualiseur.services.geo.ca/apps/GeoView/{VERSION}/`. Always reference a specific version so a new release cannot change your site without testing:
 
 ```html
-<script src="https://viewer-visualiseur.services.geo.ca/apps/GeoView/2.3.0/cgpv-main.js"></script>
+<script src="https://viewer-visualiseur.services.geo.ca/apps/GeoView/2.4.0/cgpv-main.js"></script>
 ```
 
 #### Option 2 - Host a release on your own web server
@@ -46,7 +46,7 @@ Add a `<div>` with the `geoview-map` class, load the script once, then call `cgp
       data-config="{ 'map': { 'interaction': 'dynamic', 'viewSettings': { 'projection': 3978 }, 'basemapOptions': { 'basemapId': 'transport', 'shaded': true, 'labeled': true } } }"
     ></div>
 
-    <script src="https://viewer-visualiseur.services.geo.ca/apps/GeoView/2.3.0/cgpv-main.js"></script>
+    <script src="https://viewer-visualiseur.services.geo.ca/apps/GeoView/2.4.0/cgpv-main.js"></script>
     <script>
       cgpv.init();
     </script>
