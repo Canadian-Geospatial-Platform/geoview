@@ -164,11 +164,11 @@ We'll go through the simplest way to use the Canadian Geospatial Platform Viewer
 
 ### Using the viewer on your own project
 
-Load an official release from the GeoView CDN or host a release zip file on your own web server; see [Installing GeoView](docs/guide/config/create-map.md#installing-geoview). The examples below use the CDN path for release 2.3.0; replace the version with the release you want.
+Load an official release from the GeoView CDN or host a release zip file on your own web server; see [Installing GeoView](docs/guide/config/create-map.md#installing-geoview). The examples below use the CDN path for release 2.4.0; replace the version with the release you want.
 
 The bundle at `https://canadian-geospatial-platform.github.io/geoview/public/cgpv-main.js` is a development preview built from the `develop` branch. It changes with every merge, so do not use it in production.
 
-_Development builds (local `rush serve` / `rush build-dev` and the hosted gh-pages preview) display their version with a `-dev.<shortHash>` suffix in the app bar **Version** popover (e.g. `v.2.3.0-dev.a1b2c3d`), so you can tell them apart from an official release (clean `v.2.3.0`). See [docs/maintainers/release-workflow.md](docs/maintainers/release-workflow.md#build-version-suffix-dev-vs-release) for details._
+_Development builds (local `rush serve` / `rush build-dev` and the hosted gh-pages preview) display their version with a `-dev.<shortHash>` suffix in the app bar **Version** popover (e.g. `v.2.4.0-dev.a1b2c3d`), so you can tell them apart from an official release (clean `v.2.4.0`). See [docs/maintainers/release-workflow.md](docs/maintainers/release-workflow.md#build-version-suffix-dev-vs-release) for details._
 
 There are multiple ways to load maps. Below is a basic example; to see all supported ways, read [Creating Maps in GeoView](docs/guide/config/create-map.md#creating-maps-in-geoview).
 
@@ -229,7 +229,7 @@ Full example:
   </head>
   <body>
     <div id="mapOne" class="geoview-map" style="height: 100vh;" data-lang="en" data-config="{... insert your configuration ...}"></div>
-    <script src="https://viewer-visualiseur.services.geo.ca/apps/GeoView/2.3.0/cgpv-main.js"></script>
+    <script src="https://viewer-visualiseur.services.geo.ca/apps/GeoView/2.4.0/cgpv-main.js"></script>
     <script>
       // Optional: runs when the map and its UI are ready (layers may still be loading)
       cgpv.onMapReady((mapViewer) => {
