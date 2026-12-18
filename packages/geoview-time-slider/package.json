@@ -1,6 +1,6 @@
 {
   "name": "geoview-time-slider",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "A time slider for the geoview project",
   "main": "src/index.tsx",
   "keywords": [

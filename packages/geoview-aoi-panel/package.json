@@ -1,6 +1,6 @@
 {
   "name": "geoview-aoi-panel",
-  "version": "1.0.0",
+  "version": "2.4.0",
   "description": "A area of interest panel for the geoview project",
   "main": "src/index.tsx",
   "keywords": [

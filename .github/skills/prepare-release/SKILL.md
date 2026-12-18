@@ -18,7 +18,7 @@ Never run `git push`, `git tag`, `git merge` into `main`, a CDN deployment, or c
    - `git status --porcelain` is empty; otherwise stop.
    - `git fetch upstream --tags`; report the current branch and warn if `upstream/release/vX.Y.Z` does not exist or is not an ancestor of `HEAD` (`git merge-base --is-ancestor upstream/release/vX.Y.Z HEAD`).
    - Find the previous tag: `git describe --tags --abbrev=0`.
-   - Refuse to continue if `docs/maintainers/RELEASE-CANDIDATE-vX.Y.Z.md` or `docs/maintainers/RELEASE-NOTES-vX.Y.Z.md` already exists.
+   - Refuse to continue if `docs/maintainers/archived/RELEASE-CANDIDATE-vX.Y.Z.md` or `docs/maintainers/archived/RELEASE-NOTES-vX.Y.Z.md` already exists.
    - Record the last commit (`git log -1 --format="%h %s"`) and the last merged PR included; the report repeats them for the Phase 5 merge.
 3. **Check the tracker** (`docs/maintainers/RELEASE-CANDIDATE.md`).
    - List PRs with `git log <previous-tag>..HEAD --oneline`: merge subjects `Merge pull request #n` and squash subjects ending in `(#n)`. Skip dependabot and branch-sync PRs.
@@ -29,9 +29,9 @@ Never run `git push`, `git tag`, `git merge` into `main`, a CDN deployment, or c
 5. **Update the version references** to the released build:
    - Append `'X.Y.Z'` to `hostedVersions` in `packages/geoview-core/public/templates/release-navigator.html`.
    - Replace the previous version in `README-DEV.md` (CDN release sentence, `v.<version>-dev` example and the `cgpv-main.js` script URL) and in the two script URLs in `docs/guide/config/create-map.md`. The URL pattern is `https://viewer-visualiseur.services.geo.ca/apps/GeoView/X.Y.Z/cgpv-main.js`.
-   - Search docs and templates for other occurrences of the previous version (excluding `node_modules`, `public/builds` and release archives) and report them instead of rewriting history.
-6. **Archive the tracker.** Copy `RELEASE-CANDIDATE.md` to `docs/maintainers/RELEASE-CANDIDATE-vX.Y.Z.md`, set its title to `# Release Candidate — vX.Y.Z` and keep every entry. Add the archive and the release notes file to the **Past releases** list in `docs/testing/release/README.md`, newest first.
-7. **Create the release notes** `docs/maintainers/RELEASE-NOTES-vX.Y.Z.md` from the archive with the template below, grouped by type (not by week). Rewrite tracker one-liners as short release-note sentences, merge related entries, and keep every issue and PR link. Leave out test-only entries unless they matter to users, and never add test totals.
+   - Search docs and templates for other occurrences of the previous version (excluding `node_modules`, `public/builds` and `docs/maintainers/archived/`) and report them instead of rewriting history.
+6. **Archive the tracker.** Create `docs/maintainers/archived/` if needed. Copy `docs/maintainers/RELEASE-CANDIDATE.md` to `docs/maintainers/archived/RELEASE-CANDIDATE-vX.Y.Z.md`, set its title to `# Release Candidate — vX.Y.Z` and keep every entry.
+7. **Create the release notes** `docs/maintainers/archived/RELEASE-NOTES-vX.Y.Z.md` from the archive with the template below, grouped by type (not by week). Rewrite tracker one-liners as short release-note sentences, merge related entries, and keep every issue and PR link. Leave out test-only entries unless they matter to users, and never add test totals. Add both files to the **Past releases** list in `docs/testing/release/README.md`, newest first, using docs-root links starting with `maintainers/archived/`.
 8. **Create the fresh tracker** `docs/maintainers/RELEASE-CANDIDATE.md` with the tracker template below: title `# Release Candidate — vx.x.x`, no entries.
 9. **Validate.**
    - From `packages/`: format the changed Markdown and HTML with `npx prettier --config .prettierrc --write <files>`, then run `npm run check`, `npm run docs:check` and `npm run docs:format:check`.
@@ -40,7 +40,7 @@ Never run `git push`, `git tag`, `git merge` into `main`, a CDN deployment, or c
 
 ## Phase 5 tracker conflict
 
-When `main` is merged back into `develop`, `RELEASE-CANDIDATE.md` usually conflicts because `develop` kept receiving entries after the branch cut. Keep the fresh tracker, then re-add every `develop` entry whose PR is not in `RELEASE-CANDIDATE-vX.Y.Z.md`.
+When `main` is merged back into `develop`, `RELEASE-CANDIDATE.md` usually conflicts because `develop` kept receiving entries after the branch cut. Keep the fresh tracker, then re-add every `develop` entry whose PR is not in `docs/maintainers/archived/RELEASE-CANDIDATE-vX.Y.Z.md`.
 
 ## Tracker template
 

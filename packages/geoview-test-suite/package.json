@@ -1,6 +1,6 @@
 {
   "name": "geoview-test-suite",
-  "version": "1.0.0",
+  "version": "2.4.0",
   "description": "A Test suite for the geoview project",
   "main": "src/index.tsx",
   "keywords": [
