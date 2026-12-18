@@ -48,7 +48,7 @@ Rush monorepo (`packages/`): `geoview-core` (APIs, layers, UI, map) + plugins (`
 - Scoped rules: `.github/instructions/*.instructions.md` (auto-applied by file glob)
 - Repo memory (gotchas, architecture map): `.github/memories/repo/`
 - Deep docs: `docs/development/` (architecture, conventions, how-to: controller-architecture, layerset-architecture, best-practices, using-store, event-helper, time-dimension, layer-filters) and `docs/overview/terminology.md`; human guide to this AI setup: `docs/development/using-ai.md` (update it when agents/skills change)
-- Workflows (skills, auto-picked or run with `/name`): `.github/skills/*/SKILL.md` (review-branch, sync-test-counts, new-layer, add-component, add-translation, update-defaults, add-geoview-test, add-display-theme, capture-lesson, optimize-prompt, update-release-candidate, draft-pr). Do not add `.prompt.md` files: the agent-host harness (Copilot CLI) ignores them.
+- Workflows (skills, auto-picked or run with `/name`): `.github/skills/*/SKILL.md` (review-branch, sync-test-counts, new-layer, add-component, add-translation, update-defaults, add-geoview-test, add-display-theme, capture-lesson, optimize-prompt, update-release-candidate, prepare-release, draft-pr). Do not add `.prompt.md` files: the agent-host harness (Copilot CLI) ignores them.
 
 ## Delegation policy
 

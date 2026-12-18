@@ -43,6 +43,16 @@ You can install the package directly like how you install any other module, simp
 npm install -D https://github.com/Canadian-Geospatial-Platform/geoview/tree/types
 ```
 
+#### Method 3: Install the types of a release
+
+The `types` branch follows the development branch. To use the types that match a released viewer, download `geoview-types-vX.Y.Z.zip` from the [GitHub release](https://github.com/Canadian-Geospatial-Platform/geoview/releases), extract it into a folder of your project (for example `geoview-types-vX.Y.Z`), and install that folder:
+
+```bash
+npm install -D --install-links ./geoview-types-vX.Y.Z
+```
+
+`--install-links` copies the package into `node_modules` instead of linking to the folder. The package name stays `geoview-core-types`, so imports do not change.
+
 ### Importing types in your project
 
 To import types, you simply import it from the `geoview-core-types` module.

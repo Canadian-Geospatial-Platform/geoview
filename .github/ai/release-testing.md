@@ -40,16 +40,20 @@ entry requirements and release-cycle archival are canonical in the
 3. **Check compatibility.** Inspect changed schemas, config types/defaults, public APIs/controllers,
    events, and plugin-facing store interfaces. Distinguish additive from incompatible changes and
    apply the public entry requirements, including migration guidance.
-4. **Reconcile and write.** Follow the public deduplication/category rules. Preserve unrelated entries,
-   version, structure, and formatting. If impact or classification remains materially unclear, ask
-   rather than guess. Do not record test totals in the tracker.
-5. **Verify and report.** Check evidence, category placement, and duplication. Report additions,
+4. **Reconcile and write.** Follow the public entry format, deduplication and section rules (one
+   tagged line per change in the PR merge week, full issue and PR URLs, breaking changes only in
+   their table, A/C/M flags for Test Plan Changes). Preserve unrelated entries, the title (a fresh
+   tracker keeps the `vx.x.x` placeholder until `prepare-release` sets the version) and formatting.
+   If impact or classification remains materially unclear, ask rather than guess. Do not record
+   test totals in the tracker.
+5. **Verify and report.** Check evidence, section placement, and duplication. Report additions,
    updates, exclusions, or why no entry was warranted. Explicit read-only requests propose entries
    without editing.
 
-Normal updates do not archive/reset, commit, or publish. Start a new cycle only when explicitly
-requested, following the public archival procedure and confirming missing versions/destination.
-When drafting PR notes, follow the `draft-pr` skill rather than duplicating its procedure here.
+Normal updates do not archive/reset, commit, or publish. Archiving the tracker, bumping versions and
+drafting release notes belong to the `prepare-release` skill, which runs once at the end of the
+code freeze. When drafting PR notes, follow the `draft-pr` skill rather than duplicating its
+procedure here.
 
 ## Mode 3 workflow — manual release-testing review
 

@@ -198,20 +198,21 @@ checks support accessibility review but do not certify WCAG compliance or screen
 
 Skills are reusable recipes in `.github/skills/<name>/SKILL.md`. Copilot picks one automatically when your request matches its description, or you can run it explicitly by typing `/name` in chat. Most skills hand off larger work to the matching custom agent.
 
-| Skill                       | What it does                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------- |
-| `/review-branch`            | Reviews the current branch against GeoView conventions                                      |
-| `/add-component`            | Creates a React component following GeoView conventions                                     |
-| `/add-translation`          | Adds or changes UI text in both `en` and `fr`                                               |
-| `/new-layer`                | Adds a new layer type or layer test end to end                                              |
-| `/add-geoview-test`         | Adds a test to `geoview-test-suite` (three-callback pattern, count syncing)                 |
-| `/sync-test-counts`         | Audits each suite's full test calls against its `getTestsTotalFinal()` value                |
-| `/update-defaults`          | Updates config defaults in all three default-value sources                                  |
-| `/add-display-theme`        | Adds or renames a display theme across every surface                                        |
-| `/capture-lesson`           | Records a verified lesson in the right AI doc or memory                                     |
-| `/optimize-prompt`          | Reviews or rewrites prompts for concision while preserving intent and constraints           |
-| `/update-release-candidate` | Updates the active release tracker with verified branch/PR changes for PR and release notes |
-| `/draft-pr`                 | Drafts a concise branch summary or full PR body using verified changes and the PR template  |
+| Skill                       | What it does                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/review-branch`            | Reviews the current branch against GeoView conventions                                                                                      |
+| `/add-component`            | Creates a React component following GeoView conventions                                                                                     |
+| `/add-translation`          | Adds or changes UI text in both `en` and `fr`                                                                                               |
+| `/new-layer`                | Adds a new layer type or layer test end to end                                                                                              |
+| `/add-geoview-test`         | Adds a test to `geoview-test-suite` (three-callback pattern, count syncing)                                                                 |
+| `/sync-test-counts`         | Audits each suite's full test calls against its `getTestsTotalFinal()` value                                                                |
+| `/update-defaults`          | Updates config defaults in all three default-value sources                                                                                  |
+| `/add-display-theme`        | Adds or renames a display theme across every surface                                                                                        |
+| `/capture-lesson`           | Records a verified lesson in the right AI doc or memory                                                                                     |
+| `/optimize-prompt`          | Reviews or rewrites prompts for concision while preserving intent and constraints                                                           |
+| `/update-release-candidate` | Updates the active release tracker with verified branch/PR changes for PR and release notes                                                 |
+| `/draft-pr`                 | Drafts a concise branch summary or full PR body using verified changes and the PR template                                                  |
+| `/prepare-release`          | Runs once at the end of the code freeze: asks the version, archives the tracker, bumps versions, drafts release notes; never tags or pushes |
 
 > **Skills vs prompts:** older `.prompt.md` files are not used. The agent-host harness (Copilot CLI) ignores them, so every workflow is a skill. Do not add `.prompt.md` files.
 
