@@ -64,8 +64,8 @@ export interface ModalActionsType {
  * Material-UI Dialog-based Modal component with header, content, and footer sections.
  *
  * Wraps Material-UI's Dialog to provide enhanced modal dialog with configurable
- * header (title + actions), content area, and footer (actions). Supports fade
- * animation, custom closing behavior, and flexible content rendering (HTML strings
+ * header (title + actions), content area, and footer (actions). Retains the MUI
+ * Dialog's default Fade transition, custom closing behavior, and flexible content rendering (HTML strings
  * or JSX). All Material-UI Dialog props are supported and passed through directly.
  *
  * @param props - Modal configuration (see DialogPropsExtend interface)

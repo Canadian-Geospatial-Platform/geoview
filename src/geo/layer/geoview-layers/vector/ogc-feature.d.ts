@@ -88,7 +88,6 @@ export declare class OgcFeature extends AbstractGeoViewVector {
      * @throws {LayerSourceFailedToLoadError} When any page request fails
      * @throws {LayerTooManyFeatures} When the advertised or accumulated feature count exceeds the supported limit
      * @throws {LayerTooManyFeaturesInBBOX} When a BBOX query exceeds the supported feature limit
-     * @throws {LayerTooManyPages} When another page remains after the maximum number of pages has been fetched
      */
     protected onCreateVectorSourceLoadFeatures(layerConfig: VectorLayerEntryConfig, _sourceOptions: SourceOptions<Feature>, readOptions: ReadOptions): Promise<SourceFeaturesInfo>;
     /**

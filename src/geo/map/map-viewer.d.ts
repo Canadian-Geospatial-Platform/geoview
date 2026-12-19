@@ -298,11 +298,14 @@ export declare class MapViewer {
      */
     setDisplayDateTimezone(displayDateTimezone: TimeIANA): void;
     /**
-     * Rotates the view to align it at the given degrees.
+     * Rotates the view to the given angle.
      *
-     * @param degree - The degrees to rotate the map to
+     * The angle is passed unchanged to OpenLayers, so it is in radians like `MapController.rotate`,
+     * not in degrees like the map config and `setMapViewSettings`.
+     *
+     * @param rotation - The target rotation angle in radians
      */
-    rotate(degree: number): void;
+    rotate(rotation: number): void;
     /**
      * Gets map scale for Web Mercator or Lambert Conformal Conic projections.
      *
@@ -469,9 +472,12 @@ export declare class MapViewer {
      */
     waitForMapReadyZoomed(): Promise<MapBaseEvent>;
     /**
-     * Waits for the next map move-end event to be emitted.
+     * Waits for the current map movement to end.
      *
-     * @returns A promise that resolves when the map move-end event fires
+     * When the view is neither animating nor being interacted with, resolves immediately with the current center
+     * instead of waiting for the next move-end event.
+     *
+     * @returns A promise that resolves with the view center (in the map projection) once the map is not moving
      */
     waitForMoveEnd(): Promise<MapMoveEndEvent>;
     /**
@@ -1089,6 +1095,7 @@ export type MapLayersLoadedDelegate = EventDelegateBase<MapViewer, MapBaseEvent,
  * Event for the map move end delegate.
  */
 export interface MapMoveEndEvent extends MapBaseEvent {
+    /** The view center in the current map projection (not longitude/latitude, despite the property name). */
     lonlat: Coordinate;
 }
 /**

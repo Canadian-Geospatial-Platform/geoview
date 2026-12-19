@@ -22,15 +22,15 @@ interface PopperPropsExtend extends PopperProps {
     children: ReactElement<Record<string, unknown>>;
 }
 /**
- * Material-UI Popper component with fade animation and keyboard management.
+ * Material-UI Popper component with keyboard management.
  *
  * Wraps Material-UI's Popper to provide floating layer positioned relative to an
- * anchor element. Includes React Spring fade-in animation, keyboard event handling,
- * focus trap support, and automatic focus management. Useful for dropdown menus,
+ * anchor element. Includes keyboard event handling, focus trap support, and
+ * automatic focus management. Useful for dropdown menus,
  * select options, and floating UI panels.
  *
  * @param props - Popper configuration (see PopperPropsExtend interface)
- * @returns Popper component with fade animation and focus management
+ * @returns Popper component with focus management
  *
  * @example
  * ```tsx

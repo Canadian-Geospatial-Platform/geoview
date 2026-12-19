@@ -1,4 +1,4 @@
-/** The most detailed messages. Disabled by default. Only shows if actually running in dev environment, never shown otherwise. */
+/** The most detailed messages. Disabled by default. Only shows if running in dev environment or GEOVIEW_LOG_ACTIVE key is set in local storage. */
 export declare const LOG_TRACE_DETAILED = 1;
 /** For tracing useEffect unmounting. Disabled by default. Only shows if running in dev environment or GEOVIEW_LOG_ACTIVE key is set in local storage. */
 export declare const LOG_TRACE_USE_EFFECT_UNMOUNT = 2;
