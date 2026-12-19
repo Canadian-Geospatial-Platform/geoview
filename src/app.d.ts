@@ -4,7 +4,6 @@ import * as translate from 'react-i18next';
 import { useTheme } from '@mui/material/styles';
 import 'ol/ol.css';
 import '@/ui/style/style.css';
-import '@/ui/style/vendor.css';
 import '@fontsource/roboto/300.css';
 import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';

@@ -16,7 +16,7 @@ interface ResponsiveGridPanelProps extends GridProps {
 }
 /** Responsive grid component with Root, Left, and Right panel slots. */
 export declare const ResponsiveGrid: {
-    Root: import("react").ForwardRefExoticComponent<Omit<ResponsiveGridProps, "ref"> & import("react").RefAttributes<unknown>>;
+    Root: import("react").ForwardRefExoticComponent<Omit<ResponsiveGridProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
     Left: import("react").ForwardRefExoticComponent<Omit<ResponsiveGridPanelProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
     Right: import("react").ForwardRefExoticComponent<Omit<ResponsiveGridPanelProps, "ref"> & import("react").RefAttributes<HTMLDivElement>>;
 };

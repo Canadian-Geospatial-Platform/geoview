@@ -26,6 +26,7 @@ export interface LightboxProps {
  *
  * Memoized to prevent re-renders when parent updates but lightbox props have not changed.
  *
+ * @param props - Properties defined in LightboxProps interface
  * @returns The lightbox element
  */
 export declare const LightboxImg: import("react").MemoExoticComponent<({ open, slides, index, exited, onSlideChange }: LightboxProps) => JSX.Element>;

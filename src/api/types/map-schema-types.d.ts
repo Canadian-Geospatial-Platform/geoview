@@ -175,14 +175,11 @@ export type TypeValidMapCorePackageProps = 'swiper';
  * try `<map-config-name>-<package-id>.json` beside the map configuration before using the package defaults.
  */
 export type TypeCorePackagesConfig = Record<string, unknown>[];
-/** External package objexct definition. */
+/** External package object definition. The core viewer keeps and serializes these entries but does not load or initialize the packages. */
 export type TypeExternalPackagesProps = {
-    /** External Package name. The name must be identical to the window external package object to load. */
+    /** External package name. It is stored with the entry; the core viewer does not use it to find or load a package. */
     name: string;
-    /**
-     * The url to the external package configuration setting. The core package will read the configuration and pass it inside
-     * the package.
-     */
+    /** The url to the external package configuration setting. It is stored with the entry; the core viewer does not read it. */
     configUrl?: string;
 };
 /** Service endpoint urls. */
@@ -683,9 +680,8 @@ export type TypeLayerTextConfig = {
      */
     padding?: [number, number, number, number];
     /**
-     * NOTE: DeclutterMode is not currently working because it requires the layer to have declutter: true for declutterMode to work.
-     * declutterMode setting. Default is 'declutter'
-     * declutter: Overlapping symbols and text are dcluttered
+     * Declutter mode setting. Default is 'declutter'
+     * declutter: Overlapping symbols and text are decluttered
      * obstacle: Symbols and text are rendered, but also serve as obstacles
      * none: No decluttering is done (all rendered)
      */
