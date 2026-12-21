@@ -2,7 +2,7 @@ import type { AppBarProps } from '@mui/material';
 /**
  * Material-UI AppBar with automatic fade-in animation on mount.
  *
- * Wraps Material-UI's AppBar component with React Spring animations to provide
+ * Wraps Material-UI's AppBar component with a Fade transition to provide
  * a smooth fade-in effect when the component initially renders. All Material-UI
  * AppBar props are supported and passed through directly. Useful for providing
  * visual continuity and polish to page transitions.

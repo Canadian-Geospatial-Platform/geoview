@@ -15,7 +15,7 @@ interface SnackBarProps {
  *
  * Combines Material-UI's Snackbar with Alert to provide animated feedback messages
  * with type-based styling (success, error, warning, info). Supports close callbacks.
- * Uses React Spring animations for fade-in effect.
+ * Uses Material-UI's default Grow transition.
  *
  * @param props - Snackbar configuration (see SnackBarProps)
  * @returns Snackbar component with animated alert message

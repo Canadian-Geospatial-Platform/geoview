@@ -8,7 +8,8 @@ import type { FeatureLike } from 'ol/Feature';
  * @param coordinate - Label anchor in map coordinates
  * @param label - Measurement text, with newlines separating perimeter and area
  * @param offsetY - Vertical offset in CSS pixels, preserving Measure's existing placement
+ * @param radius - Backing corner radius in CSS pixels, from the caller's theme.shape.borderRadiusSm
  * @returns Backing and native text styles, in drawing order
  */
-export declare function createMeasurementLabelStyles(feature: FeatureLike, coordinate: Coordinate, label: string, offsetY: number): Style[];
+export declare function createMeasurementLabelStyles(feature: FeatureLike, coordinate: Coordinate, label: string, offsetY: number, radius: number): Style[];
 //# sourceMappingURL=measurement-label-style.d.ts.map
